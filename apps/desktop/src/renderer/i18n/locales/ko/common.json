@@ -9031,7 +9031,8 @@
     },
     "envFailed": {
       "title": "환경 초기화에 실패했습니다",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "missing": "{{programs}}을(를) 찾을 수 없습니다. 이 컴퓨터에 설치한 후 다시 시도하세요."
     },
     "manifestFailed": {
       "title": "네트워크 연결 실패",
@@ -19851,5 +19852,9 @@
     "browserFallback": "GitHub를 열어 Cindy에 스타를 눌러 주세요.",
     "openGithub": "GitHub 열기",
     "openFailed": "GitHub를 열지 못했습니다."
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "KOS를 사용하려면 개인 릴레이에 연결하세요."
   }
 }

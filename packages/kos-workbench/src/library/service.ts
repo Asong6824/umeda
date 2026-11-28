@@ -17,7 +17,7 @@ export { encodeText, fromBase64 } from './encoding';
 export type { WorkbenchSnapshot } from './model';
 const emptyCatalog = (): Catalog => ({ vaults: [], files: Object.create(null), cursors: Object.create(null), updatedAt: 0 });
 const digest = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
-const textFile = (path: string) => /\.(md|txt|json|ya?ml|csv)$/i.test(path);
+const textFile = (path: string) => /\.(md|txt|json|ya?ml|csv|canvas)$/i.test(path);
 const monotonicNow = () => globalThis.performance?.now?.() ?? Date.now();
 function safeKey(value: string) {
   return encodeURIComponent(value);
@@ -617,7 +617,8 @@ export class LibraryService {
     if (!isVaultId(vaultId) || typeof query !== 'string' || query.length > 200) throw new Error('INVALID_LIBRARY_SEARCH');
     const term = query.trim().toLowerCase(), files = this.files(vaultId).filter(f => !f.path.startsWith('90_系统/umeda/'));
     const books = files.filter(file => /\.(pdf|epub)$/i.test(file.path));
-    const eligible = files.filter(f => textFile(f.path) && f.size <= EDIT_MAX_BYTES);
+    // Board layouts are coordinates and IDs, not searchable prose.
+    const eligible = files.filter(f => textFile(f.path) && !/\.canvas$/i.test(f.path) && f.size <= EDIT_MAX_BYTES);
     const keys = eligible.filter(f => f.hash).map(f => this.namespace + `text:${vaultId}:${f.hash}`);
     const bookKeys = new Map<string, Array<{ key: string; location: string; label: string }>>();
     for (const file of books) {

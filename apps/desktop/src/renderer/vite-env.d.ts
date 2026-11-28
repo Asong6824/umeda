@@ -80,7 +80,10 @@ interface EnvCheckResult {
   /** bundled ripgrep(必需):failed 时 allPassed=false,splash 进失败态可重试 (#1956)。 */
   ripgrep?: { status: 'passed' | 'failed' | 'skipped'; error?: string };
   allPassed: boolean;
+  /** Required runtimes not installed on this machine (Umeda never downloads them). */
+  missing?: Array<'claude-code' | 'codex'>;
   platform: 'darwin' | 'win32' | 'linux';
+}| 'win32' | 'linux';
 }
 
 // Voice-input wire types: re-export from voice-input-core to keep the IPC
@@ -1159,6 +1162,11 @@ type ElectronLocalDbSessionListUsageOptions = Omit<
 
 interface ElectronAPI {
   workManagement: import('@cindy/maker-shared/work-management').WorkManagementApi;
+  kosLibrary: {
+    available(): Promise<boolean>;
+    call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;
+    onState(listener: (snapshot: unknown) => void): () => void;
+  };
   performanceTrace: import('../shared/performanceTrace').PerformanceTraceAPI;
   localAgent: import('../shared/localAgent').LocalAgentSettingsApi;
   botMarket: import('../shared/botMarket').BotMarketApi;

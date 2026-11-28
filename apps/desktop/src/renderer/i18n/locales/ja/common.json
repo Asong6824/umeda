@@ -9031,7 +9031,8 @@
     },
     "envFailed": {
       "title": "環境の初期化に失敗しました",
-      "retry": "再試行"
+      "retry": "再試行",
+      "missing": "{{programs}} が見つかりません。このコンピュータにインストールしてから再試行してください。"
     },
     "manifestFailed": {
       "title": "ネットワーク接続失敗",
@@ -19851,5 +19852,9 @@
     "browserFallback": "GitHub を開いて Cindy にスターを付けてください。",
     "openGithub": "GitHub を開く",
     "openFailed": "GitHub を開けませんでした。"
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "KOS を使うには個人リレーに接続してください。"
   }
 }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOS 效果图 · 随手记</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="home.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>document.write(sidebar('journal'))</script>
+  <main class="home">
+    <header class="home-h"><h1>随手记</h1><span class="meta">11 月 28 日 · 周六</span></header>
+
+    <section class="widgets">
+      <div class="w"><div class="meta"><span>今天</span><span>周六</span></div><div class="big">28<small>nov</small></div><div class="cap">已记 4 条 · 读了 38 分钟</div></div>
+      <div class="w"><div class="meta"><span>本周新卡片</span><span>+6</span></div><div class="big">17</div><div class="cap">其中摘录 9 张</div></div>
+      <div class="w clay"><div class="meta"><span>待你认可</span><span>ai</span></div><div class="big">03</div><div class="cap">Codex 2 张 · Claude 1 张</div><button class="btn">去看看</button></div>
+      <div class="w"><div class="meta"><span>近 8 周写入</span><span>你 / ai</span></div>
+        <div class="matrix" aria-label="近 8 周写入活跃度"><script>
+          const levels = 'aabcbaa.abcccba.bcaab.t.aabcbc.ccb.abt.bccab.aab.cbcaab.cba.bct.ccbaabc.ab.cct.ba'.padEnd(56, 'a');
+          document.write([...levels.slice(0, 56)].map(l => `<i class="${l === '.' ? '' : l}"></i>`).join(''));
+        </script></div>
+      </div>
+    </section>
+
+    <section class="compose">
+      <div class="ph">记下一个想法，或粘贴一段摘录…</div>
+      <div class="bar"><script>document.write(`
+        <button class="btn">${icon('quote')}摘录</button><button class="btn">${icon('tag')}标签</button><button class="btn">${icon('link')}关联卡片</button>
+        <div class="right"><span class="meta">⌘↵ 保存</span><button class="btn primary">保存</button></div>`)</script></div>
+    </section>
+
+    <section class="feed">
+      <h2>今天</h2>
+      <div class="entry"><span class="meta">09:40</span><div><h4>这是 KOS 同步设计的出发点</h4><p>批注 · 记忆与复述</p></div><span class="meta">我</span></div>
+      <div class="entry"><span class="meta">09:12</span><div><h4><span class="lamp"></span>两张卡的共同前提</h4><p>ai 归纳 · 依据 k–0142、k–0157 · 待认可</p></div><span class="meta">codex</span></div>
+      <div class="entry"><span class="meta">08:55</span><div><h4>“我们记住的不是经历本身…”</h4><p>摘录 · 思考，快与慢 p.381</p></div><span class="meta">我 · iphone</span></div>
+      <div class="entry"><span class="meta">08:30</span><div><h4>完成了基础同步验证</h4><p>随手记</p></div><span class="meta">我</span></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

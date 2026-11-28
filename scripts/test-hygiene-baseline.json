@@ -7,9 +7,6 @@
     "apps/desktop/src/main/__tests__/accessibilitySupportIpc.test.ts": {
       "resetModules": 1
     },
-    "apps/desktop/src/main/__tests__/agentBinaryLinuxPrepare.test.ts": {
-      "resetModules": 1
-    },
     "apps/desktop/src/main/__tests__/analyticsSettingsService.test.ts": {
       "resetModules": 1
     },
@@ -160,9 +157,6 @@
       "resetModules": 1
     },
     "apps/desktop/src/main/__tests__/worktreeStore.test.ts": {
-      "resetModules": 1
-    },
-    "apps/desktop/src/main/agent-binaries/__tests__/startup-policy.test.ts": {
       "resetModules": 1
     },
     "apps/desktop/src/main/agent-island/__tests__/layoutPreferenceStore.test.ts": {

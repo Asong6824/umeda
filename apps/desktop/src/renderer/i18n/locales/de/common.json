@@ -9074,7 +9074,8 @@
     },
     "envFailed": {
       "title": "Initialisierung der Umgebung fehlgeschlagen",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "missing": "{{programs}} wurde nicht gefunden. Installiere es auf diesem Computer und versuche es erneut."
     },
     "manifestFailed": {
       "title": "Netzwerkverbindung fehlgeschlagen",
@@ -19923,5 +19924,9 @@
     "browserFallback": "Öffne GitHub, um Cindy einen Stern zu geben.",
     "openGithub": "GitHub öffnen",
     "openFailed": "GitHub konnte nicht geöffnet werden."
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "Verbinde dein persönliches Relay, um KOS zu nutzen."
   }
 }

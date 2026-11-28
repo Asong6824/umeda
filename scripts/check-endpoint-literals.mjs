@@ -91,7 +91,8 @@ export function validatePublishedChatEndpoint(manifest) {
 function main() {
   const errors = [];
 
-  for (const file of ['config/endpoint.json', 'config/endpoint.global.json']) {
+  // Umeda's global manifest has no chat service (owner decision 2026-11-26); only CN publishes one.
+  for (const file of ['config/endpoint.json']) {
     try { validatePublishedChatEndpoint(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'))); }
     catch (error) { errors.push(`${file}: ${error.message}`); }
   }

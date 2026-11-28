@@ -4,6 +4,14 @@
 > 产品正本见[产品方向](../product-rules/umeda-product-direction.md)，缺口与验收见
 > [优化路线图](../umeda-optimization-roadmap.md)。本文不修改现行 wire protocol。
 
+## 单人使用与固定中转（2026-11-27）
+
+Umeda 只有主人一人使用、不发布，已去掉登录与账号；中转由开发作为部署配置维护，主人不会
+自行切换。新的服务、存储、IPC 与迁移设计不做账号隔离或运行时中转切换，所属中转与配置
+不一致时停下提示、不合并数据。完整裁决见
+[产品方向](../product-rules/umeda-product-direction.md#使用者账号与中转主人确认2026-11-27)。
+下文较早写到的账号代次、账号切换与按账号目录，按此理解为继承自 Cindy 的现状，不是新设计的要求。
+
 ## KOS 底层融合的后续约束（2026-11-23，待设计与实现）
 
 最新产品范围以[产品方向](../product-rules/umeda-product-direction.md#kos-作为全系统底层的后续方向2026-11-23)

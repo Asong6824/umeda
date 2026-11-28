@@ -9144,7 +9144,8 @@
     },
     "envFailed": {
       "title": "Échec de l'initialisation de l'environnement",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "missing": "{{programs}} introuvable. Installez-le sur cet ordinateur, puis réessayez."
     },
     "manifestFailed": {
       "title": "Échec de la connexion réseau",
@@ -20110,5 +20111,9 @@
     "browserFallback": "Ouvrez GitHub pour ajouter une étoile à Cindy.",
     "openGithub": "Ouvrir GitHub",
     "openFailed": "Impossible d’ouvrir GitHub."
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "Connectez votre relais personnel pour utiliser KOS."
   }
 }

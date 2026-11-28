@@ -58,7 +58,7 @@ const server = http.createServer(async (request, response) => {
       response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src blob:; frame-src 'self' blob:");
       response.end(source.replace('<script src="workbench.js">', '<script src="preview-host.js"></script><script src="workbench.js">')); return;
     }
-    const type = ['/workbench.js', '/reader.js'].includes(pathname) ? 'text/javascript' : pathname === '/theme.css' ? 'text/css' : null;
+    const type = ['/workbench.js', '/reader.js'].includes(pathname) ? 'text/javascript' : pathname === '/theme.css' ? 'text/css' : pathname === '/kos-dots.woff2' ? 'font/woff2' : null;
     if (!type) { response.statusCode = 404; response.end(); return; }
     response.setHeader('content-type', type); response.end(await fs.readFile(path.join(root, pathname.slice(1))));
   } catch { response.statusCode = 500; response.end('failed'); }

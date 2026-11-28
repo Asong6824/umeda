@@ -30,6 +30,10 @@ pnpm install
 自动补下载，仍无法准备才会中止 dev 启动并给出明确错误。
 正常情况下无需手动安装二进制。
 
+**Agent 运行时都不下载**（2026-11-26 主人决定，见[独立进度](../umeda-standalone-status.md)）：
+正式包与 dev 的 Claude Code、Codex、Pi 都只用本机程序，缺失时启动页写出缺少的程序名。
+下面是 dev 下 Codex 的具体查找规则。
+
 **Codex 不下载**（2026-11-26 主人决定）：开发版只使用本机已装的 Codex 运行包，与日常
 使用同一份程序、同一套第三方 API 配置。查找顺序为环境变量 `CINDY_DEV_CODEX_PACKAGE`
 指定的包目录（须含 `codex-package.json`），其次 macOS 上 ChatGPT 自带的

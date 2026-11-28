@@ -25,7 +25,8 @@
 export const REGION_ENDPOINT_DOMAIN: Readonly<Record<'cn' | 'global', string>> =
   {
     cn: 'cindy.com.cn',
-    global: 'cindy.app',
+    // Umeda (owner decision 2026-11-26): the global build trusts only its own relay host.
+    global: 'umeda.asong.one',
   };
 
 /**
@@ -34,6 +35,9 @@ export const REGION_ENDPOINT_DOMAIN: Readonly<Record<'cn' | 'global', string>> =
  * 的所有端点(尤其 auth / device-link / oauth-broker / model-access / voice)必须锁在
  * 本构建区域,否则就回到上面说的跨区 token 误发。
  */
+/** Domain of the cross-region chat and hook services that the CN manifest still lists. */
+export const CROSS_REGION_ENDPOINT_DOMAIN = 'cindy.app';
+
 export const CROSS_REGION_ENDPOINT_KEYS: ReadonlySet<string> = new Set([
   'chatApiBaseUrl',
   'slackHookWsUrl',

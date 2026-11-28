@@ -8,6 +8,7 @@ import { CardRepository } from '../cards/repository';
 import { needsReview } from '../cards/model';
 import { splitMarkdown, EDIT_MAX_BYTES } from '../documents';
 import { t } from '../messages';
+import { wikilinkLabel } from '../cards/links';
 
 export function CardPreview({ store, vaultId, file, page = 1 }: { store: LibraryModel; vaultId: string; file: VaultSummary; page?: number }) {
   const container = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
@@ -49,7 +50,7 @@ export function CardPreview({ store, vaultId, file, page = 1 }: { store: Library
     })().catch(error => { if (alive) setFailed(error instanceof Error && error.message === 'PREVIEW_PAGE_OUT_OF_RANGE' ? 'pageRange' : 'unavailable'); });
     return () => { alive = false; dispose(); };
   }, [store, vaultId, visible, file.path, file.hash, file.excerpt, pendingText, page]);
-  const html = useMemo(() => DOMPurify.sanitize(marked.parse(note || file.excerpt || '', { async: false }), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style', 'img', 'video', 'audio', 'svg', 'image'], FORBID_ATTR: ['style'], ALLOW_DATA_ATTR: false }), [note, file.excerpt]);
+  const html = useMemo(() => DOMPurify.sanitize(marked.parse((note || file.excerpt || '').replace(/!?\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_, reference: string, label?: string) => `**${wikilinkLabel(reference.trim(), label?.trim())}**`), { async: false }), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style', 'img', 'video', 'audio', 'svg', 'image'], FORBID_ATTR: ['style'], ALLOW_DATA_ATTR: false }), [note, file.excerpt]);
   if (!pdf && !picture) return <div ref={container} className="card-note-preview nowheel" onClick={event => { if ((event.target as Element).closest('a')) event.preventDefault(); }} dangerouslySetInnerHTML={{ __html: html }} />;
   return <div ref={container} className="card-rich-preview nodrag nowheel">
     {failed ? <p>{t(failed === 'pageRange' ? 'previewPageOutOfRange' : 'previewUnavailable')}</p> : pdf ? <canvas ref={canvas} aria-label={`${t('pagePreview')} ${page}`} /> : image ? <img src={image} alt={file.path.split('/').at(-1)} /> : <small>{t('processing')}</small>}

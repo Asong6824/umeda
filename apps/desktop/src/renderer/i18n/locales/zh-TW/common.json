@@ -9031,7 +9031,8 @@
     },
     "envFailed": {
       "title": "環境初始化失敗",
-      "retry": "重試"
+      "retry": "重試",
+      "missing": "找不到 {{programs}}，請先在本機安裝後重試"
     },
     "manifestFailed": {
       "title": "網路連線失敗",
@@ -19851,5 +19852,9 @@
     "browserFallback": "前往 GitHub 為 Cindy 點 Star",
     "openGithub": "開啟 GitHub",
     "openFailed": "無法開啟 GitHub"
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "KOS 需要先連接個人中轉。"
   }
 }

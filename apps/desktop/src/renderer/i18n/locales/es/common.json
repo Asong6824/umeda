@@ -9144,7 +9144,8 @@
     },
     "envFailed": {
       "title": "La inicialización del entorno falló",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "missing": "No se encontró {{programs}}. Instálalo en este equipo y vuelve a intentarlo."
     },
     "manifestFailed": {
       "title": "La conexión de red falló",
@@ -20110,5 +20111,9 @@
     "browserFallback": "Abre GitHub para darle una estrella a Cindy.",
     "openGithub": "Abrir GitHub",
     "openFailed": "No se pudo abrir GitHub."
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "Conecta tu relé personal para usar KOS."
   }
 }

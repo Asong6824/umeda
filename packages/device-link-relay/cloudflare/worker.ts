@@ -16,6 +16,7 @@ import { DurableMedia } from './media';
 import type { EdgeSocket, ObjectContext, RelayEnvironment } from './runtime';
 import { OpenRelay } from './openRelay';
 import { readJson } from './requestJson';
+import umedaEndpoints from '../../../config/endpoint.global.json';
 
 export { UmedaWork } from './work';
 
@@ -29,7 +30,15 @@ function json(body: unknown, status = 200): Response {
 /** One named object owns the private relay: all devices reach the same coordinator. */
 export default {
   fetch(request: Request, env: RelayEnvironment): Promise<Response> {
-    if (new URL(request.url).pathname.startsWith('/internal/')) return Promise.resolve(new Response(null, { status: 404 }));
+    const pathname = new URL(request.url).pathname;
+    // The Umeda client bootstraps its endpoint list from `${cdnBaseUrl}/endpoint.json`.
+    // Bundled from config/endpoint.global.json; redeploy the Worker after editing it.
+    if (pathname === '/endpoint.json' && (request.method === 'GET' || request.method === 'HEAD')) {
+      return Promise.resolve(Response.json(umedaEndpoints, {
+        headers: { 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' },
+      }));
+    }
+    if (pathname.startsWith('/internal/')) return Promise.resolve(new Response(null, { status: 404 }));
     if (new URL(request.url).pathname.startsWith('/api/work/')) {
       if (env.UMEDA_AUTH_MODE !== 'none' || !env.UMEDA_WORK) return Promise.resolve(Response.json({ error: 'WORK_SYNC_UNAVAILABLE' }, { status: 404 }));
       return env.UMEDA_WORK.get(env.UMEDA_WORK.idFromName('work-v1')).fetch(request);

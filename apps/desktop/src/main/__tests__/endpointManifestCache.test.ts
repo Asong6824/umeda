@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CROSS_REGION_ENDPOINT_KEYS,
   ENDPOINT_MANIFEST_CACHE_FILE_NAME,
+  CROSS_REGION_ENDPOINT_DOMAIN,
   REGION_ENDPOINT_DOMAIN,
   findBootstrapHostOutsideTrustedDomains,
   findUntrustedCachedEndpoint,
@@ -60,7 +61,7 @@ const canSymlink = (() => {
 describe('endpointManifestCache', () => {
   it('按区域独立写入且保留旧缓存，互不覆盖', () => {
     const cn = { ...ENTRY, sourceUrl: 'https://hotfix.cindy.com.cn/cindy/endpoint.json' };
-    const global = { ...ENTRY, sourceUrl: 'https://hotfix.cindy.app/cindy/endpoint.json' };
+    const global = { ...ENTRY, sourceUrl: 'https://umeda.asong.one/endpoint.json' };
     expect(writeEndpointManifestCache(dir, ENTRY)).toBe(true);
     expect(writeEndpointManifestCache(dir, cn, 'cn')).toBe(true);
     expect(writeEndpointManifestCache(dir, global, 'global')).toBe(true);
@@ -155,25 +156,27 @@ describe('endpointManifestCache', () => {
 
 describe('缓存端点的受信任域约束(安全边界)', () => {
   // 生产实际取值:两份自举基址都由构建脚本注入,userData 写入改不了。
-  const GLOBAL_BASE = 'https://hotfix.cindy.app/cindy';
+  // Umeda (owner decision 2026-11-26): the global build bootstraps from its own relay host.
+  const GLOBAL_BASE = 'https://umeda.asong.one';
   const CN_BASE = 'https://hotfix.cindy.com.cn/cindy';
   const TRUSTED = Object.values(REGION_ENDPOINT_DOMAIN);
   /** CN 构建的策略:除显式共享的 chat 和 hook 外，端点锁在 cindy.com.cn。 */
   const CN_POLICY = {
     regionDomain: REGION_ENDPOINT_DOMAIN.cn,
-    crossRegionDomain: REGION_ENDPOINT_DOMAIN.global,
+    crossRegionDomain: CROSS_REGION_ENDPOINT_DOMAIN,
   };
   const GLOBAL_POLICY = {
     regionDomain: REGION_ENDPOINT_DOMAIN.global,
-    crossRegionDomain: REGION_ENDPOINT_DOMAIN.global,
+    crossRegionDomain: CROSS_REGION_ENDPOINT_DOMAIN,
   };
 
   it('区域域名是显式写死的(不从基址推导)', () => {
     // 上一版从自举基址「去掉最左一段」推导,在多段公共后缀上会**放宽**信任:
     // https://example.co.uk → co.uk,于是任何 attacker.co.uk 都成了可信。
-    expect([...TRUSTED].sort()).toEqual(['cindy.app', 'cindy.com.cn']);
+    expect([...TRUSTED].sort()).toEqual(['cindy.com.cn', 'umeda.asong.one']);
     expect(REGION_ENDPOINT_DOMAIN.cn).toBe('cindy.com.cn');
-    expect(REGION_ENDPOINT_DOMAIN.global).toBe('cindy.app');
+    expect(REGION_ENDPOINT_DOMAIN.global).toBe('umeda.asong.one');
+    expect(CROSS_REGION_ENDPOINT_DOMAIN).toBe('cindy.app');
   });
 
   it('跨区例外只允许共享聊天服务和 slack / telegram / x / feishu hook', () => {
@@ -216,7 +219,7 @@ describe('缓存端点的受信任域约束(安全边界)', () => {
     expect(findUntrustedCachedEndpoint({ [key]: 'https://x.cindy.app' }, CN_POLICY)).toBe(key);
   });
 
-  it('Global 构建下本区端点必须是 cindy.app,不接受 CN 域', () => {
+  it('Global 构建下本区端点必须是 umeda.asong.one,不接受 CN 域', () => {
     expect(
       findUntrustedCachedEndpoint({ authApiBaseUrl: 'https://auth.cindy.com.cn' }, GLOBAL_POLICY),
     ).toBe('authApiBaseUrl');
@@ -259,29 +262,27 @@ describe('缓存端点的受信任域约束(安全边界)', () => {
     ).toBeNull();
   });
 
-  it('仓内 Global 清单的真实端点全部合规', () => {
+  it('仓内 Global 清单的真实端点全部合规，旧 Cindy 主机不再受信', () => {
     expect(
       findUntrustedCachedEndpoint(
-        {
-          authApiBaseUrl: 'https://auth.cindy.app',
-          slackHookWsUrl: 'wss://slack-hook.cindy.app',
-          websiteUrl: 'https://cindy.app',
-          cdnBaseUrl: 'https://hotfix.cindy.app/cindy',
-        },
+        { deviceLinkApiBaseUrl: 'https://umeda.asong.one', cdnBaseUrl: 'https://umeda.asong.one' },
         GLOBAL_POLICY,
       ),
     ).toBeNull();
+    expect(
+      findUntrustedCachedEndpoint({ authApiBaseUrl: 'https://auth.cindy.app' }, GLOBAL_POLICY),
+    ).toBe('authApiBaseUrl');
   });
 
   it.each([
     ['攻击者自选主机', 'https://evil.example.com'],
-    ['受信任域作为子串但不是后缀', 'https://cindy.app.evil.com'],
-    ['受信任域拼在主机名里', 'https://notcindy.app'],
-    ['末尾多一段', 'https://auth.cindy.app.attacker.net'],
+    ['受信任域作为子串但不是后缀', 'https://umeda.asong.one.evil.com'],
+    ['受信任域拼在主机名里', 'https://notumeda.asong.one'],
+    ['末尾多一段', 'https://auth.umeda.asong.one.attacker.net'],
   ])('%s 被拒(返回越界的 key)', (_label, hostile) => {
     expect(
       findUntrustedCachedEndpoint(
-        { authApiBaseUrl: hostile, websiteUrl: 'https://cindy.app' },
+        { authApiBaseUrl: hostile, cdnBaseUrl: 'https://umeda.asong.one' },
         GLOBAL_POLICY,
       ),
     ).toBe('authApiBaseUrl');

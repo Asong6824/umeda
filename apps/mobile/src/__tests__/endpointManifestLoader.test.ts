@@ -11,7 +11,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 const cnBase = 'https://hotfix.cindy.com.cn/cindy';
-const globalBase = 'https://hotfix.cindy.app/cindy';
+const globalBase = 'https://umeda.asong.one';
 const cnText = getBundledEndpointManifest('cn', `${cnBase}/endpoint.json`)!;
 const globalText = getBundledEndpointManifest(
   'global',
@@ -41,10 +41,10 @@ describe('mobile endpoint startup and recovery', () => {
     const { resolveMobileEndpointManifest } = await import('@/config/endpointManifestLoader');
     const result = await resolveMobileEndpointManifest(region, region === 'cn' ? cnBase : globalBase);
     expect(result).toMatchObject({ ok: true, source: 'mirror', text: region === 'cn' ? cnText : globalText });
-    const filename = region === 'cn' ? 'endpoint.json' : 'endpoint.global.json';
-    expect(fetchMock.mock.calls[1][0]).toContain(
-      `https://raw.githubusercontent.com/makecindy/cindy/main/config/${filename}?`,
-    );
+    const mirror = region === 'cn'
+      ? 'https://raw.githubusercontent.com/makecindy/cindy/main/config/endpoint.json'
+      : 'https://raw.githubusercontent.com/Asong6824/umeda/main/config/endpoint.global.json';
+    expect(fetchMock.mock.calls[1][0]).toContain(`${mirror}?`);
     expect(storage.size).toBe(1);
   });
 
@@ -78,7 +78,8 @@ describe('mobile endpoint startup and recovery', () => {
     expect(env.BUILD_AUTH_REGION).toBe('global');
     expect(env.OTA_SERVER_BASE_URL).toBe(updateEndpoint);
     env.resetMobileSessionRealm();
-    expect(env.AUTH_API_BASE_URL).toBe('https://auth.cindy.app');
+    // Umeda's global build publishes no auth service (owner decision 2026-11-26).
+    expect(env.AUTH_API_BASE_URL).toBe('');
   });
 
   it('first install can start and load the other region while hotfix is unreachable', async () => {

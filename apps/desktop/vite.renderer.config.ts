@@ -209,6 +209,15 @@ function discoverPureInternalPackages(): { specifiers: string[]; names: string[]
 const { specifiers: INTERNAL_PURE_PACKAGE_EXCLUDES, names: INTERNAL_PURE_PACKAGE_NAMES } =
   discoverPureInternalPackages();
 
+const KOS_WORKBENCH_PACKAGE = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../packages/kos-workbench/package.json'), 'utf8'),
+) as { exports?: Record<string, string> };
+const KOS_WORKBENCH_OPTIMIZE_EXCLUDES = ['@cindy/kos-workbench', ...Object.keys(KOS_WORKBENCH_PACKAGE.exports ?? {})
+  .filter(key => !key.includes('*') && !key.endsWith('.css'))
+  .map(key => `@cindy/kos-workbench/${key.replace(/^\.\//, '')}`)];
+// Its CJS/ESM third-party deps still go through prebundling so the page loads in one pass.
+const KOS_WORKBENCH_THIRD_PARTY_INCLUDES = ['@xyflow/react', 'dompurify', 'marked', 'yaml', 'epubjs', '@noble/hashes/sha256', '@noble/hashes/utils'];
+
 /**
  * 「带第三方依赖」的内部 workspace 包(maker-core / maker-cc-manager 等)仍走 optimizeDeps
  * 预打包(见上方注释:排除它们会把 CJS 子依赖拖出预打包,不安全)。但 Vite 的预打包缓存失效
@@ -380,11 +389,14 @@ const rendererConfig = {
       ...TIPTAP_AND_PROSEMIRROR_OPTIMIZE_EXCLUDES,
       ...CODEMIRROR_OPTIMIZE_EXCLUDES,
       ...INTERNAL_PURE_PACKAGE_EXCLUDES,
+      // KOS workbench is source-only but imports @cindy/device-link; prebundling it would
+      // copy that package into .vite/deps where its own workspace imports cannot resolve.
+      ...KOS_WORKBENCH_OPTIMIZE_EXCLUDES,
     ],
     // The diff highlighter runs in a lazily-created module Worker. Explicitly
     // include its dependency so the first Review/Diff render does not trigger
     // Vite's runtime dependency discovery and a full-page reload.
-    include: ['@tiptap/react', 'highlight.js'],
+    include: ['@tiptap/react', 'highlight.js', ...KOS_WORKBENCH_THIRD_PARTY_INCLUDES],
   },
   server: {
     // Prepare settings transforms in the dev server, without importing them into
@@ -401,7 +413,8 @@ const rendererConfig = {
       // 被 exclude 的内部包以 node_modules 软链路径进模块图,默认 `**/node_modules/**`
       // 忽略规则会让 watcher 对它们的源码变更全盲(变更后引用新导出的组件热更、被引用包
       // 却停在旧模块 → 白屏,见 discoverPureInternalPackages 顶注)。反向 glob 豁免之。
-      ignored: INTERNAL_PURE_PACKAGE_NAMES.map((name) => `!**/node_modules/${name}/**`),
+      // KOS workbench is also served from source (see KOS_WORKBENCH_OPTIMIZE_EXCLUDES) and needs the same exemption.
+      ignored: [...INTERNAL_PURE_PACKAGE_NAMES, '@cindy/kos-workbench'].map((name) => `!**/node_modules/${name}/**`),
     },
   },
   build: {

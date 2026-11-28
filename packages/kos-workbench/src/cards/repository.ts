@@ -1,9 +1,12 @@
 import type { VaultSummary } from '@cindy/device-link';
-import { displayTitle, parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
-import type { ReaderAnchor } from '../reader/model';
+import { displayTitle, EDIT_MAX_BYTES, parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
 import type { LibraryModel } from '../library/model';
-import { cardRef, contentDigest, parseWhiteboard, type Whiteboard } from './model';
+import { encodeText } from '../library/encoding';
+import { t } from '../messages';
+import { backlinksFrom, linkSearchTerm } from './links';
+import { appendResourceEntry, findResourceNote, HUMAN_SECTION, linkSplitCard, parseResourceEntries, resourceNotePath, resourceNoteSource } from './resourceNote';
+import { cardRef, contentDigest, isCanvasPath, resolveCard, needsReview, parseWhiteboard, readBoardText, serializeCanvas, type Whiteboard } from './model';
 
 /** Domain operations reuse the existing durable queue and file protocol on both hosts. */
 export class CardRepository {
@@ -13,15 +16,56 @@ export class CardRepository {
     await this.library.saveText(this.vaultId, path, patchMarkdown('', { ...extra, type: 'card', card_id: id, title, generated_by: extra.generated_by ?? 'human' }, `\n${body}\n`), 0);
     return this.library.files(this.vaultId).find(file => file.path === path)!;
   }
-  async createExcerpt(source: VaultSummary, quote: string, location: string, label: string, note: string, anchor?: ReaderAnchor) {
-    return this.createNote(`${displayTitle(source)}${label ? ` · ${label}` : ''}`, `> ${quote.replace(/\n/g, '\n> ')}\n\n${note}`, {
-      card_kind: 'excerpt', source_card: cardRef(source), source_hash: source.hash, source_location: location, source_label: label, ...(anchor ? { source_anchor: anchor } : {}),
-    });
+  /** Highlights land in the source's single resource note, created on first use. */
+  async addHighlight(source: VaultSummary, quote: string, location: string, label: string, note: string) {
+    const quoted = `> ${quote.trim().replace(/\n/g, '\n> ')}${note.trim() ? `\n\n${note.trim()}` : ''}`;
+    const existing = findResourceNote(source, this.library.files(this.vaultId));
+    const base = existing ? await this.readCurrentText(existing) : patchMarkdown('', {
+      type: 'card', card_id: uniqueId(), card_kind: 'resource-note', title: `${displayTitle(source)} · 资料笔记`,
+      generated_by: 'human', source_card: cardRef(source),
+    }, `\n# ${displayTitle(source)}\n`);
+    const { id, text } = appendResourceEntry(base, { by: 'human', section: HUMAN_SECTION, text: quoted, ...(location ? { location } : {}), ...(label ? { label } : {}) });
+    const path = existing?.path ?? resourceNotePath(source);
+    const revision = existing ? (existing.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === path)?.revision ?? 0 : existing.revision) : 0;
+    await this.library.saveText(this.vaultId, path, text, revision);
+    return { id, file: this.library.files(this.vaultId).find(item => item.path === path)! };
   }
+  /** Copies chosen entries into a new card with their source and position; the note keeps the text and links to it. */
+  async splitEntries(noteFile: VaultSummary, ids: string[], title: string) {
+    const text = await this.readCurrentText(noteFile), chosen = parseResourceEntries(text).filter(entry => ids.includes(entry.id));
+    if (!chosen.length || !title.trim()) throw new Error('RESOURCE_SPLIT_EMPTY');
+    const source = resourceNoteSource(text), first = chosen[0];
+    const body = chosen.map(entry => `${entry.text}${entry.label ? `\n\n— ${entry.label}` : ''}`).join('\n\n');
+    const card = await this.createNote(title.trim(), body, {
+      ...(source ? { source_card: source } : {}), source_note: cardRef(noteFile), source_blocks: chosen.map(entry => entry.id),
+      ...(first.location ? { source_location: first.location } : {}), ...(first.label ? { source_label: first.label } : {}),
+      // A split of AI breakdown is still AI prose and goes through review once.
+      ...(chosen.some(entry => entry.by === 'ai') ? { generated_by: chosen.every(entry => entry.by === 'ai') ? 'ai' : 'mixed' } : {}),
+    });
+    const latest = this.library.files(this.vaultId).find(item => item.path === noteFile.path && !item.deleted) ?? noteFile;
+    await this.library.saveText(this.vaultId, latest.path, linkSplitCard(await this.readCurrentText(latest), chosen.map(entry => entry.id), { path: card.path, title: title.trim() }), latest.revision);
+    return card;
+  }
+  /**
+   * Cards that link here. The local full-text index narrows candidates (it only covers
+   * text already on this device), then each candidate is read and its links resolved,
+   * so a mere mention of the name never counts. Coverage is returned, never implied.
+   */
+  async backlinks(target: VaultSummary) {
+    const files = this.library.files(this.vaultId), found = await this.library.search(this.vaultId, linkSearchTerm(target).slice(0, 200));
+    const candidates: Array<{ file: VaultSummary; text: string }> = [];
+    for (const hit of found.hits.filter(hit => /\.md$/i.test(hit.file.path) && hit.file.path !== target.path && !hit.file.path.startsWith('90_系统/')).slice(0, 60)) {
+      try { candidates.push({ file: hit.file, text: await this.readCurrentText(hit.file) }); } catch { /* Unreadable now; coverage stays honest below. */ }
+    }
+    return { links: backlinksFrom(target, candidates, files), covered: found.covered, total: found.total, more: found.more || found.hits.length > 60 };
+  }
+  /** JSON Canvas file named after the board, so Obsidian and other canvas tools show the same title. */
   async createBoard(title: string) {
-    const path = `whiteboards/${uniqueId()}.md`;
-    const text = patchMarkdown('', { type: 'whiteboard', title }, JSON.stringify({ version: 1, items: [], links: [] }));
-    await this.library.saveText(this.vaultId, path, text, 0);
+    const base = title.replace(/[\\/:*?"<>|#^[\]\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80) || 'whiteboard';
+    const taken = new Set(this.library.files(this.vaultId).filter(file => !file.deleted).map(file => file.path.toLocaleLowerCase()));
+    let path = `whiteboards/${base}.canvas`;
+    for (let index = 2; taken.has(path.toLocaleLowerCase()); index++) path = `whiteboards/${base} ${index}.canvas`;
+    await this.library.saveText(this.vaultId, path, serializeCanvas({ version: 1, items: [], links: [] }), 0);
     return this.library.files(this.vaultId).find(file => file.path === path)!;
   }
   async readCurrentText(file: VaultSummary) {
@@ -40,18 +84,30 @@ export class CardRepository {
   }
   async readBoard(file: VaultSummary) {
     const latest = this.library.files(this.vaultId).find(item => item.path === file.path && !item.deleted) ?? file;
-    return parseWhiteboard(await this.readCurrentText(latest));
+    return readBoardText(latest.path, await this.readCurrentText(latest));
   }
   async saveBoard(file: VaultSummary, board: Whiteboard) {
     const latest = this.library.files(this.vaultId).find(item => item.path === file.path && !item.deleted);
     if (!latest) throw new Error('WHITEBOARD_NOT_FOUND');
     const text = await this.readCurrentText(latest);
     // Validate before writing, never repair malformed/future data by replacing it with an empty board.
-    parseWhiteboard(text);
-    const body = JSON.stringify(board);
-    parseWhiteboard(patchMarkdown(text, {}, body));
+    readBoardText(latest.path, text);
+    // Card paths follow moves made in Umeda, so canvas tools keep opening the right file.
+    const files = this.library.files(this.vaultId);
+    const resolved = { ...board, items: board.items.map(item => { const target = item.card && resolveCard(item.card, files); return target && item.card && target.path !== item.card.path ? { ...item, card: { ...item.card, path: target.path } } : item; }) };
+    const next = isCanvasPath(latest.path) ? serializeCanvas(resolved) : patchMarkdown(text, {}, JSON.stringify(resolved));
+    readBoardText(latest.path, next);
     const base = latest.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === latest.path)?.revision ?? 0 : latest.revision;
-    await this.library.saveText(this.vaultId, latest.path, patchMarkdown(text, {}, body), base);
+    await this.library.saveText(this.vaultId, latest.path, next, base);
+  }
+  /** An owner's explicit edit also accepts that exact prose, wherever it was edited. */
+  async saveEdit(file: VaultSummary, baseRevision: number, text: string) {
+    if (encodeText(text).length > EDIT_MAX_BYTES) throw new Error(t('textTooLarge'));
+    if (!file.path.endsWith('.md')) { await this.library.saveText(this.vaultId, file.path, text, baseRevision); return text; }
+    parseMetadata(splitMarkdown(text).frontmatter);
+    if (needsReview(text)) return this.review({ ...file, revision: baseRevision }, text);
+    await this.library.saveText(this.vaultId, file.path, text, baseRevision);
+    return text;
   }
   async review(file: VaultSummary, text: string) {
     const digest = contentDigest(text);

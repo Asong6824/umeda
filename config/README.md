@@ -1,5 +1,11 @@
 # 客户端端点清单
 
+> **Umeda（2026-11-26）**：`endpoint.global.json` 是 Umeda 的清单，只把 `deviceLinkApiBaseUrl` 与
+> `cdnBaseUrl` 指向主人自建的 `https://umeda.asong.one`，其余服务留空关闭；不得再填入 `*.cindy.app`。
+> 正式包从 `https://umeda.asong.one/endpoint.json` 读取清单，该路由把本文件打包进 Worker，
+> 因此改完清单要重新部署 `packages/device-link-relay` 的 Worker。下文是继承自 Cindy 的通用说明，
+> CN 清单与 dev 流程 Umeda 不使用。详见 [Umeda 独立进度](../docs/umeda-standalone-status.md)。
+
 Desktop 与 Mobile 共用端点清单。源码、随包文件和线上 CDN 是不同层，更新源码不等于线上已经生效。
 
 | 环境 | 源文件 | 默认开发启动 | 线上清单 |

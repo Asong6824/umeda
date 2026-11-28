@@ -85,6 +85,11 @@ export const router = createHashRouter([
                     HydrateFallback: EmptyRouteFallback,
                   },
                   {
+                    path: 'kos',
+                    lazy: () => import('@/features/kos/KosPage').then(({ KosPage }) => ({ Component: KosPage })),
+                    HydrateFallback: EmptyRouteFallback,
+                  },
+                  {
                     path: 'cc-agent',
                     element: <CCAgentFeatureLayout />,
                     children: [

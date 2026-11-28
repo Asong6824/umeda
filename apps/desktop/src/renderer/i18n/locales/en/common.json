@@ -9074,7 +9074,8 @@
     },
     "envFailed": {
       "title": "Environment initialization failed",
-      "retry": "Retry"
+      "retry": "Retry",
+      "missing": "{{programs}} not found. Install it on this computer, then retry."
     },
     "manifestFailed": {
       "title": "Network connection failed",
@@ -19923,5 +19924,9 @@
     "browserFallback": "Open GitHub to star Cindy.",
     "openGithub": "Open GitHub",
     "openFailed": "Could not open GitHub."
+  },
+  "umedaKos": {
+    "title": "KOS",
+    "unavailable": "Connect your personal relay to use KOS."
   }
 }

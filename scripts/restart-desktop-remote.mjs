@@ -641,6 +641,20 @@ export function darwinTerminalLoggedCommand(
   ].join('');
 }
 
+/**
+ * The Forge process also hosts the renderer dev server. When it runs out of heap the
+ * window only reports a dead renderer, so name the real cause from the dev log.
+ */
+export function detectDesktopDevOutOfMemory(logPath) {
+  let text;
+  try { text = fs.readFileSync(logPath, 'utf8'); } catch { return null; }
+  if (!/JavaScript heap out of memory|Ineffective mark-compacts near heap limit/.test(text)) return null;
+  const limit = /--max[-_]old[-_]space[-_]size[= ](\d+)/.exec(process.env.NODE_OPTIONS ?? '')?.[1];
+  return `The desktop dev build process ran out of memory${limit ? ` (NODE_OPTIONS heap limit ${limit} MB)` : ''}. `
+    + 'The renderer errors that follow are a consequence. Close other memory-heavy apps or raise '
+    + '--max-old-space-size in NODE_OPTIONS, then restart.';
+}
+
 export function readDesktopDevLogTail(logPath, maxLines = 40) {
   let text;
   try {
@@ -1736,6 +1750,8 @@ async function main() {
   // 都先打印终端日志末尾，并在 verdict 里带上 log=。
   const printFailedVerdict = (verdict) => {
     const logTail = terminalLogPath ? readDesktopDevLogTail(terminalLogPath) : [];
+    const outOfMemory = terminalLogPath ? detectDesktopDevOutOfMemory(terminalLogPath) : null;
+    if (outOfMemory) console.error(`==> ${outOfMemory}`);
     if (logTail.length > 0) {
       console.error(`==> Last ${logTail.length} lines of ${terminalLogPath}:`);
       for (const line of logTail) console.error(`    ${line}`);

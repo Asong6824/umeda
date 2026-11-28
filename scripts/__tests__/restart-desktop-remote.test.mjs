@@ -32,6 +32,7 @@ import {
 	darwinTerminalLoggedCommand,
 	desktopDevTerminalLogPath,
 	readDesktopDevLogTail,
+	detectDesktopDevOutOfMemory,
 	productionUserDataDir,
 	readDesktopStartupStatus,
 	parseWorktreePaths,
@@ -1849,6 +1850,25 @@ process.exit(result.status ?? 93);
 	assert.match(fs.readFileSync(path.join(dir, "dev.log"), "utf8").slice(0, 100), /fixture-ready/);
 	assert.match(fs.readFileSync(path.join(dir, "terminal.log"), "utf8").slice(-200), /fixture-after-log-cap/);
 	assert.equal(fs.existsSync(path.join(dir, "dev.log.fifo")), false);
+});
+
+// The Forge process also serves the renderer. Its OOM previously surfaced only as
+// "renderer produced no activity", so users chased stale Vite caches instead.
+test("detectDesktopDevOutOfMemory names a build-process heap exhaustion and ignores clean logs", () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cindy-dev-oom-"));
+	const previous = process.env.NODE_OPTIONS;
+	try {
+		const logPath = path.join(dir, "dev-terminal.log");
+		fs.writeFileSync(logPath, "renderer produced no activity\nFATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory\n");
+		process.env.NODE_OPTIONS = "--max-old-space-size=6144";
+		assert.match(detectDesktopDevOutOfMemory(logPath), /ran out of memory \(NODE_OPTIONS heap limit 6144 MB\)/);
+		fs.writeFileSync(logPath, "renderer produced no activity\n");
+		assert.equal(detectDesktopDevOutOfMemory(logPath), null);
+		assert.equal(detectDesktopDevOutOfMemory(path.join(dir, "missing.log")), null);
+	} finally {
+		if (previous === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = previous;
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 test("readDesktopDevLogTail strips terminal control sequences and keeps the last lines", () => {

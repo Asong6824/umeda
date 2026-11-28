@@ -1157,6 +1157,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => { ipcRenderer.removeListener('umeda-work:changed', receive); };
     },
   },
+  kosLibrary: {
+    available: (): Promise<boolean> => ipcRenderer.invoke('kos:available'),
+    call: (request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }> => ipcRenderer.invoke('kos:library', request),
+    onState: (listener: (snapshot: unknown) => void): (() => void) => {
+      const receive = (_event: Electron.IpcRendererEvent, snapshot: unknown) => { if (snapshot && typeof snapshot === 'object') listener(snapshot); };
+      ipcRenderer.on('kos:state', receive);
+      return () => { ipcRenderer.removeListener('kos:state', receive); };
+    },
+  },
   appPreferenceControl: {
     onSettingsChanged(listener) {
       const receive = (_event: Electron.IpcRendererEvent, value: Parameters<typeof listener>[0]) => listener(value);

@@ -430,3 +430,21 @@ describe('Workers relay public contract', () => {
     expect(second.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 });
+
+// Value: the Umeda client's only bootstrap source is `${cdnBaseUrl}/endpoint.json` on this
+// Worker. Without this route a packaged start blocks on "cannot fetch server configuration".
+// Entry: the Worker default fetch handler. Minimal input: GET /endpoint.json. Tier: unit.
+describe('Umeda endpoint manifest route', () => {
+  it('serves the repository manifest that points only at this relay', async () => {
+    const { default: worker } = await import('../worker');
+    const env = {} as RelayEnvironment;
+    const response = await worker.fetch(new Request('https://umeda.asong.one/endpoint.json'), env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    const manifest = await response.json() as Record<string, unknown>;
+    expect(manifest.schemaVersion).toBe(1);
+    expect(manifest.deviceLinkApiBaseUrl).toBe('https://umeda.asong.one');
+    expect(manifest.cdnBaseUrl).toBe('https://umeda.asong.one');
+    expect(Object.values(manifest).filter((v) => typeof v === 'string' && v.includes('cindy'))).toEqual([]);
+  });
+});

@@ -35,16 +35,21 @@ const MANIFESTS = [
     filePath: path.join(REPO_ROOT, 'config', 'endpoint.json'),
     legacySkillHub: 'https://xd-skillhub.cindy.com.cn',
     cindySkillHub: 'https://cindy-skill-hub.cindy.com.cn',
+    umeda: false,
   },
   {
     label: 'global',
     filePath: path.join(REPO_ROOT, 'config', 'endpoint.global.json'),
-    legacySkillHub: 'https://xd-skillhub.cindy.app',
-    cindySkillHub: 'https://cindy-skill-hub.cindy.app',
+    // Umeda (owner decision 2026-11-26): only device-link and the endpoint manifest are served,
+    // by umeda.asong.one; every Cindy service is disabled by leaving its field empty.
+    legacySkillHub: '',
+    cindySkillHub: '',
+    umeda: true,
   },
 ] as const;
 
-describe.each(MANIFESTS)('config/endpoint*.json 守门($label)', ({ filePath, legacySkillHub, cindySkillHub }) => {
+describe.each(MANIFESTS)('config/endpoint*.json 守门($label)', (manifest) => {
+  const { filePath } = manifest;
   const rawText = fs.readFileSync(filePath, 'utf8');
 
   it('必须能被客户端共享 parser 接受(JSON/schema/非空 URL 仍需合法)', () => {
@@ -52,9 +57,18 @@ describe.each(MANIFESTS)('config/endpoint*.json 守门($label)', ({ filePath, le
     expect(result).toMatchObject({ ok: true });
   });
 
-  it('国内外共用同一聊天服务，跨区邀请不进入不同数据库', () => {
+  it.skipIf(manifest.umeda)('国内外共用同一聊天服务，跨区邀请不进入不同数据库', () => {
     const parsed = JSON.parse(rawText) as Record<string, unknown>;
     expect(parsed.chatApiBaseUrl).toBe('https://chat.cindy.app');
+  });
+
+  it.runIf(manifest.umeda)('Umeda 只使用 umeda.asong.one，不指向任何 Cindy 服务', () => {
+    const parsed = JSON.parse(rawText) as Record<string, string>;
+    const used = CLIENT_ENDPOINT_KEYS.filter((key) => parsed[key]);
+    expect(Object.fromEntries(used.map((key) => [key, parsed[key]]))).toEqual({
+      deviceLinkApiBaseUrl: 'https://umeda.asong.one',
+      cdnBaseUrl: 'https://umeda.asong.one',
+    });
   });
 
   it('schemaVersion 与客户端支持版本一致', () => {
@@ -62,10 +76,10 @@ describe.each(MANIFESTS)('config/endpoint*.json 守门($label)', ({ filePath, le
     expect(parsed.schemaVersion).toBe(CLIENT_ENDPOINTS_SCHEMA_VERSION);
   });
 
-  it('旧客户端地址保持不变，新客户端使用独立字段', () => {
+  it.skipIf(manifest.umeda)('旧客户端地址保持不变，新客户端使用独立字段', () => {
     const parsed = JSON.parse(rawText) as Record<string, unknown>;
-    expect(parsed.skillhubApiBaseUrl).toBe(legacySkillHub);
-    expect(parsed.cindySkillHubApiBaseUrl).toBe(cindySkillHub);
+    expect(parsed.skillhubApiBaseUrl).toBe(manifest.legacySkillHub);
+    expect(parsed.cindySkillHubApiBaseUrl).toBe(manifest.cindySkillHub);
     expect(parsed.cindySkillHubApiBaseUrl).not.toBe(parsed.skillhubApiBaseUrl);
   });
 

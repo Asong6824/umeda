@@ -10,7 +10,7 @@ import {
 } from '../clientEndpoints';
 
 const sourceUrl = (region: ClientEndpointRegion) =>
-  `https://hotfix.cindy.${region === 'cn' ? 'com.cn' : 'app'}/cindy/endpoint.json`;
+  region === 'cn' ? 'https://hotfix.cindy.com.cn/cindy/endpoint.json' : 'https://umeda.asong.one/endpoint.json';
 const manifest = (region: ClientEndpointRegion, extra = {}) =>
   JSON.stringify({
     ...JSON.parse(getBundledEndpointManifest(region, sourceUrl(region))!),

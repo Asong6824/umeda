@@ -188,6 +188,7 @@ import { deviceLinkApiFetch, officialDeviceLinkApiBase, resolveDeviceLinkApiBase
 import { activeSelfHostedRelay } from './selfHostedRelayRouting.js';
 import { createDesktopUmedaInbox } from './umedaCommands';
 import { createDesktopVaultSync } from '../vault-sync/runtime';
+import { wakeKosLibrary } from '../kos-library/ipc';
 import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@cindy/device-link';
 
 import { currentRelayFrameAuth } from './selfHostedRelayFrameAuth.js';
@@ -1244,7 +1245,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === WORK_CHANGE_NOTICE) wakeWorkSync();
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === UMEDA_COMMAND_NOTICE) umedaInbox?.wake();
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === VAULT_CHANGE_NOTICE) {
-      const change = parseVaultChange((env.payload as { payload?: unknown }).payload); if (change) vaultSync?.changed(change.vaultId, change.revision);
+      const change = parseVaultChange((env.payload as { payload?: unknown }).payload); if (change) { vaultSync?.changed(change.vaultId, change.revision); wakeKosLibrary(); }
     }
   });
   // outbox flush 的 presence 显式离线门禁(运行期接线,模块顶层会撞 import 环 TDZ)

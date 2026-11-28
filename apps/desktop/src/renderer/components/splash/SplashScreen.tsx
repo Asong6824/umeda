@@ -122,7 +122,7 @@ function dbCleanupPhaseTranslationKey(phase: DbSlimmingStartupPhase): string {
 export function SplashScreen() {
   const { t } = useTranslation();
   const splash = useSplash();
-  const { step, totalSteps } = useEnvCheck();
+  const { step, totalSteps, result: envResult } = useEnvCheck();
   const { coverHeld } = useAppShellCover();
   const reducedMotion = useReducedMotion();
   const handoff = useLoginHandoff();
@@ -315,6 +315,14 @@ export function SplashScreen() {
           ? 'spawn'
           : null;
   const isEnvFailed = displayPhase === 'splash_failed';
+  const missingRuntimes = isEnvFailed && !fixture ? (envResult?.missing ?? []) : [];
+  const missingRuntimeText = missingRuntimes.length
+    ? t('splash.envFailed.missing', {
+        programs: missingRuntimes
+          .map((kind) => (kind === 'codex' ? 'Codex' : 'Claude Code'))
+          .join(' / '),
+      })
+    : undefined;
   const showSpinner = !dbCleanupProgress && dialogKind === null && !isEnvFailed;
   const dbCleanupPercent = dbCleanupProgress
     ? Math.round(Math.min(100, Math.max(0, dbCleanupProgress.progress)))
@@ -417,7 +425,7 @@ export function SplashScreen() {
                         ? t('splash.downloadFailed.description')
                         : dialogKind === 'spawn'
                           ? t('splash.spawnFailed.description')
-                          : undefined
+                          : missingRuntimeText
                 }
               />
             )}

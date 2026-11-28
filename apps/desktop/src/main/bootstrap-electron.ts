@@ -293,6 +293,7 @@ import {
   prepare as binaryPrepare,
   peekNeedsDownload as binaryPeekNeedsDownload,
   broadcastResetForStep as binaryBroadcastResetForStep,
+  listMissingRuntimes as binaryListMissingRuntimes,
   type AgentBinaryKind,
   type PrepareResult,
 } from './agent-binaries';
@@ -7067,6 +7068,9 @@ const registerIpcHandlers = () => {
       }
     };
 
+    // Umeda never downloads runtimes: name every required program that is missing.
+    const missingRuntimes = binaryListMissingRuntimes(['claude-code', 'codex']);
+
     // ── Phase 1: claude 段 ───────────────────────────────────────────────────
     let claudeRes: PrepareResult;
     try {
@@ -7081,6 +7085,7 @@ const registerIpcHandlers = () => {
         codex: { status: 'skipped' as const },
         pi: { status: 'skipped' as const },
         allPassed: false,
+        ...(missingRuntimes.length ? { missing: missingRuntimes } : {}),
         platform,
       };
     }
@@ -7094,6 +7099,7 @@ const registerIpcHandlers = () => {
         codex: { status: 'skipped' as const },
         pi: { status: 'skipped' as const },
         allPassed: false,
+        ...(missingRuntimes.length ? { missing: missingRuntimes } : {}),
         platform,
       };
     }
@@ -7121,6 +7127,7 @@ const registerIpcHandlers = () => {
         codex: { status: 'failed' as const, error: message },
         pi: { status: 'skipped' as const },
         allPassed: false,
+        ...(missingRuntimes.length ? { missing: missingRuntimes } : {}),
         platform,
       };
     }
@@ -7131,6 +7138,7 @@ const registerIpcHandlers = () => {
         codex: { status: 'failed' as const, error: codexRes.error ?? 'Codex binary not available' },
         pi: { status: 'skipped' as const },
         allPassed: false,
+        ...(missingRuntimes.length ? { missing: missingRuntimes } : {}),
         platform,
       };
     }
@@ -7154,6 +7162,7 @@ const registerIpcHandlers = () => {
         pi: { status: 'skipped' as const },
         ripgrep: { status: 'failed' as const, error: message },
         allPassed: false,
+        ...(missingRuntimes.length ? { missing: missingRuntimes } : {}),
         platform,
       };
     }

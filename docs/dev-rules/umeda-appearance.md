@@ -8,7 +8,7 @@
 
 修改 `packages/design-tokens/src/umeda-appearance.json`：
 
-- `$extensions["com.umeda.appearance"].active` 选择当前方案，当前为 `editorial`；改回
+- `$extensions["com.umeda.appearance"].active` 选择当前方案，当前为 `paper`（2026-11-28 主人决定，见下条）；改回
   `original` 即恢复原有 Cindy 默认，改成 `minimal` 可采用已接入的简洁形象及其配色／尺寸设置。
 - `editorial`（2026-11-26 主人决定）颜色取自主人个人网站的色板与用法（`color-system.md`）：
   页面与侧栏底 `#F0EEE7`，表单／浮层 stone-50 `#F8F6F4`，正文 `#141413`、次级 `#68645D`
@@ -19,6 +19,18 @@
   `#141413` 为底、向米纸色提亮得到卡片与浮层，文字 stone-100，次要 stone-300／stone-400。
   浅色搜索命中底调为 `#FFCB3D`／当前项 `#F5961A`，保证在米纸底上可见。状态色、错误红、
   品牌启动红、代码高亮与登录皮不在本方案内。
+- `paper`（2026-11-28 主人决定）让整个应用与 KOS 资料库使用同一套风格：页面底暖纸色 `#F6F4EE`、
+  侧栏 `#EFECE4`、卡片与浮层 `#FFFDF8`，正文墨色 `#1B1A17`，次级 `#625E56`；深色以暖近黑 `#171613`
+  为底。主按钮改为墨色底（深色模式为米白底配墨色字），陶土色（浅色 `#B4502C`、深色 `#E0805C`）
+  只用于强调：链接、焦点环、光标、`accent-emphasis` 等。其余角色沿用 `editorial` 的分工，只换成
+  暖纸色色值；`editorial` 保留，改回即恢复。左侧栏的半透明底 `surface-translucent-sidebar` 也随方案
+  改为侧栏色 85%（浅 `#EFECE4`、深 `#1D1B18`），否则深色模式下透出原 Cindy 的近黑底。
+- KOS 已是 Desktop 原生页面，其样式（`packages/kos-workbench/src/ui/theme.css`）不再自带色值：颜色读取
+  应用的 `--surface`、`--text-*`、`--border-default`、`--accent-*` 等变量，字体读取 `--app-font-ui`／
+  `--app-font-code`，因此随当前方案和用户内置配色一起变化。插件页与手机 WebView 没有应用变量，
+  KOS 构建（`build.mjs`）从生成的 `appearanceSchemes.ts` 读取当前方案写入 `--kos-*` 兜底值；修改方案
+  后需重新运行 design-tokens generate 与 KOS build。KOS 自有的只有点阵字体、等宽元信息、状态灯等
+  组件形态，不另设一套颜色。
 - 同一扩展下的 `schemes` 描述每套方案。`original` 不覆盖原有默认，`minimal` 是可继续
   修改的样板；可以新增稳定 ID 并使用已有的 `illustrated`／`typographic` 形象资源组。
 - 本文件的 `reference.umeda` 保存试验数值，`semantic.umeda` 描述其角色；各方案字段

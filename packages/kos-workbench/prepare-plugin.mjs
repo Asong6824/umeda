@@ -14,7 +14,7 @@ const storageUrl = new URL(previous ?? url.origin);
 if (storageUrl.protocol !== 'https:' || storageUrl.username || storageUrl.password || (storageUrl.port && storageUrl.port !== '443')) throw new Error('A public HTTPS storage origin is required.');
 const directory = path.join(root, 'dist/plugin');
 await fs.mkdir(directory, { recursive: true });
-for (const file of ['index.html', 'theme.css', 'workbench.js', 'reader.js', 'THIRD_PARTY_NOTICES.txt']) await fs.copyFile(path.join(root, 'dist', file), path.join(directory, file));
+for (const file of ['index.html', 'theme.css', 'kos-dots.woff2', 'workbench.js', 'reader.js', 'THIRD_PARTY_NOTICES.txt']) await fs.copyFile(path.join(root, 'dist', file), path.join(directory, file));
 await fs.copyFile(path.join(root, 'dist/plugin-main.js'), path.join(directory, 'main.js'));
 const manifest = JSON.parse(await fs.readFile(path.join(root, 'plugin/ghost.json'), 'utf8'));
 manifest.network.hosts = [url.hostname];

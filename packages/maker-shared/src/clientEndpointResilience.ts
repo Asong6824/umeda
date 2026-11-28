@@ -8,6 +8,7 @@ import {
 } from './clientEndpointSchema';
 import {
   findUntrustedCachedEndpoint,
+  CROSS_REGION_ENDPOINT_DOMAIN,
   REGION_ENDPOINT_DOMAIN,
 } from './clientEndpointOrigins';
 
@@ -67,7 +68,7 @@ export function parseTrustedEndpointSnapshot(
     !parsed.ok ||
     findUntrustedCachedEndpoint(parsed.endpoints, {
       regionDomain: REGION_ENDPOINT_DOMAIN[region],
-      crossRegionDomain: REGION_ENDPOINT_DOMAIN.global,
+      crossRegionDomain: CROSS_REGION_ENDPOINT_DOMAIN,
     })
   )
     return null;

@@ -29,6 +29,7 @@ import { isSecondaryWindow } from '@/lib/secondaryWindow';
 import { CHROME_ACTIONS_GEOMETRY } from '@/components/layout/chromeActionsGeometry';
 import { SidebarTopNav } from './SidebarTopNav';
 import { WorkNavEntry } from '@/features/work-management/WorkNavEntry';
+import { KosNavEntry } from '@/features/kos/KosNavEntry';
 import { UpdateBanner } from './UpdateBanner';
 import { DatabaseSizeWarningBanner } from './DatabaseSizeWarningBanner';
 import { NativeBuildBanner } from './NativeBuildBanner';
@@ -253,6 +254,7 @@ export function Sidebar({
             )}
 
             <WorkNavEntry compact={isRail} />
+            <KosNavEntry compact={isRail} />
 
             {/* Upper: feature-injected content slot.
               The current Feature Layout injects either an expanded or collapsed

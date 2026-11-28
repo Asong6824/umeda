@@ -21,7 +21,7 @@ try {
  await page.addInitScript(()=>{window.__UMEDA_BOOT__={platform:'desktop',theme:'light',locale:'zh-CN'};});
  await page.reload();
  await page.locator('.knowledge-sidebar').getByRole('button',{name:'卡片库',exact:true}).waitFor({timeout:20000});
- assert.equal(await page.locator('.knowledge-sidebar nav button').count(),6);
+ assert.equal(await page.locator('.knowledge-sidebar nav button').count(),7);
  await page.screenshot({path:path.join(output, 'desktop-light.png'),fullPage:true});
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  await page.screenshot({path:path.join(output, 'desktop-dark.png'),fullPage:true});
@@ -166,6 +166,6 @@ try {
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  await page.screenshot({path:path.join(output, 'mobile-dark.png'),fullPage:true});
- console.log(JSON.stringify({navigationEntries:6,hostDomainBridge:true,historyRestored:true,trashRestored:true,offlineEditSurvivedReload:true,offlineDownloadAndFullBodySearch:true,desktopAndMobileLayouts:true,offlineMove:true,bookFullTextSearch:true,pdfHighlight:true,epubRendered:true,epubFontUpdated:true,imageAttachment:true,horizontalOverflow:false,errors}));
+ console.log(JSON.stringify({navigationEntries:7,hostDomainBridge:true,historyRestored:true,trashRestored:true,offlineEditSurvivedReload:true,offlineDownloadAndFullBodySearch:true,desktopAndMobileLayouts:true,offlineMove:true,bookFullTextSearch:true,pdfHighlight:true,epubRendered:true,epubFontUpdated:true,imageAttachment:true,horizontalOverflow:false,errors}));
  assert.deepEqual(errors,[]);
 }catch(error){const page=await app.firstWindow();await page.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});console.error(await page.locator('.error-notice').allTextContents());throw error;}finally{await app.close();await fs.rm(directory,{recursive:true,force:true});}

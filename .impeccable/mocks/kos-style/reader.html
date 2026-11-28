@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOS 效果图 · 阅读器</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="reader.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>document.write(sidebar('files'))</script>
+  <main class="reader" style="position:relative">
+    <div class="reader-bar">
+      <script>document.write(`<button class="iconbtn" aria-label="返回">${icon('back')}</button>`)</script>
+      <span class="title">记忆与复述：阅读笔记</span><span class="meta">markdown · 4 200 字</span>
+      <div class="right">
+        <span class="progress" aria-label="已读 40%"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <button class="btn">Aa</button>
+        <button class="btn line">编辑原文</button>
+        <script>document.write(`<button class="iconbtn" aria-label="更多">${icon('more')}</button>`)</script>
+      </div>
+    </div>
+
+    <div class="draft" role="status">
+      <span class="glyph warn"><i class="on"></i><i></i><i></i></span>
+      这篇有一份未保存的草稿，改动了 2 段，来自 11 月 27 日的 MacBook。
+      <div class="right"><button class="btn primary">继续编辑</button><button class="btn line">对照</button><button class="btn">丢弃草稿</button></div>
+    </div>
+
+    <div class="page">
+      <article class="doc">
+        <div class="meta top"><span>资料 · 已认可</span><span>11 月 24 日收录</span><span>出现在 2 张白板</span></div>
+        <h1>记忆与复述</h1>
+        <p>人在回忆一段经历时，并不是从某个仓库里原样取出它。每一次讲述，都是一次重新拼装：<mark>我们记住的不是经历本身，而是对经历的最后一次复述</mark><sup class="ink">1</sup>。复述越多，细节越被当下的需要改写。</p>
+        <p>这对个人资料库有一个直接的推论：如果只保留结论，不保留结论出现时的上下文，<span class="selecting">那么下一次读到它的人——无论是自己，还是一个 Agent——都只能在最新的复述上继续复述<span class="selection-bar"><span class="swatch" style="background:#e9c46a"></span><span class="swatch" style="background:#e0805c"></span><span class="swatch" style="background:#8fb39a"></span><script>document.write(`<button class="btn">${icon('quote')}存为摘录</button><button class="btn">批注</button><button class="btn">${icon('spark')}问 AI</button>`)</script></span></span>。</p>
+        <h2>保存什么</h2>
+        <p>值得保存的不只是摘录本身，还有它从哪里来、在什么问题下被摘出、和哪些想法放在一起过。<mark>换设备、换 Agent，都不应从零开始</mark><sup>2</sup>。来源、位置和认可状态是同一张卡的一部分，而不是附加的元数据。</p>
+        <p>当 AI 参与整理时，界面需要始终回答两个问题：这段话是谁写的？主人认可了吗？</p>
+      </article>
+
+      <aside class="margin" aria-label="批注">
+        <div class="note">
+          <div class="head"><span class="mini">1</span><span class="meta">摘录 · k–0142</span><span class="meta">p.381</span></div>
+          已存为卡片，来自《思考，快与慢》。放在「读书与思考」白板上。
+        </div>
+        <div class="note ai">
+          <div class="head"><span class="lamp"></span><span class="meta">ai 批注 · 待认可</span><span class="meta">codex</span></div>
+          这一句和 k–0157「上下文连续性」表达的是同一前提，建议合并为一张卡，并把本段作为来源。
+          <div class="acts"><button class="btn primary">认可</button><button class="btn line">查看依据</button><button class="btn">退回</button></div>
+        </div>
+        <div class="note">
+          <div class="head"><span class="mini c">2</span><span class="meta">我的批注</span><span class="meta">今天 09:40</span></div>
+          这是 KOS 同步设计的出发点，可以写进 Umeda 的产品方向。
+        </div>
+      </aside>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>

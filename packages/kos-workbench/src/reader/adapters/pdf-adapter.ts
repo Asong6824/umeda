@@ -1,5 +1,6 @@
 import * as pdfjsModule from 'pdfjs-dist';
-pdfjsModule.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
+// A host page may already own the shared pdf.js worker setting; never replace it.
+if (!pdfjsModule.GlobalWorkerOptions.workerSrc) pdfjsModule.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
 const loadPdfJs = async () => pdfjsModule;
 type TFile = { path: string };
 type App = { vault: { readBinary(file: TFile): Promise<ArrayBuffer> } };

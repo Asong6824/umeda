@@ -20,7 +20,7 @@ vi.mock('../endpointManifestCache', () => ({
   },
 }));
 const base = (region: ClientEndpointRegion) =>
-  `https://hotfix.cindy.${region === 'cn' ? 'com.cn' : 'app'}/cindy`;
+  region === 'cn' ? 'https://hotfix.cindy.com.cn/cindy' : 'https://umeda.asong.one';
 const text = (region: ClientEndpointRegion) =>
   getBundledEndpointManifest(region, `${base(region)}/endpoint.json`)!;
 const offline = async () => ({ ok: false as const, detail: 'ERR_CONNECTION_TIMED_OUT' });

@@ -17,10 +17,14 @@ import { dispatchLibrary } from '../library/rpc';
 import { readerIdentity, restoreReaderContext } from '../reader/identity';
 import { resolveReference } from '../documents';
 import { CardRepository } from '../cards/repository';
-import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard } from '../cards/model';
+import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, isWhiteboard } from '../cards/model';
 import { movePlacements, selectedCards } from '../cards/geometry';
 import { prepareCardAiAction, submitPluginCardAction } from '../cards/actions';
 import { stampAgentCard } from '../cards/provenance';
+import { appendResourceEntry, parseResourceEntries } from '../cards/resourceNote';
+import { mentionLink } from '../cards/links';
+import { collectHighlights } from '../cards/highlights';
+import { scopeWorkbenchCss } from '../ui/scopeCss';
 
 describe('portable KOS workbench', () => {
   // Unit: section movement must move contained cards once, keep outside cards fixed,
@@ -63,6 +67,15 @@ describe('portable KOS workbench', () => {
     expect(needsReview(next)).toBe(false);
     expect(splitMarkdown((await repository.reviewBase(next))!).body).toBe('Proposed new idea');
     expect(store.files('notes').some(item => item.path === firstSnapshot)).toBe(true);
+    // The whiteboard's inline editor saves through the same entry: the owner's own prose is accepted, identity kept.
+    current = store.files('notes').find(item => item.path === file.path)!;
+    const revised = stampAgentCard(file.path, patchMarkdown(next, {}, 'AI again'), next);
+    await store.saveText('notes', file.path, revised, current.revision);
+    current = store.files('notes').find(item => item.path === file.path)!;
+    const owned = await repository.saveEdit(current, current.revision, patchMarkdown(revised, {}, 'Owner wording'));
+    expect(needsReview(owned)).toBe(false);
+    expect(parseMetadata(splitMarkdown(owned).frontmatter).card_id).toBe(parseMetadata(splitMarkdown(accepted).frontmatter).card_id);
+    expect(splitMarkdown((await repository.reviewBase(owned))!).body).toBe('Owner wording');
     store.dispose();
   });
   // Unit: only selected notes leave the view; public task calls use stable keys and
@@ -148,6 +161,102 @@ describe('portable KOS workbench', () => {
     expect(needsReview(patchMarkdown(reviewed, {}, 'Changed by AI'))).toBe(true);
     store.dispose();
   });
+  // Unit: kos-convergence §2. One resource note per source collects highlights and AI
+  // breakdown; splitting copies chosen entries into a card that keeps the source and position,
+  // and the note keeps its text. Gap: no prior coverage. Minimal: two highlights, one AI entry.
+  it('collects highlights in one resource note per source and splits entries into a sourced card', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('books/book.md', '# Book\n\nAlpha. Beta.');
+    const store = new LibraryService(data.host); await store.initialize();
+    const repository = new CardRepository(store, 'notes'), source = store.files('notes').find(file => file.path === 'books/book.md')!;
+    const first = await repository.addHighlight(source, 'Alpha.', 'markdown:1', '第 1 段', 'my note');
+    const second = await repository.addHighlight(store.files('notes').find(file => file.path === source.path)!, 'Beta.', 'markdown:2', '第 2 段', '');
+    expect(second.file.path).toBe(first.file.path);
+    const noteFile = () => store.files('notes').find(file => file.path === first.file.path)!;
+    const withAi = appendResourceEntry(await store.readText('notes', noteFile()), { by: 'ai', section: '第一章', text: 'AI 拆解要点', label: 'p.3' });
+    await store.saveText('notes', first.file.path, withAi.text, noteFile().revision);
+    const noteText = await store.readText('notes', noteFile());
+    expect(parseResourceEntries(noteText).map(entry => [entry.by, entry.text])).toEqual([['human', '> Alpha.\n\nmy note'], ['human', '> Beta.'], ['ai', 'AI 拆解要点']]);
+    expect(needsReview(noteText)).toBe(false);
+    const card = await repository.splitEntries(noteFile(), [first.id, withAi.id], 'Alpha 与要点相关');
+    const cardText = await store.readText('notes', store.files('notes').find(file => file.path === card.path)!);
+    const meta = parseMetadata(splitMarkdown(cardText).frontmatter);
+    expect(meta).toMatchObject({ source_card: cardRef(source), source_location: 'markdown:1', source_blocks: [first.id, withAi.id], generated_by: 'mixed' });
+    expect(needsReview(cardText)).toBe(true);
+    const after = await store.readText('notes', noteFile());
+    expect(after).toContain('> Alpha.'); expect(after).toContain('AI 拆解要点');
+    expect(parseResourceEntries(after).find(entry => entry.id === first.id)?.splits).toEqual([card.path]);
+    store.dispose();
+  });
+  // Unit: kos-convergence §5 (highlight collection). Reader marks and resource-note entries
+  // live in two stores; the collection must show both, drop tombstoned marks, attach each to
+  // its source, and count unreadable records instead of failing. Gap: no prior coverage.
+  it('collects reader marks and resource-note entries, skipping deleted marks', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('books/a.md', '# A');
+    const store = new LibraryService(data.host); await store.initialize();
+    const source = store.files('notes').find(file => file.path === 'books/a.md')!, reading = readerIdentity('notes', source).readingPath;
+    const mark = (id: string, text: string) => ({ id, sourcePath: source.path, documentPath: source.path, extractPath: reading, kind: 'markdown', location: `annotation:${id}`, positionLabel: '', text, note: '', color: 'blue', anchor: { format: 'markdown', quote: text }, createdAt: '2026-11-27T00:00:00Z', updatedAt: '2026-11-27T00:00:00Z' });
+    await store.saveText('notes', reading, JSON.stringify({ version: 1, path: source.path, documentHash: source.hash, annotations: [mark('kept', 'Kept mark'), mark('gone', 'Gone mark')], deleted: { gone: '2026-11-28T00:00:00Z' } }), 0);
+    await store.saveText('notes', '90_系统/umeda/reading/broken.json', '{', 0);
+    await new CardRepository(store, 'notes').addHighlight(store.files('notes').find(file => file.path === source.path)!, 'Note entry', 'markdown:1', '', '');
+    const result = await collectHighlights(store, 'notes');
+    expect(result.items.map(item => [item.origin, item.text, item.source?.path])).toEqual([['mark', 'Kept mark', source.path], ['note', '> Note entry', source.path]]);
+    expect(result.unreadable).toBe(1);
+    store.dispose();
+  });
+  // Unit: kos-convergence §5 (mentions and backlinks). A backlink counts only when a
+  // wikilink resolves to the target: a plain mention of the name, a link inside a code
+  // block, or a link to a same-named file elsewhere must not count, and text not on this
+  // device is reported as uncovered. Gap: no prior link coverage. Minimal: five notes.
+  it('lists only resolved wikilinks as backlinks and reports search coverage', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('ideas/Focus.md', '# Focus'); await data.seed('other/Focus.md', '# Other focus');
+    await data.seed('notes/unread.md', 'never opened [[ideas/Focus]]');
+    const store = new LibraryService(data.host); await store.initialize();
+    const repository = new CardRepository(store, 'notes'), files = () => store.files('notes');
+    const target = files().find(file => file.path === 'ideas/Focus.md')!;
+    const linking = await repository.createNote('Links here', `See ${mentionLink(target)} for context.`);
+    await repository.createNote('Name only', 'Focus matters, but no link.');
+    await repository.createNote('Code only', '```\n[[ideas/Focus]]\n```');
+    await repository.createNote('Wrong file', 'Compare [[other/Focus]].');
+    const result = await repository.backlinks(files().find(file => file.path === target.path)!);
+    // The index excerpt narrows candidates, so a not-yet-downloaded note that truly links is found too.
+    expect(result.links.map(link => link.file.path).sort()).toEqual([linking.path, 'notes/unread.md'].sort());
+    expect(result.links.find(link => link.file.path === linking.path)?.snippet).toContain('See Focus for context.');
+    expect(result.covered).toBeLessThan(result.total);
+    store.dispose();
+  });
+  // Unit: boards are JSON Canvas so other canvas tools open them. Gap: earlier tests only
+  // used Markdown boards. Minimal: one canvas with a file node, a group, a node type Umeda
+  // cannot show, and a moved card. Saving must keep foreign content and follow the move.
+  it('saves JSON Canvas boards without dropping foreign nodes and follows moved cards', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('notes/idea.md', '# Idea');
+    await data.seed('whiteboards/Shared.canvas', JSON.stringify({ nodes: [
+      { id: 'f', type: 'file', file: 'notes/idea.md', x: 0, y: 0, width: 300, height: 200, color: '4' },
+      { id: 'g', type: 'group', label: 'Group', x: -40, y: -60, width: 400, height: 300 },
+      { id: 'web', type: 'link', url: 'https://example.com', x: 500, y: 0, width: 300, height: 200 },
+    ], edges: [{ id: 'e1', fromNode: 'f', toNode: 'web' }, { id: 'e2', fromNode: 'g', toNode: 'f', label: '包含' }] }));
+    const store = new LibraryService(data.host); await store.initialize();
+    const repository = new CardRepository(store, 'notes'), files = () => store.files('notes');
+    const canvas = files().find(file => file.path === 'whiteboards/Shared.canvas')!;
+    expect(isWhiteboard(canvas)).toBe(true);
+    const board = await repository.readBoard(canvas);
+    expect(board.items.map(item => [item.id, item.kind])).toEqual([['f', 'card'], ['g', 'section']]);
+    expect(board.links).toMatchObject([{ id: 'e2', label: '包含' }]);
+    const note = files().find(file => file.path === 'notes/idea.md')!;
+    await store.move('notes', note.path, 'notes/moved.md', note.revision); await store.refresh();
+    await repository.saveBoard(files().find(file => file.path === canvas.path)!, { ...board, items: board.items.map(item => item.id === 'g' ? { ...item, text: 'Renamed' } : item) });
+    const saved = JSON.parse(await store.readText('notes', files().find(file => file.path === canvas.path)!));
+    expect(saved.nodes.find((node: { id: string }) => node.id === 'f')).toMatchObject({ file: 'notes/moved.md', color: '4' });
+    expect(saved.nodes.find((node: { id: string }) => node.id === 'g').label).toBe('Renamed');
+    expect(saved.nodes.find((node: { id: string }) => node.id === 'web')).toMatchObject({ type: 'link', url: 'https://example.com' });
+    expect(saved.edges.map((edge: { id: string }) => edge.id).sort()).toEqual(['e1', 'e2']);
+    await data.seed('whiteboards/Broken.canvas', '{"nodes":[{"id":"x"}]}');
+    await store.refresh();
+    const broken = files().find(file => file.path === 'whiteboards/Broken.canvas')!, before = await store.readText('notes', broken);
+    await expect(repository.saveBoard(broken, { version: 1, items: [], links: [] })).rejects.toThrow('INVALID_WHITEBOARD');
+    expect(await store.readText('notes', broken)).toBe(before);
+    store.dispose();
+  });
   it('preserves an unreadable future whiteboard instead of resetting it', async () => {
     const data = fixture(); await data.initialize(); await data.seed('whiteboards/future.md', patchMarkdown('', { type: 'whiteboard', title: 'Future' }, '{"version":2,"items":[],"links":[]}'));
     const store = new LibraryService(data.host); await store.initialize(); const file = store.files('notes')[0];
@@ -170,7 +279,8 @@ describe('portable KOS workbench', () => {
     const repository = new CardRepository(client, 'notes');
     const board = await repository.createBoard('Immediately open');
     expect(board.revision).toBe(0);
-    expect(await repository.readBoard(board)).toEqual({ version: 1, items: [], links: [] });
+    expect(board.path).toBe('whiteboards/Immediately open.canvas');
+    expect(await repository.readBoard(board)).toMatchObject({ version: 1, items: [], links: [] });
     client.dispose(); service.dispose();
   });
   // Unit/U06: incomplete extraction must not claim complete coverage; stale-version
@@ -562,5 +672,11 @@ describe('portable KOS workbench', () => {
     expect(merged.annotations.map((item: { id: string }) => item.id).sort()).toEqual(['mac', 'phone']);
     expect(merged.deleted.deleted).toBe('2026-11-20');
     expect(mergeReadingStates(JSON.stringify(local), '{"version":2}')).toBeNull();
+  });
+  it('keeps keyframe steps intact when scoping the stylesheet for Desktop', () => {
+    // A nested at-rule used to end at its first inner brace, scoping later steps and leaking the rest.
+    const out = scopeWorkbenchCss('@keyframes pulse { 0% { opacity: 0; } 50% { opacity: 1; } }\n.lamp { animation: pulse 1s; }', '.kos-native');
+    expect(out).toContain('@keyframes pulse { 0% { opacity: 0; } 50% { opacity: 1; } }');
+    expect(out).toContain('.kos-native .lamp { animation: pulse 1s; }');
   });
 });

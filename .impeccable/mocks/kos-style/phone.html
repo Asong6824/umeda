@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>KOS 效果图 · 手机</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="home.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="phone-stage"><div class="phone">
+  <div class="p-status"><span>9:41</span><span class="glyph"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+  <div class="p-h"><span class="dots">kos</span><script>document.write(`<button class="iconbtn" aria-label="搜索">${icon('search')}</button>`)</script></div>
+  <div class="p-body">
+    <div class="p-widgets">
+      <div class="w"><div class="meta"><span>今天</span><span>周六</span></div><div class="big">28</div><div class="cap">已记 4 条</div></div>
+      <div class="w clay"><div class="meta"><span>待认可</span><span>ai</span></div><div class="big">03</div><div class="cap">Codex 2 · Claude 1</div></div>
+    </div>
+    <div class="p-card ai">
+      <span class="meta ai-tag"><span class="lamp"></span>ai 生成 · 待认可 · codex</span>
+      <h4>两张卡的共同前提</h4>
+      <p>两者都假设“复述”会改写原始记忆；若前提不成立，第二条结论也随之失效。</p>
+      <div class="acts"><button class="btn primary">认可</button><button class="btn line">对照</button><button class="btn">退回</button></div>
+    </div>
+    <div class="p-card">
+      <span class="meta">摘录 · k–0142</span>
+      <h4 style="font:400 15px/1.7 var(--serif)">“我们记住的不是经历本身，而是对经历的最后一次复述。”</h4>
+      <p class="meta" style="margin-top:8px;text-transform:none">思考，快与慢 · p.381</p>
+    </div>
+    <div class="p-card"><span class="meta">随手记 · 08:30</span><h4>完成了基础同步验证</h4></div>
+  </div>
+  <script>document.write(`<button class="p-fab">${icon('plus')}记一条</button>`)</script>
+  <nav class="p-tab"><script>document.write(`
+    <button aria-current="page">${icon('note')}随手记</button>
+    <button>${icon('board')}白板</button>
+    <button><span class="badge">${icon('check')}</span>待认可</button>
+    <button>${icon('book')}资料</button>`)</script></nav>
+</div></div>
+</body>
+</html>

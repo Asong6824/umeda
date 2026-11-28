@@ -49,7 +49,7 @@ export function indexedObjects(files: VaultSummary[]): { objects: KosObject[]; i
 export function displayTitle(file: VaultSummary): string {
   try { const title = parseMetadata(file.frontmatter).title; if (typeof title === 'string' && title.trim()) return title; } catch { /* Path remains usable. */ }
   const heading = /^#\s+(.+)$/m.exec(file.excerpt)?.[1];
-  return heading ?? file.path.split('/').at(-1)!.replace(/\.md$/i, '');
+  return heading ?? file.path.split('/').at(-1)!.replace(/\.(md|canvas)$/i, '');
 }
 /** Resolve wikilinks/relative links without admitting any path outside the selected Vault. */
 export function resolveReference(reference: string, from: string, files: VaultSummary[]): VaultSummary | undefined {

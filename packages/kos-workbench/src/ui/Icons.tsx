@@ -8,9 +8,19 @@ export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: strin
     folder: 'M3 5h7l2 3h9v12H3z', grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     clock: 'M12 7v5l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     grip: 'M8 4v1m0 6v1m0 6v1m8-15v1m0 6v1m0 6v1',
-    undo: 'M9 5L3 11l6 6M3 11h11a6 6 0 0 1 0 12', resize: 'M10 20l10-10M16 20l4-4',
-    note: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+    undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'm15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+    resize: 'M10 20l10-10M16 20l4-4',
+    note: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h3',
     settings: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',
+    board: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM8 8h.01M16 8h.01M8 16h.01M16 16h.01',
+    cards: 'M6 6h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8 3h10a2 2 0 0 1 2 2v12',
+    tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01',
+    review: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM8 12l3 3 5-6',
+    shelf: 'M4 4h16M4 12h16M4 20h16M7 4v16M17 4v16',
+    quote: 'M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6',
+    spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',
+    frame: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4', minus: 'M5 12h14', chevron: 'm6 9 6 6 6-6',
+    more: 'M5 12h.01M12 12h.01M19 12h.01', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5',
   };
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name] ?? paths.note} /></svg>;
 }

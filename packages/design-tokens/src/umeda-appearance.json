@@ -2,7 +2,7 @@
   "$description": "个人 Umeda 外观配置正本。active 选择方案；绑定引用 DTCG Token，数值与新 Token 均在本文件或现有设计源维护。original 不覆盖现有默认。修改后运行 design-tokens generate。",
   "$extensions": {
     "com.umeda.appearance": {
-      "active": "editorial",
+      "active": "paper",
       "schemes": {
         "original": {
           "brandStyle": "illustrated",
@@ -456,6 +456,409 @@
                 "errorText": "semantic.umeda.editorial.hex-f1eee9",
                 "errorBorder": "semantic.umeda.editorial.hex-82796a",
                 "sharedTaskConfirmForeground": "semantic.umeda.editorial.hex-141413"
+              }
+            }
+          }
+        },
+        "paper": {
+          "brandStyle": "illustrated",
+          "desktop": {
+            "colors": {
+              "light": {
+                "surface": "semantic.umeda.paper.hex-f6f4ee",
+                "surface-elevated": "semantic.umeda.paper.hex-fffdf8",
+                "surface-elevated-soft": "semantic.umeda.paper.hex-f3f0e8",
+                "surface-card-ivory": "semantic.umeda.paper.hex-fffdf8",
+                "surface-chip": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "surface-chip-alt": "semantic.umeda.paper.hex-f3f0e8",
+                "surface-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "surface-hover-soft": "semantic.umeda.paper.rgba-e1ddd2-0_28",
+                "surface-on-card": "semantic.umeda.paper.hex-fffdf8",
+                "switch-track-off": "semantic.umeda.paper.hex-6b675e",
+                "switch-track-on": "semantic.umeda.paper.hex-c0603a",
+                "status-badge-fg": "semantic.umeda.paper.hex-1b1a17",
+                "border-default": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "text-primary": "semantic.umeda.paper.hex-1b1a17",
+                "text-primary-on-dark": "semantic.umeda.paper.hex-fffdf8",
+                "text-primary-emphasis": "semantic.umeda.paper.hex-1b1a17",
+                "text-primary-inv": "semantic.umeda.paper.hex-fffdf8",
+                "text-primary-body-strong": "semantic.umeda.paper.hex-1b1a17",
+                "text-secondary": "semantic.umeda.paper.hex-625e56",
+                "text-secondary-cross": "semantic.umeda.paper.hex-6b675e",
+                "text-secondary-mid": "semantic.umeda.paper.hex-3a3833",
+                "text-tertiary": "semantic.umeda.paper.hex-6b675e",
+                "text-tertiary-stone": "semantic.umeda.paper.hex-625e56",
+                "text-tertiary-mid": "semantic.umeda.paper.hex-3a3833",
+                "text-disabled": "semantic.umeda.paper.hex-9d988c",
+                "text-disabled-tertiary": "semantic.umeda.paper.hex-6b675e",
+                "accent-cta-bg": "semantic.umeda.paper.hex-1b1a17",
+                "accent-cta-bg-pure": "semantic.umeda.paper.hex-1b1a17",
+                "accent-emphasis": "semantic.umeda.paper.hex-b4502c",
+                "accent-soft": "semantic.umeda.paper.hex-2a2925",
+                "accent-hover": "semantic.umeda.paper.hex-3a3833",
+                "accent-pure-cta-fg": "semantic.umeda.paper.hex-fffdf8",
+                "accent": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "agent-actions-rail": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "ask-checkbox-border": "semantic.umeda.paper.hex-3a3833",
+                "ask-option-list-bg": "semantic.umeda.paper.hex-fffdf8",
+                "background": "semantic.umeda.paper.triplet-f6f4ee",
+                "chat-input-bg": "semantic.umeda.paper.hex-fffdf8",
+                "chat-input-border-focus": "semantic.umeda.paper.rgba-d9825c-0_45",
+                "chat-input-chip-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "chat-input-text": "semantic.umeda.paper.hex-1b1a17",
+                "color-primary": "semantic.umeda.paper.hex-1b1a17",
+                "caret-accent": "semantic.umeda.paper.hex-c0603a",
+                "confirm-bg": "semantic.umeda.paper.hex-fffdf8",
+                "confirm-btn-primary-bg": "semantic.umeda.paper.hex-1b1a17",
+                "confirm-btn-primary-text": "semantic.umeda.paper.hex-fffdf8",
+                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "confirm-btn-secondary-hover": "semantic.umeda.paper.rgba-e1ddd2-0_50",
+                "confirm-btn-secondary-text": "semantic.umeda.paper.hex-1b1a17",
+                "confirm-title": "semantic.umeda.paper.hex-1b1a17",
+                "file-chip-bg": "semantic.umeda.paper.rgba-cfcabd-0_90",
+                "file-remove-bg": "semantic.umeda.paper.hex-3a3833",
+                "info-700": "semantic.umeda.paper.hex-b4502c",
+                "model-trigger-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "model-item-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "msg-link": "semantic.umeda.paper.hex-b4502c",
+                "msg-scrollbar-hover": "semantic.umeda.paper.rgba-cfcabd-0_90",
+                "msg-user-bg": "semantic.umeda.paper.hex-fffdf8",
+                "muted": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "muted-foreground": "semantic.umeda.paper.triplet-625e56",
+                "perm-auto-selected-text": "semantic.umeda.paper.hex-b4502c",
+                "perm-allow-btn-bg": "semantic.umeda.paper.hex-1b1a17",
+                "perm-allow-btn-text": "semantic.umeda.paper.hex-fffdf8",
+                "perm-allow-kbd-bg": "semantic.umeda.paper.rgba-fffdf8-0_16",
+                "perm-allow-kbd-border": "semantic.umeda.paper.rgba-fffdf8-0_30",
+                "perm-code-bg": "semantic.umeda.paper.hex-f3f0e8",
+                "perm-item-selected-bg": "semantic.umeda.paper.rgba-cfcabd-0_78",
+                "plan-outline-active-bg": "semantic.umeda.paper.rgba-cfcabd-0_78",
+                "plan-toolbar-btn-hover-bg": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "popover": "semantic.umeda.paper.triplet-fffdf8",
+                "primary-foreground": "semantic.umeda.paper.triplet-fffdf8",
+                "search-match-fg": "semantic.umeda.paper.triplet-1b1a17",
+                "secondary": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "settings-btn-primary-text": "semantic.umeda.paper.hex-fffdf8",
+                "settings-btn-secondary-hover-bg": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "text-placeholder": "semantic.umeda.paper.hex-9d988c",
+                "settings-integration-avatar-bg": "semantic.umeda.paper.hex-fffdf8",
+                "settings-logout-bg": "semantic.umeda.paper.hex-fffdf8",
+                "settings-menu-bg-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "settings-menu-bg-selected": "semantic.umeda.paper.rgba-cfcabd-0_78",
+                "settings-source-link": "semantic.umeda.paper.hex-b4502c",
+                "settings-theme-auto-dark": "semantic.umeda.paper.hex-1b1a17",
+                "sidebar-action-icon": "semantic.umeda.paper.triplet-6b675e",
+                "cmd-palette-item-meta": "semantic.umeda.paper.hex-625e56",
+                "sidebar-item-active-foreground": "semantic.umeda.paper.hex-1b1a17",
+                "sidebar-item-active": "semantic.umeda.paper.triplet-d6d1c4",
+                "splash-bg": "semantic.umeda.paper.triplet-f6f4ee",
+                "splash-text": "semantic.umeda.paper.triplet-625e56",
+                "splash-text-destructive": "semantic.umeda.paper.triplet-1b1a17",
+                "splash-text-muted": "semantic.umeda.paper.triplet-6b675e",
+                "titlebar-icon": "semantic.umeda.paper.triplet-625e56",
+                "tooltip-bg": "semantic.umeda.paper.hex-3a3833",
+                "tooltip-text": "semantic.umeda.paper.hex-fffdf8",
+                "update-btn-border": "semantic.umeda.paper.hex-1b1a17",
+                "update-btn-bg": "semantic.umeda.paper.hex-1b1a17",
+                "update-btn-text": "semantic.umeda.paper.hex-fffdf8",
+                "accent-foreground": "semantic.umeda.paper.triplet-1b1a17",
+                "panel-bg": "semantic.umeda.paper.hex-f6f4ee",
+                "primary": "semantic.umeda.paper.triplet-1b1a17",
+                "ring": "semantic.umeda.paper.triplet-d9825c-0_45",
+                "settings-theme-auto-light": "semantic.umeda.paper.hex-f6f4ee",
+                "foreground": "semantic.umeda.paper.triplet-1b1a17",
+                "border": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "input": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "secondary-foreground": "semantic.umeda.paper.triplet-1b1a17",
+                "popover-foreground": "semantic.umeda.paper.triplet-1b1a17",
+                "titlebar": "semantic.umeda.paper.triplet-f6f4ee",
+                "titlebar-border": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "titlebar-button-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "titlebar-control-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "sidebar": "semantic.umeda.paper.triplet-efece4",
+                "sidebar-border": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "sidebar-item-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
+                "sidebar-search-bg": "semantic.umeda.paper.triplet-f6f4ee",
+                "sidebar-search-input-bg": "semantic.umeda.paper.rgba-fffdf8-0_55",
+                "sidebar-muted": "semantic.umeda.paper.triplet-625e56",
+                "surface-translucent-main": "semantic.umeda.paper.hex-f6f4ee",
+                "surface-translucent-overlay": "semantic.umeda.paper.rgba-fffdf8-0_90",
+                "composer-pill-bg": "semantic.umeda.paper.hex-fffdf8",
+                "composer-pill-icon": "semantic.umeda.paper.hex-1b1a17",
+                "send-btn-bg": "semantic.umeda.paper.hex-1b1a17",
+                "send-btn-icon": "semantic.umeda.paper.hex-fffdf8",
+                "send-btn-disabled-bg": "semantic.umeda.paper.hex-cfcabd",
+                "send-btn-disabled-icon": "semantic.umeda.paper.hex-fffdf8",
+                "ask-header-chip-bg": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "create-agent-control-bg": "semantic.umeda.paper.hex-fffdf8",
+                "create-agent-control-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "create-agent-control-icon": "semantic.umeda.paper.hex-1b1a17",
+                "create-agent-control-text": "semantic.umeda.paper.hex-1b1a17",
+                "create-agent-quick-card-bg": "semantic.umeda.paper.hex-fffdf8",
+                "create-agent-quick-card-bg-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
+                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "create-agent-quick-card-icon": "semantic.umeda.paper.hex-1b1a17",
+                "create-agent-quick-card-icon-bg": "semantic.umeda.paper.hex-f6f4ee",
+                "create-agent-quick-card-text": "semantic.umeda.paper.hex-1b1a17",
+                "create-agent-segment-inactive-text": "semantic.umeda.paper.hex-6b675e",
+                "create-agent-segment-track-bg": "semantic.umeda.paper.hex-f6f4ee",
+                "create-agent-send-disabled-bg": "semantic.umeda.paper.hex-f6f4ee",
+                "create-agent-send-disabled-icon": "semantic.umeda.paper.hex-9d988c",
+                "md-table-bg": "semantic.umeda.paper.rgba-f3f0e8-0_55",
+                "settings-integration-avatar-border": "semantic.umeda.paper.hex-e1ddd2",
+                "sidebar-list-muted": "semantic.umeda.paper.hex-6b675e",
+                "sidebar-nav-text": "semantic.umeda.paper.hex-1b1a17",
+                "sidebar-user-card-bg-hover": "semantic.umeda.paper.rgba-e1ddd2-0_50",
+                "sidebar-user-card-border": "semantic.umeda.paper.rgba-cfcabd-0_90",
+                "sidebar-user-card-text": "semantic.umeda.paper.hex-1b1a17",
+                "completion-badge-fg": "semantic.umeda.paper.hex-1b1a17",
+                "create-agent-control-bg-pressed": "semantic.umeda.paper.rgba-cfcabd-0_78",
+                "create-agent-send-icon": "semantic.umeda.paper.hex-fffdf8",
+                "slider-track": "semantic.umeda.paper.hex-9d988c",
+                "slider-fill": "semantic.umeda.paper.hex-c0603a",
+                "slider-thumb": "semantic.umeda.paper.hex-fffdf8",
+                "segmented-selected-bg": "semantic.umeda.paper.hex-fffdf8",
+                "segmented-selected-border": "semantic.umeda.paper.hex-e1ddd2",
+                "segmented-option-fg": "semantic.umeda.paper.hex-625e56",
+                "segmented-hover-bg": "semantic.umeda.paper.hex-e9e5da",
+                "search-match-bg": "semantic.umeda.paper.triplet-ffcb3d",
+                "search-match-active-bg": "semantic.umeda.paper.triplet-f5961a",
+                "focus-ring": "semantic.umeda.paper.hex-b4502c",
+                "surface-translucent-sidebar": "semantic.umeda.paper.rgba-efece4-0_85"
+              },
+              "dark": {
+                "surface": "semantic.umeda.paper.hex-171613",
+                "surface-elevated": "semantic.umeda.paper.hex-1d1b18",
+                "surface-elevated-soft": "semantic.umeda.paper.hex-1a1916",
+                "surface-card-ivory": "semantic.umeda.paper.hex-1d1b18",
+                "surface-chip": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "surface-chip-alt": "semantic.umeda.paper.hex-1a1916",
+                "surface-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "surface-hover-soft": "semantic.umeda.paper.rgba-f1eee6-0_04",
+                "surface-on-card": "semantic.umeda.paper.hex-171613",
+                "switch-track-off": "semantic.umeda.paper.hex-7d786d",
+                "switch-track-on": "semantic.umeda.paper.hex-c0603a",
+                "status-badge-fg": "semantic.umeda.paper.hex-171613",
+                "border-default": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "text-primary": "semantic.umeda.paper.hex-f1eee6",
+                "text-primary-on-dark": "semantic.umeda.paper.hex-fffdf8",
+                "text-primary-emphasis": "semantic.umeda.paper.hex-f1eee6",
+                "text-primary-inv": "semantic.umeda.paper.hex-171613",
+                "text-primary-body-strong": "semantic.umeda.paper.hex-f1eee6",
+                "text-secondary": "semantic.umeda.paper.hex-a7a296",
+                "text-secondary-cross": "semantic.umeda.paper.hex-9b968a",
+                "text-secondary-mid": "semantic.umeda.paper.hex-d6d2c8",
+                "text-tertiary": "semantic.umeda.paper.hex-9b968a",
+                "text-tertiary-stone": "semantic.umeda.paper.hex-a7a296",
+                "text-tertiary-mid": "semantic.umeda.paper.hex-d6d2c8",
+                "text-disabled": "semantic.umeda.paper.hex-7d786d",
+                "text-disabled-tertiary": "semantic.umeda.paper.hex-9b968a",
+                "accent-cta-bg": "semantic.umeda.paper.hex-f1eee6",
+                "accent-cta-bg-pure": "semantic.umeda.paper.hex-f1eee6",
+                "accent-emphasis": "semantic.umeda.paper.hex-e0805c",
+                "accent-soft": "semantic.umeda.paper.hex-b8b3a7",
+                "accent-hover": "semantic.umeda.paper.hex-d6d2c8",
+                "accent-pure-cta-fg": "semantic.umeda.paper.hex-171613",
+                "accent": "semantic.umeda.paper.triplet-f1eee6-0_06",
+                "agent-actions-rail": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "ask-checkbox-border": "semantic.umeda.paper.hex-d6d2c8",
+                "ask-option-list-bg": "semantic.umeda.paper.hex-24221e",
+                "background": "semantic.umeda.paper.triplet-171613",
+                "chat-input-bg": "semantic.umeda.paper.hex-1d1b18",
+                "chat-input-border-focus": "semantic.umeda.paper.rgba-e0805c-0_45",
+                "chat-input-chip-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "chat-input-text": "semantic.umeda.paper.hex-f1eee6",
+                "color-primary": "semantic.umeda.paper.hex-f1eee6",
+                "caret-accent": "semantic.umeda.paper.hex-e0805c",
+                "confirm-bg": "semantic.umeda.paper.hex-1d1b18",
+                "confirm-btn-primary-bg": "semantic.umeda.paper.hex-f1eee6",
+                "confirm-btn-primary-text": "semantic.umeda.paper.hex-171613",
+                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "confirm-btn-secondary-hover": "semantic.umeda.paper.rgba-f1eee6-0_08",
+                "confirm-btn-secondary-text": "semantic.umeda.paper.hex-f1eee6",
+                "confirm-title": "semantic.umeda.paper.hex-f1eee6",
+                "file-chip-bg": "semantic.umeda.paper.rgba-f1eee6-0_13",
+                "file-remove-bg": "semantic.umeda.paper.hex-d6d2c8",
+                "info-700": "semantic.umeda.paper.hex-e0805c",
+                "model-trigger-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "model-item-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "msg-link": "semantic.umeda.paper.hex-e0805c",
+                "msg-scrollbar-hover": "semantic.umeda.paper.rgba-f1eee6-0_13",
+                "msg-user-bg": "semantic.umeda.paper.hex-1d1b18",
+                "muted": "semantic.umeda.paper.triplet-f1eee6-0_06",
+                "muted-foreground": "semantic.umeda.paper.triplet-a7a296",
+                "perm-auto-selected-text": "semantic.umeda.paper.hex-e0805c",
+                "perm-allow-btn-bg": "semantic.umeda.paper.hex-f1eee6",
+                "perm-allow-btn-text": "semantic.umeda.paper.hex-171613",
+                "perm-allow-kbd-bg": "semantic.umeda.paper.rgba-000000-0_08",
+                "perm-allow-kbd-border": "semantic.umeda.paper.rgba-000000-0_20",
+                "perm-code-bg": "semantic.umeda.paper.hex-1a1916",
+                "perm-item-selected-bg": "semantic.umeda.paper.rgba-f1eee6-0_14",
+                "plan-outline-active-bg": "semantic.umeda.paper.rgba-f1eee6-0_14",
+                "plan-toolbar-btn-hover-bg": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "popover": "semantic.umeda.paper.triplet-262420",
+                "primary-foreground": "semantic.umeda.paper.triplet-171613",
+                "search-match-fg": "semantic.umeda.paper.triplet-f1eee6",
+                "secondary": "semantic.umeda.paper.triplet-f1eee6-0_06",
+                "settings-btn-primary-text": "semantic.umeda.paper.hex-171613",
+                "settings-btn-secondary-hover-bg": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "text-placeholder": "semantic.umeda.paper.hex-7d786d",
+                "settings-integration-avatar-bg": "semantic.umeda.paper.hex-1a1916",
+                "settings-logout-bg": "semantic.umeda.paper.hex-1d1b18",
+                "settings-menu-bg-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "settings-menu-bg-selected": "semantic.umeda.paper.rgba-f1eee6-0_14",
+                "settings-source-link": "semantic.umeda.paper.hex-e0805c",
+                "settings-theme-auto-dark": "semantic.umeda.paper.hex-171613",
+                "sidebar-action-icon": "semantic.umeda.paper.triplet-9b968a",
+                "cmd-palette-item-meta": "semantic.umeda.paper.hex-a7a296",
+                "sidebar-item-active-foreground": "semantic.umeda.paper.hex-f1eee6",
+                "sidebar-item-active": "semantic.umeda.paper.triplet-322f29",
+                "splash-bg": "semantic.umeda.paper.triplet-171613",
+                "splash-text": "semantic.umeda.paper.triplet-a7a296",
+                "splash-text-destructive": "semantic.umeda.paper.triplet-f1eee6",
+                "splash-text-muted": "semantic.umeda.paper.triplet-9b968a",
+                "titlebar-icon": "semantic.umeda.paper.triplet-a7a296",
+                "tooltip-bg": "semantic.umeda.paper.hex-2c2a25",
+                "tooltip-text": "semantic.umeda.paper.hex-fffdf8",
+                "update-btn-border": "semantic.umeda.paper.hex-f1eee6",
+                "update-btn-bg": "semantic.umeda.paper.hex-f1eee6",
+                "update-btn-text": "semantic.umeda.paper.hex-171613",
+                "accent-foreground": "semantic.umeda.paper.triplet-f1eee6",
+                "panel-bg": "semantic.umeda.paper.hex-171613",
+                "primary": "semantic.umeda.paper.triplet-f1eee6",
+                "ring": "semantic.umeda.paper.triplet-e0805c-0_45",
+                "settings-theme-auto-light": "semantic.umeda.paper.hex-f1eee6",
+                "foreground": "semantic.umeda.paper.triplet-f1eee6",
+                "border": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "input": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "secondary-foreground": "semantic.umeda.paper.triplet-f1eee6",
+                "popover-foreground": "semantic.umeda.paper.triplet-f1eee6",
+                "titlebar": "semantic.umeda.paper.triplet-171613",
+                "titlebar-border": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "titlebar-button-hover": "semantic.umeda.paper.triplet-f1eee6-0_06",
+                "titlebar-control-hover": "semantic.umeda.paper.triplet-f1eee6-0_06",
+                "sidebar": "semantic.umeda.paper.triplet-1d1b18",
+                "sidebar-border": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "sidebar-item-hover": "semantic.umeda.paper.triplet-f1eee6-0_09",
+                "sidebar-search-bg": "semantic.umeda.paper.triplet-171613",
+                "sidebar-search-input-bg": "semantic.umeda.paper.rgba-000000-0_25",
+                "sidebar-muted": "semantic.umeda.paper.triplet-a7a296",
+                "surface-translucent-main": "semantic.umeda.paper.hex-171613",
+                "surface-translucent-overlay": "semantic.umeda.paper.rgba-171613-0_80",
+                "composer-pill-bg": "semantic.umeda.paper.hex-24221e",
+                "composer-pill-icon": "semantic.umeda.paper.hex-f1eee6",
+                "send-btn-bg": "semantic.umeda.paper.hex-f1eee6",
+                "send-btn-icon": "semantic.umeda.paper.hex-171613",
+                "send-btn-disabled-bg": "semantic.umeda.paper.hex-322f29",
+                "send-btn-disabled-icon": "semantic.umeda.paper.hex-4d4a43",
+                "ask-header-chip-bg": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "create-agent-control-bg": "semantic.umeda.paper.hex-24221e",
+                "create-agent-control-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "create-agent-control-icon": "semantic.umeda.paper.hex-f1eee6",
+                "create-agent-control-text": "semantic.umeda.paper.hex-f1eee6",
+                "create-agent-quick-card-bg": "semantic.umeda.paper.hex-1d1b18",
+                "create-agent-quick-card-bg-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
+                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "create-agent-quick-card-icon": "semantic.umeda.paper.hex-f1eee6",
+                "create-agent-quick-card-icon-bg": "semantic.umeda.paper.hex-171613",
+                "create-agent-quick-card-text": "semantic.umeda.paper.hex-f1eee6",
+                "create-agent-segment-inactive-text": "semantic.umeda.paper.hex-9b968a",
+                "create-agent-segment-track-bg": "semantic.umeda.paper.hex-171613",
+                "create-agent-send-disabled-bg": "semantic.umeda.paper.hex-322f29",
+                "create-agent-send-disabled-icon": "semantic.umeda.paper.hex-7d786d",
+                "md-table-bg": "semantic.umeda.paper.rgba-171613-0_55",
+                "settings-integration-avatar-border": "semantic.umeda.paper.rgba-f1eee6-0_08",
+                "sidebar-list-muted": "semantic.umeda.paper.hex-9b968a",
+                "sidebar-nav-text": "semantic.umeda.paper.hex-f1eee6",
+                "sidebar-user-card-bg-hover": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "sidebar-user-card-border": "semantic.umeda.paper.rgba-f1eee6-0_13",
+                "sidebar-user-card-text": "semantic.umeda.paper.hex-f1eee6",
+                "completion-badge-fg": "semantic.umeda.paper.hex-171613",
+                "create-agent-control-bg-pressed": "semantic.umeda.paper.rgba-f1eee6-0_14",
+                "create-agent-send-icon": "semantic.umeda.paper.hex-171613",
+                "slider-track": "semantic.umeda.paper.hex-5e574a",
+                "slider-fill": "semantic.umeda.paper.hex-e0805c",
+                "slider-thumb": "semantic.umeda.paper.hex-fffdf8",
+                "segmented-selected-bg": "semantic.umeda.paper.hex-322f29",
+                "segmented-selected-border": "semantic.umeda.paper.hex-45413a",
+                "segmented-option-fg": "semantic.umeda.paper.hex-a7a296",
+                "segmented-hover-bg": "semantic.umeda.paper.hex-2c2a25",
+                "search-match-bg": "semantic.umeda.paper.triplet-5a4419",
+                "search-match-active-bg": "semantic.umeda.paper.triplet-ffc14d",
+                "focus-ring": "semantic.umeda.paper.hex-e0805c",
+                "surface-translucent-sidebar": "semantic.umeda.paper.rgba-1d1b18-0_85"
+              }
+            }
+          },
+          "mobile": {
+            "colors": {
+              "light": {
+                "surface": "semantic.umeda.paper.hex-f6f4ee",
+                "surfaceElevated": "semantic.umeda.paper.hex-fffdf8",
+                "surfaceTranslucent": "semantic.umeda.paper.rgba-f6f4ee-0_78",
+                "surfaceTranslucentSidebar": "semantic.umeda.paper.rgba-f6f4ee-0_90",
+                "chatHeaderSurface": "semantic.umeda.paper.rgba-f6f4ee-0_90",
+                "chatHeaderDivider": "semantic.umeda.paper.hex-cfcabd",
+                "surfaceGlassPanel": "semantic.umeda.paper.hex-fffdf8",
+                "surfaceListRow": "semantic.umeda.paper.hex-fffdf8",
+                "surfaceListExpanded": "semantic.umeda.paper.hex-e1ddd2",
+                "chatCodeSurface": "semantic.umeda.paper.hex-f3f0e8",
+                "chatCodeBorder": "semantic.umeda.paper.hex-cfcabd",
+                "chatInlineCodeText": "semantic.umeda.paper.hex-5e574a",
+                "inputCaret": "semantic.umeda.paper.hex-c0603a",
+                "sheetSurface": "semantic.umeda.paper.rgba-f6f4ee-0_96",
+                "sheetActionSurface": "semantic.umeda.paper.hex-fffdf8",
+                "sheetActionBorder": "semantic.umeda.paper.hex-cfcabd",
+                "surfaceChip": "semantic.umeda.paper.hex-e1ddd2",
+                "border": "semantic.umeda.paper.hex-cfcabd",
+                "borderTranslucent": "semantic.umeda.paper.rgba-cfcabd-0_62",
+                "borderStrong": "semantic.umeda.paper.hex-6b675e",
+                "textPrimary": "semantic.umeda.paper.hex-1b1a17",
+                "groupMentionText": "semantic.umeda.paper.hex-b4502c",
+                "textSecondary": "semantic.umeda.paper.hex-3a3833",
+                "textTertiary": "semantic.umeda.paper.hex-5e574a",
+                "textPlaceholder": "semantic.umeda.paper.hex-6b675e",
+                "cta": "semantic.umeda.paper.hex-1b1a17",
+                "ctaText": "semantic.umeda.paper.hex-fffdf8",
+                "permAutoAccent": "semantic.umeda.paper.hex-c0603a",
+                "homeListFab": "semantic.umeda.paper.hex-1b1a17",
+                "errorText": "semantic.umeda.paper.hex-1b1a17",
+                "errorBorder": "semantic.umeda.paper.hex-6b675e",
+                "sharedTaskConfirmForeground": "semantic.umeda.paper.hex-fffdf8"
+              },
+              "dark": {
+                "surface": "semantic.umeda.paper.hex-171613",
+                "surfaceElevated": "semantic.umeda.paper.hex-1d1b18",
+                "surfaceTranslucent": "semantic.umeda.paper.rgba-171613-0_78",
+                "surfaceTranslucentSidebar": "semantic.umeda.paper.rgba-171613-0_85",
+                "chatHeaderSurface": "semantic.umeda.paper.rgba-171613-0_80",
+                "chatHeaderDivider": "semantic.umeda.paper.rgba-f1eee6-0_08",
+                "surfaceGlassPanel": "semantic.umeda.paper.hex-24221e",
+                "surfaceListRow": "semantic.umeda.paper.hex-1d1b18",
+                "surfaceListExpanded": "semantic.umeda.paper.hex-171613",
+                "chatCodeSurface": "semantic.umeda.paper.hex-1a1916",
+                "chatCodeBorder": "semantic.umeda.paper.hex-45413a",
+                "chatInlineCodeText": "semantic.umeda.paper.hex-9b968a",
+                "inputCaret": "semantic.umeda.paper.hex-e0805c",
+                "sheetSurface": "semantic.umeda.paper.rgba-1d1b18-0_96",
+                "sheetActionSurface": "semantic.umeda.paper.hex-24221e",
+                "sheetActionBorder": "semantic.umeda.paper.hex-45413a",
+                "surfaceChip": "semantic.umeda.paper.hex-24221e",
+                "border": "semantic.umeda.paper.hex-45413a",
+                "borderTranslucent": "semantic.umeda.paper.rgba-45413a-0_62",
+                "borderStrong": "semantic.umeda.paper.hex-7d786d",
+                "textPrimary": "semantic.umeda.paper.hex-f1eee6",
+                "groupMentionText": "semantic.umeda.paper.hex-e0805c",
+                "textSecondary": "semantic.umeda.paper.hex-d6d2c8",
+                "textTertiary": "semantic.umeda.paper.hex-9b968a",
+                "textPlaceholder": "semantic.umeda.paper.hex-8c877b",
+                "cta": "semantic.umeda.paper.hex-f1eee6",
+                "ctaText": "semantic.umeda.paper.hex-171613",
+                "permAutoAccent": "semantic.umeda.paper.hex-c0603a",
+                "homeListFab": "semantic.umeda.paper.hex-f1eee6",
+                "errorText": "semantic.umeda.paper.hex-f1eee6",
+                "errorBorder": "semantic.umeda.paper.hex-7d786d",
+                "sharedTaskConfirmForeground": "semantic.umeda.paper.hex-171613"
               }
             }
           }
@@ -2247,6 +2650,1816 @@
             }
           }
         }
+      },
+      "paper": {
+        "hex-171613": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.090196,
+              0.086275,
+              0.07451
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-1a1916": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.101961,
+              0.098039,
+              0.086275
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-1b1a17": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.105882,
+              0.101961,
+              0.090196
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-1d1b18": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.113725,
+              0.105882,
+              0.094118
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-24221e": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.141176,
+              0.133333,
+              0.117647
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-2a2925": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.164706,
+              0.160784,
+              0.145098
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-2c2a25": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.172549,
+              0.164706,
+              0.145098
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-322f29": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.196078,
+              0.184314,
+              0.160784
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-3a3833": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.227451,
+              0.219608,
+              0.2
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-45413a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.270588,
+              0.254902,
+              0.227451
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-4d4a43": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.301961,
+              0.290196,
+              0.262745
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-5e574a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.368627,
+              0.341176,
+              0.290196
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-625e56": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.384314,
+              0.368627,
+              0.337255
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-6b675e": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.419608,
+              0.403922,
+              0.368627
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-7d786d": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.490196,
+              0.470588,
+              0.427451
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-8c877b": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.54902,
+              0.529412,
+              0.482353
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-9b968a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.607843,
+              0.588235,
+              0.541176
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-9d988c": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.615686,
+              0.596078,
+              0.54902
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-a7a296": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.654902,
+              0.635294,
+              0.588235
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-b4502c": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.705882,
+              0.313725,
+              0.172549
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-b8b3a7": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.721569,
+              0.701961,
+              0.654902
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-c0603a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.752941,
+              0.376471,
+              0.227451
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-cfcabd": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.811765,
+              0.792157,
+              0.741176
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-d6d2c8": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.839216,
+              0.823529,
+              0.784314
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-e0805c": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.878431,
+              0.501961,
+              0.360784
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-e1ddd2": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882353,
+              0.866667,
+              0.823529
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-e9e5da": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.913725,
+              0.898039,
+              0.854902
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-f1eee6": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-f3f0e8": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.952941,
+              0.941176,
+              0.909804
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-f6f4ee": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.964706,
+              0.956863,
+              0.933333
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "hex-fffdf8": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.992157,
+              0.972549
+            ],
+            "alpha": 1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "hex",
+              "uppercase": true,
+              "alpha": false
+            }
+          }
+        },
+        "rgba-000000-0_08": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.08
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-000000-0_20": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.2
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-000000-0_25": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.25
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-171613-0_55": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.090196,
+              0.086275,
+              0.07451
+            ],
+            "alpha": 0.55
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-171613-0_78": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.090196,
+              0.086275,
+              0.07451
+            ],
+            "alpha": 0.78
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-171613-0_80": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.090196,
+              0.086275,
+              0.07451
+            ],
+            "alpha": 0.8
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-171613-0_85": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.090196,
+              0.086275,
+              0.07451
+            ],
+            "alpha": 0.85
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-1d1b18-0_85": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.113725,
+              0.105882,
+              0.094118
+            ],
+            "alpha": 0.85
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-1d1b18-0_96": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.113725,
+              0.105882,
+              0.094118
+            ],
+            "alpha": 0.96
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-45413a-0_62": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.270588,
+              0.254902,
+              0.227451
+            ],
+            "alpha": 0.62
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-5e574a-0_18": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.368627,
+              0.341176,
+              0.290196
+            ],
+            "alpha": 0.18
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-cfcabd-0_62": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.811765,
+              0.792157,
+              0.741176
+            ],
+            "alpha": 0.62
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-cfcabd-0_78": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.811765,
+              0.792157,
+              0.741176
+            ],
+            "alpha": 0.78
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-cfcabd-0_90": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.811765,
+              0.792157,
+              0.741176
+            ],
+            "alpha": 0.9
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-d9825c-0_45": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.85098,
+              0.509804,
+              0.360784
+            ],
+            "alpha": 0.45
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-e0805c-0_45": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.878431,
+              0.501961,
+              0.360784
+            ],
+            "alpha": 0.45
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-e1ddd2-0_28": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882353,
+              0.866667,
+              0.823529
+            ],
+            "alpha": 0.28
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-e1ddd2-0_42": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882353,
+              0.866667,
+              0.823529
+            ],
+            "alpha": 0.42
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-e1ddd2-0_50": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882353,
+              0.866667,
+              0.823529
+            ],
+            "alpha": 0.5
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-efece4-0_85": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.937255,
+              0.92549,
+              0.894118
+            ],
+            "alpha": 0.85
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_04": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.04
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_06": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.06
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_08": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.08
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_10": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_13": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.13
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f1eee6-0_14": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.945098,
+              0.933333,
+              0.901961
+            ],
+            "alpha": 0.14
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f3f0e8-0_55": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.952941,
+              0.941176,
+              0.909804
+            ],
+            "alpha": 0.55
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f6f4ee-0_78": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.964706,
+              0.956863,
+              0.933333
+            ],
+            "alpha": 0.78
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f6f4ee-0_90": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.964706,
+              0.956863,
+              0.933333
+            ],
+            "alpha": 0.9
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-f6f4ee-0_96": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.964706,
+              0.956863,
+              0.933333
+            ],
+            "alpha": 0.96
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-fffdf8-0_16": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.992157,
+              0.972549
+            ],
+            "alpha": 0.16
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-fffdf8-0_30": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.992157,
+              0.972549
+            ],
+            "alpha": 0.3
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-fffdf8-0_55": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.992157,
+              0.972549
+            ],
+            "alpha": 0.55
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "rgba-fffdf8-0_90": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.992157,
+              0.972549
+            ],
+            "alpha": 0.9
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
+        "triplet-171613": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              45.0,
+              9.5,
+              8.2
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-1b1a17": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              45.0,
+              8.0,
+              9.8
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-1d1b18": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              36.0,
+              9.4,
+              10.4
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-262420": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              40.0,
+              8.6,
+              13.7
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-322f29": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              40.0,
+              9.9,
+              17.8
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-5a4419": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              39.7,
+              56.5,
+              22.5
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-5e574a-0_18": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              39.0,
+              11.9,
+              32.9
+            ],
+            "alpha": 0.18
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-625e56": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              40.0,
+              6.5,
+              36.1
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-6b675e": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              41.5,
+              6.5,
+              39.4
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-9b968a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              42.4,
+              7.8,
+              57.5
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-a7a296": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              42.4,
+              8.8,
+              62.2
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-d6d1c4": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.3,
+              18.0,
+              80.4
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-d9825c-0_45": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              18.2,
+              62.2,
+              60.6
+            ],
+            "alpha": 0.45
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-e0805c-0_45": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              16.4,
+              68.0,
+              62.0
+            ],
+            "alpha": 0.45
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-e1ddd2-0_42": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              44.0,
+              20.0,
+              85.3
+            ],
+            "alpha": 0.42
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-efece4": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              25.6,
+              91.6
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-f1eee6": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              28.2,
+              92.4
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-f1eee6-0_06": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              28.2,
+              92.4
+            ],
+            "alpha": 0.06
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-f1eee6-0_09": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              28.2,
+              92.4
+            ],
+            "alpha": 0.09
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-f1eee6-0_10": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              28.2,
+              92.4
+            ],
+            "alpha": 0.1
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-f5961a": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              34.0,
+              91.6,
+              53.1
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-f6f4ee": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              45.0,
+              30.8,
+              94.9
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-ffc14d": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              39.1,
+              100.0,
+              65.1
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-ffcb3d": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.9,
+              100.0,
+              62.0
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "triplet-fffdf8": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              42.9,
+              100.0,
+              98.6
+            ]
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        }
       }
     }
   },
@@ -2616,6 +4829,368 @@
         "hex-7a7366": {
           "$type": "color",
           "$value": "{reference.umeda.editorial.hex-7a7366}"
+        }
+      },
+      "paper": {
+        "hex-171613": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-171613}"
+        },
+        "hex-1a1916": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-1a1916}"
+        },
+        "hex-1b1a17": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-1b1a17}"
+        },
+        "hex-1d1b18": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-1d1b18}"
+        },
+        "hex-24221e": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-24221e}"
+        },
+        "hex-2a2925": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-2a2925}"
+        },
+        "hex-2c2a25": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-2c2a25}"
+        },
+        "hex-322f29": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-322f29}"
+        },
+        "hex-3a3833": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-3a3833}"
+        },
+        "hex-45413a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-45413a}"
+        },
+        "hex-4d4a43": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-4d4a43}"
+        },
+        "hex-5e574a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-5e574a}"
+        },
+        "hex-625e56": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-625e56}"
+        },
+        "hex-6b675e": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-6b675e}"
+        },
+        "hex-7d786d": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-7d786d}"
+        },
+        "hex-8c877b": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-8c877b}"
+        },
+        "hex-9b968a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-9b968a}"
+        },
+        "hex-9d988c": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-9d988c}"
+        },
+        "hex-a7a296": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-a7a296}"
+        },
+        "hex-b4502c": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-b4502c}"
+        },
+        "hex-b8b3a7": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-b8b3a7}"
+        },
+        "hex-c0603a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-c0603a}"
+        },
+        "hex-cfcabd": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-cfcabd}"
+        },
+        "hex-d6d2c8": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-d6d2c8}"
+        },
+        "hex-e0805c": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-e0805c}"
+        },
+        "hex-e1ddd2": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-e1ddd2}"
+        },
+        "hex-e9e5da": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-e9e5da}"
+        },
+        "hex-f1eee6": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-f1eee6}"
+        },
+        "hex-f3f0e8": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-f3f0e8}"
+        },
+        "hex-f6f4ee": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-f6f4ee}"
+        },
+        "hex-fffdf8": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.hex-fffdf8}"
+        },
+        "rgba-000000-0_08": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-000000-0_08}"
+        },
+        "rgba-000000-0_20": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-000000-0_20}"
+        },
+        "rgba-000000-0_25": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-000000-0_25}"
+        },
+        "rgba-171613-0_55": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-171613-0_55}"
+        },
+        "rgba-171613-0_78": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-171613-0_78}"
+        },
+        "rgba-171613-0_80": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-171613-0_80}"
+        },
+        "rgba-171613-0_85": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-171613-0_85}"
+        },
+        "rgba-1d1b18-0_85": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-1d1b18-0_85}"
+        },
+        "rgba-1d1b18-0_96": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-1d1b18-0_96}"
+        },
+        "rgba-45413a-0_62": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-45413a-0_62}"
+        },
+        "rgba-5e574a-0_18": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-5e574a-0_18}"
+        },
+        "rgba-cfcabd-0_62": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-cfcabd-0_62}"
+        },
+        "rgba-cfcabd-0_78": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-cfcabd-0_78}"
+        },
+        "rgba-cfcabd-0_90": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-cfcabd-0_90}"
+        },
+        "rgba-d9825c-0_45": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-d9825c-0_45}"
+        },
+        "rgba-e0805c-0_45": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-e0805c-0_45}"
+        },
+        "rgba-e1ddd2-0_28": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-e1ddd2-0_28}"
+        },
+        "rgba-e1ddd2-0_42": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-e1ddd2-0_42}"
+        },
+        "rgba-e1ddd2-0_50": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-e1ddd2-0_50}"
+        },
+        "rgba-efece4-0_85": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-efece4-0_85}"
+        },
+        "rgba-f1eee6-0_04": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_04}"
+        },
+        "rgba-f1eee6-0_06": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_06}"
+        },
+        "rgba-f1eee6-0_08": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_08}"
+        },
+        "rgba-f1eee6-0_10": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_10}"
+        },
+        "rgba-f1eee6-0_13": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_13}"
+        },
+        "rgba-f1eee6-0_14": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f1eee6-0_14}"
+        },
+        "rgba-f3f0e8-0_55": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f3f0e8-0_55}"
+        },
+        "rgba-f6f4ee-0_78": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f6f4ee-0_78}"
+        },
+        "rgba-f6f4ee-0_90": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f6f4ee-0_90}"
+        },
+        "rgba-f6f4ee-0_96": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-f6f4ee-0_96}"
+        },
+        "rgba-fffdf8-0_16": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-fffdf8-0_16}"
+        },
+        "rgba-fffdf8-0_30": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-fffdf8-0_30}"
+        },
+        "rgba-fffdf8-0_55": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-fffdf8-0_55}"
+        },
+        "rgba-fffdf8-0_90": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-fffdf8-0_90}"
+        },
+        "triplet-171613": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-171613}"
+        },
+        "triplet-1b1a17": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-1b1a17}"
+        },
+        "triplet-1d1b18": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-1d1b18}"
+        },
+        "triplet-262420": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-262420}"
+        },
+        "triplet-322f29": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-322f29}"
+        },
+        "triplet-5a4419": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-5a4419}"
+        },
+        "triplet-5e574a-0_18": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-5e574a-0_18}"
+        },
+        "triplet-625e56": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-625e56}"
+        },
+        "triplet-6b675e": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-6b675e}"
+        },
+        "triplet-9b968a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-9b968a}"
+        },
+        "triplet-a7a296": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-a7a296}"
+        },
+        "triplet-d6d1c4": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-d6d1c4}"
+        },
+        "triplet-d9825c-0_45": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-d9825c-0_45}"
+        },
+        "triplet-e0805c-0_45": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-e0805c-0_45}"
+        },
+        "triplet-e1ddd2-0_42": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-e1ddd2-0_42}"
+        },
+        "triplet-efece4": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-efece4}"
+        },
+        "triplet-f1eee6": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f1eee6}"
+        },
+        "triplet-f1eee6-0_06": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f1eee6-0_06}"
+        },
+        "triplet-f1eee6-0_09": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f1eee6-0_09}"
+        },
+        "triplet-f1eee6-0_10": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f1eee6-0_10}"
+        },
+        "triplet-f5961a": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f5961a}"
+        },
+        "triplet-f6f4ee": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f6f4ee}"
+        },
+        "triplet-ffc14d": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-ffc14d}"
+        },
+        "triplet-ffcb3d": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-ffcb3d}"
+        },
+        "triplet-fffdf8": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-fffdf8}"
         }
       }
     }

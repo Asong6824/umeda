@@ -153,9 +153,8 @@ describe('resolveMobileDownloadUrl', () => {
     expect(resolveMobileDownloadUrl(shipped('../../../../../config/endpoint.json'))).toBe(
       'https://cindy.cn/download/',
     );
-    expect(resolveMobileDownloadUrl(shipped('../../../../../config/endpoint.global.json'))).toBe(
-      'https://cindy.app/download/',
-    );
+    // Umeda's global manifest publishes no website (owner decision 2026-11-26): no download link.
+    expect(resolveMobileDownloadUrl(shipped('../../../../../config/endpoint.global.json'))).toBeNull();
   });
 
   it('accepts the loopback http endpoint used by the dev manifest', () => {

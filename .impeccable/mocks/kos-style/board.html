@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOS 效果图 · 白板</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="board.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>document.write(sidebar('boards', { board: 1 }))</script>
+  <div class="main">
+    <section class="board">
+      <header class="board-h">
+        <div>
+          <h1>读书与思考</h1>
+          <div class="meta"><span>14 张卡片</span><span>3 个分区</span><span class="saved"><span class="glyph"><i class="on"></i><i class="on"></i><i class="on"></i></span>已保存在本机</span></div>
+        </div>
+      </header>
+      <div class="canvas">
+        <div class="pill" role="toolbar" aria-label="白板工具">
+          <script>document.write(`
+            <button class="btn">${icon('plus')}添加${icon('chevron')}</button>
+            <button class="btn clay">${icon('spark')}AI · 2 张${icon('chevron')}</button>
+            <span class="sep"></span>
+            <button class="iconbtn" aria-label="撤销">${icon('undo')}</button>
+            <button class="iconbtn" aria-label="重做" disabled>${icon('redo')}</button>
+            <span class="sep"></span>
+            <button class="iconbtn" aria-label="更多">${icon('more')}</button>`)</script>
+        </div>
+
+        <svg class="links" aria-hidden="true">
+          <path d="M 276 268 C 320 268, 300 212, 342 212" />
+          <path d="M 578 240 C 620 240, 610 330, 650 330" class="ai" />
+          <path d="M 276 300 C 330 300, 290 470, 342 470" />
+        </svg>
+        <span class="edge-label" style="left:284px;top:236px">支持</span>
+        <span class="edge-label" style="left:592px;top:300px">ai 归纳</span>
+        <span class="edge-label" style="left:278px;top:380px">反驳</span>
+
+        <div class="section" style="left:322px;top:116px;width:276px;height:500px"><span class="meta">候选解释</span></div>
+
+        <article class="kcard" style="left:40px;top:150px">
+          <div class="top"><span class="kind meta">摘录</span><span class="meta">k–0142</span></div>
+          <blockquote>“我们记住的不是经历本身，而是对经历的最后一次复述。”</blockquote>
+          <div class="src"><script>document.write(icon('book'))</script><a href="#">思考，快与慢</a><span>p.381</span></div>
+        </article>
+
+        <article class="kcard selected" style="left:342px;top:150px">
+          <div class="top"><span class="kind meta">笔记</span><span class="meta">k–0157</span></div>
+          <h3>上下文连续性</h3>
+          <p>持久资料让不同执行入口共享长期信息；换设备、换 Agent 都不应从零开始。</p>
+          <div class="src">出现在 3 张白板</div>
+        </article>
+
+        <article class="kcard" style="left:342px;top:400px">
+          <div class="top"><span class="kind meta">资料</span><span class="meta">pdf · 48 页</span></div>
+          <h3>Reading PDF</h3>
+          <p>关于记忆重构的综述，已离线保存，正文可搜索。</p>
+        </article>
+
+        <article class="kcard ai" style="left:650px;top:250px">
+          <div class="top"><span class="kind meta ai-tag"><span class="lamp"></span>ai 生成 · 待认可</span><span class="meta">k–0163</span></div>
+          <h3>两张卡的共同前提</h3>
+          <p>两者都假设“复述”会改写原始记忆；若前提不成立，第二条结论也随之失效。</p>
+          <div class="src">由 Codex 生成 · 依据 k–0142, k–0157</div>
+          <div class="acts"><button class="btn primary">认可</button><button class="btn line">对照</button><button class="btn">退回</button></div>
+        </article>
+
+        <div class="kcard text" style="left:56px;top:470px"><p>为什么要保留思考的上下文？</p></div>
+
+        <div class="zoom"><script>document.write(`<button class="iconbtn" aria-label="缩小">${icon('minus')}</button><span class="meta">86%</span><button class="iconbtn" aria-label="放大">${icon('plus')}</button><button class="iconbtn" aria-label="适应画布">${icon('frame')}</button>`)</script></div>
+        <div class="hint meta">拖动卡片边缘的点即可连线</div>
+      </div>
+    </section>
+
+    <aside class="shelf" aria-label="卡片库">
+      <div class="shelf-h"><h2>卡片库</h2><button class="btn line"><script>document.write(icon('plus'))</script>新建</button></div>
+      <div class="search"><script>document.write(icon('search'))</script>搜索卡片和标签<span class="k">⌘K</span></div>
+      <div class="filters"><button aria-pressed="true">全部</button><button>摘录</button><button>笔记</button><button>资料</button><button>ai</button></div>
+      <div class="shelf-list">
+        <div class="row"><h4><span class="lamp"></span>两张卡的共同前提</h4><span class="meta">ai · 待认可 · 3 分钟前</span><span class="place">在白板</span></div>
+        <div class="row"><h4>“我们记住的不是经历本身…”</h4><span class="meta">摘录 · 思考，快与慢 p.381</span><span class="place">在白板</span></div>
+        <div class="row"><h4>上下文连续性</h4><span class="meta">笔记 · 3 张白板</span><span class="place">在白板</span></div>
+        <div class="row"><h4>今日记录</h4><span class="meta">随手记 · 今天 09:12</span><span class="place">放入</span></div>
+        <div class="row"><h4>一个想法</h4><span class="meta">笔记 · 昨天</span><span class="place">放入</span></div>
+        <div class="row"><h4>Reading EPUB</h4><span class="meta">资料 · epub · 12 章</span><span class="place">放入</span></div>
+        <div class="row"><h4><span class="lamp"></span>三篇资料的矛盾点</h4><span class="meta">ai · 待认可 · 昨天</span><span class="place">放入</span></div>
+        <div class="row"><h4>阅读资料</h4><span class="meta">资料 · markdown</span><span class="place">放入</span></div>
+        <div class="row"><h4>同步迁移的风险</h4><span class="meta">笔记 · 11 月 24 日</span><span class="place">放入</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

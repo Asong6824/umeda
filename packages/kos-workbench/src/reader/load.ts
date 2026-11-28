@@ -1,10 +1,12 @@
 import type * as Readers from './runtime';
-declare global { interface Window { UmedaReaders?: typeof Readers } }
+declare global { interface Window { UmedaReaders?: typeof Readers; UmedaReadersLoader?: () => Promise<typeof Readers> } }
 let loading: Promise<typeof Readers> | undefined;
 
 /** Embedded resources stay offline-capable; heavy reader code is compiled only when used. */
 export function loadReaders(): Promise<typeof Readers> {
   if (window.UmedaReaders) return Promise.resolve(window.UmedaReaders);
+  // A native host bundles the readers itself and loads them on demand.
+  if (window.UmedaReadersLoader) return loading ??= window.UmedaReadersLoader().catch(error => { loading = undefined; throw error; });
   return loading ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
     const done = () => window.UmedaReaders ? resolve(window.UmedaReaders) : reject(new Error('READER_NOT_AVAILABLE'));

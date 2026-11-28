@@ -34,6 +34,7 @@ import { app, BrowserWindow } from 'electron';
 import { createBinaryProvisioner } from './factory.js';
 import { isBinaryVersionNotOlder, normalizeBinaryVersion, probeBinaryVersion } from './binary-version-probe.js';
 import { findDevBinary, findLocalCodexBinary } from './dev-fallback.js';
+import { findLocalRuntime, NOT_INSTALLED_ERROR } from './localRuntime.js';
 import { readCachedBinaryStatus } from './binaryStatus.js';
 import {
   findCachedLinuxRuntimeFallbackBinary,
@@ -50,7 +51,7 @@ import {
 import { ProgressNormalizer } from '../updateProgressNormalizer.js';
 import { createLogger } from '../logger.js';
 import { consumeStartupBinaryUpdateMarker, type StartupBinaryUpdateScope } from './startup-update.js';
-import { clearPreparedBinaryDownloads, hasPreparedBinaryDownload } from './download-cache.js';
+import { hasPreparedBinaryDownload } from './download-cache.js';
 
 let startupUpdateScope: StartupBinaryUpdateScope | undefined;
 
@@ -270,18 +271,14 @@ export function getReadyBinaryPath(kind: AgentBinaryKind): string | undefined {
   return lastReadyPath.get(kind);
 }
 
-/** Background/About share the cache, while the running process keeps its path. */
+/** Umeda never downloads runtimes, so background prefetch has nothing to do. */
 export async function prefetch(
   kind: AgentBinaryKind,
   opts: { manifest?: Manifest; signal?: AbortSignal } = {},
 ): Promise<boolean> {
-  if (!app.isPackaged) return false;
-  // An explicit Pi selection (including an intentional downgrade) is authoritative.
-  if (kind === 'pi' && getPiKernelManager().hasSelection()) {
-    await clearPreparedBinaryDownloads('pi').catch(() => undefined);
-    return true;
-  }
-  return getBase(kind).prefetch(opts);
+  void kind;
+  void opts;
+  return false;
 }
 
 /**
@@ -332,9 +329,9 @@ export function getCachedBinaryStatus(kind: AgentBinaryKind): CachedBinaryStatus
     userDataDir: app.getPath('userData'),
     devCandidates: devPath ? [devPath] : [],
     cachedPath: cachedReadyPath,
-    extraCandidate: kind === 'pi'
-      ? undefined
-      : () => findCachedLinuxRuntimeFallbackBinary(kind),
+    extraCandidate: app.isPackaged
+      ? () => findLocalRuntime(kind, app.getPath('userData'))
+      : undefined,
   });
   if (!status.binaryReady && cachedReadyPath) lastReadyPath.delete(kind);
   return status;
@@ -348,6 +345,17 @@ export async function prepare(
 ): Promise<PrepareResult> {
   const cfg = CONFIG[kind];
   const { step, totalSteps, broadcastProgress = true, broadcastFailure = true } = opts;
+
+  // Umeda never downloads runtimes: use the installed program, or report it missing.
+  if (app.isPackaged) {
+    const local = findLocalRuntime(kind, app.getPath('userData'));
+    if (local) {
+      lastReadyPath.set(kind, local);
+      return { ready: true, path: local, downloaded: false };
+    }
+    lastReadyPath.delete(kind);
+    return { ready: false, error: NOT_INSTALLED_ERROR, downloaded: false };
+  }
 
   if (kind === 'pi') {
     try {
@@ -687,6 +695,8 @@ export async function peekNeedsDownload(
   kind: AgentBinaryKind,
   opts: Pick<PrepareOpts, 'checkForUpdates'> = {},
 ): Promise<boolean> {
+  // Umeda never downloads runtimes (dev and packaged), so the splash never shows a download step.
+  if (kind || opts) return false;
   // dev 模式永不下载 (findDevBinary 命中 / 缺失都不走 OSS)
   if (!app.isPackaged) return false;
   opts = { ...opts, checkForUpdates: resolveUpdateCheck(kind, opts.checkForUpdates) };
@@ -748,3 +758,10 @@ export function getBaseProvisioner(kind: AgentBinaryKind): BinaryProvisioner {
 
 // re-export type for convenience
 export type { BinaryProvisioner, BinaryDownloadProgressPayload, CachedBinaryStatus, PrepareOpts, PrepareResult };
+
+/** Runtimes that cannot be found locally. Umeda never downloads them, so the splash names them. */
+export function listMissingRuntimes(kinds: readonly AgentBinaryKind[]): AgentBinaryKind[] {
+  return kinds.filter((kind) => (app.isPackaged
+    ? findLocalRuntime(kind, app.getPath('userData'))
+    : findDevBinaryFor(kind, CONFIG[kind])) === null);
+}

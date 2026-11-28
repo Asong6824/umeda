@@ -7,7 +7,20 @@
   "description": "Portable KOS workbench: deterministic views and reading, independent of Obsidian and Agent runtimes.",
   "exports": {
     "./core": "./src/core/index.ts",
-    "./cards/provenance": "./src/cards/provenance.ts"
+    "./cards/provenance": "./src/cards/provenance.ts",
+    "./ui/KnowledgeApp": "./src/ui/KnowledgeApp.tsx",
+    "./host": "./src/host.ts",
+    "./messages": "./src/messages.ts",
+    "./ui/scopeCss": "./src/ui/scopeCss.ts",
+    "./theme.css": "./src/ui/theme.css",
+    "./library/service": "./src/library/service.ts",
+    "./library/rpc": "./src/library/rpc.ts",
+    "./library/storage": "./src/library/storage.ts",
+    "./library/client": "./src/library/client.ts",
+    "./library/model": "./src/library/model.ts",
+    "./library/ports": "./src/library/ports.ts",
+    "./reader/runtime": "./src/reader/runtime.ts",
+    "./cards/actions": "./src/cards/actions.ts"
   },
   "scripts": {
     "build": "node build.mjs",

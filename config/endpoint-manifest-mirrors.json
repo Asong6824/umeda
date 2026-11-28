@@ -3,6 +3,6 @@
     "https://raw.githubusercontent.com/makecindy/cindy/main/config/endpoint.json"
   ],
   "global": [
-    "https://raw.githubusercontent.com/makecindy/cindy/main/config/endpoint.global.json"
+    "https://raw.githubusercontent.com/Asong6824/umeda/main/config/endpoint.global.json"
   ]
 }

@@ -1,6 +1,7 @@
 import { registerCompanionImport } from '../../bot-import/registration.js';
 import { registerTaskTagsIpc } from './taskTags';
 import { registerWorkManagementIpc } from '../../work-management/ipc';
+import { registerKosLibraryIpc } from '../../kos-library/ipc';
 import { registerRoutineRemoteResources } from '../../routines/remote.js';
 import { registerRoutinesIpc } from '../../routines/service.js';
 import { registerNightlyLearningIpc } from '../../routines/nightlyLearningIpc.js';
@@ -237,6 +238,7 @@ export function registerLocalDbIpc(opts: RegisterLocalDbIpcOpts = {}): void {
   registerProjectAliasesIpc();
   registerTaskTagsIpc();
   registerWorkManagementIpc();
+  registerKosLibraryIpc();
   registerRightSidebarTabsIpc();
   // Durable Subagent projection writes share the agent event path's FIFO, so a
   // reconciliation and an agent_task_update cannot both insert the first

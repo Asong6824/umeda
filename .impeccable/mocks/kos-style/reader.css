@@ -1,0 +1,43 @@
+/* Reader screen: margin-note layout */
+.reader { display: grid; grid-template-columns: 1fr; min-width: 0; overflow: auto; }
+.reader-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--canvas); border-bottom: 1px solid var(--line); }
+.reader-bar .title { font: 500 14px var(--sans); }
+.reader-bar .meta { margin-left: 8px; }
+.reader-bar .right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.progress { display: inline-flex; gap: 2px; margin-right: 10px; }
+.progress i { width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
+.progress i.on { background: var(--ink-2); }
+
+.draft { margin: 18px auto 0; max-width: 1040px; width: calc(100% - 80px); display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--ink-2); }
+.draft .glyph { margin-right: 2px; }
+.draft .right { margin-left: auto; display: flex; gap: 4px; }
+.draft .btn { height: 28px; font-size: 12px; }
+
+.page { max-width: 1040px; width: calc(100% - 80px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 640px) 300px; gap: 56px; padding: 40px 0 80px; }
+.doc .meta.top { display: flex; gap: 14px; margin-bottom: 14px; }
+.doc h1 { margin: 0 0 28px; font: 600 28px/1.3 var(--serif); letter-spacing: 0; }
+.doc p { margin: 0 0 20px; font: 400 17px/1.85 var(--serif); color: var(--ink); }
+.doc h2 { margin: 36px 0 14px; font: 600 18px/1.4 var(--sans); }
+.doc mark { background: var(--clay-soft); color: inherit; padding: 1px 0; border-bottom: 1.5px solid var(--clay-line); }
+.doc mark.ink { background: var(--sel); border-bottom-color: var(--line-strong); }
+.doc sup { font: 600 10px var(--mono); color: var(--clay); margin-left: 2px; }
+.doc sup.ink { color: var(--muted); }
+
+.margin { position: relative; display: flex; flex-direction: column; gap: 14px; padding-top: 92px; }
+.note { padding: 12px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.note .head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.note .head .meta:last-child { margin-left: auto; }
+.note.ai { box-shadow: inset 0 0 0 1.5px var(--clay-line); }
+.note.ai .head .meta:first-of-type { color: var(--clay); }
+.note .lamp { width: 6px; height: 6px; border-radius: 50%; background: var(--clay); box-shadow: 0 0 0 3px var(--clay-soft); }
+.note .acts { display: flex; gap: 4px; margin-top: 10px; }
+.note .acts .btn { height: 26px; padding: 0 10px; font-size: 12px; }
+.note .mini { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--sel); font: 600 10px var(--mono); color: var(--ink-2); }
+.note .mini.c { background: var(--clay-soft); color: var(--clay); }
+
+.selecting { position: relative; background: var(--sel); box-shadow: 0 0 0 2px var(--sel); border-radius: 2px; }
+.selection-bar { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 10px); white-space: nowrap; font-family: var(--sans); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; background: var(--ink); color: var(--canvas); box-shadow: var(--shadow); }
+.selection-bar .btn { color: var(--canvas); height: 30px; font-size: 12px; }
+.selection-bar .btn:hover { background: rgb(255 255 255 / .12); }
+:root[data-theme="dark"] .selection-bar .btn:hover { background: rgb(0 0 0 / .1); }
+.swatch { width: 14px; height: 14px; border-radius: 50%; margin: 0 4px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .5); }

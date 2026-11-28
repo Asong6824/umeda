@@ -214,6 +214,7 @@ export function writeEndpointManifestCache(
 // Shared by desktop and mobile; keep these exports for existing desktop callers.
 export {
   REGION_ENDPOINT_DOMAIN,
+  CROSS_REGION_ENDPOINT_DOMAIN,
   CROSS_REGION_ENDPOINT_KEYS,
   findBootstrapHostOutsideTrustedDomains,
   findUntrustedCachedEndpoint,

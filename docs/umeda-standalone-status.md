@@ -1,5 +1,30 @@
 # Umeda 独立中转：WIP 进度
 
+## 脱离 Cindy 后端（2026-11-26，主人决定）
+
+- **唯一后端**：主人在 Cloudflare 部署的 Worker `umeda`（源码 `packages/device-link-relay/cloudflare/`，
+  配置 `wrangler.jsonc`），绑定域名 `https://umeda.asong.one`。它提供 device-link（WebSocket、设备、
+  配对、证书）、工作管理同步 `/api/work/`、R2 文件仓库与媒体，以及端点清单 `/endpoint.json`。
+- **端点清单**：`config/endpoint.global.json` 只保留 `deviceLinkApiBaseUrl` 与 `cdnBaseUrl`，都指向
+  `https://umeda.asong.one`，其余字段留空。Worker 的 `/endpoint.json` 在构建时打包这份文件，
+  修改清单后必须重新部署 Worker 才会对正式包生效。离线缓存的受信任域相应改为
+  `umeda.asong.one`（`packages/maker-shared/src/clientEndpointOrigins.ts`），GitHub 备份地址改为
+  本仓 `Asong6824/umeda`。CN 清单 `config/endpoint.json` 未改，Umeda 不使用 CN 构建。
+- **主动舍弃的功能**：Cindy 账号登录、聊天服务、模型目录与额度（回退随包目录，继承的本机
+  CLI 连接不受影响）、语音输入、插件市场与 Skill Hub、分享、Webhook、Telegram／飞书等官方渠道、
+  反馈、头像上传与应用更新说明。这些字段留空即关闭入口，客户端已按此设计。
+- **Agent 运行时不下载**：Claude Code、Codex、Pi 不再从任何 CDN 下载。dev 与正式包都只用本机
+  程序（`apps/desktop/src/main/agent-binaries/localRuntime.ts`）：环境变量
+  `UMEDA_CLAUDE_PATH`／`CINDY_DEV_CODEX_PACKAGE`／`UMEDA_PI_PATH` 优先，其次常见安装位置
+  （`~/.local/bin`、Homebrew、npm 全局、ChatGPT 自带 codex-cli），最后复用之前已校验的旧副本。
+  缺少 Claude Code 或 Codex 时，启动页标题仍为“环境初始化失败”，说明行写出缺少的程序名；
+  缺少 Pi 时只停用 Pi。后台预下载与“需要下载”判断已关闭。
+- **验证**：endpoint 解析／缓存信任／移动端加载、agent-binaries 新策略、Worker `/endpoint.json`
+  路由、Desktop main 与启动页相关单测通过。2026-11-27 已用主人的 Cloudflare 账号部署 Worker
+  （版本 `181a23f1-bf93-4530-906c-5498c69561cc`，上一版 `fe5b90e4-aadd-488c-ba0b-d1074b4b4489`
+  可回滚）：`/endpoint.json` 返回 200 且与仓库清单逐字段一致，`/health`、`/api/device-link/relay/info`
+  与 `/api/work/changes` 照常返回原数据。尚未打正式包、未在正式安装包里实测离线与缺程序提示。
+
 ## 桌面打包名称统一（2026-11-23，源码；检查暂停）
 
 - 按主人选择，统一个人包名称并保留兼容身份。新增 `apps/desktop/packaging.json`，
