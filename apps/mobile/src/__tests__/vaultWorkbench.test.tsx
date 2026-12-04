@@ -16,13 +16,16 @@ const h = vi.hoisted(() => ({
   hasHistory: false,
   back: vi.fn(), push: vi.fn(), replace: vi.fn(), inject: vi.fn(), storage: new Map<string, string>(),
   reload: vi.fn(), library: null as null | { call: (input: unknown) => Promise<unknown>; service: { subscribe: (listener: () => void) => () => void } },
+  width: 390,
 }));
 vi.mock('react-native', () => ({
   View: ({ children }: { children: unknown }) => children,
   StyleSheet: { create: (value: unknown) => value },
   Linking: { openURL: vi.fn() },
   AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+  useWindowDimensions: () => ({ width: h.width, height: 812, scale: 1, fontScale: 1 }),
 }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 vi.mock('react-native-webview', async () => {
   const { forwardRef, useImperativeHandle } = await import('react');
   return { default: forwardRef((props, ref) => {
@@ -37,8 +40,13 @@ vi.mock('expo-router', () => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }) }));
 vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack }: { onBack: () => void }) => { h.onBack = onBack; return null; } }));
-vi.mock('@/theme', () => ({ useTheme: () => ({ colors: { surface: 'white' }, mode: 'light' }) }));
+vi.mock('@/theme', () => ({ useTheme: () => ({ colors: {
+  surface: 'white', surfaceElevated: 'white', surfaceChip: '#eee', border: '#ccc',
+  textPrimary: '#111', textSecondary: '#555', textTertiary: '#777', textPlaceholder: '#999',
+  cta: '#111', ctaText: '#fff', statusAccent: '#e76', surfaceTranslucentSidebar: '#fafafa',
+}, mode: 'light' }) }));
 vi.mock('@/components/AppText', () => ({ Text: () => null }));
+vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async () => ({ kind: 'cancel' })) }));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ getActiveSelfHostedRelay: () => h.route }));
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelayRouteGeneration: () => 1 }));
 vi.mock('@/vault/runtime', () => ({ mobileLibrary: () => h.library }));
@@ -61,6 +69,7 @@ let root: Root;
 beforeEach(async () => {
   h.push.mockClear(); h.hasHistory = false; h.back.mockClear(); h.replace.mockClear(); h.inject.mockClear(); h.storage.clear();
   h.library = null; h.reload.mockClear();
+  h.width = 390;
   h.route = { authMode: 'none', baseUrl: 'https://relay.invalid', relayId: 'relay' };
   root = createRoot(document.createElement('div'));
   await act(async () => root.render(createElement(WorkbenchScreen)));
@@ -86,6 +95,19 @@ it('uses the existing previous route after a normally pushed screen requests lea
 it('can leave an unloaded cold screen without waiting for JavaScript', () => {
   act(() => h.onBack?.());
   expect(h.replace).toHaveBeenCalledWith('/');
+});
+// Unit: the production WebView receives the Mobile semantic palette and the iPad
+// layout hint before its first render. This protects the cross-platform theme contract
+// and the smallest failing input for the new iPad split layout is a 768pt viewport.
+it('boots the embedded workbench with mobile colors and the iPad layout hint', async () => {
+  h.width = 768;
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"platform":"mobile"');
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"surface":"white"');
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"hostLibrary":true');
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"colors"');
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('pad-portrait'));
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('--mobile-surface:white'));
 });
 // Unit / U02,U05: the new domain bridge must call the app-owned service, not a view KV queue;
 // a killed WebKit process reloads the view while the service remains owned by the app.

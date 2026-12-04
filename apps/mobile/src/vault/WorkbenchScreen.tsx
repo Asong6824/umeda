@@ -3,36 +3,59 @@ import { subscribeVaultChanges } from './events';
 import { vaultStorageScope } from './scope';
 import { mobileLibrary } from './runtime';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { useSelfHostedRelayRouteGeneration } from '@/device-link/selfHostedRelay';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { SimpleStackHeader } from '@/platform/chrome/SimpleStackHeader';
 import { useTheme } from '@/theme';
 import { Text } from '@/components/AppText';
+import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { KOS_WORKBENCH_HTML } from '../../../../packages/kos-workbench/generated/mobile';
 import { validCardAiRequest } from '../../../../packages/kos-workbench/src/cards/actions';
 
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
 export default function WorkbenchScreen() {
   const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
+  const insets = useSafeAreaInsets(), { width } = useWindowDimensions();
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
   const route = getActiveSelfHostedRelay();
   const goHome = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
   const scope = useMemo(() => route ? vaultStorageScope(owner.accountKey, route) : '', [owner.accountKey, generation]);
   const source = useMemo(() => ({ html: KOS_WORKBENCH_HTML, baseUrl: 'https://umeda-workbench.invalid/' }), []);
-  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true })};true;`;
+  const mobileColors = useMemo(() => ({
+    surface: colors.surface,
+    surfaceElevated: colors.surfaceElevated,
+    surfaceChip: colors.surfaceChip,
+    border: colors.border,
+    textPrimary: colors.textPrimary,
+    textSecondary: colors.textSecondary,
+    textTertiary: colors.textTertiary,
+    textPlaceholder: colors.textPlaceholder,
+    cta: colors.cta,
+    ctaText: colors.ctaText,
+    statusAccent: colors.statusAccent,
+    sidebarSurface: colors.surfaceTranslucentSidebar,
+  }), [colors, mode]);
+  const mobileLayout = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
+  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors })};true;`;
   useEffect(() => {
     mounted.current = true;
     const subscription = AppState.addEventListener('change', state => { webview.current?.injectJavaScript(state === 'active' ? "window.dispatchEvent(new Event('umeda-resume'));true;" : "window.dispatchEvent(new Event('umeda-pause'));true;"); });
     return () => { mounted.current = false; subscription.remove(); };
   }, []);
-  useEffect(() => { webview.current?.injectJavaScript(`document.documentElement.dataset.theme=${JSON.stringify(mode)};true;`); }, [mode]);
+  useEffect(() => {
+    const variables = Object.entries(mobileColors)
+      .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
+      .join(';');
+    webview.current?.injectJavaScript(`document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText+=${JSON.stringify(`;${variables}`)};true;`);
+  }, [mobileColors, mode, mobileLayout]);
   const valid = () => mounted.current && isMobileAuthOwnerCurrent(owner) && getActiveSelfHostedRelay()?.baseUrl === route?.baseUrl && getActiveSelfHostedRelay()?.relayId === route?.relayId;
   useEffect(() => {
     const library = mobileLibrary();
@@ -66,6 +89,17 @@ export default function WorkbenchScreen() {
         // The normal task composer owns device/model selection and explicit sending.
         taskDraft = payload.prompt;
         result = { disposition: 'draft' };
+      }
+      else if (message.operation === 'actionMenu') {
+        const items = Array.isArray(payload.items) ? payload.items : [];
+        if (items.length > 12 || !items.every(item => item && typeof item === 'object' && typeof (item as { key?: unknown }).key === 'string' && typeof (item as { label?: unknown }).label === 'string')) throw new Error('invalid');
+        result = Platform.OS === 'ios' ? await showActionMenu({
+          title: typeof payload.title === 'string' ? payload.title : undefined,
+          message: typeof payload.message === 'string' ? payload.message : undefined,
+          cancelLabel: typeof payload.cancelLabel === 'string' ? payload.cancelLabel : t('shared.cancel'),
+          items: items.map(item => ({ key: String((item as { key: string }).key), label: String((item as { label: string }).label), disabled: Boolean((item as { disabled?: unknown }).disabled) })),
+          userInterfaceStyle: mode,
+        }) : { kind: 'cancel' };
       }
       else if (message.operation === 'info') result = { namespace: scope, platform: 'mobile' };
       else if (['get', 'set', 'remove'].includes(message.operation)) {
@@ -106,7 +140,7 @@ export default function WorkbenchScreen() {
       if (id && valid()) webview.current?.injectJavaScript(workbenchReplyScript({ id, error: message, ...(typeof status === 'number' && Number.isInteger(status) ? { status } : {}) }));
     }
   };
-  return <View style={[styles.root, { backgroundColor: colors.surface }]}>
+  return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
     <SimpleStackHeader title="KOS" onBack={() => {
       if (route?.authMode === 'none' && ready.current) webview.current?.injectJavaScript("if(window.umedaWorkbenchClose){void window.umedaWorkbenchClose();}else{window.ReactNativeWebView.postMessage(JSON.stringify({id:'leave',operation:'navigateHome'}));}true;");

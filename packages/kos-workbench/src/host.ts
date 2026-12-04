@@ -7,7 +7,14 @@ declare global {
     ReactNativeWebView?: { postMessage(value: string): void };
     umedaWorkbenchClose?: () => Promise<void>;
     umedaWorkbenchReply?: (reply: { id: string; result?: unknown; error?: string }) => void;
-    __UMEDA_BOOT__?: { platform: 'mobile' | 'desktop'; theme: 'light' | 'dark'; locale: string; hostLibrary?: boolean };
+    __UMEDA_BOOT__?: {
+      platform: 'mobile' | 'desktop';
+      theme: 'light' | 'dark';
+      locale: string;
+      hostLibrary?: boolean;
+      /** Mobile supplies its resolved semantic colors so the embedded view follows the RN theme. */
+      colors?: Record<string, string>;
+    };
     __UMEDA_PREVIEW_HOST__?: WorkbenchHost;
   }
 }

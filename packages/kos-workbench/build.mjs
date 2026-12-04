@@ -26,8 +26,9 @@ for (const [identity, { manifest, directory }] of [...packages].sort(([a], [b]) 
   for (const name of await fs.readdir(directory)) if (/^(license|copying|notice)(\.|$)/i.test(name) && (await fs.stat(path.join(directory, name))).isFile()) notices += await fs.readFile(path.join(directory, name), 'utf8') + '\n';
 }
 
-// Pages outside the Desktop renderer (plugin page, phone WebView) have no app variables;
-// they read the active Umeda appearance scheme, so every surface shares one palette.
+// Pages outside the Desktop renderer (plugin page, phone WebView) have no app variables.
+// They receive the active mobile semantic palette at runtime when hosted by the app,
+// while this generated fallback keeps the standalone plugin usable.
 const appearanceSource = await fs.readFile(path.join(root, '../maker-shared/src/generated/appearanceSchemes.ts'), 'utf8');
 const { GENERATED_APPEARANCE: appearance } = await import(`data:text/javascript,${encodeURIComponent((await transform(appearanceSource, { loader: 'ts', format: 'esm' })).code)}`);
 const HOST_ROLES = ['surface', 'surface-elevated', 'surface-hover', 'sidebar', 'text-primary', 'text-secondary-mid', 'text-secondary', 'text-tertiary', 'text-placeholder', 'border-default', 'accent-cta-bg', 'accent-pure-cta-fg', 'accent-emphasis'];

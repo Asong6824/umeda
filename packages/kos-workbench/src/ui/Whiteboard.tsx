@@ -190,8 +190,8 @@ function Canvas({ store, vaultId, file, files, addFile, added, open, notice, foc
         <span role="status" className={saveFailed ? 'error' : undefined}><span className={`glyph${saveFailed ? ' warn' : saving ? ' live' : ''}`}><i className="on" /><i className="on" /><i className="on" /></span>{saveFailed ? t('boardSaveError') : saving ? t('processing') : t('boardSaved')}</span></div></div>
     </header>
     <div className="whiteboard-tools" role="toolbar" aria-label={t('whiteboards')}>
-      <ToolMenu label={t('addMenu')} icon="plus">{close => <><button role="menuitem" onClick={() => { close(); add('text'); }}><Icon name="note" />{t('addText')}</button><button role="menuitem" onClick={() => { close(); add('section'); }}><Icon name="frame" />{t('addSection')}</button></>}</ToolMenu>
-      <ToolMenu label={t('aiMenu')} icon="spark" className="clay" disabled={actionBusy}>{close => <>{!canAct && <small>{t('aiNeedsSelection')}</small>}{(['summarize', 'compare', 'challenge'] as const).map(kind => <button key={kind} role="menuitem" disabled={!canAct || actionBusy} onClick={() => { close(); void submitAction(kind); }}>{t(kind === 'compare' ? 'aiCompare' : kind === 'challenge' ? 'aiChallenge' : 'aiSummarize')}</button>)}</>}</ToolMenu>
+      <ToolMenu label={t('addMenu')} icon="plus" nativeMenu={{ store, items: [{ key: 'text', label: t('addText') }, { key: 'section', label: t('addSection') }], choose: key => add(key === 'section' ? 'section' : 'text') }}>{close => <><button role="menuitem" onClick={() => { close(); add('text'); }}><Icon name="note" />{t('addText')}</button><button role="menuitem" onClick={() => { close(); add('section'); }}><Icon name="frame" />{t('addSection')}</button></>}</ToolMenu>
+      <ToolMenu label={t('aiMenu')} icon="spark" className="clay" disabled={actionBusy} nativeMenu={{ store, items: (['summarize', 'compare', 'challenge'] as const).map(kind => ({ key: kind, label: t(kind === 'compare' ? 'aiCompare' : kind === 'challenge' ? 'aiChallenge' : 'aiSummarize'), disabled: !canAct || actionBusy })), choose: key => { if (key === 'summarize' || key === 'compare' || key === 'challenge') void submitAction(key); } }}>{close => <>{!canAct && <small>{t('aiNeedsSelection')}</small>}{(['summarize', 'compare', 'challenge'] as const).map(kind => <button key={kind} role="menuitem" disabled={!canAct || actionBusy} onClick={() => { close(); void submitAction(kind); }}>{t(kind === 'compare' ? 'aiCompare' : kind === 'challenge' ? 'aiChallenge' : 'aiSummarize')}</button>)}</>}</ToolMenu>
       {retryItem && <button disabled={actionBusy} onClick={() => void submitAction(undefined, retryItem.aiRequest)}>{t('retryAiSubmit')}</button>}
       <span className="tool-sep" />
       <button className="icon-button" aria-label={t('undo')} title={`${t('undo')} ⌘Z`} disabled={!undo.length} onClick={undoStep}><Icon name="undo" /></button>
@@ -233,7 +233,7 @@ function Canvas({ store, vaultId, file, files, addFile, added, open, notice, foc
     {nodes.some(node => node.selected) && <footer><small>{t('removeFromBoardHint')}</small><button onClick={removeSelected}>{t('removeFromBoard')}</button></footer>}
   </section>;
 }
-function ToolMenu({ label, icon, className, disabled, children }: { label: string; icon: string; className?: string; disabled?: boolean; children(close: () => void): ReactNode }) {
+function ToolMenu({ label, icon, className, disabled, nativeMenu, children }: { label: string; icon: string; className?: string; disabled?: boolean; nativeMenu?: { store: LibraryModel; items: Array<{ key: string; label: string; disabled?: boolean }>; choose(key: string): void }; children(close: () => void): ReactNode }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -242,8 +242,16 @@ function ToolMenu({ label, icon, className, disabled, children }: { label: strin
     document.addEventListener('pointerdown', away); document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape); };
   }, [open]);
+  const openMenu = async () => {
+    if (nativeMenu && window.__UMEDA_BOOT__?.platform === 'mobile') {
+      const result = await nativeMenu.store.host.call<{ kind: 'action'; key: string } | { kind: 'cancel' }>('actionMenu', { title: label, cancelLabel: t('close'), items: nativeMenu.items });
+      if (result.kind === 'action') nativeMenu.choose(result.key);
+      return;
+    }
+    setOpen(value => !value);
+  };
   return <div ref={ref} className="tool-menu">
-    <button className={className} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(value => !value)}><Icon name={icon} />{label}<Icon name="chevron" width={14} height={14} /></button>
+    <button className={className} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => { void openMenu(); }}><Icon name={icon} />{label}<Icon name="chevron" width={14} height={14} /></button>
     {open && <div role="menu" aria-label={label}>{children(() => setOpen(false))}</div>}
   </div>;
 }

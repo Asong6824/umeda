@@ -7,6 +7,23 @@
 - Node.js 与 pnpm 版本以根 `package.json` 的 `engines` 和 `packageManager` 为准。
 - Git 与 Git LFS。
 
+### 全量 Node 进程内存规范
+
+仓库内的全量构建、类型检查、workspace 测试和 Desktop 开发启动，默认给 Node.js
+进程配置 `--max-old-space-size=12288`（12 GiB）。Desktop 开发、Desktop 类型检查、
+Desktop 打包和 workspace runner 已接入同一份默认值，避免不同入口各自退回较小堆上限。
+
+显式传入 `NODE_OPTIONS` 中的 `--max-old-space-size` 始终优先，调试或资源受限机器可以
+按命令覆盖。例如：
+
+```bash
+NODE_OPTIONS="--max-old-space-size=6144" pnpm --filter desktop typecheck
+```
+
+不要在单个脚本里重新写一份默认内存数值。共享实现位于
+[`scripts/shared/node-memory-options.mjs`](../../scripts/shared/node-memory-options.mjs)，
+需要新增全量 Node 入口时复用 `withDefaultNodeMemory`。
+
 先核对实际版本：
 
 ```bash

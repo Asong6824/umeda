@@ -14,6 +14,15 @@ const boot = window.__UMEDA_BOOT__;
 if (location.protocol === 'cindy-ghost:') document.documentElement.dataset.desktopHost = 'true';
 setLocale(boot?.locale ?? navigator.language);
 document.documentElement.dataset.theme = boot?.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+if (boot?.colors) {
+  const root = document.documentElement;
+  root.dataset.mobileColors = 'true';
+  for (const [key, value] of Object.entries(boot.colors)) {
+    if (typeof value !== 'string') continue;
+    const cssKey = key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`);
+    root.style.setProperty(`--mobile-${cssKey}`, value);
+  }
+}
 const host = createHost();
 const store = boot?.hostLibrary ? new LibraryClient(host, listener => {
   const receive = (event: Event) => listener((event as CustomEvent<WorkbenchSnapshot>).detail);

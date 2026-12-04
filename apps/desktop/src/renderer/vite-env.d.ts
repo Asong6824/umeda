@@ -83,7 +83,6 @@ interface EnvCheckResult {
   /** Required runtimes not installed on this machine (Umeda never downloads them). */
   missing?: Array<'claude-code' | 'codex'>;
   platform: 'darwin' | 'win32' | 'linux';
-}| 'win32' | 'linux';
 }
 
 // Voice-input wire types: re-export from voice-input-core to keep the IPC

@@ -32,11 +32,11 @@ test('personal desktop artifacts and build metadata identify Umeda', () => {
   assert.equal(buildBuildInfo({ versionless: true, platform: 'darwin', arch: 'arm64', files: [], signing: {} }).product, 'umeda-desktop');
 });
 
-test('package Node options add headroom and preserve explicit limits and unrelated options', () => {
+test('package Node options use the repository-wide heap budget and preserve explicit limits', () => {
   const clean = { NODE_OPTIONS: '--trace-warnings' };
-  assert.equal(packageNodeOptions({}), '--max-old-space-size=8192');
-  assert.equal(packageNodeOptions({ NODE_OPTIONS: '  ' }), '--max-old-space-size=8192');
-  assert.equal(packageNodeOptions(clean), '--trace-warnings --max-old-space-size=8192');
+  assert.equal(packageNodeOptions({}), '--max-old-space-size=12288');
+  assert.equal(packageNodeOptions({ NODE_OPTIONS: '  ' }), '--max-old-space-size=12288');
+  assert.equal(packageNodeOptions(clean), '--trace-warnings --max-old-space-size=12288');
   assert.equal(clean.NODE_OPTIONS, '--trace-warnings');
   for (const value of [
     '--max-old-space-size=4096',
@@ -49,7 +49,7 @@ test('package Node options add headroom and preserve explicit limits and unrelat
     assert.equal(packageNodeOptions({ NODE_OPTIONS: value }), value);
   }
   const preload = '--require "./preload --max-old-space-size=4096.cjs"';
-  assert.equal(packageNodeOptions({ NODE_OPTIONS: preload }), preload + ' --max-old-space-size=8192');
+  assert.equal(packageNodeOptions({ NODE_OPTIONS: preload }), preload + ' --max-old-space-size=12288');
 });
 
 test('Desktop package and build launch Node with the expected heap, arguments and exit status', (t) => {
@@ -57,12 +57,15 @@ test('Desktop package and build launch Node with the expected heap, arguments an
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   // Exercise the actual launcher against a local fake Forge CLI; do not package
   // the app or access developer data from a default unit test.
-  const desktop = path.join(temp, 'desktop with spaces');
+  const desktop = path.join(temp, 'apps', 'desktop with spaces');
   for (const rel of ['scripts/forge-cli.mjs', 'scripts/ci/package-lib.mjs', 'packaging.json']) {
     const dest = path.join(desktop, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(new URL('../../apps/desktop/' + rel, import.meta.url), dest);
   }
+  const sharedMemoryOptions = path.join(temp, 'scripts', 'shared', 'node-memory-options.mjs');
+  fs.mkdirSync(path.dirname(sharedMemoryOptions), { recursive: true });
+  fs.copyFileSync(new URL('../shared/node-memory-options.mjs', import.meta.url), sharedMemoryOptions);
   const fakeCli = path.join(desktop, 'node_modules', '@electron-forge', 'cli', 'dist', 'electron-forge.js');
   fs.mkdirSync(path.dirname(fakeCli), { recursive: true });
   fs.writeFileSync(fakeCli, [
@@ -89,13 +92,13 @@ test('Desktop package and build launch Node with the expected heap, arguments an
     });
   };
   for (const [script, command] of [['package', 'package'], ['build', 'make']]) {
-    for (const [options, limitMiB] of [['--trace-warnings', 8192], ['"--max-old-space-size=4096"', 4096]]) {
+    for (const [options, limitMiB] of [['--trace-warnings', 12288], ['"--max-old-space-size=4096"', 4096]]) {
       const args = ['--arch', 'x64', '--out', 'path with spaces & symbols'];
       const result = run(script, options, args);
       assert.equal(result.status, 0, result.stderr);
       const child = JSON.parse(result.stdout);
       assert.ok(child.heap >= limitMiB * 1024 * 1024 && child.heap < (limitMiB + 1024) * 1024 * 1024);
-      assert.equal(child.options, limitMiB === 8192 ? options + ' --max-old-space-size=8192' : options);
+      assert.equal(child.options, limitMiB === 12288 ? options + ' --max-old-space-size=12288' : options);
       assert.deepEqual(child.argv, [command, ...args]);
       assert.equal(fs.realpathSync(child.cwd), fs.realpathSync(desktop));
       assert.equal(child.inherited, 'kept');

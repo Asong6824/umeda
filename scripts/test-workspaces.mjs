@@ -14,6 +14,7 @@ import {
 	acquireTestGateLock,
 	shouldUseTestGateLock,
 } from "./test-gate-lock.mjs";
+import { withDefaultNodeMemory } from "./shared/node-memory-options.mjs";
 import { createRelatedUnitPlan } from "./test-related.mjs";
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -42,6 +43,11 @@ const VALID_COVERAGE_MODES = new Set(["workspace", "allowlist"]);
 const VALID_EXECUTION_MODES = new Set(["normal", "exclusive"]);
 const MAX_DEFAULT_WORKSPACE_CONCURRENCY = 4;
 const DEFAULT_CAPTURED_OUTPUT_LIMIT = 2 * 1024 * 1024;
+
+// Full workspace runs share one Node heap policy. Child pnpm/Vitest processes
+// inherit it, while an explicit caller-supplied max-old-space option remains
+// authoritative.
+Object.assign(process.env, withDefaultNodeMemory(process.env));
 
 export function normalizeRelPath(value) {
 	return value.replace(/\\/g, "/");

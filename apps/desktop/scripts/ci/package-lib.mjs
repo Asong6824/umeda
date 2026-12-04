@@ -8,6 +8,7 @@
 
 import { createHash } from 'node:crypto';
 import packaging from '../../packaging.json' with { type: 'json' };
+import { DEFAULT_NODE_MAX_OLD_SPACE } from '../../../../scripts/shared/node-memory-options.mjs';
 
 /** 版本无关打包写入 package.json / APP_VERSION 的占位版本。
  *  必须保持纯数字段(NSIS / rcedit 的 PE FileVersion 只接受数字),且与
@@ -20,7 +21,7 @@ export const SUPPORTED_PLATFORMS = Object.freeze(['win32', 'darwin', 'linux']);
 export const SUPPORTED_REGIONS = Object.freeze(['cn', 'global', 'dev']);
 const VERSION_BUMP_KINDS = Object.freeze(['major', 'minor', 'patch']);
 
-/** Give Forge compilation headroom while keeping an explicit build-machine limit. */
+/** Give Forge compilation the repository-wide Node heap budget. */
 export function packageNodeOptions(env) {
   const existing = env.NODE_OPTIONS?.trim() ?? '';
   // Keep quoted arguments together so a flag-like filename is not an override.
@@ -28,7 +29,7 @@ export function packageNodeOptions(env) {
   const hasLimit = args.some((arg) => /^--max[-_]old[-_]space[-_]size(?:=|$)/.test(arg.replaceAll('"', '')));
   return hasLimit
     ? existing
-    : [existing, '--max-old-space-size=8192'].filter(Boolean).join(' ');
+    : [existing, `--max-old-space-size=${DEFAULT_NODE_MAX_OLD_SPACE}`].filter(Boolean).join(' ');
 }
 
 export const PLATFORM_ARCHS = Object.freeze({
