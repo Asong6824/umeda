@@ -8,7 +8,7 @@
 
 - 修改 Umeda 资料库、`main/vault-sync/`、KOS 宿主或其存储与生命周期前，先读
   [Umeda 客户端架构](../../docs/dev-rules/umeda-client-architecture.md)；区分托管目录同步、
-  插件常驻资料服务与页面投影，不把页面重建等同于宿主服务重建。
+  App 持有的 KOS 资料服务与页面投影，不把页面重建等同于宿主服务重建；旧插件库只保留只读迁移来源。
 - Agent 读写 Umeda 知识库沿 `main/vault-sync/knowledge.ts` 与共享 helper `knowledge` 类进入。
   当前仅操作本机托管镜像；更新必须带内容哈希，保留旧版并沿既有同步传播，不另造同步队列，
   不把 `local_saved` 当成云端或手机已收到。PDF／EPUB 页面派生索引尚未与此入口归并。

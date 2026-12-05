@@ -1,7 +1,9 @@
 # KOS 工作台：Agent 工作入口
 
 本文件适用于 `packages/kos-workbench/`；[根规则](../../AGENTS.md)仍然适用。
-本包是 Umeda 的共享 React 富内容界面及当前基础逻辑，不是 Obsidian 插件或 Agent harness。
+本包是 Umeda 内置 KOS 的共享 React 富内容界面及资料逻辑，不是 Cindy／Obsidian 插件或 Agent harness。
+Desktop 直接导入共享源码，Mobile 使用生成的内嵌页；KOS 专用插件入口与打包链已退役，
+旧插件数据只读复制兼容仍由 Desktop 原生宿主保留，不因清理代码删除旧库。
 
 - 修改前读[包说明](README.md)、[产品方向](../../docs/product-rules/umeda-product-direction.md)
   和[客户端架构](../../docs/dev-rules/umeda-client-architecture.md)。
@@ -10,7 +12,7 @@
   新增功能不再扩散第二套持久化或同步状态机。
 - 领域规则与宿主适配不依赖 React 组件；社区组件经适配消费领域命令，不能接管唯一持久数据。
   新组件需验证 Markdown／元数据往返、手机输入与选区、双主题、离线和资源负担。
-- Desktop 插件与 iOS 内嵌页共享本包，改桥、网络或保存流程必须核对两端调用者和已有队列。
+- Desktop 原生页面与 Mobile 内嵌页共享本包，改桥、网络或保存流程必须核对两端调用者和已有队列。
   页面 dispose、重建、迟到回复和恢复分别验证，不能以窄屏浏览器代替手机实机。
 - 构建与验证命令按 README；修改源程序后重新生成 `generated/mobile.ts`，不手改生成文件。
   个人端点与内容不得进入源文件或生成的内嵌 HTML。迁移、协议、原生冷更与插件基座继续

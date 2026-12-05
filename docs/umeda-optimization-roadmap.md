@@ -5,6 +5,16 @@
 > [客户端架构](dev-rules/umeda-client-architecture.md)，已执行部署／实机证据见
 > [交付台账](umeda-standalone-status.md)。以下待办不表示已实现或已部署。
 
+## KOS 插件退役与共享包收敛（2026-12-05，源码）
+
+Desktop 已在 `/kos` 原生接入共享界面，由 `main/kos-library/` 持有资料服务；Mobile
+继续由 App 持有同一资料服务和 SQLite，WebView 消费状态投影。
+旧 KOS 插件清单、入口、运行时／IndexedDB 适配、插件任务提交适配与 `.cindy` 打包脚本退役，
+共享源码仍放在 `packages/kos-workbench`。没有删除用户资料，也没有删除 Desktop 旧插件库的
+只读复制或 Mobile 旧数据兼容。分工见[包说明](../packages/kos-workbench/README.md)。
+下文旧日期的插件与 IndexedDB 实施记录保留为历史；“共享包”不再意味着“通过插件运行”。
+这次清理不宣称已完成默认托管库、完整检索、附件回收或整个 KOS 底层融合。
+
 ## 代码驱动的外观方案（2026-11-23，首批实施）
 
 最终风格与界面形象尚未确定，先提供可替换的外观架构，再按主人的要求逐步修改代码尝试。
@@ -240,7 +250,7 @@ Vault 的 Goal／Project／Task 文档，也不是把旧 Task 全部转换为 Se
 | --- | --- | --- |
 | U01 第一批：默认托管库 | [Mac 同步服务](../apps/desktop/src/main/vault-sync/service.ts) 读取 `vault-sync.json` 的绝对路径；缺配置直接返回，没有自动创建默认库。 | 新安装直接记录，不要求选目录或编辑配置；导入已有库可中断续作、校验和回退，原件不动；切换后单一写入归属。 |
 | U02 第一批：服务脱离页面 | [WorkbenchStore](../packages/kos-workbench/src/store.ts) 持有文档 outbox、缓存、刷新；dispose 停止页面任务。[手机宿主](../apps/mobile/src/vault/WorkbenchScreen.tsx) 提供 KV／HTTP，尚未接管工作台同步状态机。Mac 文件同步已独立，不需重写这部分。 | 提取领域服务，页面只订阅；离页后宿主仍有运行条件时继续处理，重开／进程终止后恢复已持久操作；iOS 挂起不承诺持续执行。 |
-| U03 第一批：事务存储与身份 | 手机工作台是 AsyncStorage JSON，桌面是[IndexedDB KV](../packages/kos-workbench/src/localStorage.ts)；文档按路径，阅读记录按路径哈希。原生文件系统上的完整副本不是手机工作台当前存储。 | 稳定库／文档／附件 ID，文件内容与事务元数据分层；改名、移动、域名变化不丢引用、阅读进度、草稿或 outbox；旧数据升级保留且可恢复。 |
+| U03 第一批：事务存储与身份 | 初次盘点时手机工作台是 AsyncStorage JSON，桌面是 IndexedDB KV（旧 `src/localStorage.ts` 已随插件退役删除）；文档按路径，阅读记录按路径哈希。后续结构化存储见前面的实施记录，原生接入见本页 2026-12-05 记录。 | 稳定库／文档／附件 ID，文件内容与事务元数据分层；改名、移动、域名变化不丢引用、阅读进度、草稿或 outbox；旧数据升级保留且可恢复。 |
 | U04 第一批：恢复与状态 | [磁盘适配](../apps/desktop/src/main/vault-sync/disk.ts) 保留被替换内容，云端存版本；工作台已有冲突提示，但未形成完整历史浏览、比较、回收站及恢复产品。 | 找到冲突来源，比较并恢复指定版本；误删、离线删改冲突、磁盘不足、中断升级均有确定结果；恢复不覆盖随后产生的新改动。 |
 | U05 第一批：本地就绪与启动 | Store 初始化载入本地 catalog／pending 后发布，再等待远程 refresh；这不等于本地首屏必然被网络阻塞。PDF／EPUB／worker 在[构建](../packages/kos-workbench/build.mjs)中一起打入内嵌程序。 | 分别测宿主、WebView、JS、缓存、索引与正文；拆分本地就绪／远程追平，重内容按需加载且离线可用；离线打开不等网络超时，保存不打乱旧 pending。 |
 | U06 第二批：真正全文搜索 | [目录过滤](../packages/kos-workbench/src/ui/App.tsx) 搜索标题、路径、摘要和 frontmatter；阅读器内搜索局限已打开文档。 | 本机全文索引、中文检索与相关性；说明未下载／未提取部分；搜索结果可定位原文，索引损坏能重建且不丢编辑。 |

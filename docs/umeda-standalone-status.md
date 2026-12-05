@@ -1,5 +1,21 @@
 # Umeda 独立中转：WIP 进度
 
+## KOS 插件退役（2026-12-05，源码）
+
+- Desktop 已直接在 `/kos` 渲染共享 `KnowledgeApp`，由 `main/kos-library/` 持有资料服务；
+  Mobile 保留 App 资料服务与 WebView，共用 `packages/kos-workbench` 的界面和资料逻辑。
+- 旧 KOS 插件清单、入口、运行时／IndexedDB 适配、插件任务提交和 `.cindy` 打包链删除。
+  包名保留，不改 Cindy 通用插件基座；Desktop 旧库只读复制、共享 schema 与 Mobile 旧数据兼容保留。
+- 下文带旧日期的插件安装、打包与验证记录仅为历史，不能用来判断当前 KOS 宿主形态。
+  当前入口、构建和验证方式以[共享包说明](../packages/kos-workbench/README.md)为准；
+  本次不部署云端、不打正式客户端、不写入或清理用户资料。
+- 验证：共享包 36 条（单文件 2.73 秒）、Desktop 原生宿主／Vault 7 条、Mobile 资料／桥接 17 条通过；
+  共享包和 Mobile 类型检查、共享构建、阅读回归通过。白板首次复用阅读回归已修改的预览资料时
+  在选区步骤超时，使用全新隔离资料重跑通过；不将失败的首次运行记录为通过。
+  Desktop 整包类型检查仍有 `agent-binaries/index.ts` 702／719 行的 3 条既有错误，该文件本轮未改动；
+  不把整包检查记录为通过。
+  手机布局截图不是手机实机验收，本轮未打包安装 iOS。
+
 ## 脱离 Cindy 后端（2026-11-26，主人决定）
 
 - **唯一后端**：主人在 Cloudflare 部署的 Worker `umeda`（源码 `packages/device-link-relay/cloudflare/`，

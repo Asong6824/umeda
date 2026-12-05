@@ -27,7 +27,7 @@
   改为侧栏色 85%（浅 `#EFECE4`、深 `#1D1B18`），否则深色模式下透出原 Cindy 的近黑底。
 - KOS 已是 Desktop 原生页面，其样式（`packages/kos-workbench/src/ui/theme.css`）不再自带色值：颜色读取
   应用的 `--surface`、`--text-*`、`--border-default`、`--accent-*` 等变量，字体读取 `--app-font-ui`／
-  `--app-font-code`，因此随当前方案和用户内置配色一起变化。插件页与手机 WebView 没有应用变量，
+  `--app-font-code`，因此随当前方案和用户内置配色一起变化。QA 预览与手机 WebView 没有应用变量，
   KOS 构建（`build.mjs`）从生成的 `appearanceSchemes.ts` 读取当前方案写入 `--kos-*` 兜底值；修改方案
   后需重新运行 design-tokens generate 与 KOS build。KOS 自有的只有点阵字体、等宽元信息、状态灯等
   组件形态，不另设一套颜色。

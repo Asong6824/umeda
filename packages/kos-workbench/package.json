@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Portable KOS workbench: deterministic views and reading, independent of Obsidian and Agent runtimes.",
+  "description": "Shared KOS UI and library services for built-in Desktop and Mobile integration; not a Cindy plugin.",
   "exports": {
     "./core": "./src/core/index.ts",
     "./cards/provenance": "./src/cards/provenance.ts",

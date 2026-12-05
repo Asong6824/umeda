@@ -1,6 +1,11 @@
-# KOS Desktop 原生接入：设计方案（草案，2026-11-27）
+# KOS Desktop 原生接入：实现与迁移约束
 
-> 状态：待主人确认，尚未实施。范围只限个人 Umeda 分支的 Desktop；手机已由 App 内嵌，
+> 状态：原生页面与 App 资料宿主已实施；2026-12-05 旧 KOS 插件源码与打包链退役。
+> 当前入口为 [KosPage](../apps/desktop/src/renderer/features/kos/KosPage.tsx) 与
+> [kos-library](../apps/desktop/src/main/kos-library/host.ts)，共享界面与服务保留在
+> [kos-workbench](../packages/kos-workbench/README.md)。下文保留 2026-11-27 的分阶段方案与历史核对；
+> 不表示后续阶段已全部完成。旧插件资料只读复制兼容保留，用户资料不随源码清理删除。
+> 范围只限个人 Umeda 分支的 Desktop；手机已由 App 内嵌，
 > 普通 Cindy 契约不变。Umeda 只有主人一人使用、不发布，中转由开发维护，本方案不做账号隔离和运行时中转切换，
 > 依据见[使用者、账号与中转](product-rules/umeda-product-direction.md#使用者账号与中转主人确认2026-11-27)。涉及用户数据迁移与新增 IPC，实施前按本文第 7 节逐项确认。
 
@@ -19,7 +24,7 @@
 云端；不改 Agent `knowledge` 工具；不合并到主进程 localDb 的 drizzle 迁移历史；
 本期不让页面直接写本机托管目录（见第 5 节第三阶段）。
 
-## 2. 现状（已核对源码）
+## 2. 原生接入前的现状（2026-11-27 历史核对）
 
 | 部分 | 现在 |
 | --- | --- |
@@ -31,7 +36,7 @@
 | 手机 | App 根部持有 `LibraryService` 与 Expo SQLite，WebView 只发领域命令 |
 
 `LibraryService`、`dispatchLibrary`、`LibraryClient` 与存储 schema 不依赖 DOM，Node 可直接运行；
-只有 `library/plugin.ts` 和 `localStorage.ts` 是插件专用适配。Desktop 已有同类原生页面
+当时 `library/plugin.ts` 和 `localStorage.ts` 是插件专用适配，现已随插件退役删除。Desktop 已有同类原生页面
 先例：工作管理（`main/work-management/ipc.ts`、`renderer/features/work-management/`、`/work` 路由）。
 
 ## 3. 目标结构
@@ -39,7 +44,7 @@
 ```
 Renderer  /kos 路由 → KnowledgeApp（同一份 React 代码）
             │  LibraryClient：只发领域命令、收状态投影
-            ▼  window.electronAPI.kos.call / onState（preload 白名单）
+            ▼  window.electronAPI.kosLibrary.call / onState（preload 白名单）
 Main      kos-library/ 模块：持有唯一一个 LibraryService
             │  dispatchLibrary（已有的命令校验边界）
             ├─ 存储：better-sqlite3（复用 Library 的 SQL worker）+ content/<哈希>
@@ -66,13 +71,13 @@ Main      kos-library/ 模块：持有唯一一个 LibraryService
 
 | 项 | 设计 |
 | --- | --- |
-| invoke | `kos:library`（参数即现有 `LibraryRequest`，主进程再交 `dispatchLibrary` 校验）、`kos:available`、`kos:card-ai` |
+| invoke | 当前为 `kos:library`（参数即现有 `LibraryRequest`，主进程再交 `dispatchLibrary` 校验）与 `kos:available`；原方案的 `kos:card-ai` 未采用，AI 动作在 Renderer 填普通任务草稿 |
 | push | `kos:state`（快照投影，合并为每帧至多一次），只发给可信 App 窗口 |
 | 校验 | 复用 `assertTrustedAppRendererEvent`，只接受 App 自己的窗口。不做 owner 代次核对，也不做中转代次 |
 | device-link | 本期不登记手机／远程白名单：手机自己持有服务，不需要远程调电脑的 KOS |
 | 路由 | 新增 `/kos`，左侧导航像 `WorkNavEntry` 一样加一个入口；不改主界面布局树 |
-| 启动参数 | Renderer 设置 `window.__UMEDA_BOOT__ = { platform: 'desktop', hostLibrary: true, … }`，`main.tsx` 拆出可复用的挂载函数，插件入口保持不变 |
-| 样式隔离 | `theme.css` 有 22 条 `html/body/button/input…` 全局规则，原生页面必须把它们收到 `.knowledge-shell` 作用域内，避免污染 Desktop 其他页面；插件包构建保持原样 |
+| 启动参数 | Renderer 设置 `window.__UMEDA_BOOT__ = { platform: 'desktop', hostLibrary: true, … }` 并直接组合 `KnowledgeApp`；`main.tsx` 只供 Mobile 和 QA 使用。原方案保留的插件入口已于 2026-12-05 退役 |
+| 样式隔离 | `theme.css` 的全局规则由原生页面收进 `.kos-native` 作用域，避免污染 Desktop 其他页面；Mobile 与 QA 继续使用独立内嵌页面样式，插件包不再构建 |
 | 主题 | `--surface`、`--text-primary` 等变量在 Desktop 由插件主题桥注入，原生页面要改为映射 Desktop 的语义 Token，Light 与 Dark 都需目检 |
 | 阅读器 | `reader.js` 与 PDF worker 作为 Renderer 静态资源按需加载；生产 CSP 已允许 `script-src 'self'` 与 `worker-src 'self' blob:`，无需放宽 |
 | 外链 | `openExternal` 改走 Desktop 现有的外链打开入口，仍只允许 https |
@@ -83,12 +88,12 @@ Main      kos-library/ 模块：持有唯一一个 LibraryService
 1. 新建 `main/kos-library/`：宿主适配、作用域、启停与唤醒；`kos:*` IPC；preload 暴露。
 2. Renderer `/kos` 路由与导航入口；`theme.css` 作用域化；Token 映射。
 3. 插件数据迁移（第 6 节）。
-4. AI 动作改走 App 的普通任务创建与发送，保留现有固定请求标识，重复点击不新建第二份任务；
-   需要选设备或模型时打开普通新建任务页并填草稿，与手机行为一致。
+4. AI 动作已改为打开普通新建任务页并填草稿，由主人选择设备、模型和发送，与手机行为一致；
+   原方案的自动创建与发送不再采用，不自建执行权限或 Agent 运行时。
 
 **第二阶段：减少绕路**
 - vault-sync 一轮完成且有变化时直接唤醒 KOS 服务，不必等 30 秒对账或 watch 长轮询。
-- 插件入口在检测到原生服务可用时显示「已由 App 内置，可停用插件」。
+- 原方案考虑在插件入口显示「已由 App 内置，可停用插件」；2026-12-05 主人选择永久退役旧插件，不再维护该入口。
 
 **第三阶段（另行评估）：直接读本机托管目录**
 - 让 Desktop 版资料服务读 vault-sync 的托管目录而不是经中转下载，Mac 断网时可看全部资料。

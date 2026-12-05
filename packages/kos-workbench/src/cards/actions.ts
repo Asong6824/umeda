@@ -42,18 +42,3 @@ export async function prepareCardAiAction(store: LibraryModel, vaultId: string, 
   if (!validCardAiRequest(request)) throw new Error('AI_CONTEXT_TOO_LARGE');
   return { request, targetPath };
 }
-
-export interface PluginCardTasks {
-  capabilities(): Promise<{ operations: string[] }>;
-  create(input: { requestKey: string; title: string }): Promise<{ taskId: string; revision: number }>;
-  send(input: { taskId: string; expectedRevision: number; requestKey: string; text: string }): Promise<{ runId: string }>;
-}
-/** Only public ordinary-task APIs; defaults, permissions and model routing stay host-owned. */
-export async function submitPluginCardAction(tasks: PluginCardTasks, request: unknown): Promise<CardAiReceipt> {
-  if (!validCardAiRequest(request)) throw new Error('INVALID_CARD_AI_REQUEST');
-  const capabilities = await tasks.capabilities();
-  if (!['create', 'send'].every(operation => capabilities.operations.includes(operation))) throw new Error('CARD_AI_UNAVAILABLE');
-  const task = await tasks.create({ requestKey: `kos:${request.requestId}:create`, title: request.title });
-  const run = await tasks.send({ taskId: task.taskId, expectedRevision: task.revision, requestKey: `kos:${request.requestId}:send`, text: request.prompt });
-  return { disposition: 'submitted', taskId: task.taskId, runId: run.runId };
-}

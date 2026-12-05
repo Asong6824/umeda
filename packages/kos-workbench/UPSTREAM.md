@@ -9,8 +9,9 @@ These are a migration baseline, not a commitment to the previous Agent framework
 Obsidian or DSH dependency. UI actions express explicit human changes; Agent-generated plans,
 research, summaries and reviews remain outside this module until their quality work is complete.
 
-The shared browser UI runs as a Desktop `mainView` plugin and in the iOS WebView. Each host
-supplies only an HTTP transport and durable local storage. Source documents remain Markdown;
+The shared browser UI is imported directly by the built-in Desktop KOS page and embedded in
+the Mobile WebView. The apps own the library service, network transport and durable local
+storage; views use domain commands. The former Cindy plugin adapters and packaging are retired.
+Source documents remain Markdown;
 unknown YAML fields and comments are preserved during targeted edits. Host settings and paths
-are never bundled into source. The personal relay URL is supplied by the actual host route or
-the locally prepared plugin package configuration.
+are never bundled into source. The personal relay URL is supplied by the actual app host route.

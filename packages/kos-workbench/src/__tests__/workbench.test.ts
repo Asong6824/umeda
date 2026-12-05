@@ -4,9 +4,9 @@
  * Rule: protocol compatibility and local storage; no accepted edit may disappear on reconnect.
  * Minimal inputs: one offline edit, competing edits, or deletion of one highlight. Tier: unit.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../scripts/fixture';
-import type { WorkbenchHost } from '../host';
+import { createHost, type WorkbenchHost } from '../host';
 import { WorkbenchStore } from '../store';
 import { patchMarkdown, parseMetadata, splitMarkdown, indexedObjects } from '../documents';
 import { currentActionTasks } from '../core/dashboard';
@@ -19,12 +19,52 @@ import { resolveReference } from '../documents';
 import { CardRepository } from '../cards/repository';
 import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, isWhiteboard } from '../cards/model';
 import { movePlacements, selectedCards } from '../cards/geometry';
-import { prepareCardAiAction, submitPluginCardAction } from '../cards/actions';
+import { prepareCardAiAction, validCardAiRequest } from '../cards/actions';
 import { stampAgentCard } from '../cards/provenance';
 import { appendResourceEntry, parseResourceEntries } from '../cards/resourceNote';
 import { mentionLink } from '../cards/links';
 import { collectHighlights } from '../cards/highlights';
 import { scopeWorkbenchCss } from '../ui/scopeCss';
+
+// Unit / umeda-client-architecture §服务与桥接契约: retiring the plugin transport
+// must leave Mobile replies correlated and preserve host error status. Existing
+// tests inject WorkbenchHost and never exercise createHost. Minimal inputs: two
+// pending calls with reversed replies, then one rejected reply; no DOM or network.
+describe('embedded KOS host', () => {
+  it('routes Mobile replies by request ID and preserves host errors', async () => {
+    const messages: Array<{ id: string; operation: string; payload?: unknown }> = [];
+    const embeddedWindow = {
+      ReactNativeWebView: { postMessage: (value: string) => { messages.push(JSON.parse(value)); } },
+      umedaWorkbenchReply: undefined as Window['umedaWorkbenchReply'],
+    };
+    vi.stubGlobal('window', embeddedWindow);
+    try {
+      const host = createHost();
+      const first = host.call('library', { command: 'ready' });
+      const second = host.call('library', { command: 'snapshot' });
+      expect(messages.map(message => message.payload)).toEqual([{ command: 'ready' }, { command: 'snapshot' }]);
+      embeddedWindow.umedaWorkbenchReply!({ id: messages[1].id, result: 'snapshot' });
+      embeddedWindow.umedaWorkbenchReply!({ id: messages[0].id, result: 'ready' });
+      expect(await Promise.all([first, second])).toEqual(['ready', 'snapshot']);
+      const failure = expect(host.call('library', { command: 'refresh' })).rejects.toMatchObject({ message: 'OFFLINE', status: 503 });
+      const reply = { id: messages[2].id, error: 'OFFLINE', status: 503 };
+      embeddedWindow.umedaWorkbenchReply!(reply);
+      await failure;
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  // Same contract: an explicit QA host works without a native bridge, but an
+  // unhosted page must not start a plugin channel or page-owned persistence.
+  it('uses the injected QA host and rejects an unhosted page', async () => {
+    const preview: WorkbenchHost = { async call<T>() { return 'preview' as T; } };
+    vi.stubGlobal('window', { __UMEDA_PREVIEW_HOST__: preview });
+    try {
+      expect(await createHost().call('library')).toBe('preview');
+      vi.stubGlobal('window', {});
+      expect(() => createHost()).toThrow('KOS_HOST_UNAVAILABLE');
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
 
 describe('portable KOS workbench', () => {
   // Unit: section movement must move contained cards once, keep outside cards fixed,
@@ -78,20 +118,16 @@ describe('portable KOS workbench', () => {
     expect(splitMarkdown((await repository.reviewBase(owned))!).body).toBe('Owner wording');
     store.dispose();
   });
-  // Unit: only selected notes leave the view; public task calls use stable keys and
-  // inherit host execution settings. Oversized bodies become exact source references.
-  it('prepares explicit card context and submits it through ordinary task APIs', async () => {
+  // Unit: only selected notes leave the view; App adapters own task submission.
+  // Oversized bodies become exact source references.
+  it('prepares explicit card context for App-owned task submission', async () => {
     const data = fixture(); await data.initialize(); const store = new LibraryService(data.host); await store.initialize();
     const repository = new CardRepository(store, 'notes'), chosen = await repository.createNote('Chosen', 'chosen-body'), other = await repository.createNote('Other', 'must-not-send');
     const board = { version: 1 as const, items: [chosen, other].map((file, index) => ({ id: `p${index}`, kind: 'card' as const, x: index * 400, y: 0, width: 280, height: 240, card: cardRef(file) })), links: [] };
     const prepared = await prepareCardAiAction(store, 'notes', board, ['p0'], 'summarize', 'stable-request', 'Summary');
     expect(prepared.request.prompt).toContain('chosen-body'); expect(prepared.request.prompt).not.toContain('must-not-send');
     expect(prepared.request.prompt).toContain(JSON.stringify(cardRef(chosen).id));
-    const calls: unknown[] = [];
-    const tasks = { capabilities: async () => ({ operations: ['create', 'send'] }), create: async (input: unknown) => { calls.push(input); return { taskId: 'task', revision: 4 }; }, send: async (input: unknown) => { calls.push(input); return { runId: 'run' }; } };
-    expect(await submitPluginCardAction(tasks, prepared.request)).toMatchObject({ taskId: 'task', runId: 'run', disposition: 'submitted' });
-    expect(calls[0]).toEqual({ requestKey: 'kos:stable-request:create', title: 'Summary' });
-    expect(calls[1]).toMatchObject({ taskId: 'task', expectedRevision: 4, requestKey: 'kos:stable-request:send' });
+    expect(validCardAiRequest(prepared.request)).toBe(true);
     const latest = store.files('notes').find(item => item.path === chosen.path)!;
     await store.saveText('notes', latest.path, patchMarkdown(await repository.readCurrentText(latest), {}, 'long-body'.repeat(5000)), latest.revision);
     const referenced = await prepareCardAiAction(store, 'notes', board, ['p0'], 'compare', 'large-request', 'Compare');

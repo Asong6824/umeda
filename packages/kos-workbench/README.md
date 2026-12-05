@@ -1,14 +1,25 @@
-# Portable KOS workbench
+# KOS 共享界面与资料服务
+
+`@cindy/kos-workbench` 是仓库内的共享源码包，不是 Cindy 插件，也不包含独立 Agent 运行时。
+2026-12-05 起旧 KOS 插件专用源码与打包链退役；包名保留，避免改变已有共享导入路径。
+
+- Desktop [原生页面](../../apps/desktop/src/renderer/features/kos/KosPage.tsx)直接导入
+  `KnowledgeApp`、`LibraryClient` 与阅读器；[主进程宿主](../../apps/desktop/src/main/kos-library/host.ts)
+  持有 `LibraryService`，页面通过 App IPC 发领域命令，不经过插件运行时。
+- Mobile [应用宿主](../../apps/mobile/src/vault/runtime.ts)持有同一资料服务，
+  [WebView](../../apps/mobile/src/vault/WorkbenchScreen.tsx)使用本包生成的内嵌界面。
+- `src/main.tsx` 只供 Mobile 内嵌页和隔离 QA 预览启动；`src/host.ts` 只保留手机桥接和显式 QA 宿主。
+  清理插件不删除共享界面、资料逻辑、旧数据格式或原生宿主的旧库只读复制兼容。
 
 2026-11-24：共享界面入口开始采用卡片库与白板。新增笔记、带来源的摘录、白板布局沿
 既有 LibraryService 和 Vault 文件协议保存／同步；不迁移旧资料或工作管理数据。
 0.5.0 补齐白板图片／PDF 页预览、分区整体移动、选卡片交给 AI 总结／比较／找矛盾，以及
-AI 修改与已认可原文的对照和取舍。2026-11-26 起笔记卡可在白板上直接编辑正文。Desktop 接普通执行任务，手机先填入普通执行任务草稿。
-2026-11-28 起界面颜色与字体跟随 Umeda 外观方案（应用变量；插件页与手机按当前方案生成兜底），规则见[外观配置](../../docs/dev-rules/umeda-appearance.md)。
+AI 修改与已认可原文的对照和取舍。2026-11-26 起笔记卡可在白板上直接编辑正文。当前 Desktop 与手机都先填入普通执行任务草稿，由主人选择执行方式并发送。
+2026-11-28 起界面颜色与字体跟随 Umeda 外观方案（Desktop 应用变量；手机与 QA 预览按当前方案生成兜底），规则见[外观配置](../../docs/dev-rules/umeda-appearance.md)。
 产品决定、数据格式、审核范围和未完成项见[卡片与白板实现范围](../../docs/kos-cards-and-whiteboards.md)。
 下文六区工作台说明属于保留的旧实现，不代表新默认首页。
 
-KOS 的前端与基础能力，供 Umeda Desktop 插件和 iOS 内嵌页共用。对象解析与指标从
+KOS 的前端与基础能力，供 Umeda Desktop 内置页面和 Mobile 内嵌页共用。对象解析与指标从
 KOS Framework 迁移，出处与许可见 [UPSTREAM.md](UPSTREAM.md)。没有 Obsidian、DSH、
 独立 Agent 执行器或系统提示词依赖；白板 AI 动作调用宿主公开的普通执行任务能力。
 
@@ -44,11 +55,12 @@ Umeda 提供存取、索引、展示、同步与运行能力。本包 0.4.0 仍�
 - 阅读记录写入 `90_系统/umeda/reading/<path-sha256>.json`，按批注 ID、更新时间和删除标记合并，
   通过既有 Vault 同步回到 Mac。已打开的文档、附件和索引可离线使用；首次下载需要网络。
 
-Desktop 使用现有插件 Library SQLite（由宿主 worker 执行），插件声明 `library: true` 与
-`launch: resident`；iOS 使用 Expo SQLite 与应用根部的生命周期适配。关掉页面不停止仍有
+Desktop 使用 App 管理的 `userData/kos-library/library.sqlite`（复用现有 SQL worker），
+旧插件 SQLite 与内容文件仅作为一次性只读复制来源，原件保留；iOS 使用 Expo SQLite 与应用根部的生命周期适配。关掉页面不停止仍有
 运行条件的宿主服务，iOS 挂起后依靠持久队列在前台恢复。`store.ts` 只是兼容导出；
-领域逻辑在 `src/library/`，不依赖 React／DOM／Electron／Expo。旧 IndexedDB／AsyncStorage
-按原 key 懒复制，不删除旧记录；SQLite NULL 墓碑防止清除过的草稿再次被旧数据恢复。
+领域逻辑在 `src/library/`，不依赖 React／DOM／Electron／Expo。Mobile 的旧 AsyncStorage
+仍按原 key 懒复制，不删除旧记录；SQLite NULL 墓碑防止清除过的草稿再次被旧数据恢复。
+已退役插件曾从 IndexedDB 懒复制到 SQLite；本次不清理任何旧用户数据。
 目录和队列通过同一事务提交，写入失败不提前发布保存成功或清队。
 0.3.0 的 schema 2 按文档和操作存行，正文／附件块／已保存编辑的文本放不可变内容文件，
 文件先验证再事务提交引用；原 KV 表和旧来源保留。0.4.0 追加 schema 3 的移动操作、内容
@@ -71,21 +83,15 @@ helper `knowledge` 工具：三个引擎可离线搜索、读取和条件写入 
 pnpm --filter @cindy/kos-workbench typecheck
 pnpm --filter @cindy/kos-workbench test
 pnpm --filter @cindy/kos-workbench build
-node packages/kos-workbench/prepare-plugin.mjs --relay-url=https://YOUR-RELAY.example
 ```
 
 `build` 生成忽略的 `dist/` 及提交入库的 `generated/mobile.ts`。后者是 iOS 内嵌 HTML，
 只含程序与开源许可，不含用户内容或端点。修改前端后必须重新 build，再构建 iOS。
-`prepare-plugin` 调用本仓真实 Forge `packGhostDir` 校验器，产出 `.cindy`；不安装、不发布。
-插件宿主能力按当前仓库公开契约验证，未修改插件基座。0.5.0 已通过 Forge MCP 校验打包；
-未安装，运行中客户端的版本／源码对应关系尚未确认。实际安装仍走 Desktop 既有文件
-安装与权限确认；示例端点校验包不能代替配置了实际资料服务的正式包。
-Desktop CSP 禁止内联启动脚本，宿主模式由随包 `main.tsx` 识别协议初始化；不能靠 HTML
-内联设置启动变量。预览也禁止内联脚本，实际 Mac 插件另做宿主验收。
-插件网络配置只进入本机生成的 `dist/`，不能提交个人端点或主机配置。
-为同一后端换域名时，打包可显式传 `--previous-relay-url=https://PREVIOUS-RELAY.example`，
-保留原 IndexedDB／SQLite 的作用域和草稿；实际网络仍只请求 `--relay-url`。
-此参数只适用于已核验为同一后端的地址，不能合并不同资料库的数据。
+`build` 不再生成插件 main、manifest、`host-config.json` 或 `.cindy` 包；`dist/` 仅用于
+隔离 QA 预览及阅读器资源。Desktop 自行编译共享源码，Mobile 重新打包生成的内嵌 HTML。
+预览 CSP 禁止内联启动脚本，由单独的 QA 宿主脚本注入接口；真实 Desktop 不使用 QA 宿主。
+中转地址由 App 配置，个人端点和主机配置不能提交入库；已有库所属中转不匹配时拒绝启动，
+不自动合并后端。原生接入与旧插件数据复制约束见[迁移方案](../../docs/kos-desktop-native-design.md)。
 
 界面端到端检查使用隔离 Electron 配置、合成资料与实际 CloudVault，绝不向个人云端写测试文件：
 
@@ -96,6 +102,9 @@ node packages/kos-workbench/scripts/browser-smoke.mjs
 node packages/kos-workbench/scripts/whiteboard-smoke.mjs
 node packages/kos-workbench/scripts/library-storage-smoke.mjs
 ```
+
+阅读与白板 smoke 会改写合成资料；每个脚本使用全新启动的 preview，或各自独立端口与资料库，
+不要复用另一项回归已修改的预览状态。这些隔离资料回归不代替真实 Desktop 与手机实机验收。
 
 浏览器预览走真实 `LibraryClient → dispatchLibrary → LibraryService → CloudVault`，只用合成资料。
 检查覆盖离线编辑重开与重连、PDF 批注、EPUB 排版与字号、图片附件、双主题和窄屏溢出。
@@ -125,7 +134,7 @@ SQLite smoke 用生产手机适配器的 SQL 和真实 Node SQLite 验证旧记�
 失败遗留的物理文件不在此统计中，不将其当作系统总占用。
 界面已有中文与英文，其他语言暂回退英文。
 自主规划、自动整库提炼、模型结果质量优化，以及旧 Obsidian 插件专属功能不在本阶段。
-白板 AI 动作只提交主人明确选中的文本来源，不自动遍历整库；真实模型与插件安装权限流程
+白板 AI 动作只提交主人明确选中的文本来源，不自动遍历整库；真实模型与普通任务发送流程
 尚需运行环境验收，合成端到端检查不能替代它们。
 
 ## 同步提速（0.1.1）
@@ -139,5 +148,6 @@ SQLite smoke 用生产手机适配器的 SQL 和真实 Node SQLite 验证旧记�
 资料服务，恢复前台也会对账。页面不再另起重复轮询；旧非宿主页面保留原兼容实现。
 Mac 本地文件监听独立于工作台页面，监听事件只唤醒原有哈希校验与条件写入流程。
 
-PDF／EPUB 及其 worker 随包保留，但在首次打开对应内容时才执行；桌面从本机 `reader.js`
-加载，手机从内嵌惰性资源加载，不依赖 CDN。初始执行脚本体积与实际首屏耗时分别验证。
+PDF／EPUB 及其 worker 随包保留，但在首次打开对应内容时才执行；Desktop 原生页面按需
+导入阅读器，QA 从本机 `reader.js` 加载，手机从内嵌惰性资源加载，不依赖 CDN。
+初始执行脚本体积与实际首屏耗时分别验证。
