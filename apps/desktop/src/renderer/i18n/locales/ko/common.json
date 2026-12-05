@@ -1855,12 +1855,22 @@
     "title": "설정",
     "search": {
       "ariaLabel": "설정 검색",
-      "placeholder": "설정 검색",
       "resultsLabel": "설정 검색 결과",
       "noResults": "설정을 찾지 못했습니다. 다른 검색어를 입력하세요.",
       "clear": "검색 지우기"
     },
     "back": "뒤로",
+    "navGroups": {
+      "preferences": "기본 설정",
+      "models": "모델 및 사용량",
+      "tools": "도구",
+      "connections": "연결",
+      "data": "데이터 및 도움말"
+    },
+    "advanced": {
+      "title": "고급",
+      "description": "권한, 협업, 리소스 사용량, Git, Pi 및 실험 기능."
+    },
     "defaults": {
       "customizedBadge": "사용자 지정",
       "restore": "기본값으로 복원",

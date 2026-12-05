@@ -23,7 +23,7 @@ import { lazy, Suspense, useTransition, useCallback, useEffect, useMemo, useRef,
 import { Navigate, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSyncExternalStore } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
 import { TAB_IDS, isSettingsTab } from '@/lib/tabLabels';
@@ -31,6 +31,7 @@ import type { SettingsTab } from '@/lib/tabLabels';
 import { SettingsSidebarNav } from './SettingsSidebarNav';
 import { isLegacyAppearanceDeepLink, resolveSettingsSearchEntry } from './settingsSearchCatalog';
 import { SettingsCard, SettingsPageScope, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';
+import { Collapse } from '@/components/ui/collapse';
 import { SettingsSearchNavigationContext } from './SettingsSearchNavigation';
 import type { SettingsSearchContext } from './settingsSearchTypes';
 import { useSettingsSectionTarget } from './useSettingsSectionTarget';
@@ -95,6 +96,18 @@ const UsageHistorySection = lazy(() => import('./usage/UsageHistorySection').the
 
 const DEFAULT_SETTINGS_MENU_WIDTH = 260;
 
+// Search owns section metadata, including fields within these sections. Keeping
+// the route IDs unchanged lets old deep links reveal the same settings.
+const GENERAL_ADVANCED_SECTION_KEYS = new Set<string>([
+  generalSettings.advanced.sectionKey,
+  generalSettings.collaboration.sectionKey,
+  generalSettings.newChatPermission.sectionKey,
+  generalSettings.agentResource.sectionKey,
+  generalSettings.gitSafety.sectionKey,
+  generalSettings.piExtensions.sectionKey,
+  generalSettings.experimental.sectionKey,
+]);
+
 const subscribeVoiceSettings = (onChange: () => void) => window.electronAPI.voiceInput.onDataChanged(onChange);
 const getVoiceRefinementEnabled = () => getVoiceInputSettings().refinementEnabled;
 const getAgentIslandSoundEnabled = () => getAgentIslandSoundSettings().enabled;
@@ -141,6 +154,7 @@ function SettingsViewContent() {
   const [isTabPending, startTransition] = useTransition();
   const { t } = useTranslation();
   const [searchActivation, setSearchActivation] = useState(0);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const { mode, dataOwnerId, user } = useAuth();
   const menuWidth = outletContext?.sidebarWidth ?? DEFAULT_SETTINGS_MENU_WIDTH;
   const isMac = window.electronAPI?.platform === 'darwin';
@@ -271,6 +285,7 @@ function SettingsViewContent() {
   }, [searchParams, setSearchParams]);
 
   const handleClosePiExtensions = useCallback(() => {
+    setAdvancedOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete('tab');
     next.delete('openPanel');
@@ -338,6 +353,11 @@ function SettingsViewContent() {
   const searchEntry = piExtensionsPanelOpen || (requestedEntry?.isVisible && !requestedEntry.isVisible(searchContext))
     ? null : requestedEntry;
   const searchNavigation = useMemo(() => ({ entry: searchEntry, activation: searchActivation }), [searchEntry, searchActivation]);
+  useEffect(() => {
+    if (searchEntry?.tab === 'general' && GENERAL_ADVANCED_SECTION_KEYS.has(searchEntry.sectionKey)) {
+      setAdvancedOpen(true);
+    }
+  }, [searchEntry, searchActivation]);
   useSettingsSectionTarget(searchEntry?.targetId ?? null, contentScrollRef, searchParams.toString() + ':' + searchActivation, searchEntry?.fallbackTargetId);
 
   // 旧「工具密钥」「第三方平台」深链落到设置里的插件分区,不再离开设置。
@@ -358,18 +378,18 @@ function SettingsViewContent() {
       <div className="flex h-full min-h-0 w-full justify-start pb-5">
         {/* Inner sidebar mirrors the main sidebar width for a stable route transition. */}
         <aside
-          className="flex h-full min-h-0 shrink-0 flex-col gap-2 overflow-y-auto pl-6 pr-4 pt-7"
+          className="flex h-full min-h-0 shrink-0 flex-col gap-2 overflow-hidden pl-6 pr-4 pt-7"
           style={{ width: menuWidth }}
           aria-label={t('settings.title')}
         >
           {/* Back navigation — gap 10, pb 18, aligned with menu items via px-3 */}
-          <div className="flex items-center gap-2.5 px-3 pb-[18px]">
+          <div className="flex shrink-0 items-center gap-2.5 px-3 pb-[18px]">
             <Tip text={t('settings.back')} side="bottom">
               <button data-settings-search-action="Return from settings or close the extensions subpage"
                 type="button"
                 onClick={exitSettings}
                 aria-label={t('settings.back')}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--settings-back-icon)] transition-[color,background-color,transform] duration-150 hover:bg-titlebar-button-hover hover:text-[var(--settings-back-text)] active:scale-[0.98]"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--settings-back-icon)] transition-[color,background-color,transform] duration-150 hover:bg-titlebar-button-hover hover:text-[var(--settings-back-text)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -494,51 +514,70 @@ function SettingsViewContent() {
                       <BotsGlobalSettingsSection />
                     </section>
 
-                    {/* Section — Collaboration. */}
-                    <section
-                      id={generalSettings.collaboration.targetId}
-                      className="py-[18px]"
-                      aria-label={t(generalSettings.collaboration.titleKey)}
-                    >
-                      <CollaborationSection />
-                    </section>
+                    <section id={generalSettings.advanced.targetId} className="py-[18px]">
+                      <SettingsCard>
+                        <SettingsRow
+                          title={t('settings.advanced.title')}
+                          hint={t('settings.advanced.description')}
+                          aria-expanded={advancedOpen}
+                          aria-controls="settings-general-advanced-content"
+                          onClick={() => setAdvancedOpen((open) => !open)}
+                          trailing={<ChevronDown size={16} aria-hidden="true" className={cn(
+                            'shrink-0 text-[var(--text-secondary)] transition-transform duration-[var(--motion-base)]',
+                            !advancedOpen && '-rotate-90',
+                          )} />}
+                        />
+                      </SettingsCard>
+                      <div id="settings-general-advanced-content" inert={!advancedOpen}>
+                        <Collapse open={advancedOpen}>
+                          {/* Section — Collaboration. */}
+                          <section
+                            id={generalSettings.collaboration.targetId}
+                            className="py-[18px]"
+                            aria-label={t(generalSettings.collaboration.titleKey)}
+                          >
+                            <CollaborationSection />
+                          </section>
 
-                    <section id={generalSettings.newChatPermission.targetId} className="py-[18px]"
-                      aria-label={t(generalSettings.newChatPermission.titleKey)}>
-                      <NewChatDefaultPermissionSection />
-                    </section>
+                          <section id={generalSettings.newChatPermission.targetId} className="py-[18px]"
+                            aria-label={t(generalSettings.newChatPermission.titleKey)}>
+                            <NewChatDefaultPermissionSection />
+                          </section>
 
-                    {/* Section — Agent resource usage (命令并发/进程优先级/工具链限核)。 */}
-                    <section
-                      id={generalSettings.agentResource.targetId}
-                      className="py-[18px]"
-                      aria-label={t(generalSettings.agentResource.titleKey)}
-                    >
-                      <AgentResourceSection />
-                    </section>
+                          {/* Section — Agent resource usage (命令并发/进程优先级/工具链限核)。 */}
+                          <section
+                            id={generalSettings.agentResource.targetId}
+                            className="py-[18px]"
+                            aria-label={t(generalSettings.agentResource.titleKey)}
+                          >
+                            <AgentResourceSection />
+                          </section>
 
-                    {/* Section — Git safety savepoints (formal setting, not experimental). */}
-                    <section id={generalSettings.gitSafety.targetId} className="py-[18px]" aria-label={t(generalSettings.gitSafety.titleKey)}>
-                      <GitSafetySection />
-                    </section>
+                          {/* Section — Git safety savepoints (formal setting, not experimental). */}
+                          <section id={generalSettings.gitSafety.targetId} className="py-[18px]" aria-label={t(generalSettings.gitSafety.titleKey)}>
+                            <GitSafetySection />
+                          </section>
 
-                    {/* Pi 扩展只在通用页提供一行入口，不占用设置一级菜单；与 Agent 相关设置放在一起。 */}
-                    <section id={generalSettings.piExtensions.targetId} className="py-[18px]" aria-label={t('settings.piPackages.title')}>
-                      <SettingsSection title={t('settings.piPackages.title')}>
-                        <SettingsCard>
-                          <SettingsRow data-setting-id={generalSettings.piExtensions.id}
-                            title={t('settings.piPackages.manageLabel')}
-                            hint={t('settings.piPackages.entryDescription')}
-                            chevron
-                            onClick={handleOpenPiExtensions}
-                          />
-                        </SettingsCard>
-                      </SettingsSection>
-                    </section>
+                          {/* Pi 扩展只在通用页提供一行入口，不占用设置一级菜单；与 Agent 相关设置放在一起。 */}
+                          <section id={generalSettings.piExtensions.targetId} className="py-[18px]" aria-label={t('settings.piPackages.title')}>
+                            <SettingsSection title={t('settings.piPackages.title')}>
+                              <SettingsCard>
+                                <SettingsRow data-setting-id={generalSettings.piExtensions.id}
+                                  title={t('settings.piPackages.manageLabel')}
+                                  hint={t('settings.piPackages.entryDescription')}
+                                  chevron
+                                  onClick={handleOpenPiExtensions}
+                                />
+                              </SettingsCard>
+                            </SettingsSection>
+                          </section>
 
-                    {/* Section — Experimental (py 18). */}
-                    <section id={generalSettings.experimental.targetId} className="py-[18px]" aria-label={t(generalSettings.experimental.titleKey)}>
-                      <ExperimentalSection />
+                          {/* Section — Experimental (py 18). */}
+                          <section id={generalSettings.experimental.targetId} className="py-[18px]" aria-label={t(generalSettings.experimental.titleKey)}>
+                            <ExperimentalSection />
+                          </section>
+                        </Collapse>
+                      </div>
                     </section>
 
                   </>

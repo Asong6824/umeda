@@ -1885,12 +1885,22 @@
     "title": "Einstellungen",
     "search": {
       "ariaLabel": "Einstellungen durchsuchen",
-      "placeholder": "Einstellungen durchsuchen",
       "resultsLabel": "Suchergebnisse in den Einstellungen",
       "noResults": "Keine Einstellungen gefunden. Versuche ein anderes Stichwort.",
       "clear": "Suche leeren"
     },
     "back": "Zurück",
+    "navGroups": {
+      "preferences": "Präferenzen",
+      "models": "Modelle und Nutzung",
+      "tools": "Werkzeuge",
+      "connections": "Verbindungen",
+      "data": "Daten und Hilfe"
+    },
+    "advanced": {
+      "title": "Erweitert",
+      "description": "Berechtigungen, Zusammenarbeit, Ressourcenverbrauch, Git, Pi und experimentelle Funktionen."
+    },
     "defaults": {
       "customizedBadge": "Benutzerdefiniert",
       "restore": "Standard wiederherstellen",

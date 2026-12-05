@@ -1,5 +1,5 @@
 import type { SettingsSearchContext } from './settingsSearchTypes';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,11 +28,16 @@ interface SettingsSearchBoxProps {
   onSelect?: (result: { tab: SettingsTab; sectionId: string }) => void;
 }
 
-export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: SettingsSearchBoxProps) {
+export function SettingsSearchBox({
+  visibleTabIds,
+  searchContext,
+  onSelect,
+}: SettingsSearchBoxProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
   // Results list: glide highlight on the aria-selected result; arrow keys stay in the field.
   const resultsRef = useMenuPanel<HTMLDivElement>(undefined, {
     lockWidth: false,
@@ -67,7 +72,12 @@ export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: Se
   };
 
   return (
-    <div className="mb-3 px-1">
+    <div className="mb-3 shrink-0 px-1">
+      {/* A persistent label is readable without changing the deliberately faint
+          global placeholder tier, and stays visible after typing. */}
+      <label htmlFor={inputId} className="mb-1.5 block px-3 text-12 text-[var(--text-primary)]">
+        {t('settings.search.ariaLabel')}
+      </label>
       <div className="relative">
         <Search
           aria-hidden="true"
@@ -75,6 +85,7 @@ export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: Se
           className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-[var(--settings-section-sublabel)]"
         />
         <Input
+          id={inputId}
           inputRef={inputRef}
           value={query}
           onChange={(value) => {
@@ -84,12 +95,13 @@ export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: Se
           size="sm"
           surface="ivory"
           ariaLabel={t('settings.search.ariaLabel')}
-          placeholder={t('settings.search.placeholder')}
           role="combobox"
           aria-expanded={hasQuery}
           aria-controls={hasQuery ? 'settings-search-results' : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={activeResult ? 'settings-search-result-' + activeResult.entry.id : undefined}
+          aria-activedescendant={
+            activeResult ? 'settings-search-result-' + activeResult.entry.id : undefined
+          }
           inputClassName="pl-9 pr-9"
           onKeyDown={(event) => {
             if (!hasQuery) return;
@@ -99,7 +111,9 @@ export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: Se
               setActiveIndex((index) => (results.length ? (index + 1) % results.length : 0));
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
-              setActiveIndex((index) => (results.length ? (index - 1 + results.length) % results.length : 0));
+              setActiveIndex((index) =>
+                results.length ? (index - 1 + results.length) % results.length : 0,
+              );
             } else if (event.key === 'Enter' && activeResult) {
               event.preventDefault();
               selectResult(activeResult);
@@ -137,7 +151,7 @@ export function SettingsSearchBox({ visibleTabIds, searchContext, onSelect }: Se
           aria-label={t('settings.search.resultsLabel')}
           ref={resultsRef}
           {...menuPanelAttrs}
-          className="relative mt-1 max-h-[min(55vh,420px)] overflow-y-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-1"
+          className="relative mt-1 max-h-[min(35vh,320px)] overflow-y-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-1"
         >
           <MenuHighlightLayer />
           {results.length > 0 ? (

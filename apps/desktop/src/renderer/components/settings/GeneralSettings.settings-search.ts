@@ -3,6 +3,14 @@ import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes
 
 /** Static search metadata owned by this settings module; no component mounting or IPC. */
 export const generalSettings = defineSettings({
+  advanced: {
+    id: 'general.advanced',
+    tab: 'general',
+    targetId: 'settings-general-advanced',
+    titleKey: 'settings.advanced.title',
+    sectionKey: 'settings.advanced.title',
+    descriptionKey: 'settings.advanced.description',
+  },
   general: {
     id: 'general',
     tab: 'general',

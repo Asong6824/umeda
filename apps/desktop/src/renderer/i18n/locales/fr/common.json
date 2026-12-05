@@ -1923,12 +1923,22 @@
     "title": "Paramètres",
     "search": {
       "ariaLabel": "Rechercher dans les paramètres",
-      "placeholder": "Rechercher un paramètre",
       "resultsLabel": "Résultats de recherche dans les paramètres",
       "noResults": "Aucun paramètre trouvé. Essayez un autre mot-clé.",
       "clear": "Effacer la recherche"
     },
     "back": "Retour",
+    "navGroups": {
+      "preferences": "Préférences",
+      "models": "Modèles et Utilisation",
+      "tools": "Outils",
+      "connections": "Connexions",
+      "data": "Données et Aide"
+    },
+    "advanced": {
+      "title": "Avancé",
+      "description": "Autorisations, collaboration, utilisation des ressources, Git, Pi et fonctions expérimentales."
+    },
     "defaults": {
       "customizedBadge": "Personnalisé",
       "restore": "Réinitialiser",

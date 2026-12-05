@@ -1855,12 +1855,22 @@
     "title": "規制",
     "search": {
       "ariaLabel": "尋規制",
-      "placeholder": "尋規制",
       "resultsLabel": "規制所尋之果",
       "noResults": "未得其條，易他字試之",
       "clear": "清所尋"
     },
     "back": "歸",
+    "navGroups": {
+      "preferences": "偏好",
+      "models": "模型與耗用",
+      "tools": "工具",
+      "connections": "連接",
+      "data": "資料與指引"
+    },
+    "advanced": {
+      "title": "進階",
+      "description": "權柄、協同、資源耗用、Git、Pi 與試驗功能"
+    },
     "defaults": {
       "customizedBadge": "已自訂",
       "restore": "復預設",

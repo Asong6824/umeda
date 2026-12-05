@@ -1923,12 +1923,22 @@
     "title": "Definições",
     "search": {
       "ariaLabel": "Pesquisar definições",
-      "placeholder": "Pesquisar definições",
       "resultsLabel": "Resultados da pesquisa nas definições",
       "noResults": "Não foram encontradas definições. Tente outra palavra-chave.",
       "clear": "Limpar pesquisa"
     },
     "back": "Voltar",
+    "navGroups": {
+      "preferences": "Preferências",
+      "models": "Modelos e Utilização",
+      "tools": "Ferramentas",
+      "connections": "Ligações",
+      "data": "Dados e Ajuda"
+    },
+    "advanced": {
+      "title": "Avançado",
+      "description": "Permissões, colaboração, utilização de recursos, Git, Pi e funcionalidades experimentais."
+    },
     "defaults": {
       "customizedBadge": "Personalizado",
       "restore": "Repor predefinição",

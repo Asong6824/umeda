@@ -1855,12 +1855,22 @@
     "title": "规制",
     "search": {
       "ariaLabel": "寻规制",
-      "placeholder": "寻规制",
       "resultsLabel": "规制所寻之果",
       "noResults": "未得其条，易他字试之",
       "clear": "清所寻"
     },
     "back": "归",
+    "navGroups": {
+      "preferences": "偏好",
+      "models": "模型与耗用",
+      "tools": "工具",
+      "connections": "连接",
+      "data": "资料与指引"
+    },
+    "advanced": {
+      "title": "进阶",
+      "description": "权柄、协同、资源耗用、Git、Pi 与试验功能"
+    },
     "defaults": {
       "customizedBadge": "已自订",
       "restore": "复预设",

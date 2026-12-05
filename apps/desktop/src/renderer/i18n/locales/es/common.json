@@ -1923,12 +1923,22 @@
     "title": "Configuración",
     "search": {
       "ariaLabel": "Configuración de búsqueda",
-      "placeholder": "Configuración de búsqueda",
       "resultsLabel": "Resultados de búsqueda de configuración",
       "noResults": "No se encontraron configuraciones. Pruebe con otra palabra clave.",
       "clear": "Borrar búsqueda"
     },
     "back": "Atrás",
+    "navGroups": {
+      "preferences": "Preferencias",
+      "models": "Modelos y Uso",
+      "tools": "Herramientas",
+      "connections": "Conexiones",
+      "data": "Datos y Ayuda"
+    },
+    "advanced": {
+      "title": "Avanzado",
+      "description": "Permisos, colaboración, uso de recursos, Git, Pi y funciones experimentales."
+    },
     "defaults": {
       "customizedBadge": "Personalizado",
       "restore": "Restaurar valor predeterminado",

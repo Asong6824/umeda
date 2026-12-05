@@ -1855,12 +1855,22 @@
     "title": "設定",
     "search": {
       "ariaLabel": "搜尋設定",
-      "placeholder": "搜尋設定",
       "resultsLabel": "設定搜尋結果",
       "noResults": "找不到設定，試試其他關鍵字",
       "clear": "清除搜尋"
     },
     "back": "返回",
+    "navGroups": {
+      "preferences": "偏好設定",
+      "models": "模型與用量",
+      "tools": "工具",
+      "connections": "連線",
+      "data": "資料與說明"
+    },
+    "advanced": {
+      "title": "進階",
+      "description": "權限、協同、資源用量、Git、Pi 與實驗功能"
+    },
     "defaults": {
       "customizedBadge": "已自定義",
       "restore": "恢復預設",

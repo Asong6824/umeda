@@ -29,6 +29,9 @@ vi.mock('react-i18next', async (importOriginal) => ({
     'settings.agentIsland.soundOptions.startup-chime': 'Startup chime',
     'settings.language.classical.label': 'Classical script and style',
     'settings.appearance.wallpaper.motionDynamic': 'Dynamic wallpaper',
+    'settings.advanced.title': 'Advanced',
+    'settings.advanced.description': 'Agent, Git, Pi and experimental settings',
+    'settings.agentResource.priority': 'Process priority',
   }[key] ?? key) }),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
@@ -187,6 +190,35 @@ afterEach(() => {
 });
 
 describe('SettingsView Escape', () => {
+  // Unit / configuration-and-overrides §1: existing page tests covered routing,
+  // not progressive disclosure. The minimal failure is a search result inside
+  // collapsed General settings; it must reveal the same existing target.
+  it('keeps execution settings collapsed until opened or selected through search', async () => {
+    await act(async () => { renderSettings('/settings'); });
+    const advanced = screen.getByRole('button', { name: /Advanced/ });
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('region', { name: 'settings.sections.agentResource' })).toBeNull();
+    const search = screen.getByRole('combobox', { name: 'settings.search.ariaLabel' });
+    const findPriority = () => {
+      fireEvent.change(search, { target: { value: 'Process priority' } });
+      fireEvent.click(screen.getByRole('option', { name: /Process priority/ }));
+    };
+    findPriority();
+    await waitFor(() => expect(advanced.getAttribute('aria-expanded')).toBe('true'));
+    expect(screen.getByRole('region', { name: 'settings.sections.agentResource' })).toBeTruthy();
+    expect(location()).toContain('section=settings.agentResource.priority');
+    fireEvent.click(advanced);
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    findPriority();
+    await waitFor(() => expect(advanced.getAttribute('aria-expanded')).toBe('true'));
+  });
+
+  // Same disclosure must preserve old short deep links, not just new searches.
+  it('opens advanced settings for a legacy Git safety deep link', async () => {
+    await act(async () => { renderSettings('/settings?section=gitSafety'); });
+    expect(screen.getByRole('button', { name: /Advanced/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('region', { name: 'settings.sections.gitSafety' })).toBeTruthy();
+  });
   // PR #8481/r4476577125, unit: earlier tests covered only initial loading and
   // setters. Keep SettingsView, the selection hook and voice page real; change
   // the IPC snapshot while away and verify both stale notices disappear on return.

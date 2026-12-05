@@ -159,6 +159,7 @@ export function HomeSuggestionList({
                   'inline-flex h-[38px] max-w-full items-center gap-2.5 rounded-full px-3',
                   'text-14 text-[var(--text-secondary)] transition-colors',
                   'hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]',
+                  'focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                 )}
               >
                 <Icon size={16} strokeWidth={2} className="shrink-0 text-current" />

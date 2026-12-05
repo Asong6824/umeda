@@ -1885,12 +1885,22 @@
     "title": "Settings",
     "search": {
       "ariaLabel": "Search settings",
-      "placeholder": "Search settings",
       "resultsLabel": "Settings search results",
       "noResults": "No settings found. Try another keyword.",
       "clear": "Clear search"
     },
     "back": "Back",
+    "navGroups": {
+      "preferences": "Preferences",
+      "models": "Models & Usage",
+      "tools": "Tools",
+      "connections": "Connections",
+      "data": "Data & Help"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "description": "Permissions, collaboration, resource usage, Git, Pi, and experimental features."
+    },
     "defaults": {
       "customizedBadge": "Custom",
       "restore": "Restore default",

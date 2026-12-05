@@ -1855,12 +1855,22 @@
     "title": "设置",
     "search": {
       "ariaLabel": "搜索设置",
-      "placeholder": "搜索设置",
       "resultsLabel": "设置搜索结果",
       "noResults": "没有找到设置，试试其他关键词",
       "clear": "清除搜索"
     },
     "back": "返回",
+    "navGroups": {
+      "preferences": "偏好设置",
+      "models": "模型与用量",
+      "tools": "工具",
+      "connections": "连接",
+      "data": "数据与帮助"
+    },
+    "advanced": {
+      "title": "高级",
+      "description": "权限、协同、资源用量、Git、Pi 与实验功能"
+    },
     "defaults": {
       "customizedBadge": "已自定义",
       "restore": "恢复默认",
