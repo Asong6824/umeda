@@ -1351,6 +1351,12 @@ The 42 `HSL_FORMAT_IDS` must be HSL triplets (`h s% l%`, `h∈[0,360)`, grays us
 
 ### 15.7 Brand Assets (icon + logo)
 
+**Personal Umeda artwork (owner-approved 2026-12-06).** The personal fork replaces shipped brand
+and companion imagery with the E3 folded M/U and right-facing plum/wisteria profiles. Existing
+brand/avatar slots, UI tokens and custom artwork overrides remain unchanged. Intrinsic artwork
+has no contour outlines. Scope, source assets, generation and native-release exclusions are in
+[Umeda artwork](./umeda-artwork.md); this does not redefine ordinary Cindy artwork or its runtime contracts.
+
 The new-session brand block is fixed at a 50×50px square icon + 110×37.5px horizontal logo with a 9px gap (2026-07 design). `ThemeBrandLockup` is the sole renderer. Themes swap artwork only via `theme.brand.icon/logo` — never rescale the finalized lockup; local images are cropped at load time to their alpha visible bounds (source files untouched). cindy-light uses the black-text logo (`cindy-logo-light.png`), cindy-dark the white-text one (`cindy-logo-dark.png`).
 
 The brand block reads only `brand.icon/logo` — no compatibility with the legacy top-level `logo`, `logoScale`, or the interim `brand.mark/wordmark`; the structures differ semantically, never guess a mapping. Settings → Appearance keeps only three light entries (local theme copy, open folder, refresh) — no brand preview or asset picker. Exported standard JSON ships self-describing example paths (`icon-square-50x50px.png` / `logo-horizontal-110x37.5px.png`) so the config file documents both purpose and final display area; sources may export 2x/3x at the same aspect ratio. No extra README, no JSONC.

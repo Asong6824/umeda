@@ -149,9 +149,9 @@ function urlAssets(overlay) {
   return {
     name: 'ui-page-url-assets',
     setup(build) {
-      build.onResolve({ filter: /\?(?:url|inline)$/ }, async (args) => {
-        const inline = args.path.endsWith('?inline');
-        const resolved = await build.resolve(args.path.replace(/\?(?:url|inline)$/, ''), {
+      build.onResolve({ filter: /\?(?:url|inline|raw)$/ }, async (args) => {
+        const inline = args.path.endsWith('?inline') || args.path.endsWith('?raw');
+        const resolved = await build.resolve(args.path.replace(/\?(?:url|inline|raw)$/, ''), {
           kind: args.kind,
           importer: args.importer,
           resolveDir: args.resolveDir,
@@ -160,7 +160,7 @@ function urlAssets(overlay) {
           ? resolved
           : { path: resolved.path, namespace: inline ? 'ui-inline' : 'ui-url', warnings: resolved.warnings };
       });
-      // Vite's CSS ?inline returns a string for the card's sandbox document.
+      // Vite ?inline and ?raw return strings, not parsed CSS or executable source.
       build.onLoad({ filter: /.*/, namespace: 'ui-inline' }, async (args) => ({
         contents: overlay?.get(args.path) ?? await readFile(args.path),
         loader: 'text',

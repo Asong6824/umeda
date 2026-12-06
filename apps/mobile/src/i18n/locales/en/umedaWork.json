@@ -1,4 +1,6 @@
 {
+  "bookshelf": "Bookshelf",
+  "workbench": "Data Dashboard",
   "recordDetails": "Progress record details",
   "verification": "Verification notes",
   "close": "Close",

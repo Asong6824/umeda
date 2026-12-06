@@ -18,9 +18,12 @@ import { Text } from '@/components/AppText';
 import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { KOS_WORKBENCH_HTML } from '../../../../packages/kos-workbench/generated/mobile';
 import { validCardAiRequest } from '../../../../packages/kos-workbench/src/cards/actions';
+import { parseDashboardWorkRead, parseDashboardWorkPage } from '../../../../packages/kos-workbench/src/dashboard/model';
+import { dashboardOpenId } from '../../../../packages/kos-workbench/src/dashboard/work';
+import { mobileWork, subscribeWorkChanges } from '@/work-management/runtime';
 
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
-export default function WorkbenchScreen() {
+export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bookshelf' }) {
   const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
   const insets = useSafeAreaInsets(), { width } = useWindowDimensions();
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
@@ -44,12 +47,13 @@ export default function WorkbenchScreen() {
     sidebarSurface: colors.surfaceTranslucentSidebar,
   }), [colors, mode]);
   const mobileLayout = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
-  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors })};true;`;
+  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, screen })};true;`;
   useEffect(() => {
     mounted.current = true;
     const subscription = AppState.addEventListener('change', state => { webview.current?.injectJavaScript(state === 'active' ? "window.dispatchEvent(new Event('umeda-resume'));true;" : "window.dispatchEvent(new Event('umeda-pause'));true;"); });
     return () => { mounted.current = false; subscription.remove(); };
   }, []);
+  useEffect(() => { webview.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('umeda-locale-change',{detail:${JSON.stringify(i18n.language)}}));true;`); }, [i18n.language]);
   useEffect(() => {
     const variables = Object.entries(mobileColors)
       .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
@@ -70,6 +74,9 @@ export default function WorkbenchScreen() {
   useEffect(() => subscribeVaultChanges((vaultId, revision) => {
     if (valid() && AppState.currentState === 'active') webview.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('umeda-vault-change',{detail:${JSON.stringify({ vaultId, revision })}}));true;`);
   }), [owner, scope, generation]);
+  useEffect(() => screen === 'dashboard' ? subscribeWorkChanges(() => {
+    if (valid() && ready.current && AppState.currentState === 'active') webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-work-change'));true;");
+  }) : undefined, [owner, scope, generation, screen]);
   const handle = async (event: WebViewMessageEvent) => {
     let id: string | undefined;
     try {
@@ -79,7 +86,20 @@ export default function WorkbenchScreen() {
       const payload = message.payload ?? {};
       let result: unknown;
       let taskDraft: string | undefined;
-      if (message.operation === 'library') {
+      let workTarget: { id?: string } | undefined;
+      if (message.operation === 'workRead' && screen === 'dashboard') {
+        const input = parseDashboardWorkRead(payload), runtime = mobileWork();
+        if (!runtime) throw new Error('unavailable');
+        result = parseDashboardWorkPage(await runtime.execute({ operation: 'list', ...input, limit: 50 }));
+      }
+      else if (message.operation === 'workStatus' && screen === 'dashboard') {
+        if (Object.keys(payload).length) throw new Error('invalid');
+        const runtime = mobileWork(); if (!runtime) throw new Error('unavailable');
+        const value = await runtime.replica({ operation: 'status' });
+        result = { queued: value.queued, conflict_count: value.conflict_count, last_contact: value.last_contact, error: !!value.error };
+      }
+      else if (message.operation === 'workOpen' && screen === 'dashboard') workTarget = { id: dashboardOpenId(payload) };
+      else if (message.operation === 'library') {
         const library = mobileLibrary();
         if (!library) throw new Error('unavailable');
         result = await library.call(payload);
@@ -134,6 +154,7 @@ export default function WorkbenchScreen() {
       else throw new Error('invalid');
       if (valid()) webview.current?.injectJavaScript(workbenchReplyScript({ id, result }));
       if (taskDraft && valid()) router.push({ pathname: '/sessions/new', params: { draft: taskDraft } });
+      if (workTarget && valid()) router.push({ pathname: '/work', params: workTarget.id ? { item: workTarget.id } : {} });
     } catch (error) {
       const status = (error as { status?: unknown })?.status;
       const message = error instanceof Error && error.message === 'LIBRARY_OFFLINE_SIZE_LIMIT' ? error.message : t('files.vault.readError');
@@ -142,7 +163,7 @@ export default function WorkbenchScreen() {
   };
   return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
-    <SimpleStackHeader title="KOS" onBack={() => {
+    <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : 'KOS'} onBack={() => {
       if (route?.authMode === 'none' && ready.current) webview.current?.injectJavaScript("if(window.umedaWorkbenchClose){void window.umedaWorkbenchClose();}else{window.ReactNativeWebView.postMessage(JSON.stringify({id:'leave',operation:'navigateHome'}));}true;");
       else goHome();
     }} />

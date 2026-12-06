@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {

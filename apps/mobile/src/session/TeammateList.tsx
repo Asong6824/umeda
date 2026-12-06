@@ -1,4 +1,5 @@
 import { resolveTeammateStatus, type TeammateStatus } from '@cindy/maker-shared/teammate-status';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { deviceDisplayName } from '@/device-link/deviceName';
 import { readWorkingPhase } from '@cindy/maker-shared';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -81,7 +82,7 @@ export function useTeammateRowRenderer({ items, isOnline, connectionState, quiet
   const duplicateNames = useMemo(() => {
     const names = new Map<string, number>();
     for (const row of items) {
-      const name = resolveRemoteText(row.item.display.title, i18n.language).normalize('NFKC').toLocaleLowerCase(i18n.language);
+      const name = companionDisplayName({ id: row.item.ref.id, name: resolveRemoteText(row.item.display.title, i18n.language) }).normalize('NFKC').toLocaleLowerCase(i18n.language);
       names.set(name, (names.get(name) ?? 0) + 1);
     }
     return names;
@@ -91,7 +92,7 @@ export function useTeammateRowRenderer({ items, isOnline, connectionState, quiet
   })), [items]);
   const renderBot = (row: HostedRemoteCollectionItem, last: boolean) => {
     const display = row.item.display;
-    const title = resolveRemoteText(display.title, i18n.language);
+    const title = companionDisplayName({ id: row.item.ref.id, name: resolveRemoteText(display.title, i18n.language) });
     const online = isOnline(row.host);
     const connected = connectionState ? connectionState(row.host) : online;
     const generating = online && !!display.generation

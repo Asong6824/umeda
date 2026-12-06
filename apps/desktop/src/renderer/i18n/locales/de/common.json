@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Daten-Dashboard",
     "recordDetails": "Details zum Fortschrittseintrag",
     "verification": "Prüfhinweise",
     "close": "Schließen",
@@ -3597,6 +3598,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Verbindungsübersicht",
+        "scope": "Anbieterverbindungen auf diesem Computer. Andere Computer und freigegebene Anbieter stehen weiterhin in der linken Liste.",
+        "connections": "Verbindungen",
+        "usage": "Kontingent und Guthaben",
+        "engine": "Engine",
+        "provider": "Anbieter / Gateway",
+        "models": "Modelle",
+        "configuredOnly": "Nur konfigurierte Beziehungen, keine beobachteten Ausführungspfade. Kontenauswahl und Fallback-Ergebnisse in externen Gateways sind nicht verfügbar.",
+        "unknownRoute": "Keine Zugriffsadresse",
+        "suspended": "Deaktiviert",
+        "disconnected": "Nicht verbunden",
+        "modelCount": "Konfigurierte Modelle: {{count}}",
+        "modelUnavailable": "Nicht verfügbar",
+        "allModels": "Alle Modelle anzeigen",
+        "emptyEngine": "Keine Anbieter für diese Engine konfiguriert.",
+        "empty": "Keine Anbieterverbindungen auf diesem Computer.",
+        "usageNote": "Verwendet vorhandene Kontodaten und Aktualisierungsintervalle. Verschiedene Konten, Währungen und Kontingentzeiträume werden nicht addiert. Anbieter öffnen, um Details zu sehen.",
+        "noUsage": "Keine Kontingent- oder Guthabendaten. Der Anbieter unterstützt das Lesen möglicherweise nicht oder hat noch nicht geantwortet.",
+        "openToCheck": "Anbieterdetails öffnen, um die Verbindung zu prüfen."
+      },
       "localCliDescription": "Verwendet die API-Einstellungen der CLI auf diesem Computer. Ändere die CLI-Konfiguration und starte Umeda neu, um die Änderungen anzuwenden.",
       "llamacpp": {
         "ownedElsewhere": "Der Modelldienst läuft in einer anderen Cindy-Instanz. Lade dort Modelle herunter oder ändere den Kontext, oder beende zuerst den dortigen Dienst.",
@@ -19936,6 +19958,7 @@
     "openFailed": "GitHub konnte nicht geöffnet werden."
   },
   "umedaKos": {
+    "bookshelf": "Bücherregal",
     "title": "KOS",
     "unavailable": "Verbinde dein persönliches Relay, um KOS zu nutzen."
   }

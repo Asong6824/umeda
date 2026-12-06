@@ -1,4 +1,6 @@
 {
+  "bookshelf": "Estante",
+  "workbench": "Painel de dados",
   "recordDetails": "Detalhes do registro de progresso",
   "verification": "Notas de verificação",
   "close": "Fechar",

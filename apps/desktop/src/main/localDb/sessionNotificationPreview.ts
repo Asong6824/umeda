@@ -1,4 +1,5 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { getDbClient } from './client/current.js';
 import { botProfiles, botSessionLinks, messages, sessions } from './schema.js';
 import { isTopLevelTitleAssistant } from './latestMessageText.logic.js';
@@ -28,7 +29,7 @@ export async function readSessionNotificationPreview(sessionId: string, includeR
     .where(and(eq(botSessionLinks.sessionId, sessionId), eq(botSessionLinks.role, 'canonical'))).get() : undefined;
   const avatar = profile && includeAvatar ? await notificationAvatar(profile.avatar) : undefined;
   const teammate = profile ? {
-    teammateName: profile.name, teammateBotId: profile.id,
+    teammateName: companionDisplayName(profile), teammateBotId: profile.id,
     ...(avatar ? { teammateAvatar: avatar } : {}),
   } : {};
   // A delayed idle event may arrive after the next input has already started.

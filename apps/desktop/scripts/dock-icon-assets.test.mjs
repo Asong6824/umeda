@@ -1,5 +1,7 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { build } from 'vite';
 import rendererConfig from '../vite.renderer.config.ts';
@@ -49,6 +51,30 @@ async function emittedPngs(entryPath = entry) {
 }
 
 describe('Dock preview assets in renderer builds', () => {
+  // Production assets: applyDockIcon reads icon-dock.png while the macOS bundle
+  // reads icon.icns. The Umeda replacement missed the former, leaving the old
+  // character in the dev Dock. Build-emission tests cannot catch pixel drift.
+  // Minimal failure: a stale Dock PNG beside the updated ICNS; unit tier.
+  it('shows the same default artwork in the development Dock and macOS bundle', async () => {
+    const resources = new URL('../resources/', import.meta.url);
+    const icns = await readFile(new URL('icon.icns', resources));
+    let bundledPng;
+    for (let offset = 8; offset < icns.length;) {
+      const length = icns.readUInt32BE(offset + 4);
+      if (icns.toString('ascii', offset, offset + 4) === 'ic09') {
+        bundledPng = icns.subarray(offset + 8, offset + length);
+        break;
+      }
+      offset += length;
+    }
+    expect(bundledPng, 'macOS 512px bundle artwork').toBeDefined();
+    const decode = input => sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const dock = await decode(fileURLToPath(new URL('icon-dock.png', resources)));
+    const bundled = await decode(bundledPng);
+    expect(dock.info).toEqual(bundled.info);
+    expect(dock.data.equals(bundled.data), 'default Dock artwork must not stay on the previous brand').toBe(true);
+  });
+
   it('builds the real entry with Windows path separators', async () => {
     vi.stubEnv('ELECTRON_FORGE_PLATFORM', 'win32');
     expect(await emittedPngs(entry.replace(/\//g, '\\'))).toEqual([]);

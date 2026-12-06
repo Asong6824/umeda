@@ -105,6 +105,7 @@ import type { RenameSessionsDeps } from './xdt-helper/rename_sessions.js';
 import type { ArchiveSessionsDeps } from './xdt-helper/archive_sessions.js';
 import { registerSessionImportTools, type SessionImportCallbacks } from './xdt-helper/session_import.js';
 import { registerKnowledgeTools, type KnowledgeCallback } from './xdt-helper/knowledge.js';
+import { registerBookshelfTools, type BookshelfCallback } from './xdt-helper/bookshelf.js';
 import { registerWorkRecordTools, type WorkRecordsCallback } from './xdt-helper/work_records.js';
 import { registerWorkManagementTools, type WorkManagementCallback } from './xdt-helper/work_management.js';
 import type { SendToRemoteSessionCallback, SendToSessionCallback } from './xdt-helper/send_to_session.js';
@@ -187,7 +188,7 @@ export const HELPER_CATEGORY_DESCRIPTIONS: Record<(typeof CATEGORY_ENUM)[number]
   auth: 'MCP 设置表单（request_mcp_setup）；Grok 设备码授权的状态查询与取消。要主人亲自输入、扫码或连接账号时用 ask_owner。',
   control: '管理任务与项目：当前任务的原生共享邀请/状态（create_shared_task_invitation / get_shared_task_state）在任务宿主执行，支持手机或同账号另一台电脑控制当前任务，不接受其他任务目标；归档/取消归档支持本机与跨电脑（deviceId::sessionId）；改名、移动、标签、排队消息、插话、停止、运行设置、给当前任务新建托管 worktree（create_task_worktree）、项目列表与增删改、从其他 AI 编程工具导入任务（scan_importable_sessions / import_sessions）仅本机。',
   github: '读取 PR、CI、评审变化与详情，明确管理任务关联。本机与同账号跨电脑；查询不会关联任务或启动跟进。',
-  knowledge: '读写 Umeda 托管知识库（含 KOS）：列目录、检索、分段读取和哈希校验写入。仅当前宿主的本机副本，离线可用；现有同步服务负责多端传播，保存回执不代表其他端已收到。',
+  knowledge: 'Umeda 资料库与书架（含 KOS）：书架可查询书籍、创建／管理内容分类 Tab、给书籍多分类；资料工具可列目录、检索、分段读取和哈希校验写入。仅当前执行宿主的缓存目录／本机副本，非云端实时全库；现有同步负责传播，保存回执不代表其他端已收到。',
   work: 'Umeda 工作管理：主人提示后按需查找、读取和创建业务目标／项目／任务，一次更新任务状态、项目记录与有依据的目标进度；独立于执行 Session，各 Agent 共用宿主本机数据。也提供当前执行任务的检查点与引擎接续；不自动加载背景，不代表跨设备已同步。',
   history: '按话题查找跨渠道聊天，支持伙伴归属（teammate_id）、最近活动时间与真实来源；不要默认限制当前工作目录或创建日期。查询任务、工作目录、聊天记录、任务摘要与输入队列；任务结果附带可直接引用的 sessionUrl，已知 id 要链接用 get_task_digest。任务列表、搜索、读取聊天记录、任务摘要（get_task_digest）可跨电脑（device 参数 / deviceId::sessionId）；搜索还能查到主力电脑离线的伙伴的云端对话；其余本机。',
   feedback: `向 ${BRAND_NAME} 官方提交反馈。`,
@@ -932,6 +933,7 @@ export interface XdtHelperMcpDeps {
    */
   sessionImport?: SessionImportCallbacks;
   knowledge?: KnowledgeCallback;
+  bookshelf?: BookshelfCallback;
   /** Host providers are built before the personal relay route is loaded. Resolve at MCP creation. */
   knowledgeAvailable?: () => boolean;
   workRecords?: WorkRecordsCallback;
@@ -1081,6 +1083,9 @@ export function createXdtHelperMcpServer(
   }
   if (deps.knowledge && (deps.knowledgeAvailable?.() ?? true)) {
     registerKnowledgeTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.knowledge);
+  }
+  if (deps.bookshelf && (deps.knowledgeAvailable?.() ?? true)) {
+    registerBookshelfTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.bookshelf);
   }
   if (deps.workRecords && (deps.workRecordsAvailable?.() ?? true)) {
     registerWorkRecordTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.workRecords);

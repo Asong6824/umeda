@@ -39,6 +39,15 @@ describe('work management UI', () => {
   afterEach(cleanup);
   const notify = () => act(() => { for (const fn of listeners) fn({ dataOwnerId: 'fixture', ownerGeneration: 1 }); });
 
+  // Unit / workbench navigation: opening a dashboard object must enter the existing
+  // detail writer directly, even before its list loads. Earlier tests only select rows.
+  it('opens a workbench-selected object through the existing scoped detail request', async () => {
+    mount(<WorkPage initialId="goal" />);
+    expect(await screen.findByRole('heading', { name: /^Learn systems$/ })).toBeTruthy();
+    expect(execute).toHaveBeenCalledWith({ operation: 'get', id: 'goal' }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
+    expect(execute.mock.calls.every(([request]) => ['list', 'get'].includes(request.operation))).toBe(true);
+  });
+
   it('creates a title-only to-do from the real form and shows the persisted item', async () => {
     execute.mockImplementation(async (request: WorkManagementRequest) => {
       if (request.operation === 'create') { const value = row('new-task', request.kind, request.title); items.push(value); return { ok: true, items: [value] }; }

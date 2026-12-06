@@ -1,4 +1,6 @@
 {
+  "bookshelf": "책장",
+  "workbench": "데이터 대시보드",
   "recordDetails": "진행 기록 상세",
   "verification": "검증 내용",
   "close": "닫기",

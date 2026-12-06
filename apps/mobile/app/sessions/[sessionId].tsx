@@ -843,11 +843,11 @@ const nativeConversationShareAvailable = Platform.OS === 'ios';
 
 // 原生 WKWebView 只能稳定读取 data URI；SVG 兜底直接使用同一组 bundle asset。
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const shareCharacterAsset = require('../../assets/share/cindy-share-character.jpg');
+const shareCharacterAsset = require('../../assets/umeda/share-mark.jpg');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const shareLogoLightAsset = require('../../assets/login/login-wordmark.png');
+const shareLogoLightAsset = require('../../assets/umeda/login-wordmark-light.png');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const shareLogoDarkAsset = require('../../assets/login/login-wordmark-dark.png');
+const shareLogoDarkAsset = require('../../assets/umeda/login-wordmark-dark.png');
 
 /** 编辑最后一条用户消息:composer 暂时承载这条消息,stash 保存用户原本的草稿与附件。 */
 interface MessageEditingState {

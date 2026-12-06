@@ -81,12 +81,22 @@ export const router = createHashRouter([
                   { index: true, element: <MainEntryRedirect /> },
                   {
                     path: 'work',
-                    lazy: () => import('@/features/work-management/WorkPage').then(({ WorkPage }) => ({ Component: WorkPage })),
+                    lazy: () => import('@/features/work-management/WorkPage').then(({ WorkRoute }) => ({ Component: WorkRoute })),
+                    HydrateFallback: EmptyRouteFallback,
+                  },
+                  {
+                    path: 'workbench',
+                    lazy: () => import('@/features/kos/KosPage').then(({ WorkbenchPage }) => ({ Component: WorkbenchPage })),
                     HydrateFallback: EmptyRouteFallback,
                   },
                   {
                     path: 'kos',
                     lazy: () => import('@/features/kos/KosPage').then(({ KosPage }) => ({ Component: KosPage })),
+                    HydrateFallback: EmptyRouteFallback,
+                  },
+                  {
+                    path: 'bookshelf',
+                    lazy: () => import('@/features/kos/KosPage').then(({ BookshelfPage }) => ({ Component: BookshelfPage })),
                     HydrateFallback: EmptyRouteFallback,
                   },
                   {

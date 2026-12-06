@@ -1,4 +1,5 @@
 import { UMEDA_STANDALONE } from '@/config/standalone';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import { taskListSessionTarget } from './sessionDrawerNavigation';
 import type { ViewInstance } from 'react-native';
 import { useTaskListNavigation } from './useTaskListNavigation';
@@ -3451,7 +3452,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
         {showRemoteGuide ? (
           // 引导态没有可筛选的范围:正中只留品牌标题。
           <View style={styles.headerTitleWrap} testID="devices.title">
-            <Text style={styles.headerTitle} numberOfLines={1}>Cindy</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>{APP_DISPLAY_NAME}</Text>
           </View>
         ) : (
           <View
@@ -3638,6 +3639,8 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
           guardedPush('/plugins');
         }}
         onOpenWork={UMEDA_STANDALONE ? () => { pendingMenuActionRef.current = null; setChromeMenuOpen(false); guardedPush('/work'); } : undefined}
+        onOpenWorkbench={UMEDA_STANDALONE ? () => { pendingMenuActionRef.current = null; setChromeMenuOpen(false); guardedPush('/workbench'); } : undefined}
+        onOpenBookshelf={UMEDA_STANDALONE ? () => { pendingMenuActionRef.current = null; setChromeMenuOpen(false); guardedPush('/bookshelf'); } : undefined}
         onOpenVault={UMEDA_STANDALONE ? () => {
           pendingMenuActionRef.current = null;
           setChromeMenuOpen(false);

@@ -21,17 +21,33 @@ export class VaultFolder implements VaultDisk {
     return path.join(root, ...parts);
   }
   async read(relative: string): Promise<Uint8Array> {
+    return this.readChecked(relative);
+  }
+  /** Same safe file handle as a full read; bounded previews verify the complete hash in the caller. */
+  async readRange(relative: string, offset: number, size: number): Promise<Uint8Array> {
+    if (!Number.isSafeInteger(size) || size < 1 || size > VAULT_FILE_MAX_BYTES
+      || !Number.isSafeInteger(offset) || offset < 0 || offset >= size || offset % (256 * 1024)) throw new Error('INVALID_VAULT_RANGE');
+    return this.readChecked(relative, { offset, size });
+  }
+  private async readChecked(relative: string, range?: { offset: number; size: number }): Promise<Uint8Array> {
     const target = await this.target(relative);
     const file = await fs.open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
     try {
       const before = await file.stat();
       if (!before.isFile() || before.size > VAULT_FILE_MAX_BYTES) throw new Error('VAULT_FILE_TOO_LARGE_OR_UNSAFE');
+      if (range && before.size !== range.size) throw new Error('VAULT_LOCAL_CHANGED');
       const root = await fs.realpath(this.root), physical = await fs.realpath(target);
       const inside = path.relative(root, physical);
       if (inside.startsWith(`..${path.sep}`) || inside === '..' || path.isAbsolute(inside)) throw new Error('VAULT_UNSAFE_DIRECTORY');
       const named = await fs.lstat(physical);
       if (named.dev !== before.dev || named.ino !== before.ino || !named.isFile()) throw new Error('VAULT_LOCAL_CHANGED');
-      const bytes = await file.readFile(), after = await file.stat();
+      let bytes: Uint8Array;
+      if (range) {
+        bytes = new Uint8Array(Math.min(256 * 1024, range.size - range.offset));
+        const { bytesRead } = await file.read(bytes, 0, bytes.length, range.offset);
+        if (bytesRead !== bytes.length) throw new Error('VAULT_LOCAL_CHANGED');
+      } else bytes = await file.readFile();
+      const after = await file.stat();
       if (bytes.length > VAULT_FILE_MAX_BYTES || before.mtimeMs !== after.mtimeMs || before.size !== after.size) throw new Error('VAULT_LOCAL_CHANGED');
       return bytes;
     } finally { await file.close(); }

@@ -1,4 +1,5 @@
 import { resolveSystemLocale, type SupportedLocale } from "@/i18n/locale";
+import { appDisplayText } from "@cindy/maker-shared/branding";
 import { getLocales } from "expo-localization";
 
 import { getManualLocaleOverride } from "@/i18n/appLanguage";
@@ -1476,7 +1477,7 @@ export function getAuthLocale(): "zh-CN" | "en" {
 }
 
 export function loginText(key: LoginMessageKey): string {
-  return loginMessages[getLoginLanguage()][key];
+  return appDisplayText(loginMessages[getLoginLanguage()][key]);
 }
 
 /** 登录错误码 → 多语文案(与 catalog 同一 locale 解析;导出供 parity/闸门测试)。 */
@@ -1876,5 +1877,5 @@ export const authErrorMessages: Record<string, Record<LoginLocale, string>> = {
 export function authErrorText(code: string | null): string | null {
   if (!code) return null;
   const localized = authErrorMessages[code];
-  return localized?.[getLoginLanguage()] ?? loginText("errorFallback");
+  return appDisplayText(localized?.[getLoginLanguage()] ?? loginText("errorFallback"));
 }

@@ -109,6 +109,10 @@ test('loads PDF URL assets as real workers and tracks URL asset changes', async 
   // track the real file, and the imported value must remain a string.
   const inlineCss = path.join(dir, 'card.css');
   await writeFile(inlineCss, '.card { display: flex; }');
+  // Native KOS scopes the raw stylesheet at runtime. Unlike parsed CSS, raw
+  // imports must preserve an unresolved URL without trying to fetch or bundle it.
+  const rawCss = path.join(dir, 'raw.css');
+  await writeFile(rawCss, '.clock { src: url("not-a-real-font.woff2"); }');
   const asset = path.join(dir, 'url-asset.mjs');
   const original = 'export const value = 17; self.onmessage = () => self.postMessage(value);';
   const changed = 'export const value = 18; self.onmessage = () => self.postMessage(value);';
@@ -128,6 +132,8 @@ test('loads PDF URL assets as real workers and tracks URL asset changes', async 
   pdf += `xref\n0 4\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   const file = await entry('pdf-url', `import css from './card.css?inline';
 if (css !== '.card { display: flex; }') throw new Error('Inline CSS was not preserved');
+import raw from './raw.css?raw';
+if (raw !== '.clock { src: url("not-a-real-font.woff2"); }') throw new Error('Raw CSS was not preserved');
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import assetUrl from './url-asset.mjs?url';
@@ -215,6 +221,9 @@ mountPage({ render: () => <div>{Object.values(modules).map(item => item.title).j
   assert.equal(result.code, 0, result.stdout + result.stderr);
 });
 
+// E2E / EPUB QA: the real preview needs same-origin chapter bases, like the
+// production CSP, while external bases and network remain blocked. The existing
+// failure matrix had no base-URI input; two base tags distinguish this policy.
 test('one run reports each failure kind on its own variant', async () => {
   const file = await entry(
     'matrix',
@@ -224,6 +233,11 @@ function Page({ kind }: { kind: string }) {
   if (kind === 'network') void fetch('https://example.com/selftest').catch(() => {});
   if (kind === 'mutation') try { (window as any).electronAPI.maker.send({}); } catch {}
   if (kind === 'missing') void (window as any).electronAPI.selftest?.unknownCall;
+  if (kind === 'same-base' || kind === 'external-base') {
+    const base = document.createElement('base');
+    base.href = kind === 'same-base' ? location.origin + '/chapter/' : 'https://example.com/chapter/';
+    document.head.append(base);
+  }
   return kind === 'raw-key' ? (
     <div>
       <p>bots.list.startChat</p>
@@ -236,7 +250,7 @@ function Page({ kind }: { kind: string }) {
   );
 }
 mountPage({
-  cases: ['ok', 'throws', 'network', 'mutation', 'missing', 'raw-key'],
+  cases: ['ok', 'throws', 'network', 'mutation', 'missing', 'raw-key', 'same-base', 'external-base'],
   host: { maker: { send: forbid('maker.send') } },
   render: (ctx) => <Page kind={ctx.case} />,
 });
@@ -255,14 +269,18 @@ mountPage({
   const summary = JSON.parse(stdout);
   const byCase = Object.fromEntries(summary.variants.map((variant) => [variant.case, variant]));
   assert.deepEqual(Object.keys(byCase).sort(), [
+    'external-base',
     'missing',
     'mutation',
     'network',
     'ok',
     'raw-key',
+    'same-base',
     'throws',
   ]);
   assert.equal(byCase.ok.status, 'passed');
+  assert.equal(byCase['same-base'].status, 'passed');
+  assert.match(byCase['external-base'].errors.join('\n'), /base-uri 'self'/);
   assert.ok(existsSync(path.join(summary.evidence, byCase.ok.screenshots[0])));
   assert.match(byCase.throws.errors.join('\n'), /selftest render failure/);
   assert.match(byCase.network.errors.join('\n'), /example\.com/);

@@ -1,4 +1,18 @@
 import { getDocument } from 'pdfjs-dist';
+import ePub from 'epubjs';
+
+/** Archived cover only. Never use an external cover URL or load the book's scripted content. */
+export async function epubCover(bytes: Uint8Array): Promise<{ url: string; release(): void }> {
+  const book = ePub('', { replacements: 'blobUrl' });
+  try {
+    await book.open(bytes.slice().buffer);
+    await book.ready;
+    if (!book.archived) throw new Error('EPUB_COVER_UNAVAILABLE');
+    const url = await book.coverUrl();
+    if (!url?.startsWith('blob:')) throw new Error('EPUB_COVER_UNAVAILABLE');
+    return { url, release: () => book.destroy() };
+  } catch (error) { book.destroy(); throw error; }
+}
 
 /** A transient, lazy page render. Original bytes remain in the host's existing cache. */
 export async function mountPdfPreview(bytes: Uint8Array, canvas: HTMLCanvasElement, pageNumber: number, current: () => boolean) {

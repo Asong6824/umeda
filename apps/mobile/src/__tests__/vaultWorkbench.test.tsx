@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   back: vi.fn(), push: vi.fn(), replace: vi.fn(), inject: vi.fn(), storage: new Map<string, string>(),
   reload: vi.fn(), library: null as null | { call: (input: unknown) => Promise<unknown>; service: { subscribe: (listener: () => void) => () => void } },
   width: 390,
+  workExecute: vi.fn(), workReplica: vi.fn(), workChanged: undefined as undefined | (() => void),
 }));
 vi.mock('react-native', () => ({
   View: ({ children }: { children: unknown }) => children,
@@ -50,6 +51,10 @@ vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ getActiveSelfHostedRelay: () => h.route }));
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelayRouteGeneration: () => 1 }));
 vi.mock('@/vault/runtime', () => ({ mobileLibrary: () => h.library }));
+vi.mock('@/work-management/runtime', () => ({
+  mobileWork: () => ({ execute: h.workExecute, replica: h.workReplica }),
+  subscribeWorkChanges: (listener: () => void) => { h.workChanged = listener; return () => { h.workChanged = undefined; }; },
+}));
 vi.mock('@/auth/authOwnerGeneration', () => ({
   getMobileAuthOwner: () => h.owner,
   isMobileAuthOwnerCurrent: (owner: unknown) => owner === h.owner,
@@ -70,6 +75,7 @@ beforeEach(async () => {
   h.push.mockClear(); h.hasHistory = false; h.back.mockClear(); h.replace.mockClear(); h.inject.mockClear(); h.storage.clear();
   h.library = null; h.reload.mockClear();
   h.width = 390;
+  h.workExecute.mockReset(); h.workReplica.mockReset(); h.workChanged = undefined;
   h.route = { authMode: 'none', baseUrl: 'https://relay.invalid', relayId: 'relay' };
   root = createRoot(document.createElement('div'));
   await act(async () => root.render(createElement(WorkbenchScreen)));
@@ -122,6 +128,20 @@ it('dispatches domain edits to the host and reloads a terminated content process
   act(() => h.props.onContentProcessDidTerminate());
   expect(h.reload).toHaveBeenCalledOnce();
 });
+// Unit / bookshelf integration: a cold shelf must share the existing library bridge
+// and prepare an ordinary task, without gaining the dashboard's work query slot.
+// Earlier tests only boot the default KOS and dashboard; one shelf draft is sufficient.
+it('boots the bookshelf and forwards an explicit reading draft without work privileges', async () => {
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'bookshelf' })));
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"screen":"bookshelf"');
+  const prompt = 'Selected passage with source and page';
+  await message('cardAi', { requestId: 'read-one', title: 'A book', prompt });
+  expect(h.push).toHaveBeenCalledWith({ pathname: '/sessions/new', params: { draft: prompt } });
+  const reply = vi.fn(); Function('window', h.inject.mock.lastCall![0])({ umedaWorkbenchReply: reply });
+  expect(reply).toHaveBeenCalledWith({ id: 'test', result: { disposition: 'draft' } });
+  await message('workRead', { kind: 'task' });
+  expect(h.workExecute).not.toHaveBeenCalled();
+});
 it('passes exact Markdown through the native HTTP reply and discards an old-route response', async () => {
   const body = '# Example\n<div>HTML</div>\n\\u003c';
   vi.stubGlobal('fetch', vi.fn(async () => new Response(body)));
@@ -146,4 +166,36 @@ it('hands selected knowledge to the normal task composer after acknowledging the
   h.push.mockClear();
   await message('cardAi', { requestId: '../invalid', title: 'Bad', prompt: 'Do not send' });
   expect(h.push).not.toHaveBeenCalled();
+});
+
+// Unit / native read bridge: one list command verifies the production screen's
+// narrow read surface and unchanged navigation. No old test exercises work queries.
+it('bounds dashboard work reads, strips non-summary data and rejects mutation payloads', async () => {
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'dashboard' })));
+  h.workExecute.mockResolvedValue({ items: [{ id: 'one', kind: 'task', title: 'Current to-do', status: 'doing', revision: 1, progress: null, description: 'private body' }], next_after: 'next' });
+  await message('workRead', { kind: 'task' });
+  expect(h.workExecute).toHaveBeenCalledWith({ operation: 'list', kind: 'task', limit: 50 });
+  const reply = vi.fn(); Function('window', h.inject.mock.lastCall![0])({ umedaWorkbenchReply: reply });
+  expect(reply.mock.lastCall![0].result.items[0]).not.toHaveProperty('description');
+  expect(reply.mock.lastCall![0].result.next_after).toBe('next');
+  h.workExecute.mockClear(); await message('workRead', { kind: 'task', operation: 'update' });
+  expect(h.workExecute).not.toHaveBeenCalled();
+  await message('workOpen', { id: 'one' });
+  expect(h.push).toHaveBeenCalledWith({ pathname: '/work', params: { item: 'one' } });
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  h.workExecute.mockClear(); await message('workRead', { kind: 'task' }); expect(h.workExecute).not.toHaveBeenCalled();
+});
+// Unit / owner lifecycle: a queued native read may finish after relay replacement;
+// the old screen must neither publish its data nor redirect the new owner.
+it('invalidates current work without content and discards a late old-route work reply', async () => {
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'dashboard' })));
+  act(() => h.props.onLoad()); h.inject.mockClear();
+  act(() => h.workChanged?.());
+  expect(h.inject).toHaveBeenCalledWith("window.dispatchEvent(new Event('umeda-work-change'));true;");
+  let resolve!: (value: unknown) => void;
+  h.workExecute.mockImplementation(() => new Promise(r => { resolve = r; }));
+  h.inject.mockClear(); await message('workRead', { kind: 'task' });
+  h.route = { authMode: 'none', baseUrl: 'https://other.invalid', relayId: 'other' };
+  await act(async () => resolve({ items: [], next_after: null }));
+  expect(h.inject).not.toHaveBeenCalled(); expect(h.push).not.toHaveBeenCalled();
 });

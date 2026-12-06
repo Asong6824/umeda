@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "數據看板",
     "recordDetails": "進展紀錄詳情",
     "verification": "驗證說明",
     "close": "關閉",
@@ -3556,6 +3557,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "連接總覽",
+        "scope": "此機供方之連接。他機及共享供方，仍見左列。",
+        "connections": "連接關係",
+        "usage": "限額與餘資",
+        "engine": "引擎",
+        "provider": "供方 / 網關",
+        "models": "模型",
+        "configuredOnly": "所示為既設之關係，非實測執行之路徑。外部網關之帳號擇取及回退，尚無數據。",
+        "unknownRoute": "未設接入地址",
+        "suspended": "已停用",
+        "disconnected": "未連接",
+        "modelCount": "已設模型：{{count}}",
+        "modelUnavailable": "不可用",
+        "allModels": "查看全部模型",
+        "emptyEngine": "此引擎尚無已設供方。",
+        "empty": "此機尚無供方連接。",
+        "usageNote": "沿用供方帳戶數據及刷新週期；帳戶、幣種與限額時窗有別者，不相加。點供方以察詳情。",
+        "noUsage": "尚無限額或餘資數據。或供方不支持讀取，或結果未至。",
+        "openToCheck": "開供方詳情，以察連接。"
+      },
       "localCliDescription": "承本機 CLI 之 API 配置。改 CLI 配置後，重啟 Umeda 乃生效。",
       "llamacpp": {
         "ownedElsewhere": "模型服務方行於他一 Cindy 執行個體中。請於彼處取下模型或改上下文，或先止該執行個體之服務。",
@@ -19864,6 +19886,7 @@
     "openFailed": "未能開啟 GitHub"
   },
   "umedaKos": {
+    "bookshelf": "書架",
     "title": "KOS",
     "unavailable": "KOS 需先接個人中轉。"
   }

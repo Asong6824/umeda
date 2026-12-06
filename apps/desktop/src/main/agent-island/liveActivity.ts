@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -227,7 +228,7 @@ export class AgentIslandLiveActivity {
       darwinRelease: os.release(),
       load: defaultLoad,
       now: Date.now,
-      appName: 'Cindy',
+      appName: APP_DISPLAY_NAME,
       hasVisibleWindow: () => BrowserWindow.getAllWindows().some((window) => window.isVisible() && !window.isMinimized()),
       ...deps,
     };

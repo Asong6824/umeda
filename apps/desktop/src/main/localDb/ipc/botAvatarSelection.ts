@@ -7,6 +7,7 @@ import { toSdrAvatarImage } from '../../hdrAvatarToSdr.js';
 import { throwIpcError } from '../../utils/ipcValidate.js';
 
 import { BOT_AVATAR_MAX_BYTES } from '../../../shared/botAvatarValue.js';
+import { BOT_COMPANION_PORTRAIT_COUNT, BOT_PORTRAIT_COLUMNS, BOT_PORTRAIT_ROWS } from '../../../shared/botPortraitCatalog.js';
 export { BOT_AVATAR_MAX_BYTES };
 const BOT_AVATAR_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
@@ -64,16 +65,16 @@ export async function readDefaultTeammatePortrait(index: number): Promise<{ buff
   const root = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'resources');
   const image = sharp(path.join(root, 'teammate-portrait-gallery.png'));
   const { width, height } = await image.metadata();
-  if (!width || !height || width < 4 || height < 4) throw new Error('Invalid teammate portrait gallery');
-  const cell = Math.abs(Math.trunc(index)) % 16;
-  const column = cell % 4;
-  const row = Math.floor(cell / 4);
-  const left = Math.floor(column * width / 4);
-  const top = Math.floor(row * height / 4);
+  if (!width || !height || width < BOT_PORTRAIT_COLUMNS || height < BOT_PORTRAIT_ROWS) throw new Error('Invalid teammate portrait gallery');
+  const cell = Math.abs(Math.trunc(index)) % BOT_COMPANION_PORTRAIT_COUNT;
+  const column = cell % BOT_PORTRAIT_COLUMNS;
+  const row = Math.floor(cell / BOT_PORTRAIT_COLUMNS);
+  const left = Math.floor(column * width / BOT_PORTRAIT_COLUMNS);
+  const top = Math.floor(row * height / BOT_PORTRAIT_ROWS);
   const buffer = await image.extract({
     left, top,
-    width: Math.floor((column + 1) * width / 4) - left,
-    height: Math.floor((row + 1) * height / 4) - top,
+    width: Math.floor((column + 1) * width / BOT_PORTRAIT_COLUMNS) - left,
+    height: Math.floor((row + 1) * height / BOT_PORTRAIT_ROWS) - top,
   }).resize(256, 256).png().toBuffer();
   return { buffer, mimeType: validateBotAvatarBuffer(buffer) };
 }

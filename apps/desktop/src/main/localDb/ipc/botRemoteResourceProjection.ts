@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 
 import type {
   RemoteCollectionItem,
@@ -109,14 +110,15 @@ function followingDigest(sessionIds: readonly string[]): string {
 export function botRemoteCollectionItemFromSource(
   source: BotRemoteResourceSource,
 ): RemoteCollectionItem {
-  const fallbackText = Array.from(source.name.trim())[0] ?? 'C';
+  const name = companionDisplayName(source);
+  const fallbackText = Array.from(name.trim())[0] ?? 'U';
   const status = source.needsAttention
     ? { label: ATTENTION_COPY, tone: 'warning' as const }
     : STATUS_COPY[source.status] ?? { label: source.status || 'Unknown', tone: 'neutral' };
   return {
     ref: resourceRef(source.id),
     display: {
-      title: source.name,
+      title: name,
       teammateActivity: { phase: source.needsAttention ? 'error'
         : source.lastMessageRole === 'assistant' && source.lastMessageAt === source.lastReplyAt ? 'completed' : 'idle' },
       lastReplyAt: source.lastReplyAt ?? 0,

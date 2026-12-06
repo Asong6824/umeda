@@ -10,7 +10,7 @@ import {
   type InteractionRequest,
 } from '@cindy/maker-core';
 import type { SchedulerEvent } from '@cindy/maker-scheduler';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 import {
   projectSessionActivity,
   type SessionActivitySnapshot,

@@ -1,8 +1,9 @@
 import { isVaultId, isVaultPath, type VaultSummary } from '@cindy/device-link';
 import type { LibraryService } from './service';
 import type { BookTextPart } from './model';
+import type { ShelfEdit } from '../bookshelf/state';
 
-export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readText' | 'readBinaryPart'
+export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
   | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'history' | 'readVersion' | 'restore' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
@@ -15,6 +16,12 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   if (command === 'diagnostics') return service.diagnostics();
   if (command === 'ready' || command === 'snapshot') { await service.ready(); return service.getSnapshot(); }
   if (command === 'refresh') { await service.ready(); await service.refresh(true); return service.getSnapshot(); }
+  if (command === 'readBookshelf') return service.readBookshelf();
+  if (command === 'editBookshelf') {
+    if (!args.edit || typeof args.edit !== 'object' || Array.isArray(args.edit) || JSON.stringify(args.edit).length > 64000) throw new Error('INVALID_BOOKSHELF_EDIT');
+    const classification = await service.editBookshelf(args.edit as ShelfEdit);
+    return { classification, snapshot: service.getSnapshot() };
+  }
   if (command === 'preference' || command === 'savePreference') {
     if (typeof args.key !== 'string' || args.key.length > 1800 || JSON.stringify(args.value ?? null).length > 1024 * 1024)
       throw new Error('INVALID_LIBRARY_PREFERENCE');
@@ -63,13 +70,13 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
     if (!file || !isVaultPath(file.path) || !Number.isSafeInteger(file.size) || file.size < 0) throw new Error('INVALID_LIBRARY_VERSION');
     return service.readVersion(args.vaultId, file);
   }
-  if (command === 'readText' || command === 'readBinaryPart') {
+  if (command === 'readText' || command === 'readBinaryPart' || command === 'readLocalBinaryPart') {
     const file = args.file as VaultSummary;
     if (!file || !isVaultPath(file.path) || !Number.isSafeInteger(file.revision) || file.revision < 0
       || !Number.isSafeInteger(file.size) || file.size < 0 || file.size > 32 * 1024 * 1024
       || (file.hash !== null && !/^[a-f0-9]{64}$/.test(file.hash))) throw new Error('INVALID_LIBRARY_FILE');
     return command === 'readText' ? service.readText(args.vaultId, file)
-      : service.readBinaryPart(args.vaultId, file, args.offset as number);
+      : service.readBinaryPart(args.vaultId, file, args.offset as number, command === 'readLocalBinaryPart');
   }
   if (command === 'saveText') {
     if (!isVaultPath(args.path) || typeof args.text !== 'string'

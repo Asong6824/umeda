@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { resolveRemoteText, type RemoteResource } from '@cindy/device-link';
@@ -66,7 +67,7 @@ function CompanionHeaderContent({ nativeHeader, resource, deviceId, deviceName, 
   const [initialPage, setInitialPage] = useState<'home' | 'memory' | 'capabilities'>('home');
   useEffect(() => { if (settingsRequest) { setInitialPage(settingsRequest.page); setProfile(true); } }, [settingsRequest]);
   const pending = useRef<(() => void) | null>(null);
-  const name = resolveRemoteText(resource.display.title, i18n.language);
+  const name = companionDisplayName({ id: resource.ref.id, name: resolveRemoteText(resource.display.title, i18n.language) });
   const afterProfile = (action: () => void) => { pending.current = action; setProfile(false); };
   // A cloud companion does not show its computer's presence (it belongs to the account, like an IM
   // contact); a message that cannot get through is what asks to switch computers.

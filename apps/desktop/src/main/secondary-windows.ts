@@ -18,7 +18,7 @@ import { applyMacWindowBackdrop } from './macosDesktopBlur';
 
 import { BrowserWindow, app, nativeTheme, screen, shell } from 'electron';
 import path from 'node:path';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 
 import { createLogger } from './logger.js';
 import { installNewMakerWindowShortcut } from './app-shortcuts/new-maker-window-shortcut.js';

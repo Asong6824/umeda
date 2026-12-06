@@ -5,6 +5,7 @@
  */
 
 import { resolveSystemLocale, type SupportedLocale } from '../shared/locale.js';
+import { APP_DISPLAY_NAME, appDisplayText } from '@cindy/maker-shared/branding';
 import { DEEP_LINK_URL_PREFIX } from '../shared/deepLinkSchemes';
 import { LOGIN_CALLBACK_CHIBI } from './assets/loginCallbackAssets';
 
@@ -12,7 +13,7 @@ export type OAuthResultPageLang = Exclude<SupportedLocale, 'zh-CN'> | 'zh';
 
 /** Receipt is not token-exchange success. The authoritative result stays in the cloud card. */
 export function getRemoteOAuthCallbackCopy(lang: OAuthResultPageLang): { title: string; body: string } {
-  return {
+  const copy = {
     zh: { title: '已收到授权回调', body: '请返回 Cindy，查看远程设备的授权结果。' },
     'zh-TW': { title: '已收到授權回呼', body: '請返回 Cindy，查看遠端裝置的授權結果。' },
     en: { title: 'Authorization callback received', body: 'Return to Cindy to check the authorization result on the remote device.' },
@@ -42,6 +43,7 @@ export function getRemoteOAuthCallbackCopy(lang: OAuthResultPageLang): { title: 
     'zh-Hant-x-lzh': { title: '授權回呼已至', body: '請歸 Cindy，察遠端裝置之授權結果。' },
     'zh-Hans-x-lzh': { title: '授权回调已至', body: '请归 Cindy，察远程设备之授权结果。' },
 }[lang];
+  return { ...copy, body: appDisplayText(copy.body) };
 }
 export type OAuthResultPageVariant = 'success' | 'warning' | 'error';
 export type OAuthResultPageTheme = 'light' | 'dark';
@@ -628,7 +630,7 @@ function renderBrandLoginCallbackPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · Cindy</title>
+<title>${title} · ${APP_DISPLAY_NAME}</title>
 <style>
 :root{color-scheme:light;--page:#f2f2ed;--card:#fdfdf8;--card-border:rgba(0,0,0,.08);--title:rgba(0,0,0,.88);--body:rgba(0,0,0,.56);--detail:rgba(0,0,0,.44);--cta:#3c3f43;--cta-border:#3c3f43;--cta-text:#fcfcfc;--cta-hover:rgba(0,0,0,.2);--cta-active:rgba(0,0,0,.4)}
 :root[data-theme="dark"]{color-scheme:dark;--page:#181818;--card:#1f1f1f;--card-border:rgba(255,255,255,.1);--title:rgba(255,255,255,.82);--body:rgba(255,255,255,.55);--detail:rgba(255,255,255,.4);--cta:#eeeeee;--cta-border:#eeeeee;--cta-text:#151515;--cta-hover:rgba(0,0,0,.05);--cta-active:rgba(0,0,0,.1)}
@@ -694,7 +696,7 @@ export function renderOAuthResultPage(input: OAuthResultPageInput): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · Cindy</title>
+<title>${title} · ${APP_DISPLAY_NAME}</title>
 <style>
 :root{color-scheme:light;--page:#f8f8f6;--card:#fff;--border:#d7d7d4;--text:#262626;--muted:#737373;--detail:#a3a3a3;--chip:#e5e5e5;--cta:#000;--cta-text:#fff;--cta-hover:#262626}
 :root[data-theme="dark"]{color-scheme:dark;--page:#1f1f1e;--card:#2c2c2a;--border:#3c3c3a;--text:#d4d4d4;--muted:#a3a3a3;--detail:#737373;--chip:#3c3c3a;--cta:#fff;--cta-text:#000;--cta-hover:#e5e5e5}

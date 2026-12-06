@@ -2,6 +2,7 @@ import {
   splitRichAnswer,
   type RichValues,
 } from "@cindy/maker-shared/rich-answer";
+import { APP_DISPLAY_NAME } from "@cindy/maker-shared/branding";
 import {
   conversationShareReadableBody,
   conversationShareRichHtml,
@@ -144,7 +145,7 @@ export function buildConversationShareHtml({
   const background = cssValue(colors.background);
   const logo = logoSrc
     ? `<img class="share-logo" src="${escapeAttribute(logoSrc)}" alt="">`
-    : '<span class="share-wordmark">CINDY.</span>';
+    : `<span class="share-wordmark">${APP_DISPLAY_NAME}</span>`;
   const character = characterSrc
     ? `<img class="share-character" src="${escapeAttribute(characterSrc)}" alt="">`
     : "";

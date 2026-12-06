@@ -19,7 +19,7 @@ import lzhCommon from "./locales/zh-Hant-x-lzh";
 import lzhHansCommon from "./locales/zh-Hans-x-lzh";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { BRAND_NAME } from "@cindy/maker-shared/branding";
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from "@cindy/maker-shared/branding";
 
 import enCommon from "./locales/en";
 import zhCNCommon from "./locales/zh-CN";
@@ -56,7 +56,7 @@ const resources = {
 
 // 同步 init —— 没有 backend / detector / suspense,i18n.init 立即返回。
 void i18n.use(initReactI18next).init({
-  resources,
+  resources: appDisplayResources(resources),
   lng: detectSystemLocale(),
   // 缺 key 回退英文。
   // 文言版缺 key 先落其现代底本(繁體 / 简体),再落英文。

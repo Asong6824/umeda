@@ -8,6 +8,7 @@
  */
 
 import type { AuthMembership } from '@cindy/auth-client';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 
 import type { MobileUser } from './AuthContext';
 
@@ -17,7 +18,7 @@ export function mapMembershipToMobileUser(
 ): MobileUser {
   return {
     id: membership.id,
-    name: membership.displayName || membership.email || 'Cindy',
+    name: membership.displayName || membership.email || APP_DISPLAY_NAME,
     // auth-server 自助头像(PATCH /api/me/profile);null = 未设置(首字母兜底)。
     avatar: membership.avatarUrl ?? null,
     email: membership.email,

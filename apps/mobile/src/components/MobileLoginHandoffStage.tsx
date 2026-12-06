@@ -54,14 +54,17 @@ import { resolveLoginWindowSurface } from '@/auth/loginGroupPlacement';
 // 品牌资产(asset-manifest 登记;@2x/@3x 由 Metro 按设备 scale 解析)。
 // 暗色画布用白字版字标/slogan(figma 532:585 CINDY_Standard_White / SLOGAN #FBFBFB),
 // 立绘两模式同资产。
-const heroAsset = require('../../assets/login/login-hero.png');
+const heroAsset = require('../../assets/umeda/login-hero-light.png');
+const heroDarkAsset = require('../../assets/umeda/login-hero-dark.png');
 const sloganAsset = require('../../assets/login/login-slogan.png');
 const sloganDarkAsset = require('../../assets/login/login-slogan-dark.png');
-const wordmarkAsset = require('../../assets/login/login-wordmark.png');
-const wordmarkDarkAsset = require('../../assets/login/login-wordmark-dark.png');
+const wordmarkAsset = require('../../assets/umeda/login-wordmark-light.png');
+const wordmarkDarkAsset = require('../../assets/umeda/login-wordmark-dark.png');
 // iPad/平板双构图专属立绘裁切(§3.6;slogan/字标与手机共用同一资产,demo 同源)
-const heroPadPortraitAsset = require('../../assets/login/login-hero-pad-portrait.png');
-const heroPadLandscapeAsset = require('../../assets/login/login-hero-pad-landscape.png');
+const heroPadPortraitAsset = require('../../assets/umeda/login-hero-pad-portrait-light.png');
+const heroPadPortraitDarkAsset = require('../../assets/umeda/login-hero-pad-portrait-dark.png');
+const heroPadLandscapeAsset = require('../../assets/umeda/login-hero-pad-landscape-light.png');
+const heroPadLandscapeDarkAsset = require('../../assets/umeda/login-hero-pad-landscape-dark.png');
 
 /** hook:物理 viewport → §3.6 三构图 surface 布局(useWindowDimensions → resolveLoginSurface)。 */
 export function useLoginSurface(): LoginSurfaceLayout {
@@ -259,10 +262,10 @@ function MobileLoginHandoffStageInner({
 
   const heroSource =
     stage.mode === 'pad-portrait'
-      ? heroPadPortraitAsset
+      ? (mode === 'dark' ? heroPadPortraitDarkAsset : heroPadPortraitAsset)
       : (stage.mode === 'pad-landscape' || stage.mode === 'compact-wide')
-        ? heroPadLandscapeAsset
-        : heroAsset;
+        ? (mode === 'dark' ? heroPadLandscapeDarkAsset : heroPadLandscapeAsset)
+        : (mode === 'dark' ? heroDarkAsset : heroAsset);
   // 暗色画布用白字版字标/slogan;立绘两模式同资产(figma 532:585)
   const wordmarkSource = mode === 'dark' ? wordmarkDarkAsset : wordmarkAsset;
   const sloganSource = mode === 'dark' ? sloganDarkAsset : sloganAsset;

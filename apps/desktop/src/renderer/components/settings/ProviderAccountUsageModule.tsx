@@ -7,58 +7,18 @@
  * 供应商返回 null，不占位。
  */
 
-import { isKimiCodingProviderView } from '../../../shared/kimiCodingUsage';
-import { isOpenCodeGoProviderView } from '../../../shared/opencodeGoUsage';
 import { useTranslation } from 'react-i18next';
 
 import type { ProviderView } from '@cindy/model-providers';
 
-import {
-  getProviderAccountUsageDashboardUrlView,
-  hasDeepSeekOfficialRouteView,
-  isZhipuCodingPlanProviderView,
-} from '../../lib/providerAccountUsageView';
-import { useProviderAccountUsage } from '../../hooks/useProviderAccountUsage';
+import { useProviderAccountUsageCard } from './useProviderAccountUsageCard';
 import { Button } from '../ui/button';
 import { QuotaHoverCard } from '../status/QuotaHoverCard';
-import { buildDeepSeekUsageCard, buildZhipuUsageCard, buildKimiUsageCard, buildOpenCodeGoUsageCard } from '../status/usageCardModel';
 
 export function ProviderAccountUsageModule({ provider }: { provider?: ProviderView }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? i18n.language;
-  const deepSeek = hasDeepSeekOfficialRouteView(provider);
-  const zhipu = isZhipuCodingPlanProviderView(provider);
-  const kimi = isKimiCodingProviderView(provider);
-  const opencodeGo = isOpenCodeGoProviderView(provider);
-  const usage = useProviderAccountUsage(deepSeek || zhipu || kimi || opencodeGo ? provider : undefined);
-  const dashboardUrl = usage.result?.dashboardUrl ?? getProviderAccountUsageDashboardUrlView(provider);
-  if (!deepSeek && !zhipu && !kimi && !opencodeGo) return null;
-  const snapshot = usage.result?.status === 'ready' ? usage.result.snapshot : null;
-  const errorText =
-    usage.result?.status === 'unavailable'
-      ? t(`providerAccountUsage.${kimi ? 'kimi.' : ''}error.${usage.result.error}`)
-      : null;
-  const account = kimi
-    ? buildKimiUsageCard(snapshot?.kind === 'kimi-coding-quota' ? snapshot : null, t)
-    : opencodeGo
-    ? buildOpenCodeGoUsageCard(snapshot?.kind === 'opencode-go-quota' ? snapshot : null, t)
-    : deepSeek
-    ? buildDeepSeekUsageCard(snapshot?.kind === 'deepseek-balance' ? snapshot : null, t, locale)
-    : buildZhipuUsageCard(snapshot?.kind === 'zhipu-coding-plan-quota' ? snapshot : null, t);
-  if (errorText && !snapshot) account.emptyText = errorText;
-  // 余额来自哪个引擎的密钥：同一供应商各引擎可用不同账户，标注免得用户误读。
-  if (!kimi && usage.result?.status === 'ready' && usage.result.agent) {
-    account.identity ??=
-      usage.result.agent === 'claude-code'
-        ? 'Claude Code'
-        : usage.result.agent === 'codex'
-          ? 'Codex'
-          : 'Pi';
-  }
-
-  if ((kimi || opencodeGo) && usage.result?.status === 'ready' && usage.result.stale) {
-    account.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
-  }
+  const { t } = useTranslation();
+  const { account, usage, dashboardUrl, deepSeek, kimi, opencodeGo } = useProviderAccountUsageCard(provider);
+  if (!account) return null;
 
   return (
     <div

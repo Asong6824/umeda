@@ -16,6 +16,7 @@ import { resolve } from "node:path";
 import { authErrorMessages, loginMessages } from "@/auth/loginMessages";
 import { newSessionMessages } from "@/session/newSessionMessages";
 import { FULL_ACCESS_CONFIRMATION_COPY } from "@/session/fullAccessConfirmationCopy";
+import { dashboardCopy } from '../../../../packages/kos-workbench/src/dashboard/copy';
 import {
   ELLIPSIS_LOCALES,
   HALFWIDTH_PUNCT_LOCALES,
@@ -58,6 +59,11 @@ const glossary = JSON.parse(
  */
 function collectEntries(): { locale: string; key: string; value: string }[] {
   const out: { locale: string; key: string; value: string }[] = [];
+  // The new shared dashboard catalog is outside i18next on both hosts, so it
+  // must participate in this existing cross-file terminology/punctuation guard.
+  for (const locale of glossary.locales) for (const [key, value] of Object.entries(dashboardCopy(locale))) {
+    out.push({ locale, key: `shared/dashboard:${key}`, value });
+  }
 
   // loginMessages: locale → key → string
   for (const [locale, table] of Object.entries(loginMessages)) {

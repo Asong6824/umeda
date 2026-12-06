@@ -236,6 +236,25 @@ afterEach(() => {
 });
 
 describe('ProvidersSection — 深链定位', () => {
+  // 测试价值（unit）：新增总览不得改变原详情默认值或模型深链；既有用例未覆盖虚拟导航。
+  // 最小输入：一个可见自定义连接与一个已移除连接，经真实 ProvidersSection 点击总览及模型。
+  it('opens overview without changing the default detail and returns to the exact provider model', async () => {
+    providersState.providers = [makeProvider('overview-provider', {
+      name: 'Overview Provider', source: 'user', connected: true, auth: { method: 'apiKey' },
+      routing: { 'claude-code': { upstream: 'https://gateway.example.test/v1' } },
+      models: { 'claude-code': [{ id: 'overview-model', name: 'Overview Model', contextWindow: 128000 }] },
+    }), makeProvider('removed-provider', { name: 'Removed Provider', removed: true })];
+    renderAt('?tab=providers');
+    expect(screen.queryByTestId('provider-connections-overview')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'settings.providers.overview.title' }));
+    const overview = await screen.findByTestId('provider-connections-overview');
+    expect(within(overview).queryByText('Removed Provider')).toBeNull();
+    fireEvent.click(within(overview).getByRole('button', { name: 'Overview Model' }));
+    expect(screen.queryByTestId('provider-connections-overview')).toBeNull();
+    expect(await screen.findByText('Overview Model')).toBeTruthy();
+    expect(screen.queryByTestId('wizard-stub')).toBeNull();
+  });
+
   it('does not rediscover a deleted local Codex provider into the settings list', async () => {
     providersState.providers.push(makeProvider('openai', {
       name: 'Deleted local account', removed: true, imageModels: [{ id: 'image', name: 'Image' }],

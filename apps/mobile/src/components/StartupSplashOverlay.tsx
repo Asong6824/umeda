@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Animated, Image, Platform, StyleSheet } from 'react-native';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import { useLoginHandoffOptional } from '@/auth/MobileLoginHandoffContext';
 import { useLoginFirstLaunchLight } from '@/auth/loginFirstLaunchGate';
 import { resolveStartupSplashHandoff } from '@/auth/startupSplashContinuity';
@@ -125,7 +126,7 @@ export function StartupSplashOverlay({
           pointerEvents={released ? 'none' : 'auto'}
           style={[StyleSheet.absoluteFill, styles.overlay, { opacity }]}
         >
-          <CenteredScreen title="Cindy" variant="splash" />
+          <CenteredScreen title={APP_DISPLAY_NAME} variant="splash" />
           {nativeBridgeMounted ? (
             <Animated.View
               pointerEvents="none"

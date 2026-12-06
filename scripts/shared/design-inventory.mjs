@@ -396,6 +396,32 @@ export function catalogSurfaces() {
   return [
     ...mobileCatalogSurfaces(),
     {
+      id: 'desktop.umeda.workbench', platform: 'desktop', title: 'Umeda KOS 工作台',
+      productionEntry: 'hash `/workbench` → WorkbenchPage → shared DashboardApp',
+      reachableComponents: ['WorkbenchPage', 'DashboardApp', 'DashboardGrid'],
+      styleRoots: ['apps/desktop/src/renderer/features/kos/KosPage.tsx', 'packages/kos-workbench/src/ui/DashboardApp.tsx', 'packages/kos-workbench/src/ui/dashboard.css'],
+      routerPaths: ['/workbench'], routeEntryComponents: { '/workbench': 'WorkbenchPage' },
+    },
+    {
+      id: 'desktop.umeda.bookshelf', platform: 'desktop', title: 'Umeda 书架',
+      productionEntry: 'hash `/bookshelf` → BookshelfPage → shared BookshelfApp',
+      reachableComponents: ['BookshelfPage', 'BookshelfApp', 'DocumentReader', 'ResourceNoteView'],
+      styleRoots: ['apps/desktop/src/renderer/features/kos/KosPage.tsx', 'packages/kos-workbench/src/ui/BookshelfApp.tsx', 'packages/kos-workbench/src/ui/bookshelf.css'],
+      routerPaths: ['/bookshelf'], routeEntryComponents: { '/bookshelf': 'BookshelfPage' },
+    },
+    {
+      id: 'desktop.umeda.work', platform: 'desktop', title: 'Umeda 工作管理',
+      productionEntry: 'hash `/work` → WorkRoute → WorkPage', reachableComponents: ['WorkRoute', 'WorkPage'],
+      styleRoots: ['apps/desktop/src/renderer/features/work-management'],
+      routerPaths: ['/work'], routeEntryComponents: { '/work': 'WorkRoute' },
+    },
+    {
+      id: 'desktop.umeda.library', platform: 'desktop', title: 'Umeda 资料与白板',
+      productionEntry: 'hash `/kos` → KosPage → shared KnowledgeApp', reachableComponents: ['KosPage', 'KnowledgeApp'],
+      styleRoots: ['apps/desktop/src/renderer/features/kos', 'packages/kos-workbench/src/ui/theme.css'],
+      routerPaths: ['/kos'], routeEntryComponents: { '/kos': 'KosPage' },
+    },
+    {
       id: 'desktop.shell.main-layout',
       platform: 'desktop',
       title: '主窗口壳（标题栏 / 左右栏 / 内容区）',
@@ -438,35 +464,9 @@ export function catalogSurfaces() {
       ],
       routerPaths: [],
     },
-    {
-      id: 'desktop.auth.login',
-      platform: 'desktop',
-      title: '登录页',
-      productionEntry: 'hash `/login`（GuestRoute → LoginPage）',
-      reachableComponents: ['LoginPage', 'LoginBrandStage', 'LoginControls', 'LoginCaptchaOverlay'],
-      styleRoots: [
-        'apps/desktop/src/renderer/components/login/LoginPage.tsx',
-        'apps/desktop/src/renderer/components/login/LoginBrandStage.tsx',
-        'apps/desktop/src/renderer/components/login/LoginControls.tsx',
-        'apps/desktop/src/renderer/components/login/LoginCaptchaOverlay.tsx',
-        'apps/desktop/src/renderer/components/login/loginDesignTokens.ts',
-      ],
-      routerPaths: ['/login'],
-      routeEntryComponents: { '/login': 'LoginPage' },
-    },
-    {
-      id: 'desktop.auth.add-account',
-      platform: 'desktop',
-      title: '添加账号',
-      productionEntry: 'hash `/add-account`（ProtectedRoute → AddAccountLoginPage）',
-      reachableComponents: ['AddAccountLoginPage'],
-      // AddAccountLoginPage 是薄壳,渲染即委托 <LoginPage intent="add-account">;
-      // 样式事实在 LoginPage 一侧,只扫壳会得到全 0 的假统计,故并入登录皮肤同组 roots。
-      styleRoots: ['apps/desktop/src/renderer/components/login/AddAccountLoginPage.tsx'],
-      extraStyleRoots: ['desktop.auth.login'],
-      routerPaths: ['/add-account'],
-      routeEntryComponents: { '/add-account': 'AddAccountLoginPage' },
-    },
+    // Umeda retains /login and /add-account only as redirects. The retired
+    // controls stay in source, and their historical human rows stay in the
+    // inventory, but neither is a reachable production surface (§2.1).
     {
       id: 'desktop.chat.session',
       platform: 'desktop',
@@ -1036,7 +1036,7 @@ export function catalogSurfaces() {
       productionEntry:
         'App → SplashScreen；同源 gating 下并挂 LoginBrandStage（z-9980 品牌画布，启动期即可见、Splash(z-9999) 之下）',
       reachableComponents: ['SplashScreen', 'LoginBrandStage'],
-      // LoginBrandStage 同时是登录页品牌层（desktop.auth.login 已登记）；此处并挂是
+      // LoginBrandStage 仍由 App 的启动层挂载；此处并挂是
       // 同一组件的启动期可达事实，样式根共享故统计一致。
       styleRoots: [
         'apps/desktop/src/renderer/components/splash',
@@ -1512,6 +1512,10 @@ export function compareGenerated(existingMarkdown, nextGeneratedBlock) {
 export function mobileCatalogSurfaces() {
   const rows = [
     ['home', '主机与资源首页', ['index.tsx', 'devices/index.tsx']],
+    ['umeda.workbench', 'Umeda KOS 工作台', ['workbench.tsx']],
+    ['umeda.bookshelf', 'Umeda 书架', ['bookshelf.tsx']],
+    ['umeda.work', 'Umeda 工作管理', ['work.tsx']],
+    ['umeda.library', 'Umeda 资料与白板', ['vault.tsx']],
     ['devices', '主机详情', ['devices/[deviceId].tsx']],
     ['device-management', '设备管理', ['devices/manage.tsx', 'devices/manage/[deviceId].tsx']],
     ['remote-desktop', '远程桌面', ['devices/desktop/[deviceId].tsx']],

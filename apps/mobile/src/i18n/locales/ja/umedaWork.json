@@ -1,4 +1,6 @@
 {
+  "bookshelf": "本棚",
+  "workbench": "データダッシュボード",
   "recordDetails": "進捗記録の詳細",
   "verification": "検証内容",
   "close": "閉じる",

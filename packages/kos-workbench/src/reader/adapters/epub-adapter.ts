@@ -48,19 +48,29 @@ export class EpubReaderAdapter implements ReaderAdapter {
     rendition.themes.default({
       body: {
         color: `${getComputedStyle(input.container).color} !important`,
-        background: 'transparent !important',
+        background: `${getComputedStyle(input.container).getPropertyValue('--w-bg').trim()} !important`,
         'font-family': `${getComputedStyle(input.container).fontFamily} !important`,
         'line-height': '1.75 !important',
       },
       a: { color: `${getComputedStyle(input.container).color} !important`, 'text-decoration': 'underline' },
     });
 
+    // An iframe has its own canvas; a transparent page does not inherit the
+    // host's dark surface. Paint both roots from the same semantic token.
+    const paintPage = (contents: Contents) => {
+      contents.document.documentElement.style.setProperty('background', getComputedStyle(input.container).getPropertyValue('--w-bg').trim(), 'important');
+    };
+    rendition.hooks.content.register(paintPage);
     let themeSignature = '';
     const updateTheme = () => {
       const style = getComputedStyle(input.container);
-      const signature = `${style.color}:${style.fontSize}`; if (signature === themeSignature) return; themeSignature = signature;
+      const background = style.getPropertyValue('--w-bg').trim();
+      const signature = `${style.color}:${style.fontSize}:${background}`; if (signature === themeSignature) return; themeSignature = signature;
       rendition.themes.override('color', style.color, true);
       rendition.themes.override('font-size', style.fontSize, true);
+      rendition.themes.override('background', background, true);
+      const contents = rendition.getContents() as unknown as Contents | Contents[];
+      for (const content of Array.isArray(contents) ? contents : [contents]) paintPage(content);
     };
     const themeObserver = new MutationObserver(updateTheme);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });

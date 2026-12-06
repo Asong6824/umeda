@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkProgressRecord, WorkRecordSummary } from '@cindy/maker-shared/work-management';
@@ -18,12 +18,12 @@ import { mobileWork, subscribeWorkChanges } from './runtime';
 const kinds: WorkItemKind[] = ['task', 'project', 'goal'];
 const statuses: WorkItemStatus[] = ['todo', 'doing', 'done', 'blocked', 'cancelled'];
 
-function WorkContent() {
+function WorkContent({ initialId }: { initialId: string | null }) {
   const { t } = useTranslation(), router = useRouter(), styles = useThemedStyles(makeStyles), { colors } = useTheme();
   const [runtime] = useState(mobileWork), [kind, setKind] = useState<WorkItemKind>('task');
   const [query, setQuery] = useState(''), deferredQuery = useDeferredValue(query);
   const [items, setItems] = useState<WorkItemSummary[]>([]), [next, setNext] = useState<string | null>(null);
-  const [version, setVersion] = useState(0), [selected, setSelected] = useState<string | null>(null), [item, setItem] = useState<WorkItem | null>(null);
+  const [version, setVersion] = useState(0), [selected, setSelected] = useState<string | null>(initialId), [item, setItem] = useState<WorkItem | null>(null);
   const [records, setRecords] = useState<WorkRecordSummary[]>([]), [before, setBefore] = useState<number | null>(null);
   const [sync, setSync] = useState<WorkSyncStatus | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [form, setForm] = useState<{ kind: WorkItemKind; item?: WorkItem } | null>(null), [reading, setReading] = useState<string | null>(null);
@@ -166,7 +166,9 @@ function WorkForm({ kind, item, saved }: { kind: WorkItemKind; item?: WorkItem; 
 
 export default function WorkScreen() {
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
-  return <WorkContent key={`${owner.accountKey}:${owner.generation}:${generation}`} />;
+  const { item } = useLocalSearchParams<{ item?: string }>();
+  const initialId = typeof item === 'string' && item.length > 0 && item.length <= 200 ? item : null;
+  return <WorkContent key={`${owner.accountKey}:${owner.generation}:${generation}:${initialId}`} initialId={initialId} />;
 }
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },

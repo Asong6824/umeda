@@ -1,4 +1,5 @@
 import { TEAMMATE_AVATAR, resolveTeammateStatus } from '@cindy/maker-shared/teammate-status';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { TeammateStatusDot } from './TeammateStatusDot';
 import { useTeammateStatus, useRosterActivities, teammateAttention } from './useTeammateStatus';
 /**
@@ -271,7 +272,7 @@ function StripCell({ entry, online, connected, quiet, onPress }: StripCellProps)
   const { row } = entry;
   const { display } = row.item;
   return <BotStripCell deviceId={row.host.deviceId} botId={row.item.ref.id}
-    title={resolveRemoteText(display.title, i18n.language)} lastReplyAt={display.lastReplyAt}
+    title={companionDisplayName({ id: row.item.ref.id, name: resolveRemoteText(display.title, i18n.language) })} lastReplyAt={display.lastReplyAt}
     avatarKind={display.avatar?.kind} avatarValue={display.avatar?.value}
     avatarFallback={display.avatar?.fallbackText} avatarColor={display.avatar?.color}
     sessionId={entry.row.item.links.flatMap(link => link.rel === 'conversation' && link.target.kind === 'session' ? [link.target.sessionId] : [])[0]} activityPhase={display.teammateActivity?.phase}

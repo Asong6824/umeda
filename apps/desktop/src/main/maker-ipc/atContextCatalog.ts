@@ -1,4 +1,4 @@
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME, BRAND_NAME } from '@cindy/maker-shared/branding';
 
 import { atContextVisibleSessionIdsFromRendererUrl } from '../../shared/atContextRouteScope.js';
 import type { TabRegistry } from '../rsb-browser-bridge/registry.js';
@@ -44,6 +44,7 @@ function executableStem(value: string): string {
 
 const CINDY_APP_STEMS = new Set([
   executableStem(BRAND_NAME),
+  executableStem(APP_DISPLAY_NAME),
   'cindy',
   'cindydev',
   'cindyglobal',
@@ -56,7 +57,8 @@ function isCindyWindow(appName: string, title: string): boolean {
   if (CINDY_APP_STEMS.has(appStem)) return true;
   if (appStem !== 'electron') return false;
   const normalizedTitle = title.trim().toLowerCase();
-  return normalizedTitle === BRAND_NAME.toLowerCase() || normalizedTitle === 'cindydev';
+  return normalizedTitle === APP_DISPLAY_NAME.toLowerCase()
+    || normalizedTitle === BRAND_NAME.toLowerCase() || normalizedTitle === 'cindydev';
 }
 
 function searchable(values: string[], query: string): boolean {

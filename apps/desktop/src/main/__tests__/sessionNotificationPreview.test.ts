@@ -64,3 +64,16 @@ it('does not preview a final reply removed by rewind', async () => {
   sqlite.exec("UPDATE messages SET rewind_at = 201 WHERE client_id = 'removed'");
   expect((await readSessionNotificationPreview('main')).reply).toBeUndefined();
 });
+
+// UI branding regression: the native preview must project the default name
+// without changing stored profiles. Existing transcript cases use custom bot-1;
+// the minimal failing input is canonical cindy-default named Cindy (unit tier).
+it.each(['Cindy', '我的伙伴'])('projects the default teammate name %s without saving a rename', async (displayName) => {
+  sqlite.prepare('UPDATE bot_profiles SET id = ?, display_name = ?').run('cindy-default', displayName);
+  sqlite.prepare('UPDATE bot_session_links SET bot_id = ?').run('cindy-default');
+  expect(await readSessionNotificationPreview('main', false)).toMatchObject({
+    teammateName: displayName === 'Cindy' ? 'Umeda' : displayName,
+    teammateBotId: 'cindy-default',
+  });
+  expect(sqlite.prepare('SELECT display_name FROM bot_profiles').get()).toEqual({ display_name: displayName });
+});

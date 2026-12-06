@@ -3,7 +3,11 @@ import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
-import cindyPortrait from '@/assets/bot-presets/cindy.png';
+import umedaPortrait from '@/assets/umeda/mark-avatar-light.png';
+import umedaPortraitDark from '@/assets/umeda/mark-avatar-dark.png';
+import galleryDark from '@/assets/umeda/portrait-gallery-dark.png';
+import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
+import { BOT_COMPANION_PORTRAIT_COUNT, BOT_PORTRAIT_COLUMNS, BOT_PORTRAIT_ROWS } from '../../../shared/botPortraitCatalog';
 import { Tip } from '@/components/ui/tooltip';
 import gallery from '../../../../resources/teammate-portrait-gallery.png';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -15,15 +19,15 @@ import {
   type AvatarSource,
 } from '@/components/settings/avatarCropImage';
 
-export const BOT_PORTRAIT_COUNT = 17;
+export const BOT_PORTRAIT_COUNT = BOT_COMPANION_PORTRAIT_COUNT + 1;
 
-/** Cindy first, followed by the original 4×4 sheet in its existing order. */
+/** Umeda first, then eight profiles. Persist Light bytes regardless of preview theme. */
 export async function galleryPortrait(index: number): Promise<string> {
   if (!Number.isInteger(index) || index < 0 || index >= BOT_PORTRAIT_COUNT) {
     throw new Error('Unknown portrait');
   }
   const image = new Image();
-  image.src = index === 0 ? cindyPortrait : gallery;
+  image.src = index === 0 ? umedaPortrait : gallery;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
@@ -32,10 +36,10 @@ export async function galleryPortrait(index: number): Promise<string> {
   const cell = index - 1;
   ctx.drawImage(
     image,
-    index === 0 ? 0 : ((cell % 4) * image.width) / 4,
-    index === 0 ? 0 : (Math.floor(cell / 4) * image.height) / 4,
-    index === 0 ? image.width : image.width / 4,
-    index === 0 ? image.height : image.height / 4,
+    index === 0 ? 0 : ((cell % BOT_PORTRAIT_COLUMNS) * image.width) / BOT_PORTRAIT_COLUMNS,
+    index === 0 ? 0 : (Math.floor(cell / BOT_PORTRAIT_COLUMNS) * image.height) / BOT_PORTRAIT_ROWS,
+    index === 0 ? image.width : image.width / BOT_PORTRAIT_COLUMNS,
+    index === 0 ? image.height : image.height / BOT_PORTRAIT_ROWS,
     0,
     0,
     256,
@@ -64,6 +68,9 @@ export function BotPortraitPicker({
   fallback?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const dark = useIsDarkMode();
+  const previewPortrait = dark ? umedaPortraitDark : umedaPortrait;
+  const previewGallery = dark ? galleryDark : gallery;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [candidate, setCandidate] = useState<string>();
@@ -233,7 +240,7 @@ export function BotPortraitPicker({
           >
             <div className="grid grid-cols-4 gap-2 min-[400px]:grid-cols-6">
               {Array.from({ length: BOT_PORTRAIT_COUNT }, (_, index) => {
-                const label = index === 0 ? 'Cindy' : t('bots.guided.portrait', { number: index });
+                const label = index === 0 ? 'Umeda' : t('bots.guided.portrait', { number: index });
                 const cell = index - 1;
                 return (
                   <Tip key={index} text={label}>
@@ -243,12 +250,12 @@ export function BotPortraitPicker({
                       onClick={() => void select(index)}
                       className="aspect-square rounded-full outline-none ring-offset-2 ring-offset-[var(--confirm-bg)] hover:ring-1 hover:ring-[var(--border-default)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                       style={{
-                        backgroundImage: `url(${index === 0 ? cindyPortrait : gallery})`,
-                        backgroundSize: index === 0 ? 'cover' : '400% 400%',
+                        backgroundImage: `url(${index === 0 ? previewPortrait : previewGallery})`,
+                        backgroundSize: index === 0 ? 'cover' : `${BOT_PORTRAIT_COLUMNS * 100}% ${BOT_PORTRAIT_ROWS * 100}%`,
                         backgroundPosition:
                           index === 0
                             ? 'center'
-                            : `${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / 3}%`,
+                            : `${((cell % BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_COLUMNS - 1)}% ${(Math.floor(cell / BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_ROWS - 1)}%`,
                       }}
                     />
                   </Tip>

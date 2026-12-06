@@ -651,7 +651,7 @@ describe('notificationService — channels 分发', () => {
     await registeredHandlers.get('notification:show-session-event')!({}, payload);
     expect(feishuIm.sendText).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy', body: '有新回复' }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda', body: '有新回复' }));
     expect(sendMobileSessionNotify).toHaveBeenCalledWith(expect.objectContaining({ fallbackBody: '有新回复' }));
     expect(feishuIm.sendText).toHaveBeenCalledWith('ou_owner', 'Cindy\n有新回复');
     expect((sendMobileSessionNotify.mock.calls[0] as unknown as [Record<string, unknown>])[0]).not.toHaveProperty('eventId');
@@ -726,7 +726,7 @@ describe('notificationService — channels 分发', () => {
 
     await registeredHandlers.get('notification:show-session-event')!({}, payload);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy', body: '有新回复' }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda', body: '有新回复' }));
     expect(sendMobileSessionNotify).toHaveBeenCalledTimes(1);
     release();
     await vi.advanceTimersByTimeAsync(0);
@@ -858,7 +858,7 @@ describe('notificationService — channels 分发', () => {
     readSessionNotificationPreview.mockResolvedValueOnce({ teammateName: 'Cindy', eventId: 'turn:100:200' })
       .mockRejectedValueOnce(new Error('read unavailable'));
     await invokeHandler({ sessionId: 's1', title: 'Cindy', kind: 'done', channels: { desktop: true, mobile: true } });
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy', body: '有新回复' }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda', body: '有新回复' }));
     expect(sendMobileSessionNotify).toHaveBeenCalledWith(expect.objectContaining({ fallbackBody: '有新回复' }));
   });
 
@@ -918,7 +918,7 @@ describe('notificationService — channels 分发', () => {
       sessionId: 's1', title: 'Cindy', kind, generation: 7, teammateBotId: 'bot-1', teammateAvatar: { kind: 'jpeg', value: 'YQ==' },
     });
     expect(latestMessageText).not.toHaveBeenCalled();
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy', icon: expect.objectContaining({ bytes: Buffer.from('a') }) }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda', icon: expect.objectContaining({ bytes: Buffer.from('a') }) }));
     // A failed identity read keeps the ordinary push.
     sendMobileSessionNotify.mockClear();
     readSessionNotificationPreview.mockRejectedValueOnce(new Error('read unavailable'));
@@ -1016,14 +1016,14 @@ describe('notificationService — channels 分发', () => {
     expect(notificationCtor).toHaveBeenCalledTimes(1);
     expect(notificationCtor).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Cindy · Hello',
+        title: 'Umeda · Hello',
         body: '已完成 ✓',
       }),
     );
     expect(feishuIm.sendMarkdownText).not.toHaveBeenCalled();
   });
 
-  it('needs-reply kind → 桌面显示需要你回复并标识 Cindy', async () => {
+  it('needs-reply kind → 桌面显示需要你回复并标识 Umeda', async () => {
     const { initNotificationService } = await freshService();
     const feishuIm = makeFeishuIm('ou_owner');
     initNotificationService(baseDeps(feishuIm));
@@ -1037,7 +1037,7 @@ describe('notificationService — channels 分发', () => {
 
     expect(notificationCtor).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Cindy · Needs input',
+        title: 'Umeda · Needs input',
         body: '需要你回复',
       }),
     );
@@ -1060,7 +1060,7 @@ describe('notificationService — channels 分发', () => {
     // 文案断言 — 锁住对外可见的飞书消息格式,后续如要改文案需主动调整测试。
     expect(feishuIm.sendMarkdownText).toHaveBeenCalledWith(
       'ou_owner',
-      'Cindy · 任务「Hello」需要你回复',
+      'Umeda · 任务「Hello」需要你回复',
     );
   });
 
@@ -1080,7 +1080,7 @@ describe('notificationService — channels 分发', () => {
     expect(feishuIm.sendMarkdownText).toHaveBeenCalledTimes(1);
     expect(feishuIm.sendMarkdownText).toHaveBeenCalledWith(
       'ou_owner',
-      'Cindy · 任务「Hello」已完成 ✓',
+      'Umeda · 任务「Hello」已完成 ✓',
     );
     expect(feishuIm.sendText).not.toHaveBeenCalled();
   });
@@ -1174,13 +1174,13 @@ describe('notificationService — channels 分发', () => {
 
     expect(notificationCtor).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Cindy · Broken model',
+        title: 'Umeda · Broken model',
         body: '执行失败',
       }),
     );
     expect(feishuIm.sendMarkdownText).toHaveBeenCalledWith(
       'ou_owner',
-      'Cindy · 任务「Broken model」执行失败',
+      'Umeda · 任务「Broken model」执行失败',
     );
   });
 
@@ -1200,13 +1200,13 @@ describe('notificationService — channels 分发', () => {
 
     expect(notificationCtor).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Cindy · 整理報告',
+        title: 'Umeda · 整理報告',
         body: '需要你回覆',
       }),
     );
     expect(feishuIm.sendMarkdownText).toHaveBeenCalledWith(
       'ou_owner',
-      'Cindy · 任務「整理報告」需要你回覆',
+      'Umeda · 任務「整理報告」需要你回覆',
     );
 
     notificationCtor.mockClear();
@@ -1214,7 +1214,7 @@ describe('notificationService — channels 分发', () => {
     showDesktopSessionEvent(() => null, { sessionId: '', title: '', kind: 'error' });
     expect(notificationCtor).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Cindy · 未命名任務',
+        title: 'Umeda · 未命名任務',
         body: '執行失敗',
       }),
     );
@@ -1523,7 +1523,7 @@ describe('teammate reply previews', () => {
     initNotificationService(baseDeps(makeFeishuIm('owner')));
     const payload = { sessionId: 'bot-main', title: 'Cindy · Old title', kind: 'done', channels: { desktop: true, mobile: true } };
     await invokeHandler(payload);
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy', body: '完成：报告 a_b * 2' }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda', body: '完成：报告 a_b * 2' }));
     expect(sendMobileSessionNotify).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'bot-main', title: 'Cindy', eventId: 'turn:100:200', fallbackBody: '有新回复' }));
     await invokeHandler(payload);
     expect(notificationCtor).toHaveBeenCalledTimes(1);
@@ -1536,6 +1536,6 @@ describe('teammate reply previews', () => {
     readSessionNotificationPreview.mockResolvedValue({ teammateName: 'Mochi' });
     initNotificationService(baseDeps(makeFeishuIm('owner')));
     await invokeHandler({ sessionId: 'bot-main', title: 'Mochi', kind: 'done' });
-    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Cindy · Mochi', body: 'New reply' }));
+    expect(notificationCtor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Umeda · Mochi', body: 'New reply' }));
   });
 });

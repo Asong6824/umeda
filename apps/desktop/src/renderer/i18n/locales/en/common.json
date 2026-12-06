@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Data Dashboard",
     "recordDetails": "Progress record details",
     "verification": "Verification notes",
     "close": "Close",
@@ -3597,6 +3598,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Connection Overview",
+        "scope": "Provider connections on this computer. Use the left list for other computers and shared providers.",
+        "connections": "Connections",
+        "usage": "Quota and Balance",
+        "engine": "Engine",
+        "provider": "Provider / Gateway",
+        "models": "Models",
+        "configuredOnly": "Configured relationships only, not observed execution paths. Account selection and fallback results inside external gateways are unavailable.",
+        "unknownRoute": "No endpoint provided",
+        "suspended": "Disabled",
+        "disconnected": "Not connected",
+        "modelCount": "Configured models: {{count}}",
+        "modelUnavailable": "Unavailable",
+        "allModels": "View All Models",
+        "emptyEngine": "No providers configured for this engine.",
+        "empty": "No provider connections on this computer.",
+        "usageNote": "Uses existing account data and refresh intervals. Different accounts, currencies and quota windows are not added together. Open a provider for details.",
+        "noUsage": "No quota or balance data. The provider may not support reading it, or has not returned a result.",
+        "openToCheck": "Open provider details to check the connection."
+      },
       "localCliDescription": "Uses this computer’s CLI API settings. Edit them in the CLI configuration and restart Umeda to apply changes.",
       "llamacpp": {
         "ownedElsewhere": "The model service is running in another Cindy instance. Download models or change context there, or stop its service first.",
@@ -19936,6 +19958,7 @@
     "openFailed": "Could not open GitHub."
   },
   "umedaKos": {
+    "bookshelf": "Bookshelf",
     "title": "KOS",
     "unavailable": "Connect your personal relay to use KOS."
   }

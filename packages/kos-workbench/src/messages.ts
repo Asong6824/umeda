@@ -1,4 +1,12 @@
 const zh = {
+  cancel: '取消', shelfSelectedCategories: '已选 {n} 项', shelfSearchCategories: '搜索分类', shelfCreateCategory: '创建', shelfNewCategoryScope: '创建后会成为书架 Tab；保存后这本书才会加入。', shelfCategoryCreatedForBook: '已创建“{name}”。保存后书籍才会加入；取消不会删除这个 Tab。',
+  shelfSaveClassification: '保存归类',
+  shelfCategories: '内容分类', shelfUnclassified: '未分类', shelfNewCategory: '新建分类', shelfCategoryName: '分类名称', shelfCategoryExample: '例如：AI、论文、文学', shelfManageCategory: '管理分类', shelfRenameCategory: '保存名称', shelfRemoveCategory: '移除分类', shelfRemoveCategoryHint: '仅移除分类及其归类关系，书籍和阅读记录不变', shelfClassifyBook: '管理归类', shelfMultipleCategories: '可选择多个分类', shelfNoCategories: '先新建一个内容分类', shelfCategoryReadError: '分类暂不可用，请重新读取。书籍仍可阅读', shelfCategorySaveError: '分类未能确认保存，请先重新读取再核对', shelfCategoryExists: '已有同名分类，请使用现有分类或换个名称', shelfCategoryInvalid: '分类名称需为 1–80 个字符', shelfCategorySaved: '分类已保存到本机，联网后同步',
+  readerPage: '第 {n} 页',
+  bookshelf: '书架', bookshelfHint: '来自资料库的 PDF 与 EPUB', bookshelfCount: '{n} 本书', bookshelfSearch: '搜索书名或作者', allLibraries: '全部资料库',
+  bookshelfEmpty: '书架还没有书籍', bookshelfEmptyHint: '资料库中保存的 PDF 与 EPUB 会自动出现在这里。', bookshelfSearchHint: '换个书名、作者或筛选条件查找。',
+  openBook: '阅读书籍', bookAuthorUnknown: '作者未记录', readingNotRecorded: '尚无阅读记录', readingUnknown: '阅读记录暂不可用', continueReading: '继续阅读', bookMarks: '{n} 条标记',
+  askReadingAgent: '交给 Agent', readingAgentFailed: '未能准备阅读任务，所选内容仍在本页', readingContextLarge: '所选内容太长，请缩小范围后交给 Agent', markInResourceNote: '标记已加入资料笔记',
   kosSubtitle: '资料库', addMenu: '添加', aiMenu: 'AI', aiNeedsSelection: '先在白板上选中卡片或分区。', moreActions: '更多', fitCanvas: '适应画布', boardCount: '{n} 张卡片',
   aiDone: 'AI 生成', conflictCopy: '冲突副本', syncing: '正在同步', agentWriting: '{n} 张 AI 内容待审核', reviewOpen: '去审核', sectionCount: '{n} 个分区', zoomIn: '放大', zoomOut: '缩小',
   filterAll: '全部', onBoard: '在白板', addToBoardShort: '放入', noSearchResult: '没有找到匹配的内容',
@@ -51,6 +59,14 @@ const zh = {
 };
 type Key = keyof typeof zh;
 const en: Record<Key, string> = {
+  cancel: 'Cancel', shelfSelectedCategories: '{n} selected', shelfSearchCategories: 'Search categories', shelfCreateCategory: 'Create', shelfNewCategoryScope: 'Creates a bookshelf Tab. This book joins only when you save.', shelfCategoryCreatedForBook: '“{name}” created. Save to add this book; Cancel keeps the new Tab.',
+  shelfSaveClassification: 'Save Categories',
+  shelfCategories: 'Content categories', shelfUnclassified: 'Unclassified', shelfNewCategory: 'New Category', shelfCategoryName: 'Category name', shelfCategoryExample: 'For example: AI, Papers, Literature', shelfManageCategory: 'Manage Category', shelfRenameCategory: 'Save Name', shelfRemoveCategory: 'Remove Category', shelfRemoveCategoryHint: 'Removes only the category and its memberships. Books and reading records stay unchanged.', shelfClassifyBook: 'Manage Categories', shelfMultipleCategories: 'Choose one or more categories', shelfNoCategories: 'Create a content category first', shelfCategoryReadError: 'Categories are unavailable. Read again; books can still be opened.', shelfCategorySaveError: 'Saving the category is unconfirmed. Read again and check before retrying.', shelfCategoryExists: 'This category name already exists. Use it or choose another name.', shelfCategoryInvalid: 'Use a category name with 1–80 characters', shelfCategorySaved: 'Category saved locally; it syncs when connected',
+  readerPage: 'Page {n}',
+  bookshelf: 'Bookshelf', bookshelfHint: 'PDF and EPUB from your library', bookshelfCount: '{n} books', bookshelfSearch: 'Search book titles or authors', allLibraries: 'All Libraries',
+  bookshelfEmpty: 'No books on your shelf yet', bookshelfEmptyHint: 'PDF and EPUB files saved in your library appear here automatically.', bookshelfSearchHint: 'Try a different title, author or filter.',
+  openBook: 'Read Book', bookAuthorUnknown: 'Author not recorded', readingNotRecorded: 'No reading record', readingUnknown: 'Reading record unavailable', continueReading: 'Continue Reading', bookMarks: '{n} marks',
+  askReadingAgent: 'Ask Agent', readingAgentFailed: 'The reading task could not be prepared; your selection is still here', readingContextLarge: 'Select less content before asking Agent', markInResourceNote: 'Mark added to resource note',
   kosSubtitle: 'Library', addMenu: 'Add', aiMenu: 'AI', aiNeedsSelection: 'Select cards or a section on the board first.', moreActions: 'More', fitCanvas: 'Fit to canvas', boardCount: '{n} cards',
   aiDone: 'AI generated', conflictCopy: 'Conflict copy', syncing: 'Syncing', agentWriting: '{n} AI items to review', reviewOpen: 'Review', sectionCount: '{n} sections', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
   filterAll: 'All', onBoard: 'On board', addToBoardShort: 'Add', noSearchResult: 'No matching content',
@@ -84,4 +100,10 @@ let locale = 'zh';
 export function setLocale(value: string) { locale = value; }
 export function t(key: Key): string { return locale.startsWith('zh') ? zh[key] : en[key]; }
 export function tf(key: Key, values: Record<string, string | number>): string { return t(key).replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? '')); }
+/** Translate generated PDF labels for display, without rewriting saved or owner-authored labels. */
+export function readingPositionLabel(label: string, location: string, anchorPage?: number): string {
+  const page = anchorPage ?? Number(/^page:(\d+)$/.exec(location)?.[1]);
+  const generated = !label || /^(?:第\s*\d+\s*页|p\.\s*\d+|Page\s+\d+)$/i.test(label.trim());
+  return Number.isSafeInteger(page) && page > 0 && generated ? tf('readerPage', { n: page }) : label;
+}
 export function stateLabel(value: string): string { return value in zh ? t(value as Key) : value; }

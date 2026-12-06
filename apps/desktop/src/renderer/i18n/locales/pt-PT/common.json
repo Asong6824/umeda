@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Painel de dados",
     "recordDetails": "Detalhes do registo de progresso",
     "verification": "Notas de verificação",
     "close": "Fechar",
@@ -3646,6 +3647,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Resumo das ligações",
+        "scope": "Ligações a fornecedores neste computador. Outros computadores e fornecedores partilhados continuam na lista à esquerda.",
+        "connections": "Ligações",
+        "usage": "Quota e saldo",
+        "engine": "Motor",
+        "provider": "Fornecedor / Gateway",
+        "models": "Modelos",
+        "configuredOnly": "Apenas relações configuradas, não caminhos de execução observados. A seleção de contas e os resultados de alternativas em gateways externos não estão disponíveis.",
+        "unknownRoute": "Sem endereço de acesso",
+        "suspended": "Desativado",
+        "disconnected": "Sem ligação",
+        "modelCount": "Modelos configurados: {{count}}",
+        "modelUnavailable": "Indisponível",
+        "allModels": "Ver todos os modelos",
+        "emptyEngine": "Não há fornecedores configurados para este motor.",
+        "empty": "Não há ligações a fornecedores neste computador.",
+        "usageNote": "Usa os dados de conta e os intervalos de atualização existentes. Contas, moedas e períodos de quota diferentes não são somados. Abra um fornecedor para ver os detalhes.",
+        "noUsage": "Sem dados de quota ou saldo. O fornecedor pode não permitir a leitura ou ainda não respondeu.",
+        "openToCheck": "Abra os detalhes do fornecedor para verificar a ligação."
+      },
       "localCliDescription": "Usa as definições de API da CLI deste computador. Altere a configuração da CLI e reinicie o Umeda para aplicar as alterações.",
       "llamacpp": {
         "ownedElsewhere": "O serviço de modelos está em execução noutra instância do Cindy. Descarregue modelos ou altere o contexto nessa instância, ou pare primeiro o respetivo serviço.",
@@ -20123,6 +20145,7 @@
     "openFailed": "Não foi possível abrir o GitHub."
   },
   "umedaKos": {
+    "bookshelf": "Estante",
     "title": "KOS",
     "unavailable": "Ligue o seu relay pessoal para usar o KOS."
   }

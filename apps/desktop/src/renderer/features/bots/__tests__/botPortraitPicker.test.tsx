@@ -43,46 +43,49 @@ afterEach(() => {
 });
 
 describe('shared teammate portrait gallery', () => {
-  it('offers Cindy first, all existing portraits next and upload last', () => {
+  // Unit: owner-approved Umeda art replaces the 17-item portrait gallery. The
+  // observable contract is nine choices, correct image crop, and upload still
+  // superseding a pending choice; the old 4x4 crop would cut each new animal in half.
+  it('offers Umeda first, eight profile portraits next and upload last', () => {
     const onChange = vi.fn();
 
     render(<BotPortraitPicker value="existing.png" onChange={onChange} />);
     expect(document.querySelector('img')?.getAttribute('src')).toBe('existing.png');
     fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
     const buttons = within(screen.getByRole('dialog')).getAllByRole('button');
-    expect(buttons).toHaveLength(18);
-    expect(buttons[0].getAttribute('aria-label')).toBe('Cindy');
-    expect(buttons.slice(1, 17).map((button) => button.getAttribute('aria-label'))).toEqual(
-      Array.from({ length: 16 }, (_, i) => `bots.guided.portrait-${i + 1}`),
+    expect(buttons).toHaveLength(10);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Umeda');
+    expect(buttons.slice(1, 9).map((button) => button.getAttribute('aria-label'))).toEqual(
+      Array.from({ length: 8 }, (_, i) => `bots.guided.portrait-${i + 1}`),
     );
-    expect(buttons[17].getAttribute('aria-label')).toBe('bots.guided.upload');
+    expect(buttons[9].getAttribute('aria-label')).toBe('bots.guided.upload');
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(buttons[17]);
+    fireEvent.click(buttons[9]);
     expect(chooseAvatar).toHaveBeenCalledOnce();
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('returns image bytes when Cindy is explicitly selected', async () => {
+  it('returns image bytes when Umeda is explicitly selected', async () => {
     const onChange = vi.fn();
     render(<BotPortraitPicker onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cindy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Umeda' }));
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith('data:image/png;base64,cG9ydHJhaXQ='),
     );
-    expect(drawImage.mock.calls[0][0].src).toContain('cindy.png');
+    expect(drawImage.mock.calls[0][0].src).toContain('mark-avatar-light.png');
     expect(drawImage.mock.calls[0].slice(1)).toEqual([0, 0, 1024, 1024, 0, 0, 256, 256]);
   });
 
-  it.each([1, 4, 5, 16])('keeps the old sheet coordinates for gallery choice %i', async (index) => {
+  it.each([1, 4, 5, 8])('uses the full 4x2 sheet cell for gallery choice %i', async (index) => {
     await galleryPortrait(index);
     const cell = index - 1;
     expect(drawImage.mock.calls[0][0].src).toContain('teammate-portrait-gallery.png');
     expect(drawImage.mock.calls[0].slice(1)).toEqual([
       (cell % 4) * 256,
-      Math.floor(cell / 4) * 256,
+      Math.floor(cell / 4) * 512,
       256,
-      256,
+      512,
       0,
       0,
       256,
@@ -106,7 +109,7 @@ describe('shared teammate portrait gallery', () => {
 
     render(<BotPortraitPicker onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cindy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Umeda' }));
     fireEvent.click(screen.getByRole('button', { name: 'bots.guided.upload' }));
     await act(async () => complete());
     expect(chooseAvatar).toHaveBeenCalledOnce();
@@ -124,7 +127,7 @@ describe('shared teammate portrait gallery', () => {
     const onChange = vi.fn();
     const view = render(<BotPortraitPicker onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cindy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Umeda' }));
     view.unmount();
     await act(async () => complete());
     expect(onChange).not.toHaveBeenCalled();
@@ -138,7 +141,7 @@ it.each(['cindy://avatar/preset/cindy', '🤖', '👩🏽‍💻'])(
     const view = render(<BotPortraitPicker fallback={fallback} onChange={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: 'bots.profile.changeAvatar' });
     if (avatar.startsWith('cindy://'))
-      expect(trigger.querySelector('img')?.getAttribute('src')).toContain('cindy.png');
+      expect(trigger.querySelector('img')?.getAttribute('src')).toContain('mark-avatar-light.png');
     else expect(trigger.textContent).toContain(avatar);
     view.rerender(
       <BotPortraitPicker
@@ -187,7 +190,7 @@ it('keeps the newer gallery operation pending when an older decode settles', asy
   const onChange = vi.fn();
   render(<BotPortraitPicker onChange={onChange} onPreparingChange={pending} />);
   fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Cindy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Umeda' }));
   fireEvent.click(screen.getByRole('button', { name: 'bots.guided.portrait-1' }));
   await act(async () => decodes[0]());
   expect(pending.mock.calls).toEqual([[true]]);
@@ -203,7 +206,7 @@ it('releases preparation after a gallery decode failure', async () => {
   const onChange = vi.fn();
   render(<BotPortraitPicker onChange={onChange} onPreparingChange={pending} />);
   fireEvent.click(screen.getByRole('button', { name: 'bots.profile.changeAvatar' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Cindy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Umeda' }));
   expect(pending).toHaveBeenNthCalledWith(1, true);
   await screen.findByRole('alert');
   expect(pending.mock.calls).toEqual([[true], [false]]);

@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Panel de datos",
     "recordDetails": "Detalles del progreso",
     "verification": "Notas de verificación",
     "close": "Cerrar",
@@ -3646,6 +3647,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Resumen de conexiones",
+        "scope": "Conexiones de proveedores en este equipo. Consulta otros equipos y proveedores compartidos en la lista izquierda.",
+        "connections": "Conexiones",
+        "usage": "Cuota y saldo",
+        "engine": "Motor",
+        "provider": "Proveedor / Pasarela",
+        "models": "Modelos",
+        "configuredOnly": "Solo relaciones configuradas, no rutas de ejecución observadas. No hay datos de selección de cuentas ni de alternativas dentro de pasarelas externas.",
+        "unknownRoute": "Sin dirección de acceso",
+        "suspended": "Desactivado",
+        "disconnected": "Sin conexión",
+        "modelCount": "Modelos configurados: {{count}}",
+        "modelUnavailable": "No disponible",
+        "allModels": "Ver todos los modelos",
+        "emptyEngine": "No hay proveedores configurados para este motor.",
+        "empty": "No hay conexiones de proveedores en este equipo.",
+        "usageNote": "Usa los datos de cuenta y los intervalos de actualización existentes. No suma cuentas, monedas ni ventanas de cuota diferentes. Abre un proveedor para ver sus detalles.",
+        "noUsage": "Sin datos de cuota o saldo. Puede que el proveedor no permita consultarlos o aún no haya respondido.",
+        "openToCheck": "Abre los detalles del proveedor para comprobar la conexión."
+      },
       "localCliDescription": "Usa la configuración de API del CLI de este equipo. Edítala en la configuración del CLI y reinicia Umeda para aplicar los cambios.",
       "llamacpp": {
         "ownedElsewhere": "El servicio modelo se ejecuta en otra instancia Cindy. Descargue modelos o cambie el contexto allí, o detenga su servicio primero.",
@@ -20123,6 +20145,7 @@
     "openFailed": "No se pudo abrir GitHub."
   },
   "umedaKos": {
+    "bookshelf": "Estantería",
     "title": "KOS",
     "unavailable": "Conecta tu relé personal para usar KOS."
   }

@@ -20,6 +20,50 @@ try {
  page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
  await page.addInitScript(()=>{window.__UMEDA_BOOT__={platform:'desktop',theme:'light',locale:'zh-CN'};});
  await page.reload();
+ if (process.env.KOS_QA_SCREEN === 'dashboard') {
+  await page.goto(origin+'/workbench');
+  await page.locator('.dashboard-grid').waitFor();
+  await page.setViewportSize({width:1280,height:900});
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.dashboard-card').count(),10);
+  const preference = async () => (await (await page.request.post(origin+'/bridge',{data:{operation:'library',payload:{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}}}})).json()).result;
+  await page.getByRole('button',{name:'编辑布局',exact:true}).click();
+  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();
+  await page.waitForFunction(async()=>await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}})===null);
+  const card=page.locator('.dashboard-schedule'), original=await card.getAttribute('style'), grip=page.locator('.dashboard-schedule .dashboard-grip');
+  const box=await grip.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+110,box.y+box.height/2+58);await page.mouse.up();
+  assert.notEqual(await card.getAttribute('style'),original);
+  const edge=await page.locator('.dashboard-schedule .dashboard-resize.e').boundingBox(), dragged=await card.getAttribute('style');
+  await page.mouse.move(edge.x+5,edge.y+20);await page.mouse.down();await page.mouse.move(edge.x+115,edge.y+20);await page.mouse.up();
+  assert.notEqual(await card.getAttribute('style'),dragged);
+  await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await card.getAttribute('style'),dragged);
+  await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await card.getAttribute('style'),original);
+  await grip.focus();await page.keyboard.press('Shift+ArrowRight');
+  await page.waitForFunction(async()=>{const value=await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}});return value?.find(item=>item.id==='schedule')?.w===8;});
+  await page.reload();await page.locator('.dashboard-grid').waitFor();assert.equal((await preference()).find(item=>item.id==='schedule').w,8);
+  await page.getByRole('button',{name:'编辑布局',exact:true}).click();
+  let rejectSave=true;
+  await page.route('**/bridge',async route=>{const input=route.request().postDataJSON();if(rejectSave && input.operation==='library' && input.payload?.command==='savePreference'){rejectSave=false;await route.fulfill({json:{error:'SYNTHETIC_SAVE_FAILURE'}});}else await route.continue();});
+  await page.locator('.dashboard-schedule .dashboard-grip').focus();await page.keyboard.press('ArrowRight');
+  await page.getByRole('button',{name:'重试保存',exact:true}).waitFor();await page.getByRole('button',{name:'重试保存',exact:true}).click();
+  await page.locator('.dashboard-alert').waitFor({state:'hidden'});await page.unroute('**/bridge');
+  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();
+  await page.waitForFunction(async()=>await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}})===null);
+  await page.getByRole('button',{name:'完成编辑',exact:true}).click();
+  await page.locator('.dashboard-schedule').getByRole('button',{name:'读取更多',exact:true}).click();
+  await page.locator('.dashboard-schedule .dashboard-pagination').waitFor({state:'hidden'});
+  await page.screenshot({path:path.join(output,'desktop-light.png'),fullPage:true});
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:path.join(output,'desktop-dark.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'编辑布局',exact:true}).click();
+  await page.locator('.dashboard-goals').getByRole('button',{name:'向前移 · 目标概览',exact:true}).click();
+  assert.equal(await page.locator('.dashboard-card').first().getAttribute('aria-label'),'目标概览');
+  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();await page.getByRole('button',{name:'完成编辑',exact:true}).click();
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.screenshot({path:path.join(output,'mobile-light.png'),fullPage:true});
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:path.join(output,'mobile-dark.png'),fullPage:true});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({tenCards:true,gridDrag:true,edgeResize:true,keyboardResize:true,undo:true,layoutReopened:true,saveFailureAndRetry:true,defaultOverrideCleared:true,boundedPagination:true,mobileReorder:true,bothThemes:true,errors}));
+ } else {
  await page.locator('.knowledge-sidebar').getByRole('button',{name:'卡片库',exact:true}).waitFor({timeout:20000});
  assert.equal(await page.locator('.knowledge-sidebar nav button').count(),7);
  await page.screenshot({path:path.join(output, 'desktop-light.png'),fullPage:true});
@@ -168,4 +212,5 @@ try {
  await page.screenshot({path:path.join(output, 'mobile-dark.png'),fullPage:true});
  console.log(JSON.stringify({navigationEntries:7,hostDomainBridge:true,historyRestored:true,trashRestored:true,offlineEditSurvivedReload:true,offlineDownloadAndFullBodySearch:true,desktopAndMobileLayouts:true,offlineMove:true,bookFullTextSearch:true,pdfHighlight:true,epubRendered:true,epubFontUpdated:true,imageAttachment:true,horizontalOverflow:false,errors}));
  assert.deepEqual(errors,[]);
+ }
 }catch(error){const page=await app.firstWindow();await page.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});console.error(await page.locator('.error-notice').allTextContents());throw error;}finally{await app.close();await fs.rm(directory,{recursive:true,force:true});}

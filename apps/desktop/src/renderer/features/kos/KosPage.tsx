@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { KnowledgeApp } from '@cindy/kos-workbench/ui/KnowledgeApp';
+import { DashboardApp } from '@cindy/kos-workbench/ui/DashboardApp';
+import { BookshelfApp } from '@cindy/kos-workbench/ui/BookshelfApp';
+import { parseDashboardWorkRead, parseDashboardWorkPage } from '@cindy/kos-workbench/dashboard';
+import { dashboardWorkSource, dashboardOpenId } from '@cindy/kos-workbench/dashboard/work';
+import { requestWork, sameWorkOwner, useWorkOwner } from '../work-management/client';
+import type { WorkOwnerStamp } from '@cindy/maker-shared/work-management';
 import { LibraryClient } from '@cindy/kos-workbench/library/client';
 import type { WorkbenchSnapshot } from '@cindy/kos-workbench/library/model';
 import type { WorkbenchHost } from '@cindy/kos-workbench/library/ports';
@@ -9,6 +15,8 @@ import { flushBeforeLeave } from '@cindy/kos-workbench/host';
 import { setLocale } from '@cindy/kos-workbench/messages';
 import { scopeWorkbenchCss } from '@cindy/kos-workbench/ui/scopeCss';
 import workbenchCss from '@cindy/kos-workbench/theme.css?raw';
+import dashboardCss from '@cindy/kos-workbench/dashboard.css?raw';
+import bookshelfCss from '@cindy/kos-workbench/bookshelf.css?raw';
 import flowCss from '@xyflow/react/dist/base.css?raw';
 import i18n from '@/i18n';
 import { useKosAvailable } from './client';
@@ -22,15 +30,25 @@ function installStyle() {
   styleInstalled = true;
   const style = document.createElement('style');
   style.dataset.kosNative = 'true';
-  style.textContent = `${flowCss}\n${scopeWorkbenchCss(workbenchCss, SCOPE)}\n${SCOPE} .knowledge-shell { height: 100%; }`;
+  style.textContent = `${flowCss}\n${scopeWorkbenchCss(workbenchCss, SCOPE)}\n${scopeWorkbenchCss(dashboardCss, SCOPE)}\n${scopeWorkbenchCss(bookshelfCss, SCOPE)}\n${SCOPE} .knowledge-shell { height: 100%; }`;
   document.head.append(style);
   // Heavy readers are bundled by the host and fetched only on first open.
   window.UmedaReadersLoader = () => import('./readers');
 }
 
-function createHost(navigateHome: () => void, openNewTask: () => void): WorkbenchHost {
+function createHost(navigateHome: () => void, openNewTask: () => void, owner: WorkOwnerStamp, openWork: (id?: string) => void): WorkbenchHost {
   return {
     async call<T>(operation: string, payload?: unknown): Promise<T> {
+      if (operation === 'workRead') {
+        const input = parseDashboardWorkRead(payload);
+        return parseDashboardWorkPage(await requestWork({ operation: 'list', ...input, limit: 50 }, owner)) as T;
+      }
+      if (operation === 'workStatus') {
+        const value = await window.electronAPI.workManagement.syncStatus?.(owner);
+        if (!value) throw new Error('WORK_STATUS_UNAVAILABLE');
+        return { queued: value.queued, conflict_count: value.conflict_count, last_contact: value.last_contact, error: !!value.error } as T;
+      }
+      if (operation === 'workOpen') { openWork(dashboardOpenId(payload)); return undefined as T; }
       if (operation === 'library') {
         const reply = await window.electronAPI.kosLibrary.call(payload);
         if (!reply.ok) throw Object.assign(new Error(reply.error), reply.status ? { status: reply.status } : {});
@@ -49,23 +67,27 @@ function createHost(navigateHome: () => void, openNewTask: () => void): Workbenc
   };
 }
 
-function KosWorkspace() {
+function KosWorkspace({ dashboard = false, bookshelf = false }: { dashboard?: boolean; bookshelf?: boolean }) {
   const navigate = useNavigate();
   const theme = useKosTheme();
+  const owner = useWorkOwner();
+  const host = useMemo(() => createHost(() => navigate('/'), () => navigate('/cc-agent/new'), owner, id => navigate(id ? `/work?item=${encodeURIComponent(id)}` : '/work')), [owner.dataOwnerId, owner.ownerGeneration]);
+  const work = useMemo(() => dashboardWorkSource(host, listener => window.electronAPI.workManagement.onChanged(stamp => { if (sameWorkOwner(owner, stamp)) listener(); })), [host]);
   const store = useMemo(() => {
     window.__UMEDA_BOOT__ = { platform: 'desktop', theme: 'light', locale: i18n.language, hostLibrary: true };
-    return new LibraryClient(createHost(() => navigate('/'), () => navigate('/cc-agent/new')), listener =>
+    return new LibraryClient(host, listener =>
       window.electronAPI.kosLibrary.onState(snapshot => listener(snapshot as WorkbenchSnapshot)));
-  }, []);
+  }, [host]);
   useEffect(() => () => { void flushBeforeLeave().finally(() => store.dispose()); }, [store]);
   return <div className="kos-native flex h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden" data-theme={theme} data-desktop-host="true">
-    <KnowledgeApp store={store} />
+    {dashboard ? <DashboardApp store={store} work={work} locale={i18n.language} /> : bookshelf ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} />}
   </div>;
 }
 
-export function KosPage() {
+export function KosPage({ dashboard = false, bookshelf = false }: { dashboard?: boolean; bookshelf?: boolean }) {
   const available = useKosAvailable(), { t } = useTranslation();
   const [, rerender] = useState(0);
+  const owner = useWorkOwner();
   installStyle();
   setLocale(i18n.language);
   useEffect(() => {
@@ -75,5 +97,7 @@ export function KosPage() {
   }, []);
   if (available === null) return null;
   if (!available) return <section className="flex h-full items-center justify-center p-8 text-sm text-[var(--text-secondary)]">{t('umedaKos.unavailable')}</section>;
-  return <KosWorkspace />;
+  return <KosWorkspace key={`${owner.dataOwnerId}:${owner.ownerGeneration}:${dashboard}:${bookshelf}`} dashboard={dashboard} bookshelf={bookshelf} />;
 }
+export function WorkbenchPage() { return <KosPage dashboard />; }
+export function BookshelfPage() { return <KosPage bookshelf />; }

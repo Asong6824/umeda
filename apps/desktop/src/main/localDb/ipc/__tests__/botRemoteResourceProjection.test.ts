@@ -26,6 +26,18 @@ const source = {
 };
 
 describe('bot remote resource projection', () => {
+  // Unit: owner's screenshot exposed the saved default name. The previous
+  // projection tests only covered custom names; no profile write is needed.
+  it('displays the built-in name as Umeda while preserving user names and source data', () => {
+    const builtIn = { ...source, id: 'cindy-default', name: 'Cindy' };
+    expect(botRemoteCollectionItemFromSource(builtIn)).toMatchObject({
+      ref: { id: 'cindy-default' }, display: { title: 'Umeda', avatar: { fallbackText: 'U' } },
+    });
+    expect(builtIn.name).toBe('Cindy');
+    expect(botRemoteCollectionItemFromSource({ ...builtIn, name: '我的助手' }).display.title).toBe('我的助手');
+    expect(botRemoteCollectionItemFromSource({ ...source, name: 'Cindy' }).display.title).toBe('Cindy');
+  });
+
   it('projects user-facing primitives and a standard session link', () => {
     expect(botRemoteCollectionItemFromSource(source)).toMatchObject({
       ref: { collectionId: 'teammates', kind: 'bot', id: 'bot-1' },

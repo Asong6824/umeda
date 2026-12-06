@@ -19,10 +19,10 @@ export function readerIdentity(vaultId: string, file: VaultSummary) {
 }
 
 /** Copy-forward only. Old keys/files remain readable by the previous installed version. */
-export async function restoreReaderContext(store: Pick<LibraryService, 'preference' | 'readText'>, vaultId: string, file: VaultSummary, files: VaultSummary[], options: { remote?: boolean } = {}): Promise<{ draft: { text: string; baseRevision: number } | null; record: ReadingState | null }> {
+export async function restoreReaderContext(store: Pick<LibraryService, 'preference' | 'readText'>, vaultId: string, file: VaultSummary, files: VaultSummary[], options: { remote?: boolean; drafts?: boolean } = {}): Promise<{ draft: { text: string; baseRevision: number } | null; record: ReadingState | null }> {
   const identity = readerIdentity(vaultId, file);
   let draft: { text: string; baseRevision: number } | null = null, record: ReadingState | null = null;
-  for (const key of [...new Set([identity.draftKey, ...identity.legacyDraftKeys])]) {
+  for (const key of options.drafts === false ? [] : [...new Set([identity.draftKey, ...identity.legacyDraftKeys])]) {
     const value = await store.preference<{ text: string; baseRevision: number } | null | { missing: true }>(key, { missing: true });
     if (value === null) break;
     if (!('missing' in value)) { draft = value; break; }

@@ -28,6 +28,8 @@ import { createMoveSession } from './moveSession.js';
 import { createTaskWorktreeHost } from './createTaskWorktree.js';
 import { sessionImportCallbacks } from '../session-import/agentTools.js';
 import { createKnowledgeTools } from '../vault-sync/knowledge.js';
+import { executeBookshelfRequest } from '../kos-library/bookshelf.js';
+import { getKosLibrary } from '../kos-library/ipc.js';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting.js';
 import { executeWorkRecords } from '../work-records/host.js';
 import { executeWorkManagement } from '../work-management/host.js';
@@ -1046,6 +1048,11 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       askUserQuestionAsync: deps.askUserQuestionAsync,
       sessionImport: sessionImportCallbacks,
       knowledgeAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
+      bookshelf: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
+        await assertCurrent();
+        const result = await executeBookshelfRequest((await getKosLibrary()).service, request);
+        await assertCurrent(); return result;
+      }),
       workRecordsAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
       workManagementAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
       workManagement: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {

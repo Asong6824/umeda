@@ -20,7 +20,7 @@ import ptBRCommon from '../renderer/i18n/locales/pt-BR/common.json';
 import lzhCommon from '../renderer/i18n/locales/zh-Hant-x-lzh/common.json';
 import lzhHansCommon from '../renderer/i18n/locales/zh-Hans-x-lzh/common.json';
 import { app } from 'electron';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayText } from '@cindy/maker-shared/branding';
 import { DEFAULT_CLASSICAL_REPLY_STYLE, type ClassicalReplyStyleId } from '@cindy/maker-shared/classical-reply';
 
 import {
@@ -156,7 +156,7 @@ export function t(key: string, locale?: SupportedLocale): string {
     if (raw !== null) break;
   }
   raw ??= lookup(resources[DEFAULT_LOCALE], key) ?? key;
-  return raw.replaceAll('{{appName}}', BRAND_NAME);
+  return appDisplayText(raw).replaceAll('{{appName}}', BRAND_NAME);
 }
 
 /**
@@ -202,7 +202,7 @@ export function rawMainString(key: string, locale?: SupportedLocale): string | n
   const loc = locale ?? getMainLocale();
   for (const chainLocale of FALLBACK_CHAIN[loc]) {
     const raw = lookup(resources[chainLocale], key);
-    if (raw !== null) return raw.replaceAll('{{appName}}', BRAND_NAME);
+    if (raw !== null) return appDisplayText(raw).replaceAll('{{appName}}', BRAND_NAME);
   }
   return null;
 }

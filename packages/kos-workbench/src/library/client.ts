@@ -5,6 +5,7 @@ import { filesFromSnapshot, type LibraryModel, type WorkbenchSnapshot, type Sear
 import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
+import type { BookshelfClassification, ShelfEdit } from '../bookshelf/state';
 
 /** A view projection. Durable state and delivery belong to the host service. */
 export class LibraryClient implements LibraryModel {
@@ -31,6 +32,12 @@ export class LibraryClient implements LibraryModel {
     return this.loaded ??= this.command<WorkbenchSnapshot>('ready').then(snapshot => { this.accept(snapshot); }).catch(error => { this.loaded = null; throw error; });
   }
   async initialize() { await this.ready(); }
+  async readBookshelf() { await this.ready(); return this.command<BookshelfClassification>('readBookshelf'); }
+  async editBookshelf(edit: ShelfEdit) {
+    await this.ready();
+    const result = await this.command<{ snapshot: WorkbenchSnapshot; classification: BookshelfClassification }>('editBookshelf', { edit });
+    this.accept(result.snapshot); return result.classification;
+  }
   async search(vaultId: string, query: string) { await this.ready(); return this.command<SearchResults>('search', { vaultId, query }); }
   async pinOffline(vaultId: string, path?: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('pinOffline', { vaultId, path })); }
   async cancelOffline(vaultId: string, path: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('cancelOffline', { vaultId, path })); }
@@ -53,13 +60,14 @@ export class LibraryClient implements LibraryModel {
   async indexBookPart(vaultId: string, file: VaultSummary, position: number, part: BookTextPart) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('indexBookPart', { vaultId, file, position, part })); }
   async completeBookIndex(vaultId: string, file: VaultSummary, count: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('completeBookIndex', { vaultId, file, count })); }
   async move(vaultId: string, path: string, to: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('move', { vaultId, path, to, baseRevision })); }
-  async readBytes(vaultId: string, file: VaultSummary, current: () => boolean = () => true) {
+  async readBytes(vaultId: string, file: VaultSummary, current: () => boolean = () => true, options: { localOnly?: boolean } = {}) {
     await this.ready();
     if (!file.hash || file.size > 32 * 1024 * 1024) throw new Error('INVALID_LIBRARY_FILE');
     const bytes = new Uint8Array(file.size);
     for (let offset = 0; offset < file.size; offset += 256 * 1024) {
       if (!current()) throw new DOMException('Reader closed', 'AbortError');
-      const data = fromBase64(await this.command<string>('readBinaryPart', { vaultId, file, offset }));
+      // A distinct command fails closed on an older host instead of ignoring a flag and downloading.
+      const data = fromBase64(await this.command<string>(options.localOnly ? 'readLocalBinaryPart' : 'readBinaryPart', { vaultId, file, offset }));
       if (!current()) throw new DOMException('Reader closed', 'AbortError');
       if (data.length !== Math.min(256 * 1024, file.size - offset)) throw new Error('INVALID_BINARY_RANGE');
       bytes.set(data, offset);

@@ -11,13 +11,11 @@
 
 可达组件、样式来源与 Token / 裸颜色 / 裸圆角统计不入库：需要时运行 `pnpm design:inventory:report`，输出到 `tmp/design-inventory-report.md`；要看某次提交时的数字，在该提交上重跑。
 
-登记 surface 数：59。平台包含 Desktop 与 Mobile；静态入口发现不表示已迁移或已实机验证。
+登记 surface 数：65。平台包含 Desktop 与 Mobile；静态入口发现不表示已迁移或已实机验证。
 
 | ID | 平台 | 标题 | 生产入口 |
 | --- | --- | --- | --- |
-| `desktop.auth.add-account` | desktop | 添加账号 | hash `/add-account`（ProtectedRoute → AddAccountLoginPage） |
 | `desktop.auth.legacy-migration` | desktop | 首登数据迁移弹窗 | App 顶层挂载 LegacyMigrationDialog（仅主窗；main 检测到旧版 userData 经 `legacy-migration:state` 驱动） |
-| `desktop.auth.login` | desktop | 登录页 | hash `/login`（GuestRoute → LoginPage） |
 | `desktop.bots` | desktop | 伙伴（列表 / 对话 / 设置 / 历史 / 伙伴私聊 / 群聊） | hash `/bots`、`/bots/list`、`/bots/:botId`、`/bots/roster` 及伙伴当前/历史任务、伙伴私聊、伙伴群聊路由（BotsFeatureLayout） |
 | `desktop.chat.files` | desktop | 工作目录文件浏览 | hash `/cc-agent/files/:sessionId`（WorkdirBrowseRoute） |
 | `desktop.chat.new-draft` | desktop | 新建任务草稿页 | hash `/cc-agent/new`（NewMakerDraftRoute） |
@@ -42,6 +40,10 @@
 | `desktop.shell.main-layout` | desktop | 主窗口壳（标题栏 / 左右栏 / 内容区） | main BrowserWindow → renderer/index.tsx → main-entry.tsx → App → MainLayout (`#/` 受保护壳) |
 | `desktop.skillhub.local` | desktop | SkillHub 本地技能 | hash `/skillhub/local` 及统一详情 `/skillhub/detail`（旧详情链接重定向） |
 | `desktop.skillhub.market` | desktop | SkillHub 市场 | hash `/skillhub/market`（SkillhubMarketListView） |
+| `desktop.umeda.bookshelf` | desktop | Umeda 书架 | hash `/bookshelf` → BookshelfPage → shared BookshelfApp |
+| `desktop.umeda.library` | desktop | Umeda 资料与白板 | hash `/kos` → KosPage → shared KnowledgeApp |
+| `desktop.umeda.work` | desktop | Umeda 工作管理 | hash `/work` → WorkRoute → WorkPage |
+| `desktop.umeda.workbench` | desktop | Umeda KOS 工作台 | hash `/workbench` → WorkbenchPage → shared DashboardApp |
 | `desktop.window.computer-permission-guide` | desktop | 电脑使用权限引导 | `?view=computer-permission-guide` → ComputerPermissionGuideWindow；backdrop 同文件 |
 | `desktop.window.recording-preview` | desktop | 录屏独立回放窗口 | `?recordingPreview=1` → renderer/recording-preview-entry.tsx（不走 router.tsx） |
 | `desktop.window.region-screenshot` | desktop | 全局截图浮层 | `?regionScreenshot=1` → renderer/region-screenshot-entry.tsx（不走 router.tsx） |
@@ -74,6 +76,10 @@
 | `mobile.remote-desktop` | mobile | 远程桌面 | app/devices/desktop/[deviceId].tsx |
 | `mobile.resources` | mobile | 远程资源列表与详情 | app/resources/[collectionId].tsx / app/resources/[collectionId]/[resourceId].tsx |
 | `mobile.settings` | mobile | 设置（含调试与日志上传可见入口） | app/settings.tsx / app/settings/developer.tsx / app/settings/device-name.tsx / app/settings/handheld.tsx / app/settings/user-bubble.tsx / app/settings/voice-dictionary.tsx / app/settings/voice-speaker-filter.tsx |
+| `mobile.umeda.bookshelf` | mobile | Umeda 书架 | app/bookshelf.tsx |
+| `mobile.umeda.library` | mobile | Umeda 资料与白板 | app/vault.tsx |
+| `mobile.umeda.work` | mobile | Umeda 工作管理 | app/work.tsx |
+| `mobile.umeda.workbench` | mobile | Umeda KOS 工作台 | app/workbench.tsx |
 
 ### 生产路由覆盖
 
@@ -81,8 +87,8 @@
 
 | 路由 | 组件 | surface ID |
 | --- | --- | --- |
-| `/add-account` | AddAccountLoginPage | `desktop.auth.add-account` |
 | `/apps/:ghostId` | GhostMainViewFeatureLayout | `desktop.plugins.app-main` |
+| `/bookshelf` | BookshelfPage | `desktop.umeda.bookshelf` |
 | `/bots` | BotsHomeView | `desktop.bots` |
 | `/bots/:botId` | BotsHomeView | `desktop.bots` |
 | `/bots/:botId/direct/:threadId` | BotDirectMessageView | `desktop.bots` |
@@ -102,7 +108,7 @@
 | `/cc-agent/orca/:sessionId` | OrcaWorkflowRoute | `desktop.chat.orca-workflow` |
 | `/cc-agent/scheduled` | SchedulerPage | `desktop.chat.scheduled` |
 | `/issues` | IssueTrackerFeatureLayout | `desktop.issues.guide` |
-| `/login` | LoginPage | `desktop.auth.login` |
+| `/kos` | KosPage | `desktop.umeda.library` |
 | `/maker-experimental` | MakerExperimentalView | `desktop.dev.maker-experimental` |
 | `/plugins` | GhostPluginPage | `desktop.plugins.installed` |
 | `/settings` | SettingsView | `desktop.settings` |
@@ -116,16 +122,20 @@
 | `/skillhub/market/:kind/:name` | LegacySkillDetailRedirect | `desktop.skillhub.market` |
 | `/skillhub/market/:name` | LegacySkillDetailRedirect | `desktop.skillhub.market` |
 | `/skillhub/market/manage/:name` | LegacySkillDetailRedirect | `desktop.skillhub.market` |
+| `/work` | WorkRoute | `desktop.umeda.work` |
+| `/workbench` | WorkbenchPage | `desktop.umeda.workbench` |
 
 ### 排除的 redirect
 
 | 路由 | 目标 | 类型 |
 | --- | --- | --- |
 | `/` | (runtime home entry redirect) | MainEntryRedirect |
+| `/add-account` | / | Navigate |
 | `/billing` | /settings?tab=billing | Navigate |
 | `/cc-agent` | (runtime session redirect) | CCAgentIndexRedirect |
 | `/cc-agent/new-dialogue` | /cc-agent/new | Navigate |
 | `/cc-agent/orca/new` | /cc-agent/new | Navigate |
+| `/login` | / | Navigate |
 | `/skillhub` | /skillhub/local | Navigate |
 
 ### Mobile 文件路由覆盖
@@ -135,6 +145,7 @@
 | apps/mobile/app/(auth)/login.tsx | LoginRoute | `mobile.auth` |
 | apps/mobile/app/account-deletion.tsx | AccountDeletionScreen | `mobile.account-deletion` |
 | apps/mobile/app/add-account.tsx | AddAccountScreen | `mobile.auth` |
+| apps/mobile/app/bookshelf.tsx | BookshelfRoute | `mobile.umeda.bookshelf` |
 | apps/mobile/app/companions/cloud/[actorId].tsx | CloudCompanionRoute | `mobile.companions.cloud` |
 | apps/mobile/app/companions/direct/[threadId].tsx | CompanionDirectMessages | `mobile.companions.direct` |
 | apps/mobile/app/companions/groups/[groupId].tsx | BotGroupChatRoute | `mobile.companions.groups` |
@@ -163,6 +174,9 @@
 | apps/mobile/app/settings/voice-speaker-filter.tsx | VoiceSpeakerFilterRoute | `mobile.settings` |
 | apps/mobile/app/settings.tsx | SettingsScreen | `mobile.settings` |
 | apps/mobile/app/shared-session.tsx | SharedSessionScreen | `mobile.chat.sharing` |
+| apps/mobile/app/vault.tsx | @/vault/WorkbenchScreen | `mobile.umeda.library` |
+| apps/mobile/app/work.tsx | @/work-management/WorkScreen | `mobile.umeda.work` |
+| apps/mobile/app/workbench.tsx | WorkbenchRoute | `mobile.umeda.workbench` |
 
 ### Mobile 布局 / 开发入口排除
 
@@ -189,8 +203,16 @@ DS-9（2026-09-11，本地候选）：用户已决定桌面授权三项，聊天
 
 Mobile 已由 DS-7 纳入同一台账（2026-09-10 静态入口发现），保留 legacy；数值接管留待 Mobile 独立阶段。发现维护由 Codex 执行、kirozeng 协调；长期页面负责人待认领，2026-09-17 复查，不以 unassigned 表示无人跟进。
 
+### Umeda 已退役入口的历史决策（2026-12-05 归档）
+
+以下仅保留原人工决策，不属于当前生产 surface；字段顺序仍为 ID、owner、迁移状态、protected、目标道路、下一动作。归档不改变历史验收结论，也不删除保留的登录源码。
+
+- `desktop.auth.add-account` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §16 登录链路 | DS-9 保留现有专属表面；未改全局 Button/主题源，按共享依赖核影响 | 本批未直接改该入口；无真实实例的独立/原生/账号/插件场景保留原合同，未作完整运行验收；kirozeng 安排所需环境，Codex 核对，2026-09-17 或 DS-10 开工前复查
+- `desktop.auth.login` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §16 登录链路 | 既有登录品牌保护；本批无全局按钮/主题变更 | 真实隔离窗口走过登录→本地模式；没有验证 Apple/Google/企业账号登录；2026-09-17 或 DS-10 开工前复查
+
 另册 / 排除（不进必做迁移清单）：
 
+- Umeda 的 `/login`、`/add-account` 仅保留兼容跳转，原控件已不可达；历史人工决策保留在上面的归档区，不恢复为生产 surface。启动期仍使用的 LoginBrandStage 归 `desktop.overlay.splash`。
 - `apps/desktop/cindy-updater/ui/`：独立更新器子应用；
 - 插件沙箱窗 `electronSandboxAdapter.ts`：加载插件内容，不是主机 UI；
 - `htmlPdfRenderer.ts`：无头 PDF 渲染，用户不可见；
@@ -198,9 +220,7 @@ Mobile 已由 DS-7 纳入同一台账（2026-09-10 静态入口发现），保�
 
 | ID | owner | 迁移状态 | protected | 目标道路 | 下一动作 |
 | ------------------------------------------ | ------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `desktop.auth.add-account` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §16 登录链路 | DS-9 保留现有专属表面；未改全局 Button/主题源，按共享依赖核影响 | 本批未直接改该入口；无真实实例的独立/原生/账号/插件场景保留原合同，未作完整运行验收；kirozeng 安排所需环境，Codex 核对，2026-09-17 或 DS-10 开工前复查 |
 | `desktop.auth.legacy-migration` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §16 登录链路（消费 --login-callback-* 品牌豁免族 component token） | DS-9 保留现有专属表面；未改全局 Button/主题源，按共享依赖核影响 | 本批未直接改该入口；无真实实例的独立/原生/账号/插件场景保留原合同，未作完整运行验收；kirozeng 安排所需环境，Codex 核对，2026-09-17 或 DS-10 开工前复查 |
-| `desktop.auth.login` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §16 登录链路 | 既有登录品牌保护；本批无全局按钮/主题变更 | 真实隔离窗口走过登录→本地模式；没有验证 Apple/Google/企业账号登录；2026-09-17 或 DS-10 开工前复查 |
 | `desktop.bots` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | — | 当前 #4283 伙伴设置与聊天路径；操作集合由原业务决定 | 核标准/伙伴精简消息与授权相邻回归；实际远程伙伴/跨账号联调留 kirozeng 安排，Codex 复测，不以样本标整页完成；2026-09-17 或 DS-10 开工前复查；#6768（2026-10-22）区分朗读候选可见性与已保存选择，保留当前隐藏选择的展示和调用，其余隐藏候选不展示；不改变停用/账号准入，双主题五语言单页证据随 PR 提供 |
 | `desktop.chat.files` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | — | 文件页聊天 rail 继承本批呈现；文件扫描与 watcher 不变 | 核真实文件路由与窄栏；整页不标迁移，文件新鲜度/焦点继续用既有回归保护；2026-09-17 或 DS-10 开工前复查 |
 | `desktop.chat.new-draft` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §15.15 创建页内容位 | 保持既有 ChatInput 与新建布局，本批改动在后续消息与授权 | 真实本地新建入口正常；完整聊天与授权分别验收，不把创建页标 migrated；2026-09-17 或 DS-10 开工前复查 |
@@ -225,6 +245,10 @@ Mobile 已由 DS-7 纳入同一台账（2026-09-10 静态入口发现），保�
 | `desktop.shell.main-layout` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | DESIGN.md §15 CINDY 皮肤族（侧栏 vibrancy / 选中 pill）；外部主题导入保护 token；DESIGN.md §5 登记成员 `workflow-status-cell`（background-tasks 面板详情） | 保持布局树与主题；聊天区域继承本批共用呈现 | 真实本地主窗口、侧栏与聊天可用；其它皮肤/平台待用户实看；2026-09-17 或 DS-10 开工前复查 |
 | `desktop.skillhub.local` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | — | SkillhubDiffPanel 继承 DiffView 排版，文件比较和发布逻辑不变 | 同一 DiffView 的真实 Worker/长行/大字号验证；Skill Hub 真实网络长反馈未联调；2026-09-17 或 DS-10 开工前复查 |
 | `desktop.skillhub.market` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | — | SkillhubDiffPanel 复用 DiffView，列表/网络逻辑不变 | 真实 Diff 组件验证不等于市场流程完成；真实远端联调按 DS-10 平台清单继续安排；2026-09-17 或 DS-10 开工前复查 |
+| `desktop.umeda.bookshelf` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `desktop.umeda.library` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `desktop.umeda.work` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `desktop.umeda.workbench` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
 | `desktop.window.computer-permission-guide` | Codex（DS-9 影响核对）/ kirozeng（验收协调） | legacy | — | DS-9 保留现有专属表面；未改全局 Button/主题源，按共享依赖核影响 | 本批未直接改该入口；无真实实例的独立/原生/账号/插件场景保留原合同，未作完整运行验收；kirozeng 安排所需环境，Codex 核对，2026-09-17 或 DS-10 开工前复查 |
 | `desktop.window.recording-preview` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
 | `desktop.window.region-screenshot` | unassigned | legacy | — | 查现有标准组件与治理 §12 当前路线；按人工下一动作接管 | 保持现状；发现问题记下一动作，本张不修视觉 |
@@ -257,6 +281,10 @@ Mobile 已由 DS-7 纳入同一台账（2026-09-10 静态入口发现），保�
 | `mobile.remote-desktop` | kirozeng 协调 / Codex 发现维护；页面 owner 待认领 | legacy | — | DS-7 已发现入口；Mobile 独立阶段接管，未迁移 | 2026-09-17 复查入口变化和页面 owner；动态内容、平台实际呈现留 Mobile 独立阶段验证 |
 | `mobile.resources` | kirozeng 协调 / Codex 发现维护；页面 owner 待认领 | legacy | — | DS-7 已发现入口；Mobile 独立阶段接管，未迁移 | 2026-09-17 复查入口变化和页面 owner；动态内容、平台实际呈现留 Mobile 独立阶段验证 |
 | `mobile.settings` | kirozeng 协调 / Codex 发现维护；页面 owner 待认领 | legacy | — | DS-7 已发现入口；Mobile 独立阶段接管，未迁移 | 2026-09-17 复查入口变化和页面 owner；动态内容、平台实际呈现留 Mobile 独立阶段验证 |
+| `mobile.umeda.bookshelf` | unassigned | legacy | — | DS-7 发现入口，Mobile 独立阶段接管；未迁移 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `mobile.umeda.library` | unassigned | legacy | — | DS-7 发现入口，Mobile 独立阶段接管；未迁移 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `mobile.umeda.work` | unassigned | legacy | — | DS-7 发现入口，Mobile 独立阶段接管；未迁移 | 保持现状；发现问题记下一动作，本张不修视觉 |
+| `mobile.umeda.workbench` | unassigned | legacy | — | DS-7 发现入口，Mobile 独立阶段接管；未迁移 | 保持现状；发现问题记下一动作，本张不修视觉 |
 
 ### Usage History category colors (2026-09-09)
 

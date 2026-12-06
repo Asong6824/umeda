@@ -1,5 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { KnowledgeApp } from './ui/KnowledgeApp';
+import { DashboardApp } from './ui/DashboardApp';
+import { BookshelfApp } from './ui/BookshelfApp';
+import { dashboardWorkSource } from './dashboard/work';
 import { createHost, flushBeforeLeave } from './host';
 import { LibraryClient } from './library/client';
 import type { WorkbenchSnapshot } from './library/service';
@@ -25,7 +28,16 @@ const store = new LibraryClient(host, listener => {
   return () => window.removeEventListener('umeda-library-state', receive);
 });
 const root = createRoot(document.getElementById('root')!);
-root.render(<KnowledgeApp store={store} />);
+const work = dashboardWorkSource(host, listener => {
+  window.addEventListener('umeda-work-change', listener);
+  return () => window.removeEventListener('umeda-work-change', listener);
+});
+const render = (locale = boot?.locale ?? navigator.language) => root.render(boot?.screen === 'dashboard' ? <DashboardApp store={store} work={work} locale={locale} /> : boot?.screen === 'bookshelf' ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} />);
+render();
+window.addEventListener('umeda-locale-change', event => {
+  const locale = (event as CustomEvent<unknown>).detail;
+  if (typeof locale === 'string' && locale.length <= 64) { setLocale(locale); render(locale); }
+});
 window.addEventListener('beforeunload', () => { root.unmount(); store.dispose(); });
 
 window.umedaWorkbenchClose = async () => {

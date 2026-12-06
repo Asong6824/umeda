@@ -15,7 +15,7 @@ import deInteraction from "@/i18n/locales/de/interaction.json";
 import ptPTInteraction from "@/i18n/locales/pt-PT/interaction.json";
 import ptBRInteraction from "@/i18n/locales/pt-BR/interaction.json";
 import type { SupportedLocale } from "@/i18n/locale";
-import { BRAND_NAME } from "@cindy/maker-shared/branding";
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayText } from "@cindy/maker-shared/branding";
 
 import enInteraction from "@/i18n/locales/en/interaction.json";
 import jaInteraction from "@/i18n/locales/ja/interaction.json";
@@ -37,7 +37,7 @@ type FullAccessConfirmationSource = { permission: { fullAccessConfirm: FullAcces
 /** locale JSON 里的 {{appName}} 由 i18next defaultVariables 注入;这里不经 i18next,手动替换。 */
 function project(source: FullAccessConfirmationSource): FullAccessConfirmationCopy {
   const copy = source.permission.fullAccessConfirm;
-  const fill = (value: string) => value.replace(/\{\{appName\}\}/g, BRAND_NAME);
+  const fill = (value: string) => appDisplayText(value).replace(/\{\{appName\}\}/g, BRAND_NAME);
   return {
     title: fill(copy.title),
     description: fill(copy.description),

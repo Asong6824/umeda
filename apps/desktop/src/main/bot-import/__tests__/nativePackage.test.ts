@@ -18,6 +18,11 @@ async function fixture() {
 }
 it('loads all ten immutable recipes with complete skills, knowledge, portraits, and disabled routines', async () => {
   let skills = 0, scripts = 0, routines = 0;
+  // Unit regression: the discovery catalog reused the rabbit for proto/game-art
+  // and the tiger for both ad roles. This production reader exposes the images
+  // the user sees; the existing completeness checks did not reject duplicate
+  // SDR artwork. Two entries with the same avatar are the minimal failure input.
+  const portraits = new Set<string>();
   for (const id of BOT_PACKAGE_IDS) {
     const pkg = await readNativeBotPackage(root, id);
     const manifest = JSON.parse(await fs.readFile(path.join(root, id, version, 'manifest.json'), 'utf8'));
@@ -30,6 +35,8 @@ it('loads all ten immutable recipes with complete skills, knowledge, portraits, 
     expect(pkg.entry.name).toBe(manifest.presentation.displayNameZh);
     for (const [locale, copy] of Object.entries(pkg.entry.locales)) expect(copy.name, `${id}: ${locale}`).toBe(manifest.presentation.i18n[locale].displayName);
     expect(pkg.entry.avatar.startsWith('data:image/webp;base64,')).toBe(true);
+    expect(portraits.has(pkg.entry.avatar), `duplicate catalog portrait: ${id}`).toBe(false);
+    portraits.add(pkg.entry.avatar);
     expect(pkg.entry.capabilities).toHaveLength(3);
     expect(pkg.entry.welcome).toBe(manifest.firstUse.welcome);
     // The opening travels with the import so the greeting and onboarding Skill come from this package.
@@ -218,7 +225,9 @@ it.each([
   ['PNG', async () => Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQaSoDAAHqAR23XEz0AAAAAElFTkSuQmCC', 'base64')],
   ['GIF', async () => Buffer.from('GIF89a------')],
   ['JPEG', async () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9])],
-  ['truncated WebP', async () => (await shippedAvatar('engineer-bot')).subarray(0, 4096)],
+  // Unit: malformed-image rejection must not depend on the old portrait being
+  // larger than 4 KiB. The new flat artwork is smaller; cut actual bytes in half.
+  ['truncated WebP', async () => { const bytes = await shippedAvatar('engineer-bot'); return bytes.subarray(0, Math.floor(bytes.length / 2)); }],
   ['WebP with a wrong RIFF size', async () => { const bytes = Buffer.from(await shippedAvatar('engineer-bot')); bytes.writeUInt32LE(bytes.length, 4); return bytes; }],
 ])('refuses a %s avatar: only WebP ships', async (_label, make) => {
   const bytes = await make();

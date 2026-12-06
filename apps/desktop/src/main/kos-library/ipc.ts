@@ -9,6 +9,7 @@ import { throwIpcError } from '../utils/ipcValidate';
 import { createLogger } from '../logger';
 import { onQuit } from '../lifecycle';
 import { createKosLibrary, KosLibraryError, type KosLibrary } from './host';
+import { readManagedVaultPart } from '../vault-sync/managed';
 
 export const KOS_LIBRARY_CHANNEL = 'kos:library';
 export const KOS_AVAILABLE_CHANNEL = 'kos:available';
@@ -39,7 +40,7 @@ function broadcast() {
     }
   }, 16);
 }
-function library(): Promise<KosLibrary> {
+export function getKosLibrary(): Promise<KosLibrary> {
   if (current) return Promise.resolve(current);
   const baseUrl = relay();
   if (!baseUrl) return Promise.reject(new KosLibraryError('KOS_LIBRARY_UNAVAILABLE'));
@@ -61,6 +62,7 @@ function library(): Promise<KosLibrary> {
       try { await db.backup(to); } finally { db.close(); }
     },
     active: () => relay() === baseUrl,
+    readLocalBinaryPart: (vaultId, file, offset) => readManagedVaultPart(app.getPath('userData'), baseUrl, vaultId, file, offset, () => relay() === baseUrl),
   }).then(created => {
     current = created;
     created.service.subscribe(broadcast);
@@ -82,7 +84,7 @@ export function registerKosLibraryIpc(): void {
   ipcMain.handle(KOS_LIBRARY_CHANNEL, async (event, request: unknown) => {
     assertTrustedAppRendererEvent(event);
     let instance: KosLibrary;
-    try { instance = await library(); }
+    try { instance = await getKosLibrary(); }
     catch (error) {
       const code = error instanceof KosLibraryError ? error.message : 'KOS_LIBRARY_UNAVAILABLE';
       log.warn('kos library could not start', { code });

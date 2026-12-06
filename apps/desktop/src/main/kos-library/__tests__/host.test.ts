@@ -11,12 +11,15 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { LibrarySqlService } from '../../cindy-brain/librarySqlService';
 import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../cindy-brain/libraryDbCore';
 import { fixture } from '../../../../../../packages/kos-workbench/scripts/fixture';
 import { createKosLibrary, type KosLibraryDeps } from '../host';
+import { LibraryClient } from '../../../../../../packages/kos-workbench/src/library/client';
+import { readManagedVaultPart, managedVaultRoot } from '../../vault-sync/managed';
+import { executeBookshelfRequest } from '../bookshelf';
 
 const BASE = 'https://relay.invalid';
 const sha = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -31,6 +34,75 @@ describe('native KOS library host', () => {
     });
   });
   afterEach(async () => { await sql.dispose(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+  // Unit / Agent-user parity: the real native host and Agent resource adapter must
+  // share classifications with the renderer client. Old tests only read binaries.
+  // Two book rows distinguish pagination; a tab removal must leave originals intact.
+  it('shares Agent book queries and multi-category edits with the native library client', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('a.pdf', new Uint8Array([1])); await data.seed('b.epub', new Uint8Array([2]));
+    const native = await createKosLibrary({ root: path.join(tmp, 'native'), baseUrl: BASE, sql, pluginDatabase: null, active: () => true, copySqlite: async () => {},
+      fetch: async (url, init) => { const reply = await data.callHttp(url.slice(BASE.length), init.method, init.body, init.headers); return { status: reply.status, text: async () => reply.body }; },
+    });
+    try {
+      await native.service.ready(); await native.service.refresh(true);
+      const first = await executeBookshelfRequest(native.service, { operation: 'books', limit: 1 });
+      const books = first.books as Array<{ book_id: string }>;
+      expect(first).toMatchObject({ scope: 'host_library_catalog', partial: false }); expect(books).toHaveLength(1);
+      const next = await executeBookshelfRequest(native.service, { operation: 'books', limit: 1, after_book_id: first.next_after_book_id as string });
+      expect((next.books as Array<{ book_id: string }>)[0].book_id).not.toBe(books[0].book_id); expect(next.next_after_book_id).toBeNull();
+      for (const id of ['ai', 'papers']) expect(await executeBookshelfRequest(native.service, { operation: 'tab', action: 'create', tab_id: id, name: id })).toMatchObject({ status: 'local_saved', sync_status: 'not_confirmed' });
+      await executeBookshelfRequest(native.service, { operation: 'classify', book_id: books[0].book_id, add_tab_ids: ['ai', 'papers'] });
+      const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) { return await native.call(input) as T; } }, () => () => {});
+      expect((await client.readBookshelf()).memberships[books[0].book_id].sort()).toEqual(['ai', 'papers']);
+      expect((await executeBookshelfRequest(native.service, { operation: 'books', tab_id: 'ai' })).books).toHaveLength(1);
+      expect((await executeBookshelfRequest(native.service, { operation: 'books', unclassified: true })).books).toHaveLength(1);
+      expect(await executeBookshelfRequest(native.service, { operation: 'classify', book_id: books[0].book_id, add_tab_ids: ['missing'] })).toMatchObject({ ok: false, errorCode: 'BOOKSHELF_TAB_NOT_FOUND' });
+      await executeBookshelfRequest(native.service, { operation: 'tab', action: 'delete', tab_id: 'ai' });
+      expect((await client.readBookshelf()).memberships[books[0].book_id]).toEqual(['papers']);
+      expect((await executeBookshelfRequest(native.service, { operation: 'books' })).books).toHaveLength(2);
+      client.dispose();
+    } finally { native.stop(); }
+  });
+
+  // Unit / bookshelf local covers: existing host tests never read an unpinned managed
+  // attachment. Production host + client must show those bytes without network, reject
+  // a changed hash, a link below the root and a different relay. Minimal input: one book.
+  it('reads managed book covers locally and rejects stale or unsafe local copies without downloading', async () => {
+    const data = fixture(); await data.initialize();
+    const bytes = Uint8Array.from({ length: 262_149 }, (_, i) => i % 251);
+    await data.seed('book.pdf', bytes);
+    const profile = path.join(tmp, 'profile'), directory = managedVaultRoot(profile, BASE, 'notes');
+    fs.mkdirSync(directory, { recursive: true });
+    fs.writeFileSync(path.join(profile, 'vault-sync.json'), JSON.stringify({ version: 1, vaults: [{ id: 'notes', name: 'Notes', managed: true, directory }] }));
+    fs.writeFileSync(path.join(directory, 'book.pdf'), bytes);
+    const fetch = vi.fn(async (url: string, init: { method: string; body?: string; headers?: Record<string, string> }) => {
+      const reply = await data.callHttp(url.slice(BASE.length), init.method, init.body, init.headers);
+      return { status: reply.status, text: async () => reply.body };
+    });
+    const native = await createKosLibrary({ root: path.join(tmp, 'native'), baseUrl: BASE, sql, pluginDatabase: null,
+      active: () => true, fetch, copySqlite: async () => {},
+      readLocalBinaryPart: (vault, file, offset) => readManagedVaultPart(profile, BASE, vault, file, offset, () => true),
+    });
+    try {
+      await native.service.ready(); await native.service.refresh(true);
+      const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) { return await native.call(input) as T; } }, () => () => {});
+      await client.ready(); const book = client.files('notes').find(file => file.path === 'book.pdf')!;
+      fetch.mockClear();
+      expect(Buffer.from(await client.readBytes('notes', book, () => true, { localOnly: true })).equals(Buffer.from(bytes))).toBe(true);
+      expect(native.service.getSnapshot().downloads).toEqual([]);
+      // Same size but different bytes must never become another version's cover.
+      fs.writeFileSync(path.join(directory, 'book.pdf'), new Uint8Array(bytes.length));
+      await expect(client.readBytes('notes', book, () => true, { localOnly: true })).rejects.toThrow('VAULT_HASH_MISMATCH');
+      fs.unlinkSync(path.join(directory, 'book.pdf'));
+      const outside = path.join(tmp, 'outside.pdf'); fs.writeFileSync(outside, bytes);
+      fs.symlinkSync(outside, path.join(directory, 'book.pdf'));
+      expect(await client.readBytes('notes', book, () => true, { localOnly: true }).then(() => 'unexpected-read', error => error.message)).toBe('LIBRARY_CONTENT_NOT_LOCAL');
+      expect(await readManagedVaultPart(profile, 'https://other.invalid', 'notes', book, 0, () => true)).toBeNull();
+      expect(await readManagedVaultPart(profile, BASE, 'notes', book, 0, () => false)).toBeNull();
+      await expect(native.call({ command: 'readLocalBinaryPart', args: { vaultId: 'notes', file: book, offset: -1 } })).rejects.toThrow('INVALID_BINARY_RANGE');
+      expect(fetch).not.toHaveBeenCalled(); client.dispose();
+    } finally { native.stop(); }
+  });
 
   it('delivers an offline plugin edit after copying, leaves the plugin file intact, and refuses another relay', async () => {
     const data = fixture(); await data.initialize(); await data.seed('note.md', '# Note\n\nold');

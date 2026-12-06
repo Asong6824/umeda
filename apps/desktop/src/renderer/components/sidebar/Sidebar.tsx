@@ -255,6 +255,7 @@ export function Sidebar({
 
             <WorkNavEntry compact={isRail} />
             <KosNavEntry compact={isRail} />
+            <KosNavEntry compact={isRail} bookshelf />
 
             {/* Upper: feature-injected content slot.
               The current Feature Layout injects either an expanded or collapsed

@@ -17,14 +17,20 @@ export class CardRepository {
     return this.library.files(this.vaultId).find(file => file.path === path)!;
   }
   /** Highlights land in the source's single resource note, created on first use. */
-  async addHighlight(source: VaultSummary, quote: string, location: string, label: string, note: string) {
+  async addHighlight(source: VaultSummary, quote: string, location: string, label: string, note: string, entryId?: string) {
+    if (entryId && !/^[A-Za-z0-9-]{1,40}$/.test(entryId)) throw new Error('RESOURCE_ENTRY_INVALID');
     const quoted = `> ${quote.trim().replace(/\n/g, '\n> ')}${note.trim() ? `\n\n${note.trim()}` : ''}`;
     const existing = findResourceNote(source, this.library.files(this.vaultId));
     const base = existing ? await this.readCurrentText(existing) : patchMarkdown('', {
       type: 'card', card_id: uniqueId(), card_kind: 'resource-note', title: `${displayTitle(source)} · 资料笔记`,
       generated_by: 'human', source_card: cardRef(source),
     }, `\n# ${displayTitle(source)}\n`);
-    const { id, text } = appendResourceEntry(base, { by: 'human', section: HUMAN_SECTION, text: quoted, ...(location ? { location } : {}), ...(label ? { label } : {}) });
+    const prior = entryId ? parseResourceEntries(base).find(entry => entry.id === entryId) : undefined;
+    if (prior && existing) {
+      if (prior.text !== quoted || (prior.location ?? '') !== location || (prior.label ?? '') !== label) throw new Error('RESOURCE_ENTRY_CHANGED');
+      return { id: prior.id, file: existing };
+    }
+    const { id, text } = appendResourceEntry(base, { ...(entryId ? { id: entryId } : {}), by: 'human', section: HUMAN_SECTION, text: quoted, ...(location ? { location } : {}), ...(label ? { label } : {}) });
     const path = existing?.path ?? resourceNotePath(source);
     const revision = existing ? (existing.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === path)?.revision ?? 0 : existing.revision) : 0;
     await this.library.saveText(this.vaultId, path, text, revision);

@@ -39,6 +39,16 @@ describe('profileMerge(身份即 auth-server membership)', () => {
     expect(mapMembershipToMobileUser(membership(null)).avatar).toBeNull();
   });
 
+  // Brand-copy regression: only the empty display fallback is the app name.
+  // Existing tests have a real name; blank membership and a user named Cindy
+  // distinguish the fallback from user content through the production mapper (unit).
+  it('uses Umeda only for an empty profile fallback and preserves actual names', () => {
+    const blank = { ...membership(null), displayName: '', email: '' };
+    expect(mapMembershipToMobileUser(blank).name).toBe('Umeda');
+    expect(mapMembershipToMobileUser({ ...blank, displayName: 'Cindy' }).name).toBe('Cindy');
+    expect(blank.displayName).toBe('');
+  });
+
   it('同账号合并:membership 自助头像优先;未设置时保留既有展示值(不闪首字母)', () => {
     const previous = mapMembershipToMobileUser(membership(CUSTOM));
     const merged = mergeMembershipWithExisting(membership(null), previous);

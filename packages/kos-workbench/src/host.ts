@@ -12,6 +12,7 @@ declare global {
       theme: 'light' | 'dark';
       locale: string;
       hostLibrary?: boolean;
+      screen?: 'dashboard' | 'bookshelf';
       /** Mobile supplies its resolved semantic colors so the embedded view follows the RN theme. */
       colors?: Record<string, string>;
     };

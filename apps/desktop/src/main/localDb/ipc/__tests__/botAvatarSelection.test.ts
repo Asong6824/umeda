@@ -59,17 +59,19 @@ describe('Bot avatar selection', () => {
 });
 
 describe('bundled teammate portrait fallback', () => {
-  it('provides sixteen distinct real portraits and wraps without reviving a retired role', async () => {
+  // Unit: the new eight-profile sheet has two rows. Exercise the host's actual
+  // decoded pixels: the old four-row extraction would crop a profile in half.
+  it('provides eight distinct real portraits and wraps without reviving a retired role', async () => {
     const sharp = (await import('sharp')).default;
     const hashes = new Set<string>();
-    for (let index = 0; index < 16; index++) {
+    for (let index = 0; index < 8; index++) {
       const image = await readDefaultTeammatePortrait(index);
       expect(image.mimeType).toBe('image/png');
       expect(await sharp(image.buffer).metadata()).toMatchObject({ width: 256, height: 256 });
       hashes.add(createHash('sha256').update(image.buffer).digest('hex'));
     }
-    expect(hashes.size).toBe(16);
-    expect(await readDefaultTeammatePortrait(16)).toEqual(await readDefaultTeammatePortrait(0));
+    expect(hashes.size).toBe(8);
+    expect(await readDefaultTeammatePortrait(8)).toEqual(await readDefaultTeammatePortrait(0));
   });
 
   it('uses the packaged gallery with exactly the same pixels as development', async () => {

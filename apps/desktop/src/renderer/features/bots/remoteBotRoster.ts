@@ -1,4 +1,5 @@
 import { readWorkingPhase, type WorkingPhase } from '../../../shared/workingStatus';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 export interface RemoteBot {
   templateId?: string;
   id: string;
@@ -91,7 +92,7 @@ export function parseRemoteBots(value: unknown, deviceId: string, deviceName: st
       id: ref.id,
       deviceId,
       deviceName,
-      name: text(display.title),
+      name: companionDisplayName({ id: ref.id, name: text(display.title), templateId: typeof item.templateId === 'string' ? item.templateId : undefined }),
       avatar: text(avatar.value),
       avatarColor: text(avatar.color),
       description: text(display.subtitle),

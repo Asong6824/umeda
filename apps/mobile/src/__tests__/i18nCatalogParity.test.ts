@@ -21,6 +21,8 @@ import zhTWCommon from "@/i18n/locales/zh-TW";
 import lzhHantCommon from "@/i18n/locales/zh-Hant-x-lzh";
 import lzhHansCommon from "@/i18n/locales/zh-Hans-x-lzh";
 import { SUPPORTED_LOCALES } from "@/i18n/locale";
+import i18n from "@/i18n";
+import { loginText } from "@/auth/loginMessages";
 
 const CATALOGS: Record<string, unknown> = {
   en: enCommon,
@@ -65,6 +67,18 @@ function placeholdersOf(value: string): string[] {
 }
 
 describe("mobile i18n catalog parity", () => {
+  // Unit: the personal app still displayed Cindy in loaded copy. Catalog shape
+  // parity cannot catch display-brand drift; use the real i18n and login getters.
+  it('uses Umeda for UI copy without renaming the Cindy AI service', async () => {
+    const previous = i18n.language;
+    try {
+      await i18n.changeLanguage('en');
+      expect(i18n.t('session.row.authGateHint', { agent: 'Pi' })).toContain('Umeda');
+      expect(i18n.t('session.remoteError.REMOTE_COMPAT_MODE_UNSUPPORTED')).toContain('Cindy AI');
+      expect(loginText('title')).toContain('Umeda');
+    } finally { await i18n.changeLanguage(previous); }
+  });
+
   it("checks every supported locale", () => {
     expect(Object.keys(CATALOGS).sort()).toEqual([...SUPPORTED_LOCALES].sort());
   });

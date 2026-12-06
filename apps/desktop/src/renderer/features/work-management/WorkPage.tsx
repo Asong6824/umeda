@@ -1,4 +1,5 @@
 import { WorkSyncPanel } from './WorkSyncPanel';
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createId } from '@paralleldrive/cuid2';
 import { Check, Circle, Folder, Flag, Plus, Pencil, ArrowLeft, RefreshCw, ChevronRight } from 'lucide-react';
@@ -19,7 +20,7 @@ import { WorkRecordDetails } from './WorkRecordDetails';
 const KINDS: WorkItemKind[] = ['task', 'project', 'goal'];
 const emptyCatalog = (): Record<WorkItemKind, WorkItemSummary[]> => ({ task: [], project: [], goal: [] });
 
-function WorkPageContent() {
+function WorkPageContent({ initialId }: { initialId: string | null }) {
   const { t } = useTranslation(), owner = useWorkOwner(), availability = useWorkAvailability(), available = availability === true;
   const [kind, setKind] = useState<WorkItemKind>('task'), [query, setQuery] = useState(''), deferredQuery = useDeferredValue(query);
   const [catalog, setCatalog] = useState(emptyCatalog), [next, setNext] = useState<Partial<Record<WorkItemKind, string | null>>>({});
@@ -46,10 +47,10 @@ function WorkPageContent() {
   }, [selectedId]);
   const refresh = useCallback(() => setVersion(v => v + 1), []);
   useEffect(() => {
-    setCatalog(emptyCatalog()); setNext({}); setSelectedId(null); setItem(null); setEditing(null); setRecords([]); setError(''); setRelatedTasks([]); setRelatedProjects([]);
+    setCatalog(emptyCatalog()); setNext({}); setSelectedId(initialId); setItem(null); setEditing(null); setRecords([]); setError(''); setRelatedTasks([]); setRelatedProjects([]);
     locks.current.clear(); setBusyIds(new Set());
     pages.current = { task: 1, project: 1, goal: 1 };
-  }, [owner.dataOwnerId, owner.ownerGeneration]);
+  }, [owner.dataOwnerId, owner.ownerGeneration, initialId]);
   useEffect(() => {
     const api = window.electronAPI?.workManagement;
     if (!available || !api) return;
@@ -219,7 +220,11 @@ function WorkPageContent() {
 }
 
 /** The owner fence remounts the entire editor before a new account can paint. */
-export function WorkPage() {
+export function WorkPage({ initialId = null }: { initialId?: string | null }) {
   const owner = useWorkOwner();
-  return <WorkPageContent key={`${owner.dataOwnerId}:${owner.ownerGeneration}`} />;
+  return <WorkPageContent key={`${owner.dataOwnerId}:${owner.ownerGeneration}`} initialId={initialId} />;
+}
+export function WorkRoute() {
+  const [params] = useSearchParams(), id = params.get('item');
+  return <WorkPage initialId={id && id.length <= 200 ? id : null} />;
 }

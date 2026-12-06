@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Tableau de bord",
     "recordDetails": "Détails de la progression",
     "verification": "Notes de vérification",
     "close": "Fermer",
@@ -3646,6 +3647,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Vue des connexions",
+        "scope": "Connexions des fournisseurs sur cet ordinateur. Les autres ordinateurs et fournisseurs partagés restent dans la liste de gauche.",
+        "connections": "Connexions",
+        "usage": "Quota et solde",
+        "engine": "Moteur",
+        "provider": "Fournisseur / Passerelle",
+        "models": "Modèles",
+        "configuredOnly": "Relations configurées uniquement, pas les chemins d’exécution observés. La sélection des comptes et les replis dans les passerelles externes ne sont pas disponibles.",
+        "unknownRoute": "Aucune adresse fournie",
+        "suspended": "Désactivé",
+        "disconnected": "Non connecté",
+        "modelCount": "Modèles configurés : {{count}}",
+        "modelUnavailable": "Indisponible",
+        "allModels": "Voir tous les modèles",
+        "emptyEngine": "Aucun fournisseur configuré pour ce moteur.",
+        "empty": "Aucune connexion de fournisseur sur cet ordinateur.",
+        "usageNote": "Utilise les données de compte et les intervalles d’actualisation existants. Les comptes, devises et périodes de quota différents ne sont pas additionnés. Ouvrez un fournisseur pour les détails.",
+        "noUsage": "Aucune donnée de quota ou de solde. Le fournisseur ne permet peut-être pas leur lecture ou n’a pas encore répondu.",
+        "openToCheck": "Ouvrez les détails du fournisseur pour vérifier la connexion."
+      },
       "localCliDescription": "Utilise les paramètres API du CLI de cet ordinateur. Modifiez la configuration du CLI, puis redémarrez Umeda pour appliquer les changements.",
       "llamacpp": {
         "ownedElsewhere": "Le service de modèles s'exécute dans une autre instance de Cindy. Téléchargez les modèles ou modifiez le contexte depuis celle-ci, ou arrêtez d'abord son service.",
@@ -20123,6 +20145,7 @@
     "openFailed": "Impossible d’ouvrir GitHub."
   },
   "umedaKos": {
+    "bookshelf": "Bibliothèque",
     "title": "KOS",
     "unavailable": "Connectez votre relais personnel pour utiliser KOS."
   }

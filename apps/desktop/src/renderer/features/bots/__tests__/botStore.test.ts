@@ -124,6 +124,29 @@ describe('bot profile store', () => {
     for (const id of createdIds.splice(0)) removeBotProfile(id);
   });
 
+  // Unit: the screenshot's default companion retained its saved Cindy name.
+  // CRUD coverage never hydrated this legacy value; projection must not write it back.
+  it('presents the provisioned name without renaming stored profiles or custom companions', async () => {
+    const raw = [
+      { id: 'cindy-default', templateId: 'cindy', name: 'Cindy' },
+      { id: 'custom-cindy', name: 'Cindy' },
+      { id: 'renamed-cindy', templateId: 'cindy', name: '我的助手' },
+    ];
+    const update = vi.fn();
+    vi.stubGlobal('window', {
+      electronAPI: { localDb: { bots: { list: async () => raw, update } } },
+      localStorage: { getItem: () => null, length: 0, key: () => null },
+    });
+    try {
+      const loaded = await ensureBotProfilesLoaded(true);
+      expect(loaded.map(bot => bot.name)).toEqual(['Umeda', 'Cindy', '我的助手']);
+      expect(raw[0].name).toBe('Cindy');
+      expect(update).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   // R3 / unit: the real profile hydration must not prune another window's read
   // based on a stale/visibility-filtered list. Existing CRUD tests never hydrated that list.
   it('keeps a newer companion read position when an older profile list finally resolves', async () => {

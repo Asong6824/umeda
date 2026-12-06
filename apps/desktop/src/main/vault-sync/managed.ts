@@ -17,6 +17,21 @@ export function vaultReplicaRoot(userData: string, baseUrl: string, id: string) 
   return path.join(userData, 'vault-sync', createHash('sha256').update(baseUrl).digest('hex'), id);
 }
 
+/** Read only the current relay's configured managed mirror; never import or fetch a missing file. */
+export async function readManagedVaultPart(userData: string, baseUrl: string, vaultId: string,
+  file: { path: string; size: number }, offset: number, current: () => boolean): Promise<string | null> {
+  if (!current() || !isVaultId(vaultId)) return null;
+  const config = JSON.parse(await fs.readFile(path.join(userData, 'vault-sync.json'), 'utf8')) as VaultSyncConfiguration;
+  if (config.version !== 1 || !Array.isArray(config.vaults)) return null;
+  const directory = managedVaultRoot(userData, baseUrl, vaultId);
+  const matching = config.vaults.filter(vault => vault?.id === vaultId);
+  if (matching.length !== 1 || matching[0].managed !== true || typeof matching[0].directory !== 'string'
+    || path.resolve(matching[0].directory) !== directory || !current()) return null;
+  const disk = new VaultFolder(directory, path.join(vaultReplicaRoot(userData, baseUrl, vaultId), 'history'));
+  const bytes = await disk.readRange(file.path, offset, file.size);
+  return current() ? Buffer.from(bytes).toString('base64') : null;
+}
+
 /** First install only. A malformed/existing explicit configuration is never replaced. */
 export async function bootstrapManagedVaults(userData: string, baseUrl: string, client: Pick<VaultClient, 'list' | 'register'>): Promise<VaultSyncConfiguration> {
   const configPath = path.join(userData, 'vault-sync.json');

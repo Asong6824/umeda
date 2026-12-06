@@ -94,9 +94,11 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
     let restricted = false;
     let context: LiziMcpSessionContext | undefined = { sessionId: 'current', workingDir: '/fixture', agentKind };
     const knowledge = vi.fn(async () => ({ scope: 'local_mirror', vaults: [{ id: 'notes', name: 'Notes' }] }));
+    // New book classification tools use the same real MCP discovery/context gates.
+    const bookshelf = vi.fn(async () => ({ scope: 'host_library_catalog', books: [{ book_id: 'notes:book' }] }));
     let enabled = false;
     // Providers exist before loading the route; discovery resolves it when a task starts.
-    const deps = { knowledge, knowledgeAvailable: () => enabled, resolveSurface: async () => restricted ? 'restricted' as const : 'default' as const };
+    const deps = { knowledge, bookshelf, knowledgeAvailable: () => enabled, resolveSurface: async () => restricted ? 'restricted' as const : 'default' as const };
     enabled = true;
     const server = createXdtHelperMcpServer(deps,
       { agentKind, workingDir: '/fixture', sessionId: 'current', getSessionContext: () => context });
@@ -108,7 +110,12 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       const overview = parsePayload(await client.callTool({ name: 'list_tools', arguments: {} }));
       expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'knowledge' })]));
       const tools = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'knowledge' } }));
-      expect((tools.tools as unknown[])).toHaveLength(5);
+      expect(tools.tools).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'query_bookshelf_books' }), expect.objectContaining({ name: 'manage_bookshelf_tab' }), expect.objectContaining({ name: 'classify_bookshelf_book' })]));
+      expect(await call('query_bookshelf_books', { query: 'AI', limit: 1 })).toMatchObject({ ok: true, scope: 'host_library_catalog' });
+      expect(bookshelf).toHaveBeenLastCalledWith(context, { operation: 'books', query: 'AI', limit: 1 });
+      expect(await call('manage_bookshelf_tab', { action: 'create', tab_id: '../unsafe', name: 'AI' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('classify_bookshelf_book', { book_id: 'notes:book', add_tab_ids: ['ai', 'papers'] })).toMatchObject({ ok: true });
+      expect(bookshelf).toHaveBeenLastCalledWith(context, { operation: 'classify', book_id: 'notes:book', add_tab_ids: ['ai', 'papers'] });
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: true, scope: 'local_mirror' });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'vaults' });
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'missing CAS' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
@@ -116,8 +123,11 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null })).toMatchObject({ ok: true });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'write', vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null });
       restricted = true;
+      expect(await call('manage_bookshelf_tab', { action: 'delete', tab_id: 'ai' })).toMatchObject({ ok: false, errorCode: 'CAPABILITY_NOT_AVAILABLE' });
+      expect(bookshelf).toHaveBeenCalledTimes(2);
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: false, errorCode: 'CAPABILITY_NOT_AVAILABLE' });
       restricted = false; context = undefined;
+      expect(await call('query_bookshelf_books')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
       expect(knowledge).toHaveBeenCalledTimes(2);
     } finally { await client.close(); await server.close(); }
@@ -131,6 +141,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       expect(overview.categories).not.toEqual(expect.arrayContaining([expect.objectContaining({ name: 'knowledge' })]));
       const called = parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'list_knowledge_vaults', args: {} } }));
       expect(called).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
+      expect(parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'query_bookshelf_books', args: {} } }))).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
       expect(knowledge).toHaveBeenCalledTimes(2);
     } finally { await disabledClient.close(); await disabledServer.close(); }
   }

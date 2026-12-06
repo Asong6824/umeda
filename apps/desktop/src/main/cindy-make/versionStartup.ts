@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -645,7 +646,7 @@ async function runVersionHelper(item: VersionLaunchRequest): Promise<void> {
       writeVersionJson(file, item);
       // Preserve the explicit original-version recovery entry even if a personal build is broken.
       await selectVersion(item.profile.userData, 'original');
-      dialog.showErrorBox('Cindy', t('cindyMake.versions.errors.recovery'));
+      dialog.showErrorBox(APP_DISPLAY_NAME, t('cindyMake.versions.errors.recovery'));
     }
   }
 }

@@ -37,7 +37,7 @@ const PLAIN_DEFAULTS = { light: { surface: '#f8f8f6', 'surface-elevated': '#ffff
 const schemeColors = appearance.schemes[appearance.active]?.desktop.colors ?? { light: {}, dark: {} };
 const hostFallback = mode => HOST_ROLES.map(role => `--kos-${role}: ${schemeColors[mode][role] ?? PLAIN_DEFAULTS[mode][role]};`).join(' ');
 const fallbackCss = `:root { ${hostFallback('light')} }\nhtml[data-theme="dark"] { ${hostFallback('dark')} }\n`;
-const css = (result.outputFiles.find(file => file.path.endsWith('.css'))?.text ?? '') + '\n' + fallbackCss + await fs.readFile(path.join(root, 'src/ui/theme.css'), 'utf8');
+const css = (result.outputFiles.find(file => file.path.endsWith('.css'))?.text ?? '') + '\n' + fallbackCss + await fs.readFile(path.join(root, 'src/ui/theme.css'), 'utf8') + '\n' + await fs.readFile(path.join(root, 'src/ui/dashboard.css'), 'utf8') + '\n' + await fs.readFile(path.join(root, 'src/ui/bookshelf.css'), 'utf8');
 const body = '<div id="root"></div>';
 const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${css}</style><!-- Open source notices:\n${notices.replace(/--/g, '—')} --></head><body>${body}<script type="application/json" id="umeda-reader-code">${JSON.stringify(readerJs).replace(/</g, '\\u003c')}</script><script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 await fs.mkdir(path.join(root, 'dist'), { recursive: true });

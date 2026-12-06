@@ -9,6 +9,7 @@ import { patchMarkdown, localDay } from '../src/documents';
 import { validCardAiRequest } from '../src/cards/actions';
 import { LibraryService } from '../src/library/service';
 import { dispatchLibrary, runLibrary } from '../src/library/rpc';
+import { parseDashboardWorkRead } from '../src/dashboard/model';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist'), data = fixture();
 await data.initialize();
@@ -24,6 +25,8 @@ const documents = [
   ['10_收件箱/一个想法.md', {}, '# 一个想法\n\n先记录，再整理。'],
 ] as const;
 for (const [name, metadata, body] of documents) await data.seed(name, Object.keys(metadata).length ? patchMarkdown('', metadata, body) : body);
+await data.seed('cards/continuity.md', patchMarkdown('', { type: 'card', card_id: 'continuity', title: '让长期资料连接短期行动' }, '先明确事实源，再选择行动。'));
+const syntheticWork = Array.from({ length: 54 }, (_, index) => ({ id: `preview-${index}`, kind: 'task', title: index === 0 ? '核对离线修改是否保留' : index === 1 ? '等待资料同步的确认' : `验证行动事项 ${index + 1}`, status: index === 1 ? 'blocked' : index === 0 ? 'doing' : 'todo', revision: 1, progress: null }));
 await data.seed('11_原材料/Reading PDF.pdf', samplePdf());
 await data.seed('11_原材料/Reading EPUB.epub', await sampleEpub());
 await data.seed('11_原材料/搜索测试.md', '# 搜索测试\n\n' + '这是用于验证搜索覆盖范围的普通段落。\n'.repeat(700) + '\n超出摘要的全文验收标记。');
@@ -31,7 +34,7 @@ await data.seed('11_原材料/figure.svg', new TextEncoder().encode('<svg xmlns=
 const source = await fs.readFile(path.join(root, 'index.html'), 'utf8');
 const library = new LibraryService(data.host); await library.initialize();
 const runner = runLibrary(library, () => true); void runner.wake();
-const previewHost = `window.__UMEDA_BOOT__={...window.__UMEDA_BOOT__,platform:'desktop',hostLibrary:true};window.__UMEDA_PREVIEW_HOST__={call:async(operation,payload)=>{const r=await fetch('/bridge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation,payload})});const j=await r.json();if(j.snapshot)window.dispatchEvent(new CustomEvent('umeda-library-state',{detail:j.snapshot}));if(j.error)throw Error(j.error);return j.result;}};`;
+const previewHost = `window.__UMEDA_BOOT__={...window.__UMEDA_BOOT__,platform:'desktop',hostLibrary:true,locale:'zh-CN',theme:new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light',...(location.pathname==='/workbench'?{screen:'dashboard'}:{})};window.__UMEDA_PREVIEW_HOST__={call:async(operation,payload)=>{const r=await fetch('/bridge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation,payload})});const j=await r.json();if(j.snapshot)window.dispatchEvent(new CustomEvent('umeda-library-state',{detail:j.snapshot}));if(j.error)throw Error(j.error);return j.result;}};`;
 const server = http.createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -41,7 +44,13 @@ const server = http.createServer(async (request, response) => {
       if (pathname === '/__offline') { data.setOffline(payload.offline); response.end('{}'); return; }
       try {
         let result: unknown;
-        if (payload.operation === 'cardAi') {
+        if (payload.operation === 'workRead') {
+          const input = parseDashboardWorkRead(payload.payload), start = Number(input.after ?? 0);
+          const items = input.kind === 'task' ? syntheticWork : [{ id: `preview-${input.kind}`, kind: input.kind, title: input.kind === 'goal' ? '让日常工作与知识积累相互连接' : '原生工作台移植', status: 'doing', revision: 1, progress: { percent: 35, basis: '合成预览：界面与宿主读取已连接，实机验收尚未完成。' } }];
+          result = { items: items.slice(start,start+50), next_after: start+50 < items.length ? String(start+50) : null };
+        } else if (payload.operation === 'workStatus') result = { queued: 0, conflict_count: 0, last_contact: Date.now(), error: false };
+        else if (payload.operation === 'workOpen') result = { preview: true };
+        else if (payload.operation === 'cardAi') {
           if (!validCardAiRequest(payload.payload)) throw new Error('INVALID_CARD_AI_REQUEST');
           const action = payload.payload;
           const target = `cards/ai-${action.requestId}.md`;
@@ -53,7 +62,7 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (pathname === '/preview-host.js') { response.setHeader('content-type', 'text/javascript'); response.end(previewHost); return; }
-    if (pathname === '/' || pathname === '/index.html') {
+    if (pathname === '/' || pathname === '/index.html' || pathname === '/workbench') {
       response.setHeader('content-type', 'text/html; charset=utf-8');
       response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src blob:; frame-src 'self' blob:");
       response.end(source.replace('<script src="workbench.js">', '<script src="preview-host.js"></script><script src="workbench.js">')); return;

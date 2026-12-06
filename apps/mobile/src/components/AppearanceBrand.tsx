@@ -1,8 +1,10 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { resolveAppearanceScheme, type AppearanceSchemeId } from '@cindy/maker-shared/appearance-scheme';
-import { Text } from '@/components/AppText';
 import { MobileLoginHandoffStage } from '@/components/MobileLoginHandoffStage';
-import { fontWeight, lineHeight, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
+import { spacing, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
+
+const lightLockup = require('../../assets/umeda/lockup-light.png');
+const darkLockup = require('../../assets/umeda/lockup-dark.png');
 
 /** App-level brand surface; native launch screen and OS identity remain build-time. */
 export function AppearanceBrand({ schemeId, accessibilityLabel }: {
@@ -10,14 +12,14 @@ export function AppearanceBrand({ schemeId, accessibilityLabel }: {
   accessibilityLabel: string;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const selected = resolveAppearanceScheme(schemeId);
   if (selected.brandStyle === 'illustrated') {
     return <MobileLoginHandoffStage accessibilityLabel={accessibilityLabel} testID="startup.splash" />;
   }
   return (
     <View style={styles.splash} testID="startup.splash">
-      <Text accessibilityRole="header" style={styles.hero}>Umeda</Text>
+      <Image accessible accessibilityLabel={accessibilityLabel} accessibilityIgnoresInvertColors source={mode === 'dark' ? darkLockup : lightLockup} resizeMode="contain" style={styles.hero} />
       <ActivityIndicator color={colors.textSecondary} />
     </View>
   );
@@ -25,5 +27,5 @@ export function AppearanceBrand({ schemeId, accessibilityLabel }: {
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, backgroundColor: colors.surface },
-  hero: { color: colors.textPrimary, fontSize: typeScale.hero, lineHeight: lineHeight.hero, fontWeight: fontWeight.medium },
+  hero: { width: 250, height: 67 },
 });

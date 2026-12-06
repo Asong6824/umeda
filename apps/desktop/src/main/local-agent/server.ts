@@ -7,6 +7,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import type { LocalAgentModel } from './catalog.js';
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile.js';
 import type { LocalAgentInstanceInfo } from '../../shared/localAgent.js';
@@ -710,10 +711,10 @@ export async function createLocalAgentServer(deps: LocalAgentServerDeps) {
         });
         const copy = message(
           'CONNECT_RESULT',
-          '请回到申请的应用查看连接结果。连接授权由 Cindy 中的确认窗口决定。',
+          `请回到申请的应用查看连接结果。连接授权由 ${APP_DISPLAY_NAME} 中的确认窗口决定。`,
         );
         res.end(
-          `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cindy</title><p>${copy.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`,
+          `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${APP_DISPLAY_NAME}</title><p>${copy.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`,
         );
         return;
       }

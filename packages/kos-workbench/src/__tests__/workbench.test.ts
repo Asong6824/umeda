@@ -19,12 +19,16 @@ import { resolveReference } from '../documents';
 import { CardRepository } from '../cards/repository';
 import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, isWhiteboard } from '../cards/model';
 import { movePlacements, selectedCards } from '../cards/geometry';
-import { prepareCardAiAction, validCardAiRequest } from '../cards/actions';
+import { prepareCardAiAction, prepareReadingAiAction, validCardAiRequest } from '../cards/actions';
+import { bookshelfBooks, bookshelfReading } from '../bookshelf/model';
+import { BOOKSHELF_PATH, parseShelf } from '../bookshelf/state';
 import { stampAgentCard } from '../cards/provenance';
 import { appendResourceEntry, parseResourceEntries } from '../cards/resourceNote';
 import { mentionLink } from '../cards/links';
 import { collectHighlights } from '../cards/highlights';
 import { scopeWorkbenchCss } from '../ui/scopeCss';
+import { dashboardKnowledge, dashboardWorkRows, parseDashboardWorkRead } from '../dashboard/model';
+import { dashboardWorkSource } from '../dashboard/work';
 
 // Unit / umeda-client-architecture §服务与桥接契约: retiring the plugin transport
 // must leave Mobile replies correlated and preserve host error status. Existing
@@ -67,6 +71,195 @@ describe('embedded KOS host', () => {
 });
 
 describe('portable KOS workbench', () => {
+  // Unit / multi-category bookshelf: production client/service, not a second notes
+  // store. Gap: old shelf tests only filter formats. Two tabs and one unpinned book
+  // must survive offline restart, preserve the original, and follow a real move.
+  it('persists multiple content categories offline, preserves books and follows document identity', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('book.pdf', new Uint8Array([1, 2, 3]));
+    const service = new LibraryService(data.host); await service.initialize();
+    const book = bookshelfBooks(service)[0], hash = book.file.hash;
+    const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) { return await dispatchLibrary(service, input) as T; } }, () => () => {});
+    await client.ready(); data.setOffline(true);
+    await client.editBookshelf({ action: 'create', id: 'ai', name: 'AI' });
+    await client.editBookshelf({ action: 'create', id: 'papers', name: '论文' });
+    await client.editBookshelf({ action: 'classify', bookId: book.id, add: ['ai', 'papers'], remove: [] });
+    expect((await client.readBookshelf()).memberships[book.id].sort()).toEqual(['ai', 'papers']);
+    await expect(client.editBookshelf({ action: 'create', id: 'duplicate', name: 'ai' })).rejects.toThrow('BOOKSHELF_TAB_EXISTS');
+    await service.refresh(); client.dispose(); service.dispose();
+    const reopened = new LibraryService(data.host); await reopened.ready();
+    expect((await reopened.readBookshelf()).memberships[book.id].sort()).toEqual(['ai', 'papers']);
+    await reopened.editBookshelf({ action: 'rename', id: 'papers', name: '研究论文' });
+    await reopened.editBookshelf({ action: 'delete', id: 'ai' });
+    expect((await reopened.readBookshelf()).memberships[book.id]).toEqual(['papers']);
+    expect(bookshelfBooks(reopened)[0].file.hash).toBe(hash);
+    expect(reopened.getSnapshot().downloads).toEqual([]);
+    data.setOffline(false); await reopened.refresh();
+    const current = reopened.files('notes').find(file => file.path === book.file.path)!;
+    await reopened.move('notes', current.path, 'renamed.pdf', current.revision); await reopened.refresh();
+    const moved = bookshelfBooks(reopened)[0];
+    expect(moved.id).toBe(book.id); expect(moved.file.hash).toBe(hash);
+    expect((await reopened.readBookshelf()).memberships[moved.id]).toEqual(['papers']);
+    expect(reopened.getSnapshot().pending).toEqual([]); reopened.dispose();
+  });
+  // Unit / original file protocol: a remote classification and an offline local
+  // classification must merge via the existing queue; corrupted metadata remains
+  // untouched and yields explicit partial coverage. Minimal input: two book edges.
+  it('merges concurrent classifications and refuses to replace unsupported metadata', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('a.pdf', new Uint8Array([1])); await data.seed('b.epub', new Uint8Array([2]));
+    const service = new LibraryService(data.host); await service.initialize();
+    await service.editBookshelf({ action: 'create', id: 'research', name: 'Research' }); await service.refresh();
+    const books = bookshelfBooks(service), a = books.find(book => book.file.path === 'a.pdf')!, b = books.find(book => book.file.path === 'b.epub')!;
+    const file = service.files('notes').find(file => file.path === BOOKSHELF_PATH)!;
+    const remote = parseShelf(await service.readText('notes', file));
+    data.setOffline(true); await service.editBookshelf({ action: 'classify', bookId: a.id, add: ['research'], remove: [] }); await service.refresh();
+    remote.memberships.push({ tabId: 'research', path: b.file.path, documentId: b.file.documentId, included: true, updatedAt: Date.now() + 10 });
+    await data.seed(BOOKSHELF_PATH, JSON.stringify(remote), file.revision);
+    data.setOffline(false); await service.refresh();
+    expect((await service.readBookshelf()).memberships).toMatchObject({ [a.id]: ['research'], [b.id]: ['research'] });
+    expect(service.getSnapshot().conflicts).toEqual([]);
+    const accepted = service.files('notes').find(file => file.path === BOOKSHELF_PATH)!;
+    await data.seed(BOOKSHELF_PATH, '{"version":2,"unknown":"preserve"}', accepted.revision); await service.refresh();
+    expect((await service.readBookshelf()).unavailableVaultIds).toEqual(['notes']);
+    await expect(service.editBookshelf({ action: 'create', id: 'new', name: 'New' })).rejects.toThrow('BOOKSHELF_STATE_UNAVAILABLE');
+    expect(await service.readText('notes', service.files('notes').find(file => file.path === BOOKSHELF_PATH)!)).toBe('{"version":2,"unknown":"preserve"}');
+    service.dispose();
+  });
+  // Unit / existing multi-vault projection: shared Tab IDs must not become two
+  // unrelated categories when a book belongs to another vault. One copied Tab,
+  // then a rename/removal, distinguishes definition stamps and tombstones.
+  it('keeps one content tab across libraries and does not revive it from an older copy', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('one.pdf', new Uint8Array([1]));
+    await data.callHttp('/api/vaults/other', 'PUT', JSON.stringify({ name: 'Other' }), { 'content-type': 'application/json' });
+    await data.callHttp('/api/vaults/other/file?path=two.epub', 'PUT', 'original', { 'x-vault-base-revision': '0' });
+    const service = new LibraryService(data.host); await service.initialize();
+    await service.editBookshelf({ action: 'create', id: 'shared', name: 'Shared category', vaultId: 'notes' });
+    for (const book of bookshelfBooks(service)) await service.editBookshelf({ action: 'classify', bookId: book.id, add: ['shared'], remove: [] });
+    await service.editBookshelf({ action: 'rename', id: 'shared', name: 'Renamed category' });
+    const before = await service.readBookshelf(); expect(before.tabs.map(tab => tab.name)).toEqual(['Renamed category']);
+    expect(Object.values(before.memberships)).toEqual([['shared'], ['shared']]);
+    await service.editBookshelf({ action: 'delete', id: 'shared' }); await service.refresh();
+    const after = await service.readBookshelf(); expect(after.tabs).toEqual([]); expect(Object.values(after.memberships)).toEqual([[], []]);
+    await expect(service.editBookshelf({ action: 'create', id: 'shared', name: 'Reused ID' })).rejects.toThrow('BOOKSHELF_TAB_REMOVED');
+    expect(bookshelfBooks(service)).toHaveLength(2); service.dispose();
+  });
+  // Unit / bookshelf local covers: an ordinary reading cache is not an offline pin.
+  // Existing attachment tests allow downloading missing chunks. One unpinned book,
+  // one missing/corrupt chunk and a cancelled view protect the local-only bridge.
+  it('reads unpinned cover bytes locally without downloading or changing stored content', async () => {
+    const data = fixture(); await data.initialize();
+    const bytes = Uint8Array.from({ length: 262_149 }, (_, i) => i % 251);
+    await data.seed('book.pdf', bytes);
+    const service = new LibraryService(data.host); await service.initialize();
+    const book = service.files('notes')[0];
+    await service.readBytes('notes', book);
+    const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) {
+      return await dispatchLibrary(service, input) as T;
+    } }, () => () => {});
+    await client.ready();
+    const calls = vi.spyOn(data.host, 'call');
+    const saved = new Map(data.local);
+    expect(await client.readBytes('notes', book, () => true, { localOnly: true })).toEqual(bytes);
+    expect(service.getSnapshot().downloads).toEqual([]);
+    expect(data.local).toEqual(saved);
+    await expect(client.readBytes('notes', book, () => false, { localOnly: true })).rejects.toMatchObject({ name: 'AbortError' });
+    const key = `fixture:binary:${book.hash}:262144`;
+    data.local.delete(key);
+    expect(await client.readBytes('notes', book, () => true, { localOnly: true }).then(() => 'unexpected-download', error => error.message)).toBe('LIBRARY_CONTENT_NOT_LOCAL');
+    data.local.set(key, JSON.stringify(btoa('wrong')));
+    const corrupt = new Map(data.local);
+    await expect(service.readBytes('notes', book, () => true, { localOnly: true })).rejects.toThrow();
+    expect(data.local).toEqual(corrupt);
+    expect(calls.mock.calls.some(([operation]) => operation === 'http' || operation === 'set' || operation === 'remove')).toBe(false);
+    const legacyCommands: string[] = [];
+    const legacy = new LibraryClient({ async call<T>(_operation: string, input?: unknown) {
+      const command = (input as { command: string }).command;
+      if (command === 'ready') return service.getSnapshot() as T;
+      legacyCommands.push(command); throw new Error('INVALID_LIBRARY_COMMAND');
+    } }, () => () => {});
+    await expect(legacy.readBytes('notes', book, () => true, { localOnly: true })).rejects.toThrow('INVALID_LIBRARY_COMMAND');
+    expect(legacyCommands).toEqual(['readLocalBinaryPart']); // Never retry the older downloading command.
+    legacy.dispose();
+    calls.mockRestore(); client.dispose(); service.dispose();
+  });
+  // Unit / umeda-bookshelf: a shelf must list books from the existing catalog without
+  // reading attachments; old card tests do not cover format, trash or reading identity.
+  // Minimal input: one PDF, one EPUB, one text note, and a renamed book's old record.
+  it('lists only live books and restores reading across aliases without downloading books', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('books/a.PDF', new Uint8Array([1, 2]));
+    await data.seed('books/b.epub', new Uint8Array([3, 4]));
+    await data.seed('cards/note.md', '# Not a book');
+    const store = new LibraryService(data.host); await store.initialize();
+    const books = bookshelfBooks(store);
+    expect(books.map(book => book.format).sort()).toEqual(['epub', 'pdf']);
+    const original = books.find(book => book.format === 'pdf')!;
+    await store.savePreference(readerIdentity('notes', original.file).recordKey, { version: 1, path: original.file.path, documentHash: original.file.hash,
+      annotations: [], deleted: {}, progress: { kind: 'pdf', location: 'pdf:2', progress: .4, updatedAt: '2026-12-06T00:00:00Z' } });
+    const moved = { ...original, file: { ...original.file, path: 'books/renamed.pdf', aliases: [original.file.path] } };
+    const readBytes = vi.spyOn(store, 'readBytes');
+    expect(await bookshelfReading(store, moved)).toMatchObject({ progress: .4, started: true });
+    expect(await bookshelfReading(store, { ...moved, file: { ...moved.file, hash: 'new-content' } })).toMatchObject({ progress: null, started: true });
+    expect(readBytes).not.toHaveBeenCalled();
+    store.getSnapshot().catalog.files.notes.push({ ...original.file, path: 'books/removed.pdf', deleted: true });
+    expect(bookshelfBooks(store)).toHaveLength(2);
+    store.dispose();
+  });
+  // Unit / explicit reading context: a user prompt must carry the selected passage,
+  // source version and position, never fetch the entire book or revive Source pipelines.
+  // Gap: whiteboard actions only accept complete text cards. Empty/oversized selections
+  // and one concrete PDF passage distinguish the observable draft contract.
+  it('prepares a bounded reading draft with passage provenance and rejects oversized context', () => {
+    const file = { path: 'books/a.pdf', documentId: 'book-one', hash: 'book-version', revision: 1, frontmatter: '', excerpt: 'Unselected content', size: 10, modifiedAt: 1, deleted: false };
+    const selection = { text: 'Selected evidence', location: 'pdf:3', positionLabel: '第 3 页' };
+    const request = prepareReadingAiAction('notes', file, selection, 'My observation', 'reading-one');
+    expect(validCardAiRequest(request)).toBe(true);
+    expect(request.prompt).toContain('Selected evidence'); expect(request.prompt).toContain('My observation');
+    expect(request.prompt).toContain('book-version'); expect(request.prompt).toContain('pdf:3');
+    expect(request.prompt).toContain('cards/ai-reading-one.md');
+    expect(request.prompt).not.toContain('Unselected content');
+    const resourceRequest = prepareReadingAiAction('notes', { ...file, path: 'cards/resource-one.md' }, { ...selection, text: 'AI 撰写 · 第 3 页\nA prior interpretation' }, '', 'reading-note', 'resource-note');
+    expect(resourceRequest.prompt).toContain('资料笔记选段');
+    expect(resourceRequest.prompt).toContain('AI 撰写');
+    expect(resourceRequest.prompt).not.toContain('原文选区：');
+    expect(() => prepareReadingAiAction('notes', file, { ...selection, text: '' }, '', 'empty')).toThrow('AI_SELECTION_EMPTY');
+    expect(() => prepareReadingAiAction('notes', file, { ...selection, text: 'x'.repeat(32768) }, '', 'large')).toThrow('AI_CONTEXT_TOO_LARGE');
+  });
+  // Unit / native-dashboard port boundary: current work summaries must not be
+  // reconstructed from legacy Vault work files. Earlier library tests never
+  // exercise the read-only work adapter. One report and one invalid command suffice.
+  it('reads only bounded current work pages and preserves reported progress basis', async () => {
+    const requests: unknown[] = [];
+    const item = { id: 'goal-one', kind: 'goal', title: 'Real goal', status: 'doing', revision: 2,
+      progress: { percent: 35, basis: 'Owner report; not verified' }, description: 'Must not cross the summary bridge' };
+    const host: WorkbenchHost = { async call<T>(operation: string, payload?: unknown) {
+      requests.push({ operation, payload });
+      return { items: [item], next_after: 'cursor-2' } as T;
+    } };
+    const work = dashboardWorkSource(host, () => () => {}), page = await work.read('goal');
+    expect(requests).toEqual([{ operation: 'workRead', payload: { kind: 'goal' } }]);
+    expect(page.items[0]).toEqual({ id: 'goal-one', kind: 'goal', title: 'Real goal', status: 'doing', revision: 2, progress: item.progress });
+    expect(page.next_after).toBe('cursor-2');
+    await expect(work.read('task')).rejects.toThrow('INVALID_DASHBOARD_WORK_PAGE');
+    expect(() => parseDashboardWorkRead({ kind: 'task', operation: 'update' })).toThrow('INVALID_DASHBOARD_WORK_READ');
+    expect(() => parseDashboardWorkRead({ kind: 'task', after: 'a'.repeat(1025) })).toThrow();
+    expect(dashboardWorkRows([page.items[0], { ...page.items[0], id: 'done', status: 'done' }]).unfinished.map(v => v.id)).toEqual(['goal-one']);
+  });
+  // Unit / truthful heatmap: the production catalog only retains latest document
+  // modification dates, and old work documents are not current cards. Existing card
+  // tests do not cover the dashboard projection or future/missing timestamps.
+  it('projects knowledge updates from current cards without importing legacy work', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('cards/note.md', patchMarkdown('', { type: 'card', card_id: 'one', title: 'Note' }, 'Current note'));
+    await data.seed('legacy/goal.md', patchMarkdown('', { type: 'goal', title: 'Old goal' }, 'Not a work object'));
+    const store = new LibraryService(data.host); await store.initialize();
+    const now = new Date(2026, 11, 5, 12), current = store.files('notes');
+    const files = current.map(file => ({ ...file, modifiedAt: now.getTime() }));
+    const note = files.find(file => file.path === 'cards/note.md')!;
+    const projection = dashboardKnowledge([...files, { ...note, path: 'missing.md', modifiedAt: 0 }, { ...note, path: 'future.md', modifiedAt: now.getTime()+86400000 }], now);
+    expect(projection.cards.map(card => card.title)).not.toContain('Old goal');
+    expect(projection.days).toHaveLength(365); expect(projection.days.at(-1)).toEqual({ date: '2026-12-05', count: 1 });
+    store.dispose();
+  });
   // Unit: section movement must move contained cards once, keep outside cards fixed,
   // and persist through the real board repository. Existing tests only move flat cards.
   it('moves a section with its contained cards and reopens the same grouped geometry', async () => {
@@ -204,7 +397,11 @@ describe('portable KOS workbench', () => {
     const data = fixture(); await data.initialize(); await data.seed('books/book.md', '# Book\n\nAlpha. Beta.');
     const store = new LibraryService(data.host); await store.initialize();
     const repository = new CardRepository(store, 'notes'), source = store.files('notes').find(file => file.path === 'books/book.md')!;
-    const first = await repository.addHighlight(source, 'Alpha.', 'markdown:1', '第 1 段', 'my note');
+    const first = await repository.addHighlight(source, 'Alpha.', 'markdown:1', '第 1 段', 'my note', 'b-reader-mark');
+    // Explicit re-export of an already saved reader mark must not duplicate or
+    // overwrite that resource entry (umeda-bookshelf: unknown write receipts).
+    expect((await repository.addHighlight(source, 'Alpha.', 'markdown:1', '第 1 段', 'my note', 'b-reader-mark')).id).toBe(first.id);
+    await expect(repository.addHighlight(source, 'Changed quote', 'markdown:1', '第 1 段', '', 'b-reader-mark')).rejects.toThrow('RESOURCE_ENTRY_CHANGED');
     const second = await repository.addHighlight(store.files('notes').find(file => file.path === source.path)!, 'Beta.', 'markdown:2', '第 2 段', '');
     expect(second.file.path).toBe(first.file.path);
     const noteFile = () => store.files('notes').find(file => file.path === first.file.path)!;

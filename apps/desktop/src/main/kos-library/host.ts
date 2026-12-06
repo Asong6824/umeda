@@ -18,6 +18,8 @@ export interface KosLibraryDeps {
   pluginDatabase: string | null;
   copySqlite(from: string, to: string): Promise<void>;
   active(): boolean;
+  /** Optional, bounded read from the current relay's managed mirror; no arbitrary disk paths. */
+  readLocalBinaryPart?(vaultId: string, file: { path: string; size: number }, offset: number): Promise<string | null>;
 }
 export interface KosLibraryMeta { version: 1; relay: string; createdAt: number; migratedFrom: { path: string; at: number } | null }
 export class KosLibraryError extends Error {}
@@ -128,13 +130,19 @@ export async function createKosLibrary(deps: KosLibraryDeps) {
   const service = new LibraryService({ async call<T>(operation: string, raw?: unknown): Promise<T> {
     if (!valid()) throw new KosLibraryError('KOS_LIBRARY_STOPPED');
     const payload = (raw ?? {}) as Record<string, any>;
-    if (operation === 'info') return { namespace, atomic: true, contentSearch: true, storageReport: true } as T;
+    if (operation === 'info') return { namespace, atomic: true, contentSearch: true, storageReport: true, localBinary: !!deps.readLocalBinaryPart } as T;
     if (operation === 'get') return await storage.get(payload.key) as T;
     if (operation === 'set') { await storage.set(payload.key, payload.value); return undefined as T; }
     if (operation === 'remove') { await storage.set(payload.key, null); return undefined as T; }
     if (operation === 'commit') { await storage.commit(payload.entries, valid); return undefined as T; }
     if (operation === 'storageReport') return await storage.report(payload.namespace, payload.pinnedKeys) as T;
     if (operation === 'contentSearch') return await storage.search(payload.keys, payload.query) as T;
+    if (operation === 'localBinaryPart') {
+      try {
+        const data = await deps.readLocalBinaryPart?.(payload.vaultId, payload.file, payload.offset);
+        return (valid() ? data ?? null : null) as T;
+      } catch { return null as T; } // Missing/unsafe files must not expose disk paths or trigger downloads.
+    }
     if (operation !== 'http' || typeof payload.path !== 'string' || !/^\/api\/vaults(?:[/?]|$)/.test(payload.path) || payload.path.includes('..'))
       throw new KosLibraryError('INVALID_LIBRARY_REQUEST');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 90_000);

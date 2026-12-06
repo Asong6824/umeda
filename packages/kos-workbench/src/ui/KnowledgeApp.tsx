@@ -14,14 +14,15 @@ import { VersionHistory } from './VersionHistory';
 import { MentionTextarea } from './MentionTextarea';
 import { HighlightsView } from './HighlightsView';
 
-type View = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'files';
+export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'files';
+type View = KnowledgeView;
 type KindFilter = 'all' | Card['kind'] | 'ai';
 const NAV: Array<[View, string]> = [['journal', 'note'], ['whiteboards', 'board'], ['cardLibrary', 'cards'], ['highlights', 'quote'], ['tagsView', 'tag'], ['reviewQueue', 'review'], ['files', 'shelf']];
 const KIND_LABEL = { note: 'noteCard', resource: 'resourceCard', excerpt: 'excerptCard', material: 'materialCard' } as const;
 const DAY = 86_400_000;
-export function KnowledgeApp({ store }: { store: LibraryModel }) {
+export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultId = '' }: { store: LibraryModel; initialView?: KnowledgeView; initialVaultId?: string }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const [vaultId, setVaultId] = useState(''), [view, setView] = useState<View>('whiteboards');
+  const [vaultId, setVaultId] = useState(initialVaultId), [view, setView] = useState<View>(initialView);
   const [boardReady, setBoardReady] = useState(false);
   const [boardPath, setBoardPath] = useState(''), [selected, setSelected] = useState<VaultSummary | null>(null);
   const [location, setLocation] = useState<string | undefined>(), [focusCard, setFocusCard] = useState<string>();

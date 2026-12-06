@@ -24,7 +24,7 @@ import { isOpenRouterModelsUrl, type DiscoveredModel } from '@cindy/model-provid
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 import type { AgentKind, OAuthProviderDescriptor } from '@cindy/model-providers';
 
 import {

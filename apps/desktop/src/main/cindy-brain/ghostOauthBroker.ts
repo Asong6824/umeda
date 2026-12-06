@@ -27,7 +27,7 @@
  * 零 Electron。
  */
 
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 
 import {
   EXPIRY_SAFETY_MARGIN_MS,

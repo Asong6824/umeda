@@ -17,7 +17,7 @@
 
 import i18n, { type BackendModule, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from '@cindy/maker-shared/branding';
 
 import enCommon from './locales/en/common.json';
 import enAiRename from './locales/en/aiRename.json';
@@ -105,6 +105,7 @@ function withLocaleOverrides(
   namespace: string,
   bundle: Record<string, unknown>,
 ): Record<string, unknown> {
+  bundle = appDisplayResources(bundle);
   const devWriteBlocked = DEV_WRITE_BLOCKED[locale as SupportedLocale];
   if (namespace !== 'common' || devWriteBlocked === undefined) return bundle;
   return {
@@ -144,7 +145,7 @@ const initialized = i18n
     resources: {
       en: {
         common: withLocaleOverrides('en', 'common', enCommon),
-        aiRename: enAiRename,
+        aiRename: appDisplayResources(enAiRename),
       },
     },
     // 英文之外的语言由 lazyLocaleBackend 补齐。
@@ -162,8 +163,7 @@ const initialized = i18n
     ns: ['common', 'aiRename'],
     interpolation: {
       escapeValue: false, // React 已转义
-      // 品牌名单一事实源:locale 文案里的 {{appName}} 全部由此注入,改名只改
-      // @cindy/maker-shared/branding 的 BRAND_NAME(见该文件对"不跟随改名"标识符的说明)。
+      // UI 品牌名由 APP_DISPLAY_NAME 注入，不影响 Agent 身份和底层兼容标识。
       //
       // pronoun:伙伴文案里指代该伙伴的第三人称。具体视图可按当前伙伴传入；这里给
       // 一个通用兜底，避免漏传时把 `{{pronoun}}` 原样显示给用户。

@@ -1,4 +1,5 @@
 import { providersSettings } from './ProvidersSection.settings-search';
+import { ProviderConnectionsOverview } from './ProviderConnectionsOverview';
 import { AddSpeechModelsDialog } from './AddSpeechModelsDialog';
 import { providerSpeechSetup } from '../../../shared/speechProviderSetup';
 import { useCodexRateLimits } from '@/hooks/useCodexRateLimits';
@@ -33,6 +34,7 @@ import {
   Copy,
   GripVertical,
   KeyRound,
+  Network,
   LogOut,
   MoreHorizontal,
   Pencil,
@@ -2510,6 +2512,7 @@ export function ProvidersSection() {
   const openaiReconnectRequired = codexAuth.state.kind === 'reconnect-required';
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   // 左栏里选中的另一台电脑上的供应商：「分享给我的」一条，或自己其他电脑上的一个(两者互斥)；
   // 选中本机供应商或登录引导时清空。
   const [selectedShareId, setSelectedShareId] = useState<string | null>(null);
@@ -2526,15 +2529,18 @@ export function ProvidersSection() {
   const otherDeviceSelected = selectedShare !== null || selectedRemote !== null;
   // 用户或深链、向导完成、导入完成等「打开某个供应商」时，右栏回到那个供应商(即使它就是当前选中项)。
   const selectProvider = useCallback((providerId: string) => {
+    setOverviewOpen(false);
     setSelectedShareId(null);
     setSelectedRemoteKey(null);
     setSelectedId(providerId);
   }, []);
   const selectShare = useCallback((shareId: string) => {
+    setOverviewOpen(false);
     setSelectedRemoteKey(null);
     setSelectedShareId(shareId);
   }, []);
   const selectRemote = useCallback((key: string) => {
+    setOverviewOpen(false);
     setSelectedShareId(null);
     setSelectedRemoteKey(key);
   }, []);
@@ -3191,7 +3197,7 @@ export function ProvidersSection() {
       renderItem={(provider, index) => (
         <ListRow
           provider={provider}
-          selected={!otherDeviceSelected && effectiveSelected?.id === provider.id}
+          selected={!overviewOpen && !otherDeviceSelected && effectiveSelected?.id === provider.id}
           reconnectRequired={
             (provider.id === 'openai' && openaiReconnectRequired) ||
             provider.openAiAccount?.reconnectRequired === true
@@ -3254,6 +3260,19 @@ export function ProvidersSection() {
             style={{ borderColor: 'var(--settings-theme-card-border)' }}
           >
             <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+              <Button id={providersSettings.overview.targetId} data-setting-id={providersSettings.overview.id}
+                variant="secondary" tone="quiet" aria-pressed={overviewOpen}
+                className={cn('mb-2 w-full justify-start', overviewOpen && '[--button-face-bg:var(--surface-chip)]')}
+                onClick={() => {
+                  setFocusedModel(null);
+                  setSelectedShareId(null);
+                  setSelectedRemoteKey(null);
+                  setOverviewOpen(true);
+                }}
+              >
+                <Network size={16} aria-hidden="true" />
+                {t('settings.providers.overview.title')}
+              </Button>
               {(ordinaryLocalProviders.length > 1 || sharedLocalProviders.length > 1) && (
                 <div className="select-none px-1.5 pb-1 pt-1">
                   <span className="text-11" style={{ color: 'var(--text-tertiary)' }}>
@@ -3336,7 +3355,7 @@ export function ProvidersSection() {
           {/* 右栏身份固定；说明、资产和模型共用 DetailHeader 的滚动区。 */}
           <div
             key={
-              selectedShare
+              overviewOpen ? 'overview' : selectedShare
                 ? `share:${selectedShare.shareId}`
                 : selectedRemote
                   ? `remote:${selectedRemote.key}`
@@ -3344,7 +3363,16 @@ export function ProvidersSection() {
             }
             className="flex min-h-0 min-w-0 flex-1 flex-col"
           >
-            {selectedShare ? (
+            {overviewOpen ? (
+              <ProviderConnectionsOverview
+                providers={listProviders}
+                onSelectProvider={selectProvider}
+                onSelectModel={(providerId, modelId, agent) => {
+                  selectProvider(providerId);
+                  setFocusedModel({ providerId, modelId, agent });
+                }}
+              />
+            ) : selectedShare ? (
               <ProviderShareReceivedDetail share={selectedShare} />
             ) : selectedRemote ? (
               <OwnRemoteProviderDetail

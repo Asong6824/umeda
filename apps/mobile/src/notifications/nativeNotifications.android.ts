@@ -1,10 +1,11 @@
 import * as Notifications from 'expo-notifications';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import type { NativeNotificationsApi } from './nativeNotifications.types';
 
 // FCM and the independent background connection share the native message-ID store.
 async function prepareChannel() {
   await Notifications.setNotificationChannelAsync('chat-messages', {
-    name: 'Cindy', importance: Notifications.AndroidImportance.HIGH,
+    name: APP_DISPLAY_NAME, importance: Notifications.AndroidImportance.HIGH,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
   });
 }

@@ -25,10 +25,13 @@ import { TEAMMATE_AVATAR } from '@cindy/maker-shared/teammate-status';
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useState } from 'react';
 
-import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
-// Upgrade failure/older remote-host fallback only; migrated profiles use cindy-media.
-import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
-import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
+import umedaLight from '@/assets/umeda/mark-avatar-light.png';
+import umedaDark from '@/assets/umeda/mark-avatar-dark.png';
+import rabbitLight from '@/assets/umeda/avatar-4-light.png';
+import rabbitDark from '@/assets/umeda/avatar-4-dark.png';
+import foxLight from '@/assets/umeda/avatar-3-light.png';
+import foxDark from '@/assets/umeda/avatar-3-dark.png';
+import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
 import { cn } from '@/lib/utils';
 import { isManagedBotAvatarUrl, isSingleBotAvatarGrapheme } from '../../../shared/botAvatarValue';
 import {
@@ -60,10 +63,11 @@ const HUE_TOKENS: Record<BotAvatarHue, string> = {
   graphite: 'var(--bot-avatar-graphite-bg)',
 };
 
-const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, string>> = {
-  'cindy://avatar/preset/cindy': cindyPresetAvatar,
-  'cindy://avatar/preset/dash': dashPresetAvatar,
-  'cindy://avatar/preset/lizi': liziPresetAvatar,
+const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, readonly [string, string]>> = {
+  // Preserve the stored vocabulary and old-client fallback; only bundled artwork changes.
+  'cindy://avatar/preset/cindy': [umedaLight, umedaDark],
+  'cindy://avatar/preset/dash': [rabbitLight, rabbitDark],
+  'cindy://avatar/preset/lizi': [foxLight, foxDark],
 };
 
 const SIZE_CLASSES = {
@@ -108,8 +112,9 @@ export interface BotAvatarProps {
 }
 
 export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
+  const dark = useIsDarkMode();
   const emoji = (bot.avatar ?? '').trim();
-  const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()] ?? null;
+  const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()]?.[dark ? 1 : 0] ?? null;
   const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://')) ?? null;
   // Avatars held elsewhere (another computer, the cloud) are read from this computer's copy first.
   const remoteManaged = !publicArtwork && !bundledArtwork && !!bot.deviceId && isManagedBotAvatarUrl(emoji);

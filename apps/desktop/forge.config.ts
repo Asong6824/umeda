@@ -826,6 +826,7 @@ function extraResourcesForTarget(targetPlatform: string): string[] {
     'resources/legacy-teammate-avatars',
     // Bundled preset artwork main draws outside the renderer (Agent Island companion avatars).
     'resources/companion-preset-avatars',
+    'resources/umeda-artwork',
     'resources/teammate-portrait-gallery.png',
     // Cindy-owned Agent Skills are materialized under userData on startup.
     'resources/system-skills',

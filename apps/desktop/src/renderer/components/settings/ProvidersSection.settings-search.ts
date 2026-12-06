@@ -3,6 +3,16 @@ import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes
 
 /** Static search metadata owned by this settings module; no component mounting or IPC. */
 export const providersSettings = defineSettings({
+  overview: {
+    id: 'providers.overview',
+    tab: 'providers',
+    targetId: 'settings-provider-overview',
+    fallbackTargetId: 'settings-panel-providers',
+    titleKey: 'settings.providers.overview.title',
+    sectionKey: 'settings.tabs.providers',
+    keywordKeys: ['settings.providers.overview.connections', 'settings.providers.overview.usage'],
+    aliases: ['连接总览', '配额', '余额', 'connection overview', 'quota', 'balance'],
+  },
   subscriptionAccounts: {
     id: 'providers.subscriptionAccounts',
     tab: 'providers',

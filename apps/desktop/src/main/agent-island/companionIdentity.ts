@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { and, eq, inArray } from 'drizzle-orm';
 import sharp from 'sharp';
 import type { AgentIslandCompanionSnapshot } from '../../shared/agentIsland.js';
@@ -23,15 +24,13 @@ export interface AgentIslandCompanionIdentity {
 const COMPANION_SPEAKING_ROLES = ['canonical', 'history', 'thread', 'group', 'channel'] as const;
 
 /**
- * Bundled preset artwork, relative to the packaged resources directory. The Cindy portrait is a
- * byte copy of `src/renderer/assets/bot-presets/cindy.png`: that path is also read by the mobile
- * notification plugin and its fingerprint config, so it must not move, while main can only read
- * files shipped as resources (the renderer bundle inlines its asset).
+ * Bundled Umeda artwork, relative to packaged resources. Legacy sentinel values remain
+ * readable; the old notification-extension inputs stay untouched until a Mobile native release.
  */
 const PRESET_AVATAR_FILES: Readonly<Record<string, string>> = {
-  'cindy://avatar/preset/cindy': 'companion-preset-avatars/cindy.png',
-  'cindy://avatar/preset/dash': 'legacy-teammate-avatars/dash.png',
-  'cindy://avatar/preset/lizi': 'legacy-teammate-avatars/lizi.png',
+  'cindy://avatar/preset/cindy': 'umeda-artwork/light/mark-avatar.png',
+  'cindy://avatar/preset/dash': 'umeda-artwork/light/avatar-4.png',
+  'cindy://avatar/preset/lizi': 'umeda-artwork/light/avatar-3.png',
 };
 
 /**
@@ -76,7 +75,7 @@ export async function readAgentIslandCompanion(sessionId: string): Promise<Agent
     ? await db.select({ name: botGroups.name }).from(botGroups).where(eq(botGroups.id, groupId)).get()
     : undefined;
   const groupName = group?.name.trim();
-  const base = companionSnapshotWithoutArtwork({ name: row.name, avatar: row.avatar, avatarColor: row.avatarColor, groupName });
+  const base = companionSnapshotWithoutArtwork({ name: companionDisplayName({ id: row.botId, name: row.name }), avatar: row.avatar, avatarColor: row.avatarColor, groupName });
   const imageJpeg = companionAvatarHasArtwork(row.avatar) ? await companionAvatarThumbnail(row.avatar) : undefined;
   return { botId: row.botId, ...(groupId ? { groupId } : {}), companion: imageJpeg ? { ...base, imageJpeg } : base };
 }

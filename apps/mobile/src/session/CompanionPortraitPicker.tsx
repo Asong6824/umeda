@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
 import { iconSize, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import portraits from '../../assets/bot-presets/portrait-gallery.json';
+import darkPortraits from '../../assets/umeda/portrait-gallery-dark.json';
 
-// Bundled copies of the desktop picker: Cindy first, followed by the same sixteen portraits.
+// Umeda first, then the same eight profiles as Desktop. Persist Light artwork in both themes.
 export const randomCompanionPortrait = () => portraits[Math.floor(Math.random() * portraits.length)];
 export function CompanionPortraitPicker({ value, onChange, disabled = false }: { value: string; onChange(value: string): void; disabled?: boolean }) {
-  const { t } = useTranslation(); const { colors } = useTheme(); const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation(); const { colors, mode } = useTheme(); const styles = useThemedStyles(makeStyles);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(false);
   const mounted = useRef(true); useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const pick = async () => {
@@ -45,7 +46,7 @@ export function CompanionPortraitPicker({ value, onChange, disabled = false }: {
     <View style={styles.grid}>{portraits.map((bytes, index) => <Pressable key={index} accessibilityRole="button"
       accessibilityLabel={t('devices.companionProfile.portraitNumber', { number: index + 1 })} accessibilityState={{ selected: bytes === value, disabled: disabled || busy }}
       disabled={disabled || busy} onPress={() => onChange(bytes)} style={[styles.choice, bytes === value && { borderColor: colors.textPrimary }]}>
-      <Image source={{ uri: `data:image/jpeg;base64,${bytes}` }} style={styles.image} />
+      <Image source={{ uri: `data:image/jpeg;base64,${mode === 'dark' ? darkPortraits[index] : bytes}` }} style={styles.image} />
     </Pressable>)}
       <Pressable accessibilityRole="button" accessibilityLabel={t('devices.companionProfile.uploadAvatar')} disabled={disabled || busy} accessibilityState={{ selected: !!chosenUpload, disabled: disabled || busy }} onPress={() => void pick()} style={[styles.choice, chosenUpload && { borderColor: colors.textPrimary }]}>
         {chosenUpload ? <Image source={{ uri: `data:image/jpeg;base64,${value}` }} style={styles.image} /> : <View style={styles.upload}><ImagePlus size={iconSize.action} color={colors.textSecondary} /></View>}

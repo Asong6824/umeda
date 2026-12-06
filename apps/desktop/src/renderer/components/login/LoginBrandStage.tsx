@@ -1,12 +1,13 @@
 import { useCallback, useRef, type CSSProperties } from 'react';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
 
 import { LOGIN_HANDOFF_TIMINGS, useLoginHandoff } from '@/contexts/LoginHandoffContext';
 import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
 
-import heroPng from '@/assets/login/hero.png';
-import heroPng2x from '@/assets/login/hero@2x.png';
-import heroMask from '@/assets/login/hero-mask.svg';
+import heroPng from '@/assets/umeda/login-hero-light.png';
+import heroPng2x from '@/assets/umeda/login-hero-light@2x.png';
+import heroDarkPng from '@/assets/umeda/login-hero-dark.png';
+import heroDarkPng2x from '@/assets/umeda/login-hero-dark@2x.png';
 import wordmarkPng from '@/assets/login/wordmark.png';
 import wordmarkPng2x from '@/assets/login/wordmark@2x.png';
 import wordmarkDarkPng from '@/assets/login/wordmark-dark.png';
@@ -28,7 +29,8 @@ import { useViewportSize } from './LoginStage';
  *   二态,与登录后 CINDY 皮肤页底同色;2026-07-22 用户拍板对齐 PR #104 撤 wave4
  *   双红渐变,暗色沿用纯平口径)
  *   与品牌三要素(立绘/字标/Slogan);输入面板与圆钮行归 LoginPage,绝不在此重复。
- *   暗色画布用白字版字标/SLOGAN 资产(figma 532:585),立绘两模式同资产。
+ *   Personal Umeda uses the approved E3 artwork in Light/Dark; slogan, controls,
+ *   scaling, asset-readiness signals and authentication handoff remain unchanged.
  * - overlay `pointer-events: none`,不拦截 hit-test;仅主窗挂载(App.tsx 与 Splash
  *   同源 gating),z-[9980] 盖住主界面、低于 LoginPage 面板层(z-[9990])与
  *   SplashScreen(z-[9999])。
@@ -55,9 +57,10 @@ export function LoginBrandStage() {
       ? splashBrandPlacement(width, height)
       : brandPlacement(width, height, panelBottomReserve);
   const sloganShift = sloganShiftX(width, scale);
-  // 暗色画布用白字版字标/SLOGAN(figma 532:585 CINDY_Standard_White / SLOGAN #FBFBFB;
-  // 深浅判定同 useBrandLogo:跟随 theme-service 挂的 dark class)。立绘两模式同资产。
+  // Brand artwork follows Light/Dark; authentication and handoff geometry stay unchanged.
   const isDark = useIsDarkMode();
+  const heroSrc = isDark ? heroDarkPng : heroPng;
+  const heroSrcSet = isDark ? `${heroDarkPng} 1x, ${heroDarkPng2x} 2x` : `${heroPng} 1x, ${heroPng2x} 2x`;
   const wordmarkSrc = isDark ? wordmarkDarkPng : wordmarkPng;
   const wordmarkSrcSet = isDark
     ? `${wordmarkDarkPng} 1x, ${wordmarkDarkPng2x} 2x`
@@ -159,27 +162,14 @@ export function LoginBrandStage() {
             onLoad={() => handleAssetSettled('hero')}
             onError={() => handleAssetSettled('hero')}
             className="pointer-events-none absolute select-none object-cover"
-            src={heroPng}
-            srcSet={`${heroPng} 1x, ${heroPng2x} 2x`}
+            src={heroSrc}
+            srcSet={heroSrcSet}
             style={{
               left: HERO.x,
               top: HERO.y,
               width: HERO.size,
               height: HERO.size,
-              // 立绘下半渐隐融入背景(figma §4.11 mask 347:970,alpha 图像 mask,
-              // 非自造 CSS gradient;资产为 Figma 原始 SVG,渐变 y=566→920 封装其中)。
-              // 静态 mask 无动画,规则 7 不涉。
-              // data URI 内含单引号,url() 必须双引号包裹(Vite 内联所致),
-              // 否则 CSSOM 静默丢弃 mask-image。
-              maskImage: `url("${heroMask}")`,
-              WebkitMaskImage: `url("${heroMask}")`,
-              maskMode: 'alpha',
-              maskSize: `${HERO.size}px ${HERO.size}px`,
-              maskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              WebkitMaskSize: `${HERO.size}px ${HERO.size}px`,
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
+              // E3 has its own transparent bounds; do not fade/crop its lower fold.
             }}
           />
           <img

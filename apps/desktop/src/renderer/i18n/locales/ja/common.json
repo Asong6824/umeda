@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "データダッシュボード",
     "recordDetails": "進捗記録の詳細",
     "verification": "検証内容",
     "close": "閉じる",
@@ -3556,6 +3557,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "接続の概要",
+        "scope": "このコンピューターのプロバイダー接続です。他のコンピューターと共有プロバイダーは左の一覧から確認できます。",
+        "connections": "接続関係",
+        "usage": "クォータと残高",
+        "engine": "エンジン",
+        "provider": "プロバイダー / ゲートウェイ",
+        "models": "モデル",
+        "configuredOnly": "設定された関係のみを表示し、実際の実行経路は示しません。外部ゲートウェイ内のアカウント選択やフォールバック結果は取得できません。",
+        "unknownRoute": "接続先未指定",
+        "suspended": "無効",
+        "disconnected": "未接続",
+        "modelCount": "設定済みモデル：{{count}}",
+        "modelUnavailable": "利用不可",
+        "allModels": "すべてのモデルを表示",
+        "emptyEngine": "このエンジンに設定済みのプロバイダーはありません。",
+        "empty": "このコンピューターにプロバイダー接続はありません。",
+        "usageNote": "既存のアカウントデータと更新間隔を使用します。異なるアカウント、通貨、クォータ期間は合算しません。プロバイダーを開くと詳細を確認できます。",
+        "noUsage": "クォータまたは残高のデータがありません。取得非対応、または結果が未受信です。",
+        "openToCheck": "プロバイダーの詳細を開いて接続を確認してください。"
+      },
       "localCliDescription": "このコンピューターの CLI の API 設定を使用します。CLI の設定を変更した後、Umeda を再起動すると反映されます。",
       "llamacpp": {
         "ownedElsewhere": "モデルサービスは別の Cindy インスタンスで実行中です。モデルのダウンロードやコンテキストの変更はそちらで行うか、先にそのサービスを停止してください。",
@@ -19864,6 +19886,7 @@
     "openFailed": "GitHub を開けませんでした。"
   },
   "umedaKos": {
+    "bookshelf": "本棚",
     "title": "KOS",
     "unavailable": "KOS を使うには個人リレーに接続してください。"
   }

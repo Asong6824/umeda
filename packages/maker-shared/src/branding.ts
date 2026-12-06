@@ -1,8 +1,8 @@
 /**
- * branding — 产品品牌展示名的单一事实源（single source of truth）。
+ * branding — UI 展示与 Agent 既有身份分别维护，不混用。
  *
- * 目标：把散落在 UI 文案、窗口标题、LLM 可见描述里的品牌名收敛到一处，
- * 未来改名只改这里（i18n 文案经 defaultVariables 注入 {{appName}} 同步生效）。
+ * 个人客户端使用 APP_DISPLAY_NAME；BRAND_NAME 保留现有 Agent 契约，
+ * 不能因界面改名而顺带修改系统提示词。
  *
  * 边界（改名时也【不要】跟随本常量变化的标识符，改了会造成数据迁移事故）：
  * 磁盘 / 协议 / 系统注册层标识符统一由 brandIdentity.ts 管理（2026-07 身份翻转时
@@ -14,5 +14,39 @@
  * 稳定标识符边界由本模块常量和相关测试维护，不随展示名迁移。
  */
 
-/** 产品对用户 / LLM 展示的品牌名（唯一规范写法，不要再派生其它变体）。 */
+/** Existing Agent identity. UI consumers must use APP_DISPLAY_NAME instead. */
 export const BRAND_NAME = 'Cindy';
+
+/** Personal Umeda client presentation only. Never use for system prompts or storage identity. */
+export const APP_DISPLAY_NAME = 'Umeda';
+
+/**
+ * Adapt bundled UI copy before interpolation, never user content. Keep service
+ * names, URLs, commands and compatibility paths intact. Legacy locale copy can
+ * still contain the old display name; new copy should use {{appName}} instead.
+ */
+export function appDisplayText(text: string): string {
+  return text.replace(
+    /(https?:\/\/[^\s<>"']+|`[^`]*`|(?:[A-Za-z]:[\\/]|\/)[^\s<>"']+|\bCindy(?:Global|Dev|\.app|\.exe)\b|\bCindy\s+AI\b)|(?<![A-Za-z0-9_@./\\-])(?:Cindy|CINDY)(?![A-Za-z0-9_/\\]|\.[A-Za-z0-9])/g,
+    (_match, technical: string | undefined) => technical ?? APP_DISPLAY_NAME,
+  );
+}
+
+/** Copy the bundled locale tree once at load; keys and caller-owned values are unchanged. */
+export function appDisplayResources<T>(bundle: T): T {
+  const visit = (value: unknown): unknown => {
+    if (typeof value === 'string') return appDisplayText(value);
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
+    }
+    return value;
+  };
+  return visit(bundle) as T;
+}
+
+/** Display the provisioned default teammate without rewriting its saved profile. */
+export function companionDisplayName(bot: { id: string; templateId?: string; name: string }): string {
+  return (bot.templateId === 'cindy' || bot.id === 'cindy-default') && bot.name === BRAND_NAME
+    ? APP_DISPLAY_NAME : bot.name;
+}

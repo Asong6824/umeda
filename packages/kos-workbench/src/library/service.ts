@@ -10,6 +10,8 @@ import {
 import { EDIT_MAX_BYTES, summaryFromText, localDay } from '../documents';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
 import { mergeReadingStates } from '../reader/state';
+import { bookshelfBooks } from '../bookshelf/model';
+import { BOOKSHELF_PATH, emptyShelf, parseShelf, newer, tabName, validTabId, membershipKey, mergeShelfStates, type ShelfState, type ShelfEdit, type BookshelfClassification } from '../bookshelf/state';
 
 import { filesFromSnapshot, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults } from './model';
 import { encodeText, fromBase64 } from './encoding';
@@ -50,6 +52,7 @@ export class LibraryService {
   private atomic = false;
   private contentSearch = false;
   private hasStorageReport = false;
+  private localBinary = false;
   private moving: string | null = null;
   private bookIndexes: Record<string, BookIndex> = {};
   private bookSummary() { return Object.fromEntries(Object.entries(this.bookIndexes).map(([key, index]) => [key, { count: index.parts.length, complete: index.complete, bytes: index.bytes }])); }
@@ -140,11 +143,12 @@ export class LibraryService {
   }
   private async initializeNow(): Promise<void> {
     const started = monotonicNow();
-    const info = await this.host.call<{ namespace: string; atomic?: boolean; contentSearch?: boolean; storageReport?: boolean }>('info');
+    const info = await this.host.call<{ namespace: string; atomic?: boolean; contentSearch?: boolean; storageReport?: boolean; localBinary?: boolean }>('info');
     this.namespace = `${info.namespace}:`;
     this.atomic = info.atomic === true;
     this.contentSearch = info.contentSearch === true;
     this.hasStorageReport = info.storageReport === true;
+    this.localBinary = info.localBinary === true;
     const [catalog, pending] = await Promise.all([
       this.get('catalog', emptyCatalog()),
       this.get<PendingEdit[]>('pending', [], true),
@@ -339,6 +343,7 @@ export class LibraryService {
     vaultId: string,
     file: VaultSummary,
     current: () => boolean = () => true,
+    options: { localOnly?: boolean } = {},
   ): Promise<Uint8Array> {
     await this.ready();
     file = { ...file, path: this.sourcePath(vaultId, file.path) };
@@ -347,6 +352,12 @@ export class LibraryService {
     let offset = 0;
     while (offset < file.size) {
       if (!current()) throw Object.assign(new Error('Reader closed'), { name: 'AbortError' });
+      if (options.localOnly) {
+        const encoded = await this.readBinaryPart(vaultId, file, offset, true);
+        if (!current()) throw Object.assign(new Error('Reader closed'), { name: 'AbortError' });
+        const bytes = fromBase64(encoded);
+        chunks.push(bytes); offset += bytes.length; continue;
+      }
       const key = `binary:${file.hash}:${offset}`;
       let encoded = await this.get<string | null>(key, null);
       if (encoded === null) {
@@ -376,14 +387,14 @@ export class LibraryService {
       position += chunk.length;
     }
     if (digest(bytes) !== file.hash) {
-      for (let at = 0; at < file.size; at += 256 * 1024)
+      if (!options.localOnly) for (let at = 0; at < file.size; at += 256 * 1024)
         await this.host.call('remove', { key: this.namespace + `binary:${file.hash}:${at}` });
       throw new Error('附件校验失败，请联网后重新读取。');
     }
     return bytes;
   }
   /** Bounded content query for host/client bridges; the caller verifies the complete hash. */
-  async readBinaryPart(vaultId: string, file: VaultSummary, offset: number): Promise<string> {
+  async readBinaryPart(vaultId: string, file: VaultSummary, offset: number, localOnly = false): Promise<string> {
     await this.ready();
     file = { ...file, path: this.sourcePath(vaultId, file.path) };
     if (!isVaultId(vaultId) || !isVaultPath(file.path) || !file.hash || file.size > 32 * 1024 * 1024
@@ -392,21 +403,32 @@ export class LibraryService {
     const key = `binary:${file.hash}:${offset}`;
     let encoded = await this.get<string | null>(key, null);
     if (encoded === null) {
-      const part = await this.http<{ data: string; next: number }>(
-        `/api/vaults/${vaultId}/file?path=${encodeURIComponent(file.path)}&revision=${file.revision}&encoding=base64&offset=${offset}`,
-      );
-      encoded = part.data;
+      if (localOnly) {
+        // A local preview may consult the managed mirror, but never the HTTP fallback.
+        const known = this.files(vaultId).find(item => this.sourcePath(vaultId, item.path) === file.path && !item.deleted);
+        if (!this.localBinary || !known || known.hash !== file.hash || known.size !== file.size) throw new Error('LIBRARY_CONTENT_NOT_LOCAL');
+        encoded = await this.host.call<string | null>('localBinaryPart', { vaultId, file, offset });
+        if (encoded === null) throw new Error('LIBRARY_CONTENT_NOT_LOCAL');
+      } else {
+        const part = await this.http<{ data: string; next: number }>(
+          `/api/vaults/${vaultId}/file?path=${encodeURIComponent(file.path)}&revision=${file.revision}&encoding=base64&offset=${offset}`,
+        );
+        encoded = part.data;
+      }
     }
     const bytes = fromBase64(encoded);
     if (bytes.length !== Math.min(256 * 1024, file.size - offset)) throw new Error('INVALID_BINARY_RANGE');
-    await this.set(key, encoded);
+    if (!localOnly) await this.set(key, encoded);
     return encoded;
   }
   async saveText(vaultId: string, path: string, text: string, baseRevision: number): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path) || encodeText(text).length > EDIT_MAX_BYTES)
       throw new Error('文档过大或路径无效，内容已保留在编辑器中。');
-    await this.mutate(async () => {
+    await this.mutate(() => this.queueText(vaultId, path, text, baseRevision));
+    void this.refresh(true);
+  }
+  private async queueText(vaultId: string, path: string, text: string, baseRevision: number) {
     const move = this.snapshot.moves?.find(move => move.vaultId === vaultId && (move.from === path || move.to === path));
     if (move?.attempted) throw Object.assign(new Error('请先完成移动同步，编辑草稿仍保留。'), { status: 423 });
     if (move?.status === 'pending') path = move.from;
@@ -418,8 +440,88 @@ export class LibraryService {
     else pending.push({ id: uniqueId(), vaultId, path, text, baseRevision, createdAt: Date.now() });
     await this.persist(false, true, { ...this.snapshot, pending });
     this.publish({ pending });
+  }
+  private async shelfStates() {
+    await this.ready();
+    const states = new Map<string, ShelfState>(), unavailableVaultIds: string[] = [];
+    for (const vault of this.snapshot.catalog.vaults) {
+      const file = this.files(vault.id).find(file => file.path === BOOKSHELF_PATH && !file.deleted);
+      try { states.set(vault.id, file ? parseShelf(await this.readText(vault.id, file)) : emptyShelf()); }
+      catch { unavailableVaultIds.push(vault.id); }
+    }
+    return { states, unavailableVaultIds };
+  }
+  private classifyShelf(states: Map<string, ShelfState>, unavailableVaultIds: string[]): BookshelfClassification {
+    const tabs = new Map<string, BookshelfClassification['tabs'][number]>();
+    for (const [vaultId, state] of states) for (const tab of state.tabs) {
+      const previous = tabs.get(tab.id), next = { ...tab, vaultId };
+      tabs.set(tab.id, previous ? newer(previous, next) : next);
+    }
+    const active = [...tabs.values()].filter(tab => !tab.deleted);
+    const memberships: Record<string, string[]> = Object.create(null);
+    for (const book of bookshelfBooks(this)) {
+      const matches = new Map<string, ShelfState['memberships'][number]>();
+      for (const item of states.get(book.vaultId)?.memberships ?? []) {
+        if (item.documentId ? item.documentId !== book.file.documentId : ![book.file.path, ...(book.file.aliases ?? [])].includes(item.path)) continue;
+        matches.set(item.tabId, matches.has(item.tabId) ? newer(matches.get(item.tabId)!, item) : item);
+      }
+      memberships[book.id] = active.filter(tab => matches.get(tab.id)?.included).map(tab => tab.id);
+    }
+    return { tabs: active.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), memberships, unavailableVaultIds };
+  }
+  async readBookshelf(): Promise<BookshelfClassification> {
+    const { states, unavailableVaultIds } = await this.shelfStates();
+    return this.classifyShelf(states, unavailableVaultIds);
+  }
+  async editBookshelf(edit: ShelfEdit): Promise<BookshelfClassification> {
+    await this.ready();
+    await this.mutate(async () => {
+      const { states, unavailableVaultIds } = await this.shelfStates();
+      if (unavailableVaultIds.length) throw new Error('BOOKSHELF_STATE_UNAVAILABLE');
+      const view = this.classifyShelf(states, []);
+      let stamp = Date.now();
+      for (const state of states.values()) for (const item of [...state.tabs, ...state.memberships]) stamp = Math.max(stamp, item.updatedAt + 1);
+      let vaultId: string, state: ShelfState;
+      if (edit.action === 'classify') {
+        const book = bookshelfBooks(this).find(book => book.id === edit.bookId);
+        if (!book) throw new Error('BOOKSHELF_BOOK_NOT_FOUND');
+        if (!Array.isArray(edit.add) || !Array.isArray(edit.remove) || [...edit.add, ...edit.remove].some(id => !validTabId(id))
+          || edit.add.some(id => edit.remove.includes(id))) throw new Error('INVALID_BOOKSHELF_EDIT');
+        const selected = [...new Set([...edit.add, ...edit.remove])];
+        if (selected.some(id => !view.tabs.some(tab => tab.id === id))) throw new Error('BOOKSHELF_TAB_NOT_FOUND');
+        vaultId = book.vaultId; state = states.get(vaultId)!;
+        const tabs = new Map(state.tabs.map(tab => [tab.id, tab]));
+        const memberships = new Map(state.memberships.map(item => [membershipKey(item), item]));
+        for (const id of selected) {
+          const tab = view.tabs.find(tab => tab.id === id)!;
+          // Copy its original stamp, so stale copies cannot undo a rename or removal.
+          tabs.set(id, { id, name: tab.name, updatedAt: tab.updatedAt, deleted: false });
+          const item = { tabId: id, path: book.file.path, ...(book.file.documentId ? { documentId: book.file.documentId } : {}), included: edit.add.includes(id), updatedAt: stamp };
+          memberships.set(membershipKey(item), item);
+        }
+        state = { ...state, tabs: [...tabs.values()], memberships: [...memberships.values()] };
+      } else {
+        if (!validTabId(edit.id) || !['create', 'rename', 'delete'].includes(edit.action)) throw new Error('INVALID_BOOKSHELF_EDIT');
+        const existing = view.tabs.find(tab => tab.id === edit.id);
+        if (edit.action === 'create' && [...states.values()].some(state => state.tabs.some(tab => tab.id === edit.id && tab.deleted))) throw new Error('BOOKSHELF_TAB_REMOVED');
+        const name = edit.action === 'delete' ? existing?.name : tabName(edit.name);
+        if (!name || (edit.action !== 'create' && !existing)) throw new Error('BOOKSHELF_TAB_NOT_FOUND');
+        if (view.tabs.some(tab => tab.id !== edit.id && tab.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error('BOOKSHELF_TAB_EXISTS');
+        if (edit.action === 'create' && existing) {
+          if (existing.name === name) return;
+          throw new Error('BOOKSHELF_TAB_EXISTS');
+        }
+        vaultId = existing?.vaultId ?? (edit.action === 'create' ? edit.vaultId : undefined) ?? this.snapshot.catalog.vaults[0]?.id;
+        state = states.get(vaultId)!;
+        if (!state) throw new Error('BOOKSHELF_LIBRARY_UNAVAILABLE');
+        state = { ...state, tabs: [...state.tabs.filter(item => item.id !== edit.id), { id: edit.id, name, updatedAt: stamp, deleted: edit.action === 'delete' }] };
+      }
+      const text = JSON.stringify(state); parseShelf(text);
+      const file = this.files(vaultId).find(file => file.path === BOOKSHELF_PATH);
+      await this.queueText(vaultId, BOOKSHELF_PATH, text, file?.revision ?? 0);
     });
     void this.refresh(true);
+    return this.readBookshelf();
   }
   private async flush(): Promise<void> {
     while (this.snapshot.pending.length && !this.disposed) {
@@ -437,12 +539,13 @@ export class LibraryService {
       try {
         const reading =
           edit.path.startsWith('90_系统/umeda/reading/') && edit.path.endsWith('.json');
+        const shelf = edit.path === BOOKSHELF_PATH, structured = reading || shelf;
         let file: VaultFile | undefined,
           conflicted = false,
           incompatible = false;
-        for (let attempt = 0; attempt < (reading ? 3 : 1); attempt++) {
+        for (let attempt = 0; attempt < (structured ? 3 : 1); attempt++) {
           try {
-            if (reading) {
+            if (structured) {
               let head: VaultFile | null = null;
               try {
                 head = await this.http<VaultFile>(
@@ -459,7 +562,7 @@ export class LibraryService {
                 });
                 if (reply.status !== 200)
                   throw Object.assign(new Error('阅读记录已更新。'), { status: reply.status });
-                const merged = mergeReadingStates(text, reply.body);
+                const merged = shelf ? mergeShelfStates(text, reply.body) : mergeReadingStates(text, reply.body);
                 if (!merged) {
                   incompatible = true;
                   throw Object.assign(new Error('阅读记录版本不同，已保留原记录。'), {
@@ -473,7 +576,7 @@ export class LibraryService {
             break;
           } catch (error) {
             if ((error as { status?: number }).status !== 409) throw error;
-            if (reading && !incompatible && attempt < 2) continue;
+            if (structured && !incompatible && attempt < 2) continue;
             const extension = /\.[^/.]+$/.exec(edit.path)?.[0] ?? '';
             const conflict = `${edit.path.slice(0, extension ? -extension.length : undefined)}.sync-conflict-${edit.id}${extension}`;
             file = await write(conflict, 0);

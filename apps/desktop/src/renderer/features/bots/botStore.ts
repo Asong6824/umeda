@@ -1,4 +1,5 @@
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue';
+import { companionDisplayName } from '@cindy/maker-shared/branding';
 import { readCachedBotWelcomeContext } from './botWelcomeContext';
 import { getEffectiveLocale } from '@/lib/localePreference';
 import { isModelEnabled, getModelVisibilityVersion } from '@/state/modelVisibilityPrefs';
@@ -598,7 +599,7 @@ export function normalizeDbProfile(value: unknown): BotProfile | null {
   return {
     invitation: botInvitationProgress(item.invitation),
     id: item.id,
-    name: item.name,
+    name: companionDisplayName({ id: item.id, name: item.name, templateId: item.templateId }),
     description: typeof item.description === 'string' ? item.description : '',
     identitySource: typeof item.identitySource === 'string' ? item.identitySource : '',
     userContextSource: typeof item.userContextSource === 'string' ? item.userContextSource : '',

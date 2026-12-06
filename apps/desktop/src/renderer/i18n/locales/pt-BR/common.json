@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "Painel de dados",
     "recordDetails": "Detalhes do registro de progresso",
     "verification": "Notas de verificação",
     "close": "Fechar",
@@ -3646,6 +3647,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "Visão geral das conexões",
+        "scope": "Conexões de provedores neste computador. Outros computadores e provedores compartilhados continuam na lista à esquerda.",
+        "connections": "Conexões",
+        "usage": "Cota e saldo",
+        "engine": "Mecanismo",
+        "provider": "Provedor / Gateway",
+        "models": "Modelos",
+        "configuredOnly": "Apenas relações configuradas, não caminhos de execução observados. A seleção de contas e os resultados de alternativas em gateways externos não estão disponíveis.",
+        "unknownRoute": "Sem endereço de acesso",
+        "suspended": "Desativado",
+        "disconnected": "Não conectado",
+        "modelCount": "Modelos configurados: {{count}}",
+        "modelUnavailable": "Indisponível",
+        "allModels": "Ver todos os modelos",
+        "emptyEngine": "Não há provedores configurados para este mecanismo.",
+        "empty": "Não há conexões de provedores neste computador.",
+        "usageNote": "Usa os dados da conta e os intervalos de atualização existentes. Contas, moedas e períodos de cota diferentes não são somados. Abra um provedor para ver os detalhes.",
+        "noUsage": "Sem dados de cota ou saldo. O provedor pode não permitir a leitura ou ainda não respondeu.",
+        "openToCheck": "Abra os detalhes do provedor para verificar a conexão."
+      },
       "localCliDescription": "Usa as configurações de API da CLI deste computador. Edite a configuração da CLI e reinicie o Umeda para aplicar as alterações.",
       "llamacpp": {
         "ownedElsewhere": "O serviço de modelos está em execução em outra instância do Cindy. Baixe modelos ou altere o contexto nela, ou pare o serviço dela primeiro.",
@@ -20123,6 +20145,7 @@
     "openFailed": "Não foi possível abrir o GitHub."
   },
   "umedaKos": {
+    "bookshelf": "Estante",
     "title": "KOS",
     "unavailable": "Conecte seu relay pessoal para usar o KOS."
   }

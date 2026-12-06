@@ -692,38 +692,11 @@ async function prepareViaCdn(
 // ── splash 顺序检查 helpers ──────────────────────────────────────────────────
 
 export async function peekNeedsDownload(
-  kind: AgentBinaryKind,
-  opts: Pick<PrepareOpts, 'checkForUpdates'> = {},
+  _kind: AgentBinaryKind,
+  _opts: Pick<PrepareOpts, 'checkForUpdates'> = {},
 ): Promise<boolean> {
   // Umeda never downloads runtimes (dev and packaged), so the splash never shows a download step.
-  if (kind || opts) return false;
-  // dev 模式永不下载 (findDevBinary 命中 / 缺失都不走 OSS)
-  if (!app.isPackaged) return false;
-  opts = { ...opts, checkForUpdates: resolveUpdateCheck(kind, opts.checkForUpdates) };
-  // Linux(cc/codex):manifest 有段 → 走通用 CDN peek(与 mac/win 同口径);
-  // 无段(旧 canary / 首发渠道)→ 只看私有 fallback 是否已就位(fs 快查)。
-  // peek 时 manifest 未缓存则做一次跨 vendor 的短超时探测(3s,single-flight +
-  // 失败负缓存),与 prepare 判据对齐又不拖慢离线首启:两个 vendor 的 peek
-  // 串行调用共享同一探测,offline 首启只损失 3s 而非 2×30s。
-  // PATH 与版本探测统一留给可取消的 async prepare。
-  // pi 各平台统一走 manifest peek(可选资产:manifest 缺字段 → false)。
-  if (process.platform === 'linux' && kind !== 'pi') {
-    let manifest = getCachedManifest();
-    if (manifest) {
-      // 缓存里已有 manifest(如并发启动 updater 已拉取并缓存):探测失败
-      // 标记立即作废——CDN 资产已可用,不能让 prepare 因旧标记跳过 CDN 腿。
-      skipCdnUntilNextProbeSuccess = false;
-    } else {
-      manifest = await probeManifestForPeek();
-    }
-    if (manifest && getVendorAsset(manifest, CONFIG[kind].manifestField)) {
-      const needsDownload = await getBase(kind).peekNeedsDownload(opts);
-      if (!needsDownload || opts.checkForUpdates) return needsDownload;
-    }
-    if (opts.checkForUpdates === false) return await findUsableLinuxRuntimeFallbackBinary(kind) === null;
-    return findCachedLinuxRuntimeFallbackBinary(kind) === null;
-  }
-  return getBase(kind).peekNeedsDownload(opts);
+  return false;
 }
 
 export async function getInstallState(kind: AgentBinaryKind): Promise<VendorRuntimeState> {

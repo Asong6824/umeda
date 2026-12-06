@@ -1,5 +1,25 @@
 # 跨端协议兼容
 
+## Umeda 书架分类（2026-12-06，加性内部命令）
+
+App／内嵌页资料桥追加 `readBookshelf` 与 `editBookshelf`，旧命令和快照保持不变；旧宿主
+不支持时仅显示分类读取错误，原书籍仍可打开。分类保存在各资料库的
+`90_系统/umeda/bookshelf.json`，使用既有文本保存、持久 outbox 和文件同步，按分类 ID／
+稳定书籍身份与更新时间合并，移除关系保留墓碑。未知版本／损坏文件不覆盖，沿既有冲突恢复。
+Agent 的四个渐进工具复用同一本机服务，类目总览可发现书架；查询分页并标明缓存范围和
+`partial`，不默认下载 PDF／EPUB 或启动模型。没有新增 IPC channel、Device Link 帧、
+allowlist、服务器端点、数据库 migration 或全局 system prompt，无需服务端部署。
+
+## Umeda 本地书籍封面查询（2026-12-06，加性内部命令）
+
+本机资料 `library` 桥追加 `readLocalBinaryPart`，沿用原分块参数与 Base64 响应、256 KiB
+范围校验；原 `readBinaryPart` 和其他命令不变。它只读已有缓存；Desktop 可在未命中时
+读取当前中转的已配置托管副本。完整内容大小与哈希由读取方复验，不下载或自动修复缓存。
+使用独立命令而非可能被旧宿主忽略的参数：旧宿主拒绝时保留书名占位，禁止联网回退。
+
+这是同一安装包内的 App／WebView 领域命令，不经过 Device Link，也不新增 REST、
+Worker、自建中转帧或 allowlist。无需服务端部署；单书失败不重置共享连接、不触发 Agent。
+
 ## Umeda 本机资料领域命令（2026-11-21，0.3.0）
 
 KOS 宿主 `library` 桥追加 `search`、`pinOffline`、`cancelOffline`、`diagnostics`。

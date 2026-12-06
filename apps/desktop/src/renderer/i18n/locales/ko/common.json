@@ -1,5 +1,6 @@
 {
   "umedaWork": {
+    "workbench": "데이터 대시보드",
     "recordDetails": "진행 기록 상세",
     "verification": "검증 내용",
     "close": "닫기",
@@ -3556,6 +3557,27 @@
       }
     },
     "providers": {
+      "overview": {
+        "title": "연결 개요",
+        "scope": "이 컴퓨터의 제공자 연결입니다. 다른 컴퓨터와 공유 제공자는 왼쪽 목록에서 확인하세요.",
+        "connections": "연결 관계",
+        "usage": "할당량 및 잔액",
+        "engine": "엔진",
+        "provider": "제공자 / 게이트웨이",
+        "models": "모델",
+        "configuredOnly": "설정된 관계만 표시하며 실제 실행 경로는 아닙니다. 외부 게이트웨이의 계정 선택 및 대체 결과는 제공되지 않습니다.",
+        "unknownRoute": "접속 주소 없음",
+        "suspended": "사용 중지",
+        "disconnected": "연결되지 않음",
+        "modelCount": "설정된 모델: {{count}}",
+        "modelUnavailable": "사용 불가",
+        "allModels": "모든 모델 보기",
+        "emptyEngine": "이 엔진에 설정된 제공자가 없습니다.",
+        "empty": "이 컴퓨터에 제공자 연결이 없습니다.",
+        "usageNote": "기존 계정 데이터와 갱신 주기를 사용합니다. 서로 다른 계정, 통화, 할당량 기간은 합산하지 않습니다. 제공자를 열면 상세 정보를 볼 수 있습니다.",
+        "noUsage": "할당량 또는 잔액 데이터가 없습니다. 읽기를 지원하지 않거나 아직 결과를 받지 못했습니다.",
+        "openToCheck": "제공자 상세 정보를 열어 연결 상태를 확인하세요."
+      },
       "localCliDescription": "이 컴퓨터의 CLI API 설정을 사용합니다. CLI 설정을 변경한 후 Umeda를 다시 시작하면 적용됩니다.",
       "llamacpp": {
         "ownedElsewhere": "다른 Cindy 인스턴스에서 모델 서비스가 실행 중입니다. 해당 인스턴스에서 모델을 다운로드하거나 컨텍스트를 변경하거나, 먼저 서비스를 중지하세요.",
@@ -19864,6 +19886,7 @@
     "openFailed": "GitHub를 열지 못했습니다."
   },
   "umedaKos": {
+    "bookshelf": "책장",
     "title": "KOS",
     "unavailable": "KOS를 사용하려면 개인 릴레이에 연결하세요."
   }
