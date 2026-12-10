@@ -19,12 +19,15 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   # Official Microsoft build; keep in step with onnxruntime-android in ../android/build.gradle.
-  s.dependency 'onnxruntime-objc', '1.30.0'
+  s.dependency 'CindyOnnxRuntimeSDK', '1.30.0'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    'SWIFT_COMPILATION_MODE' => 'wholemodule'
+    'SWIFT_COMPILATION_MODE' => 'wholemodule',
+    'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17',
+    'GCC_ENABLE_CPP_EXCEPTIONS' => 'YES',
+    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_ROOT}/CindyOnnxRuntimeSDK/Headers"'
   }
 
-  s.source_files = '**/*.{h,m,swift}'
+  s.source_files = '**/*.{h,m,mm,swift}'
 end

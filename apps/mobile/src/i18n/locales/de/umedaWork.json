@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "Start",
+    "recent": "Letzte Arbeiten",
+    "continue": "Weiterarbeiten",
+    "continueHint": "Offene Arbeiten, nach letzter Aktualisierung sortiert.",
+    "select": "Wähle einen Eintrag, um die Details zu sehen und weiterzuarbeiten.",
+    "empty": "Keine offenen Arbeiten zum Fortsetzen",
+    "remoteTasks": "Remote-Aufgaben"
+  },
+  "navigation": {
+    "collapse": "Navigation einklappen",
+    "expand": "Navigation ausklappen"
+  },
   "bookshelf": "Bücherregal",
   "workbench": "Daten-Dashboard",
   "recordDetails": "Details zum Fortschrittseintrag",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
 import { bookshelfBooks, bookshelfReading, type ShelfBook } from '../bookshelf/model';
@@ -97,7 +97,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
       <header className="bookshelf-header"><div><h1>{t('bookshelf')}</h1><p>{tf('bookshelfCount', { n: books.length })} · {t('bookshelfHint')}</p></div>
         <div className="bookshelf-header-actions"><span role="status">{snapshot.loading ? t('syncing') : snapshot.offline ? t('offline') : snapshot.pending.length ? `${snapshot.pending.length} ${t('pending')}` : t('synced')}</span>
           <button onClick={() => void refresh()}><Icon name="refresh" />{t('refresh')}</button>
-          <button onClick={() => void leave()}><Icon name="back" />{t('back')}</button></div>
+          <button className="bookshelf-exit" onClick={() => void leave()}><Icon name="back" />{t('back')}</button></div>
       </header>
       <div className="bookshelf-toolbar"><label className="bookshelf-search"><Icon name="search" /><input aria-label={t('bookshelfSearch')} placeholder={t('bookshelfSearch')} maxLength={200} value={query} onChange={event => setQuery(event.target.value)} /></label>
         <button className="bookshelf-new-category" disabled={!categoryReady || categoryBusy || !snapshot.catalog.vaults.length} onClick={event => openCategoryForm('create', event.currentTarget)}><Icon name="plus" />{t('shelfNewCategory')}</button>
@@ -155,6 +155,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
 
 function BookTile({ store, book, open, active, categories, classify }: { store: LibraryModel; book: ShelfBook; open(): void; active: boolean; categories: string[]; classify: React.ReactNode }) {
   const [reading, setReading] = useState<Reading | null>(null), [failed, setFailed] = useState(false);
+  const readingId = useId();
   const identity = readerIdentity(book.vaultId, book.file);
   const paths = new Set([identity.readingPath, ...identity.legacyReadingPaths]);
   const recordVersion = JSON.stringify(store.files(book.vaultId).filter(file => paths.has(file.path)).map(file => [file.path, file.hash]));
@@ -167,12 +168,14 @@ function BookTile({ store, book, open, active, categories, classify }: { store: 
   }, [store, book.id, book.file.hash, aliases, recordVersion, active]);
   const offline = store.getSnapshot().downloads?.some(item => item.vaultId === book.vaultId && item.status === 'ready' && item.hash === book.file.hash
     && (book.file.documentId ? item.documentId === book.file.documentId : item.path === book.file.path));
+  const readingLabel = failed ? t('readingUnknown') : !reading ? t('readingRecordLoading') : reading.started ? t('continueReading') : t('readingNotRecorded');
   return <article className="bookshelf-book">
-    <button className="bookshelf-open" data-shelf-book={book.id} onClick={open} aria-label={`${t('openBook')} · ${book.title}`}>
+    <button className="bookshelf-open" data-shelf-book={book.id} onClick={open} aria-label={`${t(reading?.started && !failed ? 'continueReading' : 'openBook')} · ${book.title}`} aria-describedby={readingId}>
       <BookCover store={store} book={book} enabled={active} />
       <div className="bookshelf-book-copy"><strong title={book.title}>{book.title}</strong><span title={book.author || undefined}>{book.author || t('bookAuthorUnknown')}</span>
-        <div className="bookshelf-book-meta"><span>{book.format.toUpperCase()}</span><span>{failed ? t('readingUnknown') : !reading ? t('loading') : reading.progress != null ? `${Math.round(reading.progress * 100)}%` : reading.started ? t('continueReading') : t('readingNotRecorded')}</span></div>
-        <div className="bookshelf-book-meta"><span title={book.vaultName}>{book.vaultName}</span>{reading && reading.annotations > 0 && <span>{tf('bookMarks', { n: reading.annotations })}</span>}</div>
+        <div className="bookshelf-book-reading" id={readingId}><span>{readingLabel}</span>{!failed && reading?.progress != null && <span>{Math.round(reading.progress * 100)}%</span>}</div>
+        <div className="bookshelf-book-meta"><span>{book.format.toUpperCase()}</span><span title={book.vaultName}>{book.vaultName}</span></div>
+        {reading && reading.annotations > 0 && <small>{tf('bookMarks', { n: reading.annotations })}</small>}
         <div className="bookshelf-book-status">
           {offline && <small className="bookshelf-book-offline">{t('availableOffline')}</small>}
           {offline && !!categories.length && <span aria-hidden="true">·</span>}
@@ -211,6 +214,6 @@ function BookCover({ store, book, enabled }: { store: LibraryModel; book: ShelfB
   }, [store, enabled, visible, book.id, book.file.hash]);
   return <div ref={target} className={`bookshelf-cover${ready ? ' has-cover' : ''}`} aria-hidden="true">
     {book.format === 'pdf' && <canvas ref={canvas} />}{image && <img src={image} alt="" onLoad={() => setReady(true)} onError={() => { setReady(false); setImage(''); }} />}
-    {!ready && <div className="bookshelf-cover-title"><span>{book.format.toUpperCase()}</span><strong>{book.title}</strong><span>{book.author}</span></div>}
+    {!ready && <div className="bookshelf-cover-placeholder"><Icon name="book" width={32} height={32} /><span>{book.format.toUpperCase()}</span></div>}
   </div>;
 }

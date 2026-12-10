@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { runWorkStore, type WorkSqlDatabase } from '@cindy/maker-shared/work-store';
 import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkReplicaRequest } from '@cindy/maker-shared/work-replication';
 import { createWorkSyncLoop, syncWork } from '@cindy/maker-shared/work-sync';
-import type { WorkManagementRequest, WorkManagementResponse } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkManagementRequest, WorkManagementResponse } from '@cindy/maker-shared/work-management';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { personalRelayStorageScope } from '@/storage/personalRelayScope';
@@ -15,6 +15,7 @@ function changed() { for (const listener of listeners) { try { listener(); } cat
 interface WorkRuntime {
   key: string;
   execute(request: WorkManagementRequest): Promise<WorkManagementResponse>;
+  recent(limit: number): Promise<WorkItem[]>;
   replica(request: WorkReplicaRequest): Promise<Record<string, unknown>>;
   wake(): void;
   pause(): void;
@@ -86,6 +87,11 @@ export function mobileWork(): WorkRuntime | null {
   };
   const pause = () => { loop?.stop(); loop = undefined; for (const controller of controllers) controller.abort(); };
   active = { key, replica, wake: start, pause,
+    recent(limit) {
+      // A local read projection, not a new wire command or another sync loop.
+      return transact(db => (db.prepare("SELECT data FROM umeda_work_items WHERE status NOT IN ('done','cancelled') ORDER BY updated_at DESC, id DESC LIMIT ?")
+        .all(Math.max(1, Math.min(50, Math.floor(limit) || 20))) as { data: string }[]).map(row => JSON.parse(row.data) as WorkItem));
+    },
     async execute(request) {
       const transaction = { request, actor: { kind: 'user' as const }, created_id: randomUUID(), now: Date.now() };
       const result = await transact(db => {

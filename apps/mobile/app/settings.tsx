@@ -970,7 +970,7 @@ export default function SettingsScreen() {
           ) : null}
         </SettingsGroup>
 
-        {/* 关于这台手机 */}
+        {/* 当前设备 */}
         {aboutSection ? (
           <SettingsGroup footer={aboutSection.footer} title={aboutSection.title}>
             {aboutSection.rows.map((row) => (
@@ -1178,6 +1178,9 @@ export default function SettingsScreen() {
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   safeArea: { backgroundColor: colors.surface, flex: 1 },
   content: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
     gap: spacing.xl,
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.lg,

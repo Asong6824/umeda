@@ -142,7 +142,7 @@
     "googleUnavailable": "Google push is unavailable. Enable the background chat connection to receive messages."
   },
   "about": {
-    "sectionTitle": "About This Phone",
+    "sectionTitle": "About This Device",
     "deviceName": "Device Name",
     "deviceNameDetail": "Shown in the computer’s authorization list.",
     "platform": "Platform",

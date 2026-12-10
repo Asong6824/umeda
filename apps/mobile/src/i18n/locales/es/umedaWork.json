@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "Inicio",
+    "recent": "Trabajo reciente",
+    "continue": "Continuar",
+    "continueHint": "Trabajo pendiente ordenado por última actualización.",
+    "select": "Selecciona un elemento para ver sus detalles y continuar.",
+    "empty": "No hay trabajo pendiente que continuar",
+    "remoteTasks": "Tareas remotas"
+  },
+  "navigation": {
+    "collapse": "Contraer navegación",
+    "expand": "Expandir navegación"
+  },
   "bookshelf": "Estantería",
   "workbench": "Panel de datos",
   "recordDetails": "Detalles del progreso",

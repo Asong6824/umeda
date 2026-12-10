@@ -1,4 +1,5 @@
 import { UMEDA_STANDALONE } from '@/config/standalone';
+import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
 import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import { taskListSessionTarget } from './sessionDrawerNavigation';
 import type { ViewInstance } from 'react-native';
@@ -1888,11 +1889,12 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     setDeviceMenuOpen(true);
   }, []);
 
+  const primaryNavigation = usePrimaryNavigation();
   const openChromeMenu = useCallback(() => {
     pendingMenuActionRef.current = null;
     setDeviceMenuOpen(false);
-    setChromeMenuOpen(true);
-  }, []);
+    if (primaryNavigation) primaryNavigation.openMenu(); else setChromeMenuOpen(true);
+  }, [primaryNavigation]);
 
   const onListScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     homeScrollY.value = event.nativeEvent.contentOffset.y;

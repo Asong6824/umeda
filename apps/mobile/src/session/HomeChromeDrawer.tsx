@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ViewInstance } from 'react-native';
 /**
  * HomeChromeDrawer —— 首页左上角系统菜单。
@@ -22,6 +23,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -70,6 +72,7 @@ const DRAWER_WIDTH_RATIO = 0.82;
 
 export function HomeChromeDrawer({
   accountActionsAvailable = true,
+  navigationContent,
   closeInstant = false,
   onClose,
   onClosed,
@@ -89,6 +92,8 @@ export function HomeChromeDrawer({
   user,
 }: {
   accountActionsAvailable?: boolean;
+  /** Personal app navigation uses the same entries in its sidebar and drawer. */
+  navigationContent?: ReactNode;
   /** 去设置时为 true:抽屉留在原地被设置页盖住,自己不播关闭动画。 */
   closeInstant?: boolean;
   onClose(): void;
@@ -312,7 +317,7 @@ export function HomeChromeDrawer({
           testID="home.chromeMenu.panel"
           onLayout={() => setPanelReady(true)}
         >
-          <View style={[styles.panelContent, {
+          <ScrollView contentContainerStyle={[styles.panelContent, {
             paddingBottom: insets.bottom,
             paddingLeft: insets.left,
             paddingTop: insets.top + spacing.xl,
@@ -339,6 +344,7 @@ export function HomeChromeDrawer({
 
             <View style={styles.divider} />
 
+            {navigationContent ?? <>
             <Pressable
               accessibilityLabel={t("devices.list.a11y.openSearch")}
               accessibilityRole="button"
@@ -412,6 +418,7 @@ export function HomeChromeDrawer({
               </Text>
             </Pressable>
 
+            </>}
             {accountActionsAvailable ? (
               <>
                 <Pressable
@@ -455,7 +462,7 @@ export function HomeChromeDrawer({
                 </Pressable>
               </>
             ) : null}
-          </View>
+          </ScrollView>
         </Animated.View>
       </GestureDetector>
     </View>
@@ -517,7 +524,7 @@ const makeStyles = (colors: ThemeColors) =>
       top: 0,
     },
     panelContent: {
-      flex: 1,
+      flexGrow: 1,
       borderTopRightRadius: radius.container,
       borderBottomRightRadius: radius.container,
       overflow: "hidden",

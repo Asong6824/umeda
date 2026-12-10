@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "首頁",
+    "recent": "最近工作",
+    "continue": "繼續處理",
+    "continueHint": "依最近更新時間排列，繼續處理尚未結束的工作。",
+    "select": "選擇一項工作，在這裡查看詳情並繼續處理。",
+    "empty": "暫無待繼續處理的工作",
+    "remoteTasks": "遠端任務"
+  },
+  "navigation": {
+    "collapse": "收起主導覽",
+    "expand": "展開主導覽"
+  },
   "bookshelf": "書架",
   "workbench": "資料看板",
   "recordDetails": "進展紀錄詳情",

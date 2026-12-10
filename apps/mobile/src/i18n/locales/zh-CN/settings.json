@@ -142,7 +142,7 @@
     "googleUnavailable": "Google 推送暂不可用。可开启后台消息连接接收消息。"
   },
   "about": {
-    "sectionTitle": "关于这台手机",
+    "sectionTitle": "关于这台设备",
     "deviceName": "设备名称",
     "deviceNameDetail": "显示在电脑的授权列表中",
     "platform": "平台",

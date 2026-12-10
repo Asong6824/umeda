@@ -142,7 +142,7 @@
     "googleUnavailable": "Google 推播暫時無法使用。可開啟背景訊息連線接收訊息。"
   },
   "about": {
-    "sectionTitle": "關於這臺手機",
+    "sectionTitle": "關於這臺裝置",
     "deviceName": "裝置名稱",
     "deviceNameDetail": "顯示在電腦的授權列表中",
     "platform": "平臺",

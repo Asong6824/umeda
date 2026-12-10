@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "ホーム",
+    "recent": "最近の作業",
+    "continue": "作業を続ける",
+    "continueHint": "未完了の作業を更新日時順に表示します。",
+    "select": "項目を選択して詳細を確認し、作業を続けましょう。",
+    "empty": "続ける作業はありません",
+    "remoteTasks": "リモートタスク"
+  },
+  "navigation": {
+    "collapse": "ナビゲーションを折りたたむ",
+    "expand": "ナビゲーションを展開"
+  },
   "bookshelf": "本棚",
   "workbench": "データダッシュボード",
   "recordDetails": "進捗記録の詳細",

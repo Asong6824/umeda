@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "Home",
+    "recent": "Recent work",
+    "continue": "Continue working",
+    "continueHint": "Recently updated work that is still open.",
+    "select": "Select an item to see its details and continue working.",
+    "empty": "No open work to continue",
+    "remoteTasks": "Remote tasks"
+  },
+  "navigation": {
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation"
+  },
   "bookshelf": "Bookshelf",
   "workbench": "Data Dashboard",
   "recordDetails": "Progress record details",

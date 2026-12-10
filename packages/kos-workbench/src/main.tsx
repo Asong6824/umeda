@@ -10,6 +10,8 @@ import { setLocale } from './messages';
 
 // Embedded Mobile and QA entry; Desktop imports KnowledgeApp directly.
 const boot = window.__UMEDA_BOOT__;
+// Host identity survives iPad window resizing and switching between touch/trackpad.
+document.documentElement.dataset.platform = boot?.platform ?? 'desktop';
 setLocale(boot?.locale ?? navigator.language);
 document.documentElement.dataset.theme = boot?.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 if (boot?.colors) {
@@ -32,7 +34,7 @@ const work = dashboardWorkSource(host, listener => {
   window.addEventListener('umeda-work-change', listener);
   return () => window.removeEventListener('umeda-work-change', listener);
 });
-const render = (locale = boot?.locale ?? navigator.language) => root.render(boot?.screen === 'dashboard' ? <DashboardApp store={store} work={work} locale={locale} /> : boot?.screen === 'bookshelf' ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} />);
+const render = (locale = boot?.locale ?? navigator.language) => root.render(boot?.screen === 'dashboard' ? <DashboardApp store={store} work={work} locale={locale} /> : boot?.screen === 'bookshelf' ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} initialView={boot?.platform === 'mobile' ? 'files' : 'whiteboards'} />);
 render();
 window.addEventListener('umeda-locale-change', event => {
   const locale = (event as CustomEvent<unknown>).detail;

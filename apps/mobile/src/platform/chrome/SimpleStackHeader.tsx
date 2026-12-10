@@ -49,6 +49,7 @@ export const simpleScrollInsetProps = Platform.OS === "ios"
 export function SimpleStackHeader({
   action,
   right,
+  leading,
   rightToolbar,
   backTestID,
   onBack,
@@ -59,6 +60,8 @@ export function SimpleStackHeader({
 }: {
   action?: MainWindowAction;
   right?: ReactNode;
+  /** A top-level page uses its native menu control instead of a back control. */
+  leading?: ReactNode;
   /** Native toolbar elements, rendered beside Stack.Screen rather than inside headerRight. */
   rightToolbar?: ReactNode;
   backTestID?: string;
@@ -84,6 +87,7 @@ export function SimpleStackHeader({
     return (
       <ScreenHeader
         action={action}
+        leading={leading}
         right={right}
         backTestID={backTestID}
         onBack={onBack}
@@ -121,7 +125,7 @@ export function SimpleStackHeader({
       }}
     />
     {rightToolbar}
-    {onBack ? <Stack.Toolbar placement="left">
+    {leading ? <Stack.Toolbar placement="left"><Stack.Toolbar.View hidesSharedBackground><View>{leading}</View></Stack.Toolbar.View></Stack.Toolbar> : onBack ? <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button icon="chevron.backward" onPress={onBack} accessibilityLabel={t('shared.back')} />
     </Stack.Toolbar> : null}
     </>

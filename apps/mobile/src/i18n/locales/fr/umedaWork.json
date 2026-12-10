@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "Accueil",
+    "recent": "Travail récent",
+    "continue": "Continuer",
+    "continueHint": "Travail encore ouvert, classé par dernière mise à jour.",
+    "select": "Sélectionnez un élément pour voir ses détails et continuer.",
+    "empty": "Aucun travail en cours à reprendre",
+    "remoteTasks": "Tâches à distance"
+  },
+  "navigation": {
+    "collapse": "Réduire la navigation",
+    "expand": "Développer la navigation"
+  },
   "bookshelf": "Bibliothèque",
   "workbench": "Tableau de bord",
   "recordDetails": "Détails de la progression",

@@ -2,8 +2,9 @@ import { workbenchReplyScript } from './bridge';
 import { subscribeVaultChanges } from './events';
 import { vaultStorageScope } from './scope';
 import { mobileLibrary } from './runtime';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { AppState, Linking, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
+import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useRouter } from 'expo-router';
@@ -21,15 +22,26 @@ import { validCardAiRequest } from '../../../../packages/kos-workbench/src/cards
 import { parseDashboardWorkRead, parseDashboardWorkPage } from '../../../../packages/kos-workbench/src/dashboard/model';
 import { dashboardOpenId } from '../../../../packages/kos-workbench/src/dashboard/work';
 import { mobileWork, subscribeWorkChanges } from '@/work-management/runtime';
+import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
+import type { NavigationLeaveGuard } from '@/navigation/PrimaryNavigationContext';
 
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
 export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bookshelf' }) {
   const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
-  const insets = useSafeAreaInsets(), { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets(), { width } = useAdaptiveWindow();
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
   const route = getActiveSelfHostedRelay();
   const goHome = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
+  const navigation = usePrimaryNavigation(), pendingLeave = useRef<(() => void) | null>(null), leaveCompleted = useRef(false);
+  const requestLeave = useCallback<NavigationLeaveGuard>(leave => {
+    if (leaveCompleted.current) return;
+    if (route?.authMode !== 'none' || !ready.current) { leave(); return; }
+    pendingLeave.current = leave;
+    // Reuse KOS's flushBeforeLeave acknowledgement, including its save-error UI.
+    webview.current?.injectJavaScript("if(window.umedaWorkbenchClose){void window.umedaWorkbenchClose();}else{window.ReactNativeWebView.postMessage(JSON.stringify({id:'leave',operation:'navigateHome'}));}true;");
+  }, [route?.authMode]);
+  useLayoutEffect(() => navigation?.registerLeaveGuard(requestLeave), [navigation, requestLeave]);
   const scope = useMemo(() => route ? vaultStorageScope(owner.accountKey, route) : '', [owner.accountKey, generation]);
   const source = useMemo(() => ({ html: KOS_WORKBENCH_HTML, baseUrl: 'https://umeda-workbench.invalid/' }), []);
   const mobileColors = useMemo(() => ({
@@ -150,7 +162,13 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         const url = new URL(String(payload.url));
         if (url.protocol !== 'https:' || url.username || url.password) throw new Error('invalid');
         await Linking.openURL(url.href);
-      } else if (message.operation === 'navigateHome') { goHome(); return; }
+      } else if (message.operation === 'navigateHome') {
+        if (leaveCompleted.current) return;
+        leaveCompleted.current = true;
+        const leave = pendingLeave.current; pendingLeave.current = null;
+        if (leave) leave(); else goHome();
+        return;
+      }
       else throw new Error('invalid');
       if (valid()) webview.current?.injectJavaScript(workbenchReplyScript({ id, result }));
       if (taskDraft && valid()) router.push({ pathname: '/sessions/new', params: { draft: taskDraft } });
@@ -163,10 +181,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   };
   return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
-    <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : 'KOS'} onBack={() => {
-      if (route?.authMode === 'none' && ready.current) webview.current?.injectJavaScript("if(window.umedaWorkbenchClose){void window.umedaWorkbenchClose();}else{window.ReactNativeWebView.postMessage(JSON.stringify({id:'leave',operation:'navigateHome'}));}true;");
-      else goHome();
-    }} />
+    <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')} onBack={() => requestLeave(goHome)} />
     {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}`} ref={webview} source={source} style={styles.webview}
       onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; }} onError={() => { ready.current = false; }}
       onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}

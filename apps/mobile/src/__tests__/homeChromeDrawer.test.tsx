@@ -50,6 +50,7 @@ vi.mock('react-native', async () => {
     }, children);
   return {
     View,
+    ScrollView: View,
     Pressable: View,
     Image: () => null,
     AccessibilityInfo: { setAccessibilityFocus: vi.fn() },

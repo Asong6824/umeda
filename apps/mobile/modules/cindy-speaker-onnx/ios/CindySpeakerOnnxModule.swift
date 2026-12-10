@@ -1,7 +1,6 @@
 import CommonCrypto
 import ExpoModulesCore
 import Foundation
-import onnxruntime_objc
 
 /// Runs the speaker filter models (Silero VAD and the voiceprint model) with
 /// ONNX Runtime. All feature extraction and gating logic lives in shared
@@ -9,9 +8,7 @@ import onnxruntime_objc
 /// tensors through them, one call at a time on its own serial queue.
 public class CindySpeakerOnnxModule: Module {
   private let queue = DispatchQueue(label: "com.xdtmaker.speakeronnx", qos: .userInitiated)
-  private var env: ORTEnv?
-  private var sessions: [String: ORTSession] = [:]
-  private var loadedPaths: [String: String] = [:]
+  private let runtime = CindySpeakerOnnxRuntime()
 
   public func definition() -> ModuleDefinition {
     Name("CindySpeakerOnnx")
@@ -19,25 +16,13 @@ public class CindySpeakerOnnxModule: Module {
     /// Loads (or keeps) both models. Same paths as last time is a no-op.
     AsyncFunction("loadModels") { (vadPath: String, embeddingPath: String) in
       try self.queue.sync {
-        let wanted = ["vad": vadPath, "embedding": embeddingPath]
-        if wanted == self.loadedPaths { return }
-        let env = try self.env ?? ORTEnv(loggingLevel: ORTLoggingLevel.warning)
-        self.env = env
-        var next: [String: ORTSession] = [:]
-        for (name, path) in wanted {
-          let options = try ORTSessionOptions()
-          try options.setIntraOpNumThreads(1)
-          next[name] = try ORTSession(env: env, modelPath: path, sessionOptions: options)
-        }
-        self.sessions = next
-        self.loadedPaths = wanted
+        try self.runtime.loadModels(withVADPath: vadPath, embeddingPath: embeddingPath)
       }
     }
 
     AsyncFunction("unloadModels") {
       self.queue.sync {
-        self.sessions = [:]
-        self.loadedPaths = [:]
+        self.runtime.unloadModels()
       }
     }
 
@@ -46,44 +31,8 @@ public class CindySpeakerOnnxModule: Module {
     /// dims and its float32 data as base64.
     AsyncFunction("run") { (model: String, names: [String], dims: [[Int]], packed: Data) -> [String: [String: Any]] in
       try self.queue.sync {
-        guard let session = self.sessions[model] else {
-          throw SpeakerOnnxException("model \(model) is not loaded")
-        }
-        guard names.count == dims.count else {
-          throw SpeakerOnnxException("names and dims differ in length")
-        }
-        var inputs: [String: ORTValue] = [:]
-        var offset = 0
-        for (index, name) in names.enumerated() {
-          let shape = dims[index]
-          let count = shape.reduce(1, *)
-          let byteCount = count * MemoryLayout<Float>.size
-          guard count >= 0, offset + byteCount <= packed.count else {
-            throw SpeakerOnnxException("input \(name) exceeds the packed data")
-          }
-          let bytes = NSMutableData(data: packed.subdata(in: offset..<(offset + byteCount)))
-          inputs[name] = try ORTValue(
-            tensorData: bytes,
-            elementType: ORTTensorElementDataType.float,
-            shape: shape.map { NSNumber(value: $0) }
-          )
-          offset += byteCount
-        }
-        guard offset == packed.count else {
-          throw SpeakerOnnxException("packed data has trailing bytes")
-        }
-        let outputNames = Set(try session.outputNames())
-        let outputs = try session.run(withInputs: inputs, outputNames: outputNames, runOptions: nil)
-        var result: [String: [String: Any]] = [:]
-        for (name, value) in outputs {
-          let info = try value.tensorTypeAndShapeInfo()
-          let data = try value.tensorData() as Data
-          result[name] = [
-            "dims": info.shape.map { $0.intValue },
-            "base64": data.base64EncodedString(),
-          ]
-        }
-        return result
+        return try self.runtime.runModel(model, names: names,
+          dimensions: dims.map { $0.map { NSNumber(value: $0) } }, packedData: packed)
       }
     }
 

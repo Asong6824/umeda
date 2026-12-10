@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   appState: 'active', appListeners: new Set<(value: string) => void>(), loops: new Set<object>(),
   pan: {} as Record<string, (...args: any[]) => any>, divider: null as any,
   deferMeasure: false, measurements: [] as (() => void)[],
+  umeda: false,
   platform: 'android', reduceMotion: true as boolean | null, segments: ['devices'], width: 1000, anchorWidth: 1000, mounts: 0, unmounts: 0,
 }));
 vi.mock('expo-constants', () => ({ default: { executionEnvironment: 'standalone' }, ExecutionEnvironment: { StoreClient: 'storeClient' } }));
@@ -25,6 +26,7 @@ vi.mock('@/theme', async () => ({
 }));
 vi.mock('lucide-react-native', () => ({ LoaderCircle: () => <i data-spinner /> }));
 vi.mock('expo-router', () => ({ useSegments: () => state.segments }));
+vi.mock('@/config/standalone', () => ({ get UMEDA_STANDALONE() { return state.umeda; } }));
 vi.mock('@/hooks/useReduceMotion', () => ({ useReduceMotionEnabled: () => state.reduceMotion }));
 vi.mock('@/platform/AdaptiveWindowContext', () => ({ useAdaptiveWindow: () => ({
   width: state.width, height: 800, regularWidth: true, regularHeight: true,
@@ -103,8 +105,27 @@ afterEach(() => {
   state.deferMeasure = false; state.measurements = [];
   state.divider = null; state.pan = {};
   state.appState = 'active';
+  state.umeda = false;
   expect(state.loops.size).toBe(0);
   expect(state.appListeners.size).toBe(0);
+});
+
+// Unit: Umeda now has a work-first homepage. A retained Android remote list
+// must not cover it; previous tests only exercised the remote-task homepage.
+// Minimum: remote home → index → remote home, using the real resident host.
+it('hides the retained remote list on the personal work homepage without destroying it', () => {
+  state.umeda = true; state.segments = ['devices'];
+  const host = document.createElement('div'), root = createRoot(host); roots.push(root);
+  const render = () => act(() => root.render(<Scene homeSelect={() => {}} />));
+  render();
+  const list = host.querySelector('[data-select]');
+  expect(host.querySelector('[data-host]')?.getAttribute('data-pointer')).toBe('box-none');
+  state.segments = ['index']; render();
+  expect(host.querySelector('[data-host]')?.getAttribute('data-pointer')).toBe('none');
+  expect(host.querySelector('[data-subscriptions]')?.getAttribute('data-subscriptions')).toBe('false');
+  state.segments = ['devices']; render();
+  expect(host.querySelector('[data-host]')?.getAttribute('data-pointer')).toBe('box-none');
+  expect(host.querySelector('[data-select]')).toBe(list);
 });
 
 // Unit regression: new-task routes must keep the existing sidebar usable. Older

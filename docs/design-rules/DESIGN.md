@@ -45,6 +45,7 @@
 | 附件预览 | [attachment-preview.md](./attachment-preview.md) |
 | 用量历史图表 | [usage-history-charts.md](./usage-history-charts.md) |
 | iOS 原生界面 | [ios-native-design.md](./ios-native-design.md) |
+| 手机／平板导航、多栏、分屏与窗口切换 | [mobile-adaptive-layout.md](./mobile-adaptive-layout.md) |
 | 手机端界面 | [手机设计指南](../../apps/mobile/docs/mobile-design-guide.md) |
 
 ## 1. Visual Theme & Atmosphere
@@ -834,7 +835,7 @@ Cindy Desktop is an Electron app: layout responds to window resizing, not page b
 
 ### Mobile
 
-Cindy Mobile (React Native) has its own device-class rules (phone / pad portrait / pad landscape). Cross-platform skins and login follow §15.13 and §16. iOS navigation, sheets, materials and controls follow the platform supplement [iOS native design](./ios-native-design.md); implementation guidance remains in [Mobile design guide](../../apps/mobile/docs/mobile-design-guide.md). **Mobile text (color, size, weight, line height) is decided by role from the guide's §3 text quick-reference table** (ruling 2026-09-26 / 27): five neutral text colors, lighter colors never take heavier weights, an 11-step type scale, and every text style paired with a line height; guard tests enforce these, role choice is checked in review. Real system-owned components retain system geometry, typography and material; this does not exempt custom content from Mobile tokens. Existing implementations are migration evidence, not the specification for new surfaces.
+Cindy Mobile (React Native) adapts interaction structure to the current usable window, not device names or orientation alone. Phone and tablet navigation, persistent columns, multitasking and state continuity follow [Mobile adaptive layout](./mobile-adaptive-layout.md) (2026-12-06); a tablet is not a stretched phone. Cross-platform skins and login retain their specific rules in §15.13 and §16. iOS navigation, sheets, materials and controls follow the platform supplement [iOS native design](./ios-native-design.md); implementation guidance remains in [Mobile design guide](../../apps/mobile/docs/mobile-design-guide.md). **Mobile text (color, size, weight, line height) is decided by role from the guide's §3 text quick-reference table** (ruling 2026-09-26 / 27): five neutral text colors, lighter colors never take heavier weights, an 11-step type scale, and every text style paired with a line height; guard tests enforce these, role choice is checked in review. Real system-owned components retain system geometry, typography and material; this does not exempt custom content from Mobile tokens. Existing implementations are migration evidence, not the specification for new surfaces.
 
 ## 9. Agent Prompt Guide
 

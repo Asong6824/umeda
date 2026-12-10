@@ -20,6 +20,6 @@ android {
 }
 
 dependencies {
-  // Official Microsoft build; keep in step with onnxruntime-objc in ../ios/CindySpeakerOnnx.podspec.
+  // Official Microsoft build; keep in step with the SDK in ../ios/CindySpeakerOnnx.podspec.
   implementation "com.microsoft.onnxruntime:onnxruntime-android:1.30.0"
 }

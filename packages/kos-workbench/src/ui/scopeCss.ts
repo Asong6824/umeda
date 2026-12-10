@@ -20,7 +20,7 @@ export function scopeWorkbenchCss(css: string, scope: string): string {
       if (open === -1) { out += css.slice(index); index = end; return; }
       const head = css.slice(index, open), lead = /^\s*/.exec(head)![0], prelude = head.trim();
       index = open + 1;
-      if (prelude.startsWith('@media') || prelude.startsWith('@supports')) { out += `${lead}${prelude} {`; block(end, depth + 1); continue; }
+      if (prelude.startsWith('@media') || prelude.startsWith('@supports') || prelude.startsWith('@container')) { out += `${lead}${prelude} {`; block(end, depth + 1); continue; }
       if (prelude.startsWith('@')) {
         // Keyframes and font faces are copied whole; keyframes nest one block per step.
         let depth = 1, stop = index;

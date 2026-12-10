@@ -26,6 +26,13 @@ const documents = [
 ] as const;
 for (const [name, metadata, body] of documents) await data.seed(name, Object.keys(metadata).length ? patchMarkdown('', metadata, body) : body);
 await data.seed('cards/continuity.md', patchMarkdown('', { type: 'card', card_id: 'continuity', title: '让长期资料连接短期行动' }, '先明确事实源，再选择行动。'));
+if (process.env.KOS_QA_FIXTURE === 'content-polish') {
+  await data.seed('cards/summary-format.md', patchMarkdown('', { type: 'card', card_id: 'summary-format', title: '摘要格式验收' }, '# 摘要格式验收\n\n**核心观点**：参考 [原始文档](https://example.com/source?query=very-long)，以及 https://example.org/long/path?source=polish 。\n\n[[cards/continuity|来源卡片]]\n\n👩🏽‍💻 内容应保留可读含义。'));
+  for (let index = 0; index < 30; index++) await data.seed(`cards/tag-${index}.md`, patchMarkdown('', {
+    type: 'card', card_id: `tag-${index}`, title: `标签卡片 ${index}`, tags: [`标签${String(index).padStart(2, '0')}`, '用于验证很长的中文标签是否保持可读与可操作', 'Wissensorganisation und kontinuierliche Zusammenarbeit'],
+  }, '真实生产入口的隔离合成资料。'));
+  await data.seed('11_原材料/用于验证窄屏的很长书籍名称与阅读状态 Informationsarchitektur und kontinuierliche Zusammenarbeit.pdf', samplePdf());
+}
 const syntheticWork = Array.from({ length: 54 }, (_, index) => ({ id: `preview-${index}`, kind: 'task', title: index === 0 ? '核对离线修改是否保留' : index === 1 ? '等待资料同步的确认' : `验证行动事项 ${index + 1}`, status: index === 1 ? 'blocked' : index === 0 ? 'doing' : 'todo', revision: 1, progress: null }));
 await data.seed('11_原材料/Reading PDF.pdf', samplePdf());
 await data.seed('11_原材料/Reading EPUB.epub', await sampleEpub());
@@ -34,7 +41,7 @@ await data.seed('11_原材料/figure.svg', new TextEncoder().encode('<svg xmlns=
 const source = await fs.readFile(path.join(root, 'index.html'), 'utf8');
 const library = new LibraryService(data.host); await library.initialize();
 const runner = runLibrary(library, () => true); void runner.wake();
-const previewHost = `window.__UMEDA_BOOT__={...window.__UMEDA_BOOT__,platform:'desktop',hostLibrary:true,locale:'zh-CN',theme:new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light',...(location.pathname==='/workbench'?{screen:'dashboard'}:{})};window.__UMEDA_PREVIEW_HOST__={call:async(operation,payload)=>{const r=await fetch('/bridge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation,payload})});const j=await r.json();if(j.snapshot)window.dispatchEvent(new CustomEvent('umeda-library-state',{detail:j.snapshot}));if(j.error)throw Error(j.error);return j.result;}};`;
+const previewHost = `window.__UMEDA_BOOT__={...window.__UMEDA_BOOT__,platform:new URLSearchParams(location.search).get('platform')==='mobile'?'mobile':'desktop',hostLibrary:true,locale:'zh-CN',theme:new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light',...(location.pathname==='/workbench'?{screen:'dashboard'}:location.pathname==='/bookshelf'?{screen:'bookshelf'}:{})};window.__UMEDA_PREVIEW_HOST__={call:async(operation,payload)=>{const r=await fetch('/bridge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation,payload})});const j=await r.json();if(j.snapshot)window.dispatchEvent(new CustomEvent('umeda-library-state',{detail:j.snapshot}));if(j.error)throw Error(j.error);return j.result;}};`;
 const server = http.createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -62,7 +69,7 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (pathname === '/preview-host.js') { response.setHeader('content-type', 'text/javascript'); response.end(previewHost); return; }
-    if (pathname === '/' || pathname === '/index.html' || pathname === '/workbench') {
+    if (pathname === '/' || pathname === '/index.html' || pathname === '/workbench' || pathname === '/bookshelf') {
       response.setHeader('content-type', 'text/html; charset=utf-8');
       response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src blob:; frame-src 'self' blob:");
       response.end(source.replace('<script src="workbench.js">', '<script src="preview-host.js"></script><script src="workbench.js">')); return;

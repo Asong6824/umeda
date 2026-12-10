@@ -142,7 +142,7 @@
     "googleUnavailable": "Les notifications push Google sont indisponibles. Activez la connexion de conversation en arrière-plan pour recevoir les messages."
   },
   "about": {
-    "sectionTitle": "À propos de ce téléphone",
+    "sectionTitle": "À propos de cet appareil",
     "deviceName": "Nom de l'appareil",
     "deviceNameDetail": "Affiché dans la liste des autorisations de l'ordinateur.",
     "platform": "Plateforme",

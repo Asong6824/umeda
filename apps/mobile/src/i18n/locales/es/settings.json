@@ -142,7 +142,7 @@
     "googleUnavailable": "La inserción Google no está disponible. Habilite la conexión de chat en segundo plano para recibir mensajes."
   },
   "about": {
-    "sectionTitle": "Acerca de este teléfono",
+    "sectionTitle": "Acerca de este dispositivo",
     "deviceName": "Nombre del dispositivo",
     "deviceNameDetail": "Se muestra en la lista de autorización de la computadora.",
     "platform": "Plataforma",

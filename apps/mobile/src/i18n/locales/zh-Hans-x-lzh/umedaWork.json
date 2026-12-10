@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "首页",
+    "recent": "近务",
+    "continue": "续办",
+    "continueHint": "未竟之务，依新近修订排列。",
+    "select": "择一事，阅其详而续办。",
+    "empty": "暂无未竟之务",
+    "remoteTasks": "远程差事"
+  },
+  "navigation": {
+    "collapse": "收主导航",
+    "expand": "展主导航"
+  },
   "bookshelf": "书架",
   "workbench": "数据看板",
   "recordDetails": "进展记录详情",

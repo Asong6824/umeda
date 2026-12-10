@@ -9,6 +9,7 @@ import { readComposerEntry } from '@/session/composerMorph';
 import { RecentMessageHistoriesProvider } from '@/session/RecentMessageHistories';
 import { McpAppViewsProvider } from '@/session/McpAppViews';
 import { ResidentHomeListProvider } from '@/session/ResidentHomeList';
+import { PrimaryNavigationShell } from '@/navigation/PrimaryNavigationShell';
 import { HomeRosterStoreProvider } from '@/session/HomeRosterContext';
 import { PluginPromptReadsProvider } from '@/plugins/PluginPromptReadsContext';
 import { AndroidUpdateSheet } from '@/update/AndroidUpdateSheet';
@@ -239,6 +240,7 @@ function NavigationGate() {
       <RemoteDesktopHost>
         <McpAppViewsProvider>
         <RecentMessageHistoriesProvider key={auth.accountGeneration}>
+        <PrimaryNavigationShell>
         <ResidentHomeListProvider>
         <HomeRosterStoreProvider>
         <PluginPromptReadsProvider>
@@ -246,6 +248,7 @@ function NavigationGate() {
         </PluginPromptReadsProvider>
         </HomeRosterStoreProvider>
         </ResidentHomeListProvider>
+        </PrimaryNavigationShell>
         </RecentMessageHistoriesProvider>
         </McpAppViewsProvider>
       </RemoteDesktopHost>

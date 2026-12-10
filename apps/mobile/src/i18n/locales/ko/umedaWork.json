@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "홈",
+    "recent": "최근 작업",
+    "continue": "작업 계속하기",
+    "continueHint": "아직 끝나지 않은 작업을 최근 업데이트 순으로 표시합니다.",
+    "select": "항목을 선택해 세부 정보를 확인하고 작업을 계속하세요.",
+    "empty": "계속할 작업이 없습니다",
+    "remoteTasks": "원격 작업"
+  },
+  "navigation": {
+    "collapse": "탐색 접기",
+    "expand": "탐색 펼치기"
+  },
   "bookshelf": "책장",
   "workbench": "데이터 대시보드",
   "recordDetails": "진행 기록 상세",

@@ -5,16 +5,19 @@ let loading: Promise<typeof Readers> | undefined;
 /** Embedded resources stay offline-capable; heavy reader code is compiled only when used. */
 export function loadReaders(): Promise<typeof Readers> {
   if (window.UmedaReaders) return Promise.resolve(window.UmedaReaders);
+  if (loading) return loading;
   // A native host bundles the readers itself and loads them on demand.
-  if (window.UmedaReadersLoader) return loading ??= window.UmedaReadersLoader().catch(error => { loading = undefined; throw error; });
-  return loading ??= new Promise((resolve, reject) => {
+  const start = window.UmedaReadersLoader ? Promise.resolve().then(() => window.UmedaReadersLoader!()) : new Promise<typeof Readers>((resolve, reject) => {
     const script = document.createElement('script');
-    const done = () => window.UmedaReaders ? resolve(window.UmedaReaders) : reject(new Error('READER_NOT_AVAILABLE'));
+    const done = () => { script.remove(); window.UmedaReaders ? resolve(window.UmedaReaders) : reject(new Error('READER_NOT_AVAILABLE')); };
     const embedded = document.getElementById('umeda-reader-code');
-    script.onerror = () => { loading = undefined; reject(new Error('READER_NOT_AVAILABLE')); };
+    script.onerror = () => { script.remove(); reject(new Error('READER_NOT_AVAILABLE')); };
     if (embedded) {
       try { script.textContent = JSON.parse(embedded.textContent ?? '""'); document.head.append(script); done(); }
-      catch (error) { loading = undefined; reject(error); }
+      catch (error) { script.remove(); reject(error); }
     } else { script.src = 'reader.js'; script.onload = done; document.head.append(script); }
   });
+  // Also clear an executed script that failed to expose the runtime. Clearing
+  // inside the executor would be overwritten by the rejected Promise assignment.
+  return loading = start.catch(error => { loading = undefined; throw error; });
 }

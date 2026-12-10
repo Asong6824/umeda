@@ -67,4 +67,24 @@ describe('native work storage lifecycle', () => {
     expect(await next.execute({ operation: 'list' })).toMatchObject({ items: [] });
     expect(await next.replica({ operation: 'status' })).toMatchObject({ queued: 0 });
   });
+  // Home must show genuinely recent unfinished work, not the ID-sorted list's
+  // first page. Existing storage tests did not exercise this read projection.
+  // Minimum: an older project updated after a newer task, then completed. Unit.
+  it('orders recent open work by its last update and leaves completed history intact', async () => {
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      const work = mobileWork()!;
+      clock.mockReturnValue(1000);
+      const old = (await work.execute({ operation: 'create', request_id: 'old-project', kind: 'project', title: 'Earlier project' })).items![0];
+      clock.mockReturnValue(2000);
+      const newer = (await work.execute({ operation: 'create', request_id: 'new-task', kind: 'task', title: 'Later task' })).items![0];
+      expect((await work.recent(20)).map(item => item.id)).toEqual([newer.id, old.id]);
+      clock.mockReturnValue(3000);
+      await work.execute({ operation: 'update', request_id: 'continue-project', summary: 'Continue', changes: [{ id: old.id, expected_revision: 1, title: 'Continue project' }] });
+      expect((await work.recent(1)).map(item => item.id)).toEqual([old.id]);
+      await work.execute({ operation: 'update', request_id: 'finish-project', summary: 'Done', changes: [{ id: old.id, expected_revision: 2, status: 'done' }] });
+      expect((await work.recent(20)).map(item => item.id)).toEqual([newer.id]);
+      expect(await work.execute({ operation: 'get', id: old.id })).toMatchObject({ item: { title: 'Continue project', status: 'done' } });
+    } finally { clock.mockRestore(); }
+  });
 });

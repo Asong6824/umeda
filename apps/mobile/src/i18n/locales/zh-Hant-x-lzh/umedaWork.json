@@ -1,4 +1,17 @@
 {
+  "home": {
+    "title": "首頁",
+    "recent": "近務",
+    "continue": "續辦",
+    "continueHint": "未竟之務，依新近修訂排列。",
+    "select": "擇一事，閱其詳而續辦。",
+    "empty": "暫無未竟之務",
+    "remoteTasks": "遠程差事"
+  },
+  "navigation": {
+    "collapse": "收主導航",
+    "expand": "展主導航"
+  },
   "bookshelf": "書架",
   "workbench": "數據看板",
   "recordDetails": "進展紀錄詳情",

@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   route: { authMode: 'none' as const, baseUrl: 'https://relay.invalid', relayId: 'relay' },
   props: {} as Record<string, any>,
   onBack: undefined as undefined | (() => void),
+  leaveGuard: undefined as undefined | ((leave: () => void) => void),
   hasHistory: false,
   back: vi.fn(), push: vi.fn(), replace: vi.fn(), inject: vi.fn(), storage: new Map<string, string>(),
   reload: vi.fn(), library: null as null | { call: (input: unknown) => Promise<unknown>; service: { subscribe: (listener: () => void) => () => void } },
@@ -24,8 +25,9 @@ vi.mock('react-native', () => ({
   StyleSheet: { create: (value: unknown) => value },
   Linking: { openURL: vi.fn() },
   AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
-  useWindowDimensions: () => ({ width: h.width, height: 812, scale: 1, fontScale: 1 }),
+  useWindowDimensions: () => ({ width: 1194, height: 812, scale: 1, fontScale: 1 }),
 }));
+vi.mock('@/platform/AdaptiveWindowContext', () => ({ useAdaptiveWindow: () => ({ width: h.width }) }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 vi.mock('react-native-webview', async () => {
   const { forwardRef, useImperativeHandle } = await import('react');
@@ -41,6 +43,9 @@ vi.mock('expo-router', () => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }) }));
 vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack }: { onBack: () => void }) => { h.onBack = onBack; return null; } }));
+vi.mock('@/navigation/PrimaryNavigationContext', () => ({ usePrimaryNavigation: () => ({ registerLeaveGuard: (guard: (leave: () => void) => void) => {
+  h.leaveGuard = guard; return () => { if (h.leaveGuard === guard) h.leaveGuard = undefined; };
+} }) }));
 vi.mock('@/theme', () => ({ useTheme: () => ({ colors: {
   surface: 'white', surfaceElevated: 'white', surfaceChip: '#eee', border: '#ccc',
   textPrimary: '#111', textSecondary: '#555', textTertiary: '#777', textPlaceholder: '#999',
@@ -98,6 +103,19 @@ it('uses the existing previous route after a normally pushed screen requests lea
   await message('navigateHome');
   expect(h.back).toHaveBeenCalledOnce(); expect(h.replace).not.toHaveBeenCalled();
 });
+// Unit: the new persistent navigation must wait for the existing KOS flush,
+// just like its native back button. Previous tests had no external destination.
+// Minimum: a ready WebView, sidebar departure and one flush acknowledgement.
+it('waits for the existing save acknowledgement before navigating from the sidebar', async () => {
+  act(() => h.props.onLoad());
+  const leave = vi.fn();
+  act(() => h.leaveGuard?.(leave));
+  expect(leave).not.toHaveBeenCalled();
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('umedaWorkbenchClose'));
+  await message('navigateHome'); await message('navigateHome');
+  expect(leave).toHaveBeenCalledOnce();
+  expect(h.replace).not.toHaveBeenCalled(); expect(h.back).not.toHaveBeenCalled();
+});
 it('can leave an unloaded cold screen without waiting for JavaScript', () => {
   act(() => h.onBack?.());
   expect(h.replace).toHaveBeenCalledWith('/');
@@ -114,6 +132,11 @@ it('boots the embedded workbench with mobile colors and the iPad layout hint', a
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"colors"');
   expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('pad-portrait'));
   expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('--mobile-surface:white'));
+  // The content column, not the physical iPad width, owns the embedded layout.
+  h.width = 600;
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('phone'));
+  expect(h.reload).not.toHaveBeenCalled();
 });
 // Unit / U02,U05: the new domain bridge must call the app-owned service, not a view KV queue;
 // a killed WebKit process reloads the view while the service remains owned by the app.

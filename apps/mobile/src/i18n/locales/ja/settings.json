@@ -142,7 +142,7 @@
     "googleUnavailable": "Google プッシュ通知を利用できません。バックグラウンド接続で受信できます。"
   },
   "about": {
-    "sectionTitle": "このスマートフォンについて",
+    "sectionTitle": "このデバイスについて",
     "deviceName": "デバイス名",
     "deviceNameDetail": "パソコンの承認一覧に表示する名前です。",
     "platform": "プラットフォーム",

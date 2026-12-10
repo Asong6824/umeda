@@ -1,6 +1,6 @@
-import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkProgressRecord, WorkRecordSummary } from '@cindy/maker-shared/work-management';
@@ -14,12 +14,21 @@ import { getMobileAuthOwner, subscribeMobileAuthOwner } from '@/auth/authOwnerGe
 import { useSelfHostedRelayRouteGeneration } from '@/device-link/selfHostedRelay';
 import { fontWeight, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { mobileWork, subscribeWorkChanges } from './runtime';
+import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
+import { workPaneLayout } from '@/navigation/primaryNavigationLayout';
+import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
+import type { NavigationLeaveGuard } from '@/navigation/PrimaryNavigationContext';
+import { HomeHeaderGlassButton } from '@/session/HomeHeaderGlassButton';
+import { Menu } from 'lucide-react-native';
+import { iconSize, iconStroke } from '@/theme/tokens';
+import { useGuardedPush } from '@/utils/useGuardedPush';
 
 const kinds: WorkItemKind[] = ['task', 'project', 'goal'];
 const statuses: WorkItemStatus[] = ['todo', 'doing', 'done', 'blocked', 'cancelled'];
 
-function WorkContent({ initialId }: { initialId: string | null }) {
+function WorkContent({ initialId, home }: { initialId: string | null; home: boolean }) {
   const { t } = useTranslation(), router = useRouter(), styles = useThemedStyles(makeStyles), { colors } = useTheme();
+  const window = useAdaptiveWindow(), pane = workPaneLayout(window), navigation = usePrimaryNavigation(), push = useGuardedPush();
   const [runtime] = useState(mobileWork), [kind, setKind] = useState<WorkItemKind>('task');
   const [query, setQuery] = useState(''), deferredQuery = useDeferredValue(query);
   const [items, setItems] = useState<WorkItemSummary[]>([]), [next, setNext] = useState<string | null>(null);
@@ -28,12 +37,25 @@ function WorkContent({ initialId }: { initialId: string | null }) {
   const [sync, setSync] = useState<WorkSyncStatus | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [form, setForm] = useState<{ kind: WorkItemKind; item?: WorkItem } | null>(null), [reading, setReading] = useState<string | null>(null);
   const alive = useRef(true), lock = useRef(false), pages = useRef(1);
+  const cancelForm = useRef<NavigationLeaveGuard | null>(null), chooseFirstRecent = useRef(home && pane.persistent);
+  const [listLoading, setListLoading] = useState(true), [detailError, setDetailError] = useState(false);
+  const hasDetail = !!selected || !!form || reading !== null;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => subscribeWorkChanges(() => setVersion(v => v + 1)), []);
   useEffect(() => {
     let current = true;
     if (!runtime) return;
+    setListLoading(true);
     const load = async () => {
+      if (home) {
+        const recent = await runtime.recent(20);
+        if (!current) return;
+        setItems(recent); setNext(null);
+        if (chooseFirstRecent.current) { chooseFirstRecent.current = false; if (recent[0]) setSelected(recent[0].id); }
+        const status = await runtime.replica({ operation: 'status' });
+        if (current) setSync(status as unknown as WorkSyncStatus);
+        return;
+      }
       const all: WorkItemSummary[] = []; let after: string | null = null;
       for (let n = 0; n < pages.current; n++) {
         const page = await runtime.execute({ operation: 'list', kind, query: deferredQuery, limit: 50, ...(after ? { after } : {}) });
@@ -44,15 +66,15 @@ function WorkContent({ initialId }: { initialId: string | null }) {
       const status = await runtime.replica({ operation: 'status' });
       if (current) setSync(status as unknown as WorkSyncStatus);
     };
-    void load().catch(() => { if (current) setError(t('umedaWork.loadFailed')); });
+    void load().catch(() => { if (current) setError(t('umedaWork.loadFailed')); }).finally(() => { if (current) setListLoading(false); });
     return () => { current = false; };
-  }, [runtime, kind, deferredQuery, version, t]);
+  }, [runtime, home, kind, deferredQuery, version, t]);
   useEffect(() => {
     let current = true;
-    setItem(null); setRecords([]); setBefore(null);
+    setItem(null); setRecords([]); setBefore(null); setDetailError(false);
     if (runtime && selected) void runtime.execute({ operation: 'get', id: selected }).then(result => {
-      if (current) { setItem(result.item ?? null); setRecords(result.records ?? []); setBefore(result.next_before_record ?? null); }
-    }).catch(() => { if (current) setError(t('umedaWork.loadFailed')); });
+      if (current) { setItem(result.item ?? null); setDetailError(!result.item); setRecords(result.records ?? []); setBefore(result.next_before_record ?? null); }
+    }).catch(() => { if (current) setDetailError(true); });
     return () => { current = false; };
   }, [runtime, selected, version, t]);
   const perform = async (operation: () => Promise<unknown>) => {
@@ -63,43 +85,63 @@ function WorkContent({ initialId }: { initialId: string | null }) {
     finally { lock.current = false; if (alive.current) setBusy(false); }
   };
   const back = () => {
+    if (lock.current) return;
     if (reading !== null) setReading(null);
-    else if (form) setForm(null);
+    else if (form) { if (cancelForm.current) cancelForm.current(() => setForm(null)); else setForm(null); }
     else if (selected) { setSelected(null); setItem(null); }
     else if (router.canGoBack()) router.back(); else router.replace('/');
   };
   const openRecord = (record: WorkProgressRecord) => setReading([record.summary, ...record.changes.map(c => `## ${c.after.title}\n\n${t('umedaWork.status')}: ${t(`umedaWork.state.${c.after.status}`)}\n\n${splitWorkDescription(c.after.description).body}`), ...record.verification.map(v => `${v.description}\n\n${v.evidence ?? ''}`)].join('\n\n'));
-  return <View style={styles.root}>
-    <SimpleStackHeader title={form ? t(form.item ? 'umedaWork.editItem' : 'umedaWork.newItem', { kind: t(`umedaWork.kind.${form.kind}`) }) : item?.title ?? t('umedaWork.title')} onBack={back} />
+  return <View style={[styles.root, { paddingLeft: window.insets.left, paddingRight: window.insets.right, paddingBottom: window.insets.bottom, paddingTop: Platform.OS === 'ios' ? 0 : window.insets.top }]}>
+    <SimpleStackHeader title={form ? t(form.item ? 'umedaWork.editItem' : 'umedaWork.newItem', { kind: t(`umedaWork.kind.${form.kind}`) }) : pane.persistent || !item ? t(home ? 'umedaWork.home.title' : 'umedaWork.title') : item.title}
+      onBack={home && !hasDetail ? undefined : back}
+      leading={home && !hasDetail && navigation && !navigation.persistent ? <HomeHeaderGlassButton accessibilityLabel={t('devices.list.a11y.openMenu')} onPress={navigation.openMenu} testID="home.primaryMenu"><Menu color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} /></HomeHeaderGlassButton> : undefined} />
     {error ? <Text accessibilityRole="alert" style={styles.notice}>{error}</Text> : null}
-    {!runtime ? <Text style={styles.notice}>{t('umedaWork.unavailable')}</Text> : reading !== null ? <MarkdownFileReader markdown={reading} /> : form ? <WorkForm key={form.item?.id ?? form.kind} kind={form.kind} item={form.item} saved={() => { setForm(null); setVersion(v => v + 1); }} /> : selected ? !item ? <ActivityIndicator color={colors.textSecondary} /> : <ScrollView contentContainerStyle={styles.content}>
+    {!runtime ? <Text style={styles.notice}>{t('umedaWork.unavailable')}</Text> : <View style={[styles.panes, !pane.persistent && styles.singlePane]}>
+      <View testID="work.listPane" accessibilityElementsHidden={!pane.persistent && hasDetail} importantForAccessibility={!pane.persistent && hasDetail ? 'no-hide-descendants' : 'auto'}
+        style={[styles.listPane, pane.persistent ? { width: pane.listWidth } : styles.fill, !pane.persistent && hasDetail && styles.hidden]}>
+      {home ? <View style={styles.content}>
+        <Text style={styles.title}>{t('umedaWork.home.recent')}</Text>
+        <Text style={styles.notice}>{t('umedaWork.home.continueHint')}</Text>
+        <View style={styles.actions}><MainWindowOptionButton disabled={!!form || busy} label={t('umedaWork.title')} onPress={() => push('/work')} />
+          <MainWindowOptionButton disabled={!!form || busy} label={t('umedaWork.home.remoteTasks')} onPress={() => push('/devices')} /></View>
+      </View> : <>
+      <View style={styles.actions}>{kinds.map(value => <MainWindowOptionButton key={value} selected={kind === value} label={t(`umedaWork.tabs.${value}`)} onPress={() => { pages.current = 1; setKind(value); }} />)}</View>
+      <TextInput accessibilityLabel={t('umedaWork.search')} placeholder={t('umedaWork.search')} placeholderTextColor={colors.textPlaceholder} style={styles.input} value={query} onChangeText={value => { pages.current = 1; setQuery(value); }} maxLength={200} />
+      <View style={styles.actions}><MainWindowOptionButton disabled={!!form || busy} label={t('umedaWork.newItem', { kind: t(`umedaWork.kind.${kind}`) })} onPress={() => setForm({ kind })} /></View>
+      </>}
+      {error ? <View style={styles.actions}><MainWindowOptionButton disabled={busy} label={t('umedaWork.retry')} onPress={() => { setError(''); runtime.wake(); setVersion(v => v + 1); }} /></View> : null}
+      <FlatList testID="work.list" data={items} keyExtractor={value => value.id} contentContainerStyle={styles.content}
+        ListEmptyComponent={listLoading ? <ActivityIndicator color={colors.textSecondary} /> : error ? undefined : <Text style={styles.notice}>{t(home ? 'umedaWork.home.empty' : deferredQuery ? 'umedaWork.noResults' : 'umedaWork.empty', { kind: t(`umedaWork.kind.${kind}`) })}</Text>}
+        renderItem={({ item: value }) => <Pressable testID={`work.item.${value.id}`} disabled={!!form || busy} accessibilityRole="button" accessibilityLabel={value.title} accessibilityState={{ selected: value.id === selected, disabled: !!form || busy }}
+          style={[styles.row, value.id === selected && styles.selectedRow]} onPress={() => { setReading(null); setForm(null); setSelected(value.id); }}>
+        <Text style={styles.title}>{value.title}</Text><Text style={styles.metadata}>{home ? `${t(`umedaWork.kind.${value.kind}`)} · ` : ''}{t(`umedaWork.state.${value.status}`)}{value.progress ? ` · ${value.progress.percent}%` : ''}</Text>
+      </Pressable>} ListFooterComponent={next ? <MainWindowOptionButton label={t('umedaWork.more')} onPress={() => { pages.current++; setVersion(v => v + 1); }} /> : undefined} />
+      </View>
+      <View testID="work.detailPane" accessibilityElementsHidden={!pane.persistent && !hasDetail} importantForAccessibility={!pane.persistent && !hasDetail ? 'no-hide-descendants' : 'auto'}
+        style={[styles.detailPane, !pane.persistent && !hasDetail && styles.hidden]}>
+      {reading !== null ? <MarkdownFileReader markdown={reading} /> : form ? <WorkForm cancelRef={cancelForm} key={form.item?.id ?? form.kind} kind={form.kind} item={form.item} saved={() => { setForm(null); setVersion(v => v + 1); }} /> : selected ? !item ? detailError ? <View style={styles.content}><Text style={styles.notice}>{t('umedaWork.loadFailed')}</Text><MainWindowOptionButton label={t('umedaWork.retry')} onPress={() => setVersion(v => v + 1)} /></View> : <ActivityIndicator color={colors.textSecondary} /> : <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.metadata}>{t(`umedaWork.state.${item.status}`)}{item.progress ? ` · ${item.progress.percent}%` : ''}</Text>
       {item.progress?.basis ? <Text style={styles.body}>{item.progress.basis}</Text> : null}
-      <View style={styles.actions}><MainWindowOptionButton label={t('umedaWork.edit')} onPress={() => setForm({ kind: item.kind, item })} />
+      <View style={styles.actions}><MainWindowOptionButton disabled={busy} label={t('umedaWork.edit')} onPress={() => setForm({ kind: item.kind, item })} />
         {item.kind === 'task' ? <MainWindowOptionButton disabled={busy} label={t(item.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete')} onPress={() => void perform(() => runtime.execute({ operation: 'update', request_id: randomUUID(), summary: t(item.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete'), changes: [{ id: item.id, expected_revision: item.revision, status: item.status === 'done' ? 'todo' : 'done' }] }))} /> : null}</View>
-      {splitWorkDescription(item.description).body ? <MainWindowOptionButton label={t('umedaWork.readBody')} onPress={() => setReading(splitWorkDescription(item.description).body)} /> : null}
-      {[...item.project_ids, ...item.goal_ids].map(id => <MainWindowOptionButton key={id} label={t('umedaWork.openRelated')} onPress={() => setSelected(id)} />)}
-      {item.kind !== 'task' ? <MainWindowOptionButton label={t('umedaWork.relatedTasks')} onPress={() => void perform(async () => {
+      {splitWorkDescription(item.description).body ? <MainWindowOptionButton disabled={busy} label={t('umedaWork.readBody')} onPress={() => setReading(splitWorkDescription(item.description).body)} /> : null}
+      {[...item.project_ids, ...item.goal_ids].map(id => <MainWindowOptionButton disabled={busy} key={id} label={t('umedaWork.openRelated')} onPress={() => setSelected(id)} />)}
+      {item.kind !== 'task' ? <MainWindowOptionButton disabled={busy} label={t('umedaWork.relatedTasks')} onPress={() => void perform(async () => {
         const related = await runtime.execute({ operation: 'list', ...(item.kind === 'goal' ? { goal_id: item.id } : { project_id: item.id }), kind: 'task', limit: 50 });
         setReading((related.items ?? []).map(v => `- ${v.title} · ${t(`umedaWork.state.${v.status}`)}`).join('\n') || t('umedaWork.noRelatedTasks'));
       })} /> : null}
       <Text style={styles.label}>{t('umedaWork.history')}</Text>
-      {records.map(record => <Pressable key={record.request_id} accessibilityRole="button" style={styles.row} onPress={() => void perform(async () => { const full = await runtime.execute({ operation: 'record', request_id: record.request_id }); if (full.record) openRecord(full.record); })}>
+      {records.map(record => <Pressable disabled={busy} key={record.request_id} accessibilityRole="button" style={styles.row} onPress={() => void perform(async () => { const full = await runtime.execute({ operation: 'record', request_id: record.request_id }); if (full.record) openRecord(full.record); })}>
         <Text style={styles.body}>{record.operation === 'create' ? t('umedaWork.createdSummary', { title: record.created_title }) : record.summary}</Text><Text style={styles.metadata}>{new Date(record.created_at).toLocaleString()}</Text>
       </Pressable>)}
       {before ? <MainWindowOptionButton disabled={busy} label={t('umedaWork.more')} onPress={() => void perform(async () => {
         const page = await runtime.execute({ operation: 'get', id: item.id, before_record: before }); setRecords(v => [...v, ...(page.records ?? [])]); setBefore(page.next_before_record ?? null);
       })} /> : null}
-    </ScrollView> : <>
-      <View style={styles.actions}>{kinds.map(value => <MainWindowOptionButton key={value} selected={kind === value} label={t(`umedaWork.tabs.${value}`)} onPress={() => { pages.current = 1; setKind(value); }} />)}</View>
-      <TextInput accessibilityLabel={t('umedaWork.search')} placeholder={t('umedaWork.search')} placeholderTextColor={colors.textPlaceholder} style={styles.input} value={query} onChangeText={value => { pages.current = 1; setQuery(value); }} maxLength={200} />
-      <View style={styles.actions}><MainWindowOptionButton label={t('umedaWork.newItem', { kind: t(`umedaWork.kind.${kind}`) })} onPress={() => setForm({ kind })} />
-        <MainWindowOptionButton label={t('umedaWork.retry')} onPress={() => { runtime.wake(); setVersion(v => v + 1); }} /></View>
-      <FlatList data={items} keyExtractor={value => value.id} contentContainerStyle={styles.content} ListEmptyComponent={<Text style={styles.notice}>{t('umedaWork.empty', { kind: t(`umedaWork.kind.${kind}`) })}</Text>} renderItem={({ item: value }) => <Pressable accessibilityRole="button" accessibilityLabel={value.title} style={styles.row} onPress={() => setSelected(value.id)}>
-        <Text style={styles.title}>{value.title}</Text><Text style={styles.metadata}>{t(`umedaWork.state.${value.status}`)}{value.progress ? ` · ${value.progress.percent}%` : ''}</Text>
-      </Pressable>} ListFooterComponent={next ? <MainWindowOptionButton label={t('umedaWork.more')} onPress={() => { pages.current++; setVersion(v => v + 1); }} /> : undefined} />
-    </>}
+    </ScrollView> : <View style={styles.detailEmpty}><Text style={styles.title}>{t('umedaWork.home.continue')}</Text><Text style={styles.notice}>{t('umedaWork.home.select')}</Text></View>}
+      </View>
+    </View>}
     {sync && !form && reading === null ? <ScrollView style={styles.sync}>
       {sync.error ? <Text style={styles.notice}>{t('umedaWork.sync.paused')}</Text> : null}
       <Text style={styles.notice}>{sync.conflicts.length ? t('umedaWork.sync.conflicts', { count: sync.conflicts.length }) : sync.queued ? t('umedaWork.sync.queued', { count: sync.queued }) : sync.scope ? t('umedaWork.sync.saved') : t('umedaWork.sync.local')}</Text>
@@ -112,7 +154,7 @@ function WorkContent({ initialId }: { initialId: string | null }) {
   </View>;
 }
 
-function WorkForm({ kind, item, saved }: { kind: WorkItemKind; item?: WorkItem; saved(): void }) {
+function WorkForm({ kind, item, saved, cancelRef }: { kind: WorkItemKind; item?: WorkItem; saved(): void; cancelRef: MutableRefObject<NavigationLeaveGuard | null> }) {
   const { t } = useTranslation(), styles = useThemedStyles(makeStyles), { colors } = useTheme();
   const original = splitWorkDescription(item?.description ?? '');
   const [title, setTitle] = useState(item?.title ?? ''), [body, setBody] = useState(original.body), [status, setStatus] = useState(item?.status ?? (kind === 'task' ? 'todo' : 'doing'));
@@ -120,6 +162,25 @@ function WorkForm({ kind, item, saved }: { kind: WorkItemKind; item?: WorkItem; 
   const [goals, setGoals] = useState(item?.goal_ids ?? []), [projects, setProjects] = useState(item?.project_ids ?? []), [targets, setTargets] = useState<WorkItemSummary[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const attempt = useRef<{ payload: string; id: string } | null>(null), lock = useRef(false), alive = useRef(true);
+  const navigation = usePrimaryNavigation();
+  const [leaving, setLeaving] = useState(false), disablePrevention = useRef<() => void>(() => {});
+  const dirty = title !== (item?.title ?? '') || body !== original.body || status !== (item?.status ?? (kind === 'task' ? 'todo' : 'doing'))
+    || percent !== (item?.progress ? String(item.progress.percent) : '') || basis !== (item?.progress?.basis ?? '')
+    || JSON.stringify(goals) !== JSON.stringify(item?.goal_ids ?? []) || JSON.stringify(projects) !== JSON.stringify(item?.project_ids ?? []);
+  const guard = useCallback<NavigationLeaveGuard>(leave => {
+    if (lock.current) return;
+    if (!dirty) { leave(); return; }
+    Alert.alert(t('devices.companions.automation.unsavedTitle'), t('devices.companions.automation.unsavedBody'), [
+      { text: t('shared.cancel'), style: 'cancel' },
+      { text: t('devices.companions.automation.discard'), style: 'destructive', onPress: () => { setLeaving(true); disablePrevention.current(); leave(); } },
+    ]);
+  }, [dirty, t]);
+  disablePrevention.current = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => guard(repeat));
+  useLayoutEffect(() => {
+    cancelRef.current = guard;
+    const unregister = navigation?.registerLeaveGuard(guard);
+    return () => { if (cancelRef.current === guard) cancelRef.current = null; unregister?.(); };
+  }, [cancelRef, navigation, guard]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     let current = true; const runtime = mobileWork();
@@ -164,14 +225,22 @@ function WorkForm({ kind, item, saved }: { kind: WorkItemKind; item?: WorkItem; 
   </ScrollView></KeyboardAvoidingView>;
 }
 
-export default function WorkScreen() {
+export default function WorkScreen({ home = false }: { home?: boolean }) {
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const { item } = useLocalSearchParams<{ item?: string }>();
   const initialId = typeof item === 'string' && item.length > 0 && item.length <= 200 ? item : null;
-  return <WorkContent key={`${owner.accountKey}:${owner.generation}:${generation}:${initialId}`} initialId={initialId} />;
+  return <WorkContent key={`${owner.accountKey}:${owner.generation}:${generation}:${initialId}`} initialId={initialId} home={home} />;
 }
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
+  panes: { flex: 1, flexDirection: 'row' },
+  singlePane: { flexDirection: 'column' },
+  listPane: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
+  detailPane: { flex: 1, minWidth: 0 },
+  fill: { flex: 1 },
+  hidden: { display: 'none' },
+  detailEmpty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, gap: spacing.md },
+  selectedRow: { backgroundColor: colors.surfaceChip, borderRadius: radius.control },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   title: { fontSize: typeScale.subtitle, lineHeight: lineHeight.subtitle, fontWeight: fontWeight.medium, color: colors.textPrimary },
   label: { fontSize: typeScale.body, lineHeight: lineHeight.body, fontWeight: fontWeight.medium, color: colors.textPrimary },

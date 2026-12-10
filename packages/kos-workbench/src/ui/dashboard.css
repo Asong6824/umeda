@@ -97,9 +97,12 @@
 .dashboard-grid.editing .dashboard-card { border-color: var(--w-line-strong); outline: 1px solid var(--w-line); outline-offset: -5px; }
 .dashboard-shell>.knowledge-shell { flex: 1; min-height: 0; }
 .dashboard-shell .document-overlay { position: absolute; }
+:root[data-platform="mobile"] .dashboard-shell { height: 100dvh; }
+:root[data-platform="mobile"] .dashboard-shell button,
+:root[data-platform="mobile"] .dashboard-shell select { min-width: 44px; min-height: 44px; }
 @media (max-width: 650px) {
   .dashboard-toolbar { padding: 12px 16px; gap: 12px; }.dashboard-toolbar nav { width: 100%; }
-  .dashboard-shell button,.dashboard-shell select { min-height: 44px; }
+  .dashboard-shell button,.dashboard-shell select { min-width: 44px; min-height: 44px; }
   .dashboard-scroll { padding: 16px; }.dashboard-grid { height: auto !important; display: flex; flex-direction: column; gap: 16px; }
   .dashboard-card { position: relative; inset: auto !important; width: 100% !important; height: auto !important; min-height: 200px; max-height: 700px; padding: 20px; }
   .dashboard-card-body { max-height: 560px; }.dashboard-clock { margin-top: 28px; }.dashboard-year { margin: 24px 0; gap: 16px; }

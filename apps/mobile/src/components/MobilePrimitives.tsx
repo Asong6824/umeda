@@ -363,6 +363,7 @@ export function InfoPill({
 
 export function ScreenHeader({
   action,
+  leading,
   backTestID,
   density = 'default',
   eyebrow,
@@ -374,6 +375,7 @@ export function ScreenHeader({
   syncing,
 }: {
   action?: MainWindowAction;
+  leading?: ReactNode;
   backTestID?: string;
   density?: 'default' | 'compact';
   /** 标题上方的小字导语;不传则不渲染(如设置页只要「设置」两个字)。 */
@@ -389,13 +391,13 @@ export function ScreenHeader({
   const compact = density === 'compact';
   return (
     <View style={[styles.screenHeader, compact && styles.screenHeaderCompact]}>
-      {onBack ? (
+      {leading ?? (onBack ? (
         <ScreenBackButton
           compact={compact}
           onPress={onBack}
           testID={backTestID ?? 'screen.backButton'}
         />
-      ) : null}
+      ) : null)}
       <View style={styles.headerText}>
         {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>

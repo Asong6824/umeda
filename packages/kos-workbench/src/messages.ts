@@ -1,4 +1,8 @@
 const zh = {
+  searchTags: '搜索标签', searchCardContent: '搜索卡片内容', clearTagSearch: '清除标签搜索', tagFilter: '当前标签筛选', noMatchingTags: '没有匹配的标签', loadMoreTags: '加载更多标签', tagsShown: '显示 {n} / {total} 个可选标签',
+  readingRecordLoading: '正在读取阅读记录…',
+  readingContext: '正在恢复阅读记录…', loadingReader: '正在加载阅读器…', readingDocument: '正在读取文档…', renderingDocument: '正在呈现正文…',
+  readerSlow: '仍在打开文档，可返回资料列表，稍后重新打开', reviewChecking: '正在检查待审阅内容…', reviewUnread: '{n} 项内容暂时无法检查，已读取的结果仍可审阅',
   cancel: '取消', shelfSelectedCategories: '已选 {n} 项', shelfSearchCategories: '搜索分类', shelfCreateCategory: '创建', shelfNewCategoryScope: '创建后会成为书架 Tab；保存后这本书才会加入。', shelfCategoryCreatedForBook: '已创建“{name}”。保存后书籍才会加入；取消不会删除这个 Tab。',
   shelfSaveClassification: '保存归类',
   shelfCategories: '内容分类', shelfUnclassified: '未分类', shelfNewCategory: '新建分类', shelfCategoryName: '分类名称', shelfCategoryExample: '例如：AI、论文、文学', shelfManageCategory: '管理分类', shelfRenameCategory: '保存名称', shelfRemoveCategory: '移除分类', shelfRemoveCategoryHint: '仅移除分类及其归类关系，书籍和阅读记录不变', shelfClassifyBook: '管理归类', shelfMultipleCategories: '可选择多个分类', shelfNoCategories: '先新建一个内容分类', shelfCategoryReadError: '分类暂不可用，请重新读取。书籍仍可阅读', shelfCategorySaveError: '分类未能确认保存，请先重新读取再核对', shelfCategoryExists: '已有同名分类，请使用现有分类或换个名称', shelfCategoryInvalid: '分类名称需为 1–80 个字符', shelfCategorySaved: '分类已保存到本机，联网后同步',
@@ -59,6 +63,10 @@ const zh = {
 };
 type Key = keyof typeof zh;
 const en: Record<Key, string> = {
+  searchTags: 'Search tags', searchCardContent: 'Search card content', clearTagSearch: 'Clear tag search', tagFilter: 'Current tag filter', noMatchingTags: 'No matching tags', loadMoreTags: 'Load more tags', tagsShown: 'Showing {n} / {total} available tags',
+  readingRecordLoading: 'Loading reading record…',
+  readingContext: 'Restoring reading records…', loadingReader: 'Loading the reader…', readingDocument: 'Reading the document…', renderingDocument: 'Rendering the content…',
+  readerSlow: 'The document is still opening. You can return to the library and open it later.', reviewChecking: 'Checking content for review…', reviewUnread: '{n} items could not be checked. Loaded results remain available for review.',
   cancel: 'Cancel', shelfSelectedCategories: '{n} selected', shelfSearchCategories: 'Search categories', shelfCreateCategory: 'Create', shelfNewCategoryScope: 'Creates a bookshelf Tab. This book joins only when you save.', shelfCategoryCreatedForBook: '“{name}” created. Save to add this book; Cancel keeps the new Tab.',
   shelfSaveClassification: 'Save Categories',
   shelfCategories: 'Content categories', shelfUnclassified: 'Unclassified', shelfNewCategory: 'New Category', shelfCategoryName: 'Category name', shelfCategoryExample: 'For example: AI, Papers, Literature', shelfManageCategory: 'Manage Category', shelfRenameCategory: 'Save Name', shelfRemoveCategory: 'Remove Category', shelfRemoveCategoryHint: 'Removes only the category and its memberships. Books and reading records stay unchanged.', shelfClassifyBook: 'Manage Categories', shelfMultipleCategories: 'Choose one or more categories', shelfNoCategories: 'Create a content category first', shelfCategoryReadError: 'Categories are unavailable. Read again; books can still be opened.', shelfCategorySaveError: 'Saving the category is unconfirmed. Read again and check before retrying.', shelfCategoryExists: 'This category name already exists. Use it or choose another name.', shelfCategoryInvalid: 'Use a category name with 1–80 characters', shelfCategorySaved: 'Category saved locally; it syncs when connected',

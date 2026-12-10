@@ -1,6 +1,8 @@
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
 import HomeScreen from './devices';
+import { UMEDA_STANDALONE } from '@/config/standalone';
+import WorkScreen from '@/work-management/WorkScreen';
 
 export default function IndexScreen() {
   const auth = useAuth();
@@ -8,5 +10,5 @@ export default function IndexScreen() {
   // 渲染独立的 splash 实例,避免与覆盖层交接时的 remount 闪帧。
   if (!auth.initialized) return null;
   if (!auth.isAuthenticated && !auth.isLocalMode) return <Redirect href="/login" />;
-  return <HomeScreen />;
+  return UMEDA_STANDALONE ? <WorkScreen home /> : <HomeScreen />;
 }

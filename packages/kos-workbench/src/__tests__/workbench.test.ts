@@ -29,6 +29,28 @@ import { collectHighlights } from '../cards/highlights';
 import { scopeWorkbenchCss } from '../ui/scopeCss';
 import { dashboardKnowledge, dashboardWorkRows, parseDashboardWorkRead } from '../dashboard/model';
 import { dashboardWorkSource } from '../dashboard/work';
+import { loadReaders } from '../reader/load';
+
+// Unit: public lazy loader. Gap: service tests never load the reader bundle.
+// Minimal failure: native rejection / script executes without exposing Readers.
+// A second open must load again, not reuse a permanently rejected Promise.
+it('retries native and script reader resource failures without keeping a rejected loader', async () => {
+  const runtime = {} as NonNullable<Window['UmedaReaders']>;
+  let attempts = 0;
+  const browser: { UmedaReaders?: typeof runtime; UmedaReadersLoader?: () => Promise<typeof runtime> } = {};
+  browser.UmedaReadersLoader = async () => { attempts += 1; throw new Error('OFFLINE'); };
+  vi.stubGlobal('window', browser);
+  vi.stubGlobal('document', { getElementById: () => null, createElement: () => ({ remove() {}, onload: () => {} }), head: { append(script: { onload(): void }) {
+    if (++attempts > 2) browser.UmedaReaders = runtime;
+    script.onload();
+  } } });
+  try {
+    await expect(loadReaders()).rejects.toThrow();
+    delete browser.UmedaReadersLoader;
+    await expect(loadReaders()).rejects.toThrow('READER_NOT_AVAILABLE');
+    expect(await loadReaders()).toBe(runtime); expect(attempts).toBe(3);
+  } finally { vi.unstubAllGlobals(); }
+});
 
 // Unit / umeda-client-architecture §服务与桥接契约: retiring the plugin transport
 // must leave Mobile replies correlated and preserve host error status. Existing
@@ -905,6 +927,13 @@ describe('portable KOS workbench', () => {
     expect(merged.annotations.map((item: { id: string }) => item.id).sort()).toEqual(['mac', 'phone']);
     expect(merged.deleted.deleted).toBe('2026-11-20');
     expect(mergeReadingStates(JSON.stringify(local), '{"version":2}')).toBeNull();
+  });
+  // Same production scoper, new nested container-query input. Unscoped content
+  // rules must not reach the rest of Desktop (architecture §界面隔离 / unit).
+  it('scopes container-query contents without leaking into other Desktop pages', () => {
+    const out = scopeWorkbenchCss('@container reader (max-width:640px) { .reader-panel { position:absolute; } }\n.reader-body { display:flex; }', '.kos-native');
+    expect(out).toContain('@container reader (max-width:640px) { .kos-native .reader-panel { position:absolute; } }');
+    expect(out).toContain('.kos-native .reader-body { display:flex; }');
   });
   it('keeps keyframe steps intact when scoping the stylesheet for Desktop', () => {
     // A nested at-rule used to end at its first inner brace, scoping later steps and leaking the rest.

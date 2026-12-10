@@ -109,12 +109,27 @@ pnpm --filter @cindy/kos-workbench build
 PORT=55482 pnpm --filter @cindy/kos-workbench exec tsx scripts/preview.ts
 # 在另一个终端运行；输出截图位于系统临时目录，也可设置 KOS_QA_OUTPUT。
 node packages/kos-workbench/scripts/browser-smoke.mjs
+# 工作台／书架的移动宿主触控回归（使用另一份全新 preview）
+KOS_QA_SCREEN=mobile-targets node packages/kos-workbench/scripts/browser-smoke.mjs
 node packages/kos-workbench/scripts/whiteboard-smoke.mjs
 node packages/kos-workbench/scripts/library-storage-smoke.mjs
 ```
 
 阅读与白板 smoke 会改写合成资料；每个脚本使用全新启动的 preview，或各自独立端口与资料库，
 不要复用另一项回归已修改的预览状态。这些隔离资料回归不代替真实 Desktop 与手机实机验收。
+
+`mobile-targets` 从同一生产内嵌入口分别注入 Desktop／Mobile 宿主身份，检查手机横竖屏、
+iPad 横竖屏及分屏的双主题触控边界、分类行空白点击、移动视口高度和 Chromium 合成触摸
+拖动／滚动，并保留桌面紧凑尺寸对照。移动宿主不因宽屏或接入触控板而缩小操作目标；
+工作台与书架明确使用 WebView 视口高度，避免依赖 Desktop 的 flex 父容器。
+`reading-layout` 检查 Mobile 默认文件入口、列表／阅读的宽窄切换、PDF／文本双主题、
+阅读触控目标与辅助栏定位；使用与其他 smoke 分开的全新 preview，仍不替代 iPadOS 实机验收。
+`content-polish` 检查摘要中的 Markdown／裸网址、原文搜索、标签搜索与分批展开、键盘焦点、
+长书名以及五种窗口下的双主题与 44pt 标签目标。用 `KOS_QA_FIXTURE=content-polish` 启动
+另一份全新 preview，再以 `KOS_QA_SCREEN=content-polish` 运行同一 browser smoke；
+合成资料不进入生成页或个人资料库。
+触控要求见 [iOS 规范 §5](../../docs/design-rules/ios-native-design.md#5-搜索与触控)。
+这不是 Safari／WKWebView、软键盘或物理 iPhone／iPad 的验收证据。
 
 浏览器预览走真实 `LibraryClient → dispatchLibrary → LibraryService → CloudVault`，只用合成资料。
 检查覆盖离线编辑重开与重连、PDF 批注、EPUB 排版与字号、图片附件、双主题和窄屏溢出。

@@ -63,11 +63,11 @@ export function LibraryFiles({ store, vaultId, files, onOpen, onCreate }: {
       const status = job?.status === 'ready' && job.hash !== file.hash ? 'pending' : job?.status;
       const book = snapshot.bookIndexes?.[`${vaultId}:${file.hash}`], match = result?.hits.find(hit => hit.file.path === file.path);
       return <div className="object-row library-file" key={file.path}>
-        <button className="document-row row-main" onClick={() => onOpen(file, query ? match?.location : undefined)}><Icon name={/\.(pdf|epub)$/i.test(file.path) ? 'book' : 'note'} /><span className="row-main"><strong>{displayTitle(file)}</strong><small>{file.path}</small>{query && snippets.get(file.path) && <span className="search-snippet">{match?.label ? `${t('bookSection')} ${match.label} · ` : ''}{snippets.get(file.path)}</span>}</span></button>
-        {!file.deleted && <div className="offline-actions">{job && <small role="status">{status === 'ready' ? t('availableOffline') : status === 'error' ? t('downloadPaused') : t('downloadPending')}</small>}
+        <button className="document-row row-main" onClick={() => onOpen(file, query ? match?.location : undefined)}><Icon name={/\.(pdf|epub)$/i.test(file.path) ? 'book' : 'note'} /><span className="row-main"><strong>{displayTitle(file)}</strong><small className="file-path" title={file.path}>{file.path}</small>{job && <small role="status">{status === 'ready' ? t('availableOffline') : status === 'error' ? t('downloadPaused') : t('downloadPending')}</small>}{query && snippets.get(file.path) && <span className="search-snippet">{match?.label ? `${t('bookSection')} ${match.label} · ` : ''}{snippets.get(file.path)}</span>}</span></button>
+        {!file.deleted && <details className="file-actions"><summary aria-label={`${t('moreActions')} · ${displayTitle(file)}`}><Icon name="more" /></summary><div className="offline-actions">
           {/\.(pdf|epub)$/i.test(file.path) && (book?.complete ? <small>{book.bytes ? t('bookIndexed') : t('bookNoText')}</small> : <button disabled={!!bookJob || file.size > 32 * 1024 * 1024} onClick={() => void extract(file)}>{book?.count ? t('resumeIndexing') : t('indexBook')}</button>)}
           <button disabled={busy} onClick={() => void act(() => job && status !== 'error' ? store.cancelOffline(vaultId, job.path) : store.pinOffline(vaultId, file.path))}>{job && status !== 'error' ? t('unpinOffline') : status === 'error' ? t('retry') : t('keepOffline')}</button>
-          {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setMoving(file)}>{t('moveDocument')}</button>}</div>}
+          {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setMoving(file)}>{t('moveDocument')}</button>}</div></details>}
       </div>;
     })}
     {!filtered.length && !searching && <p className="empty">{t('empty')}</p>}

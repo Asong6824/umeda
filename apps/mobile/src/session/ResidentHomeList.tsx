@@ -9,6 +9,7 @@ import { AnimationVisibilityProvider } from '@/hooks/useLoopingAnimation';
 import { motionDuration } from '@/theme/tokens';
 import { RemoteSessionStoreSubscriptionGate } from './remoteSessionStore';
 import { sessionPaneLayout } from './sessionPaneLayout';
+import { UMEDA_STANDALONE } from '@/config/standalone';
 import { SessionPaneDivider } from './SessionPaneDivider';
 
 const PaneLayoutContext = createContext<ReturnType<typeof sessionPaneLayout> | null>(null);
@@ -76,7 +77,7 @@ export function ResidentHomeListProvider({ children }: { children: ReactNode }) 
   const paneLayout = useMemo(() => sessionPaneLayout(geometry, sidebarWidth), [geometry, sidebarWidth]);
   const { persistent } = paneLayout;
   const segments = useSegments() as string[];
-  const homeRoute = segments.length === 0 || segments[0] === 'index'
+  const homeRoute = (!UMEDA_STANDALONE && (segments.length === 0 || segments[0] === 'index'))
     || (segments[0] === 'devices' && (segments.length === 1 || segments[1] === 'index'));
   // iOS Home keeps its list in its own route; Android draws it here on the home too.
   const rootHome = Platform.OS !== 'ios';
