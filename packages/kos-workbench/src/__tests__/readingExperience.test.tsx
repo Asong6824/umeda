@@ -78,14 +78,14 @@ it('shows plain card summaries, keeps useful link labels and leaves source text 
   const source = '# 阅读笔记\n\n**核心观点**：参考 [文档](https://example.com/a?very=long)，以及 https://example.org/a/long/path?token=visible 。\n\n[[notes/原资料|来源资料]]';
   files = [file('阅读笔记.md', source)];
   await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
-  const summary = container.querySelector('.knowledge-card-open p')!.textContent;
+  const summary = container.querySelector('.knowledge-card-open .search-snippet')!.textContent;
   expect(summary).toContain('核心观点：参考 文档');
   expect(summary).toContain('example.org…');
   expect(summary).toContain('来源资料');
   expect(summary).not.toMatch(/\*\*|https:\/\/|\[\[|阅读笔记/);
   expect(files[0].excerpt).toBe(source);
   expect(store.readText).not.toHaveBeenCalled();
-  await fill('搜索卡片和标签', 'token=visible');
+  await fill('搜索名称和已索引正文', 'token=visible');
   expect(container.querySelectorAll('.knowledge-card-open')).toHaveLength(1);
 });
 
@@ -110,6 +110,22 @@ it('discloses tags in batches and keeps the selected filter visible during tag s
   expect(document.activeElement?.getAttribute('aria-label')).toBe('搜索标签');
   await click('全部');
   expect(container.querySelectorAll('.knowledge-card-open')).toHaveLength(13);
+  expect(store.readText).not.toHaveBeenCalled();
+});
+
+// Unit / KOS navigation: a moved clip still appears in the inbox, an old import
+// stays visible, and storage format is not a card type. No document reads needed.
+it('shows captured and legacy materials in a first-level inbox without exposing file paths', async () => {
+  files = [file('moved/a.md', '---\ntitle: Web article\nclip_kind: link\nsource_url: https://example.org/a\ncaptured_at: "2026-12-10T01:00:00Z"\n---\n'),
+    file('10_收件箱/old.md', '# Old import'), file('10_收件箱/2026-12-01-idea-12345678.md', '# Private idea'), file('Book.pdf')];
+  await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
+  const options = Array.from(container.querySelectorAll('select[aria-label="类型"] option'), node => node.textContent);
+  expect(options).toEqual(['全部', '资料', '笔记', '摘录']);
+  expect(container.querySelector('.knowledge-main')?.textContent).toContain('Book.pdf');
+  await click('收件箱');
+  const list = container.querySelector('.knowledge-main')?.textContent;
+  expect(list).toContain('Web article'); expect(list).toContain('example.org'); expect(list).toContain('Old import');
+  expect(list).not.toMatch(/10_收件箱|moved\/|Private idea|Book.pdf/);
   expect(store.readText).not.toHaveBeenCalled();
 });
 
@@ -148,7 +164,7 @@ it('describes continuing a book from its saved reading record without fetching b
 it('keeps code and emoji intact while suppressing executable markup in card summaries', async () => {
   files = [file('code.md', '---\ntitle: Code\n---\n```js\nconst x = 1 < 2;\n```\n\n<script>unwanted()</script>\n\n&copy; 👩🏽‍💻 [指南](https://example.com/doc)\n\n![图示](https://example.com/image.png)')];
   await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
-  const summary = container.querySelector('.knowledge-card-open p')!;
+  const summary = container.querySelector('.knowledge-card-open .search-snippet')!;
   expect(summary.textContent).toContain('const x = 1 < 2;');
   expect(summary.textContent).toContain('© 👩🏽‍💻 指南');
   expect(summary.textContent).not.toContain('unwanted');

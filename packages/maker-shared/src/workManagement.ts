@@ -30,6 +30,7 @@ export type WorkManagementRequest =
   | { operation: 'sync_resolve'; request_id: string; choice: 'local' | 'remote' }
   | { operation: 'list'; kind?: WorkItemKind; query?: string; project_id?: string; goal_id?: string; after?: string; limit?: number }
   | { operation: 'get'; id: string; before_record?: number }
+  | { operation: 'activity'; since: number; until?: number; limit?: number }
   | { operation: 'record'; request_id: string }
   | { operation: 'create'; request_id: string; kind: WorkItemKind; title: string; description?: string; project_ids?: string[]; goal_ids?: string[] }
   | { operation: 'update'; request_id: string; summary: string; changes: WorkItemChange[]; verification?: WorkVerification[] };
@@ -63,6 +64,38 @@ export interface WorkProgressRecord {
   changes: { before: WorkItem | null; after: WorkItem }[];
   verification: WorkVerification[];
 }
+export type WorkActivityActor = 'user' | 'agent';
+/** Read-only activity projection for dashboards: one small row per progress record, never full before/after blobs. */
+export interface WorkActivityEntry {
+  sequence: number;
+  created_at: number;
+  operation: 'create' | 'update';
+  actor: WorkActivityActor;
+  /** Items touched by this record, including pure text edits. */
+  changed_items: number;
+  /** Items created by this record (before === null). */
+  created_items: number;
+  /** Status transitions into 'done' — an event count; reopening and re-completing counts again. */
+  completed: number;
+  /** Status transitions into 'cancelled'. */
+  cancelled: number;
+  verification: Record<'reported_passed' | 'reported_failed' | 'not_run' | 'unknown', number>;
+}
+export interface WorkActivityStagnantItem {
+  id: string;
+  kind: WorkItemKind;
+  title: string;
+  status: 'doing' | 'blocked';
+  updated_at: number;
+}
+export interface WorkActivitySummary {
+  /** Newest first; cut by limit and by a response byte budget. */
+  records: WorkActivityEntry[];
+  /** true when limit or the byte budget dropped older records. */
+  truncated: boolean;
+  /** doing/blocked items, least recently updated first; capped. */
+  stagnation: WorkActivityStagnantItem[];
+}
 export interface WorkManagementResponse {
   ok?: boolean;
   errorCode?: string;
@@ -70,6 +103,7 @@ export interface WorkManagementResponse {
   items?: WorkItemSummary[];
   item?: WorkItem;
   records?: WorkRecordSummary[];
+  activity?: WorkActivitySummary;
   record?: WorkProgressRecord;
   next_after?: string | null;
   next_before_record?: number | null;

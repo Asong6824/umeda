@@ -1,6 +1,6 @@
 import type { DashboardModule } from './dashboard';
 
-export type DashboardWidgetId = 'schedule' | 'goals' | 'progress' | 'heatmap';
+export type DashboardWidgetId = 'schedule' | 'goals' | 'progress' | 'heatmap' | 'pulse';
 export type DashboardCardId = DashboardWidgetId | DashboardModule;
 type LegacyDashboardWidgetId = 'clock' | DashboardWidgetId;
 type LegacyDashboardCardId = LegacyDashboardWidgetId | DashboardModule;
@@ -21,7 +21,7 @@ export type BentoMinimumRows = Partial<Record<DashboardCardId, number>>;
 
 export type BentoResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
-export const DASHBOARD_WIDGET_IDS: DashboardWidgetId[] = ['schedule', 'goals', 'progress', 'heatmap'];
+export const DASHBOARD_WIDGET_IDS: DashboardWidgetId[] = ['schedule', 'goals', 'progress', 'heatmap', 'pulse'];
 export const DASHBOARD_MODULE_IDS: DashboardModule[] = ['today', 'action', 'input', 'knowledge', 'review', 'system'];
 export const DASHBOARD_CARD_IDS: DashboardCardId[] = [...DASHBOARD_WIDGET_IDS, ...DASHBOARD_MODULE_IDS];
 
@@ -43,7 +43,11 @@ export const DEFAULT_BENTO_LAYOUT: BentoLayoutItem[] = [
   { id: 'knowledge', x: 9, y: 39, w: 3, h: 7 },
   { id: 'review', x: 0, y: 56, w: 9, h: 7 },
   { id: 'system', x: 9, y: 56, w: 3, h: 7 },
+  { id: 'pulse', x: 0, y: 63, w: 12, h: 8 },
 ];
+
+/** The shipped ten-card layout before the pulse card; the baseline for adding it without resetting user layouts. */
+const PRE_PULSE_DEFAULT_BENTO_LAYOUT: BentoLayoutItem[] = DEFAULT_BENTO_LAYOUT.filter(item => item.id !== 'pulse').map(item => ({ ...item }));
 
 interface LegacyBentoLayoutItem extends Omit<BentoLayoutItem, 'id'> {
   id: LegacyDashboardCardId;
@@ -51,7 +55,7 @@ interface LegacyBentoLayoutItem extends Omit<BentoLayoutItem, 'id'> {
 
 const PRE_CLOCK_REMOVAL_DEFAULT_BENTO_LAYOUT: LegacyBentoLayoutItem[] = [
   { id: 'clock', x: 0, y: 0, w: 7, h: 6 },
-  ...DEFAULT_BENTO_LAYOUT.map((item) => ({ ...item, y: item.y + 6 })),
+  ...PRE_PULSE_DEFAULT_BENTO_LAYOUT.map((item) => ({ ...item, y: item.y + 6 })) as LegacyBentoLayoutItem[],
 ];
 
 const PRE_GOAL_DEFAULT_BENTO_LAYOUT: LegacyBentoLayoutItem[] = [
@@ -150,6 +154,25 @@ export function normalizeBentoLayout(value: unknown): BentoLayoutItem[] {
   }
   if (byId.size !== DASHBOARD_CARD_IDS.length) return cloneBentoLayout(DEFAULT_BENTO_LAYOUT);
   return DASHBOARD_CARD_IDS.map((id) => ({ ...byId.get(id)! }));
+}
+
+/** Add the pulse card to a complete pre-pulse layout, keeping the user's positions; anything else falls back to current rules. */
+export function migratePulseCardLayout(value: unknown): BentoLayoutItem[] {
+  if (!Array.isArray(value) || value.some(candidate => candidate && typeof candidate === 'object' && (candidate as { id?: unknown }).id === 'pulse')) return normalizeBentoLayout(value);
+  const ids = PRE_PULSE_DEFAULT_BENTO_LAYOUT.map(item => item.id);
+  const byId = new Map<DashboardCardId, BentoLayoutItem>();
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const raw = candidate as Partial<BentoLayoutItem>;
+    if (!ids.includes(raw.id as DashboardCardId) || byId.has(raw.id as DashboardCardId)) continue;
+    const id = raw.id as DashboardCardId;
+    const fallback = PRE_PULSE_DEFAULT_BENTO_LAYOUT.find(item => item.id === id)!;
+    const w = Math.min(BENTO_COLUMNS, Math.max(1, integer(raw.w, fallback.w)));
+    byId.set(id, { id, x: Math.min(BENTO_COLUMNS - w, Math.max(0, integer(raw.x, fallback.x))), y: Math.max(0, integer(raw.y, fallback.y)), w, h: Math.max(1, integer(raw.h, fallback.h)) });
+  }
+  if (byId.size !== ids.length) return normalizeBentoLayout(value);
+  const pulse = DEFAULT_BENTO_LAYOUT.find(item => item.id === 'pulse')!;
+  return resolveLegacyLayout([...ids.map(id => ({ ...byId.get(id)! })), { ...pulse }]) as BentoLayoutItem[];
 }
 
 export function migrateClockScheduleLayout(value: unknown): LegacyBentoLayoutItem[] {

@@ -16,7 +16,23 @@ export class CardRepository {
     await this.library.saveText(this.vaultId, path, patchMarkdown('', { ...extra, type: 'card', card_id: id, title, generated_by: extra.generated_by ?? 'human' }, `\n${body}\n`), 0);
     return this.library.files(this.vaultId).find(file => file.path === path)!;
   }
-  /** Highlights land in the source's single resource note, created on first use. */
+  async saveExcerpt(source: VaultSummary, quote: string, location: string, label: string, note: string, annotationId?: string) {
+    const text = quote.trim();
+    if (!text) throw new Error('EXCERPT_EMPTY');
+    const ref = cardRef(source);
+    const id = annotationId ? 'excerpt-' + contentDigest(JSON.stringify([ref.id, annotationId])) : uniqueId();
+    const path = 'cards/' + id + '.md';
+    const existing = this.library.files(this.vaultId).find(file => !file.deleted && cardRef(file).id === 'card:' + id);
+    if (existing) return existing;
+    const body = text.split('\n').map(line => '> ' + line).join('\n') + (note.trim() ? '\n\n' + note.trim() : '');
+    const line = text.replace(/\s+/g, ' ');
+    const title = line.length > 96 ? line.slice(0, 96) + '…' : line;
+    const document = patchMarkdown('', { type: 'card', card_kind: 'excerpt', card_id: id,
+      generated_by: 'human', title, source_card: ref, source_location: location, source_label: label }, '\n' + body + '\n');
+    await this.library.saveText(this.vaultId, path, document, 0);
+    return this.library.files(this.vaultId).find(file => file.path === path)!;
+  }
+  /** Legacy resource-note persistence retained for compatibility. */
   async addHighlight(source: VaultSummary, quote: string, location: string, label: string, note: string, entryId?: string) {
     if (entryId && !/^[A-Za-z0-9-]{1,40}$/.test(entryId)) throw new Error('RESOURCE_ENTRY_INVALID');
     const quoted = `> ${quote.trim().replace(/\n/g, '\n> ')}${note.trim() ? `\n\n${note.trim()}` : ''}`;

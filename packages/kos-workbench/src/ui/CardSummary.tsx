@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 import { wikilinkLabel } from '../cards/links';
 
 /** A display-only projection of the index excerpt: no body reads, links or media requests. */
-export function CardSummary({ excerpt, title }: { excerpt: string; title: string }) {
+export function CardSummary({ excerpt, title, inline = false }: { excerpt: string; title: string; inline?: boolean }) {
   const summary = useMemo(() => {
     const source = excerpt.replace(/!?\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g,
       (_, reference: string, label?: string) => wikilinkLabel(reference.trim(), label?.trim()));
@@ -31,5 +31,5 @@ export function CardSummary({ excerpt, title }: { excerpt: string; title: string
     const characters = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment);
     return characters.length > 160 ? characters.slice(0, 160).join('') + '…' : text;
   }, [excerpt, title]);
-  return summary ? <p>{summary}</p> : null;
+  return summary ? inline ? <span className="search-snippet">{summary}</span> : <p>{summary}</p> : null;
 }

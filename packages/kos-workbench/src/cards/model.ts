@@ -3,9 +3,11 @@ import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary } from '@cindy/device-link';
 import { isVaultPath } from '@cindy/device-link';
 import { displayTitle, parseMetadata, splitMarkdown } from '../documents';
+import { inboxEntry } from '../library/webClip';
 
 export interface CardRef { id: string; path: string }
-export interface Card { ref: CardRef; file: VaultSummary; title: string; kind: 'note' | 'excerpt' | 'material' | 'resource'; tags: string[]; ai: boolean }
+export interface Card { ref: CardRef; file: VaultSummary; title: string; kind: 'note' | 'excerpt' | 'material'; tags: string[]; ai: boolean; inbox: ReturnType<typeof inboxEntry> }
+export const CARD_KIND_LABEL = { note: 'noteCard', excerpt: 'excerptCard', material: 'materialCard' } as const;
 export interface Placement {
   id: string; kind: 'card' | 'text' | 'section'; x: number; y: number; width: number; height: number;
   card?: CardRef; text?: string; folded?: boolean; previewPage?: number; aiRequest?: string;
@@ -38,8 +40,9 @@ export function cardsFromFiles(files: VaultSummary[]): Card[] {
     .filter(file => !['goal', 'project', 'task', 'dashboard', 'daily_plan'].includes(String(metadataOf(file).type)))
     .map(file => {
       const meta = metadataOf(file);
-      return { ref: cardRef(file), file, title: displayTitle(file),
-        kind: meta.card_kind === 'resource-note' ? 'resource' : meta.card_kind === 'excerpt' || meta.type === 'extract' ? 'excerpt' : /\.(md|txt)$/i.test(file.path) && meta.type !== 'source' ? 'note' : 'material',
+      const inbox = inboxEntry(file.path, meta, file.modifiedAt);
+      return { ref: cardRef(file), file, title: displayTitle(file), inbox,
+        kind: meta.card_kind === 'resource-note' ? 'note' : meta.card_kind === 'excerpt' || meta.type === 'extract' ? 'excerpt' : /\.(md|txt)$/i.test(file.path) && meta.type !== 'source' && !inbox ? 'note' : 'material',
         tags: Array.isArray(meta.tags) ? meta.tags.filter((tag): tag is string => typeof tag === 'string') : [],
         ai: meta.card_kind !== 'resource-note' && (['ai', 'mixed'].includes(String(meta.generated_by ?? meta.extracted_by)) || meta.claim_status === 'agent_claim'),
       };

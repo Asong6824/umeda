@@ -9,7 +9,7 @@ import { patchMarkdown, localDay } from '../src/documents';
 import { validCardAiRequest } from '../src/cards/actions';
 import { LibraryService } from '../src/library/service';
 import { dispatchLibrary, runLibrary } from '../src/library/rpc';
-import { parseDashboardWorkRead } from '../src/dashboard/model';
+import { parseDashboardWorkActivityRead, parseDashboardWorkRead } from '../src/dashboard/model';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist'), data = fixture();
 await data.initialize();
@@ -55,6 +55,19 @@ const server = http.createServer(async (request, response) => {
           const input = parseDashboardWorkRead(payload.payload), start = Number(input.after ?? 0);
           const items = input.kind === 'task' ? syntheticWork : [{ id: `preview-${input.kind}`, kind: input.kind, title: input.kind === 'goal' ? '让日常工作与知识积累相互连接' : '原生工作台移植', status: 'doing', revision: 1, progress: { percent: 35, basis: '合成预览：界面与宿主读取已连接，实机验收尚未完成。' } }];
           result = { items: items.slice(start,start+50), next_after: start+50 < items.length ? String(start+50) : null };
+        } else if (payload.operation === 'workActivity') {
+          const input = parseDashboardWorkActivityRead(payload.payload), since = input.since;
+          const records = Array.from({ length: 46 }, (_, index) => {
+            const week = Math.floor(index / 4), created_at = Date.now() - (week * 7 + (index % 4)) * 86400000 - 3600000;
+            const created = index % 5 === 0 ? 1 : 0, completed = index % 3 === 0 ? 1 : 0, changed = 1 + created + (index % 2);
+            return { sequence: 500 - index, created_at, operation: created ? 'create' : 'update', actor: index % 2 ? 'agent' : 'user',
+              changed_items: changed, created_items: created, completed, cancelled: index % 11 === 0 ? 1 : 0,
+              verification: { reported_passed: completed, reported_failed: 0, not_run: 0, unknown: 0 } };
+          }).filter(record => record.created_at >= since);
+          result = { activity: { records, truncated: false, stagnation: [
+            { id: 'preview-1', kind: 'task', title: '等待资料同步的确认', status: 'blocked', updated_at: Date.now() - 26 * 86400000 },
+            { id: 'preview-0', kind: 'task', title: '核对离线修改是否保留', status: 'doing', updated_at: Date.now() - 9 * 86400000 },
+          ] } };
         } else if (payload.operation === 'workStatus') result = { queued: 0, conflict_count: 0, last_contact: Date.now(), error: false };
         else if (payload.operation === 'workOpen') result = { preview: true };
         else if (payload.operation === 'cardAi') {
@@ -71,7 +84,7 @@ const server = http.createServer(async (request, response) => {
     if (pathname === '/preview-host.js') { response.setHeader('content-type', 'text/javascript'); response.end(previewHost); return; }
     if (pathname === '/' || pathname === '/index.html' || pathname === '/workbench' || pathname === '/bookshelf') {
       response.setHeader('content-type', 'text/html; charset=utf-8');
-      response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src blob:; frame-src 'self' blob:");
+      response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; worker-src blob:; frame-src 'self' blob:");
       response.end(source.replace('<script src="workbench.js">', '<script src="preview-host.js"></script><script src="workbench.js">')); return;
     }
     const type = ['/workbench.js', '/reader.js'].includes(pathname) ? 'text/javascript' : pathname === '/theme.css' ? 'text/css' : pathname === '/kos-dots.woff2' ? 'font/woff2' : null;

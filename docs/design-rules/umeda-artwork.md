@@ -19,6 +19,8 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   伙伴选择图、手机 JPEG 选择数据、内置伙伴包头像及桌面 PNG／ICO／ICNS／Dock PNG。
   macOS 的 `icon.icns` 和开发版运行时 `icon-dock.png` 同源导出，遵循 1024 画布内
   824 内容、185.4 圆角及四周 100 透明边距的原有 Apple 图标网格；不改用户外观偏好。
+- Chrome Web Clipper 的工具栏与扩展管理页也使用同一个 E3 应用标记，保留内置浅紫底，
+  不依赖浏览器主题来区分标记与背景。单独重建：`node scripts/generate-umeda-artwork.mjs --web-clipper`。
 - 图片色彩属于品牌资产本身，不是 UI 色板；页面、控件、选择边界继续用已有语义 token。
 - 内置包只变头像字节与对应完整性哈希，其他文件和伙伴身份不变。
 - 内置十个伙伴各有独立轮廓：搜索广告复盘使用刺猬，游戏美术使用鹿，不再复用投放监控的虎

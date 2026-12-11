@@ -6,6 +6,7 @@ import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
 import type { BookshelfClassification, ShelfEdit } from '../bookshelf/state';
+import type { WebClipResult } from './webClip';
 
 /** A view projection. Durable state and delivery belong to the host service. */
 export class LibraryClient implements LibraryModel {
@@ -50,6 +51,12 @@ export class LibraryClient implements LibraryModel {
   async preference<T>(key: string, fallback: T) { await this.ready(); return this.command<T>('preference', { key, fallback }); }
   async savePreference(key: string, value: unknown) { await this.ready(); await this.command<void>('savePreference', { key, value }); }
   async capture(vaultId: string, title: string, body: string) { await this.ready(); return this.command<string>('capture', { vaultId, title, body }); }
+  async saveWebClip(clip: unknown, vaultId?: string) {
+    await this.ready();
+    const reply = await this.command<{ snapshot: WorkbenchSnapshot; result: WebClipResult }>('saveWebClip', { clip, vaultId });
+    this.accept(reply.snapshot);
+    return reply.result;
+  }
   watch() { return () => {}; }
   async history(vaultId: string, path: string, before?: number) { await this.ready(); return this.command<{ files: VaultFile[]; more: boolean; indexing?: boolean; indexCursor?: string }>('history', { vaultId, path, before }); }
   async readVersion(vaultId: string, file: VaultFile) { await this.ready(); return this.command<string>('readVersion', { vaultId, file }); }

@@ -4,11 +4,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { capturePage } from '../../../apps/desktop/extensions/umeda-web-clipper/extract.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const clipperReader = path.join(repo, 'apps/desktop/extensions/umeda-web-clipper/generated/reader.js');
 const require = createRequire(path.join(repo, 'apps/desktop/package.json'));
 const origin = process.env.KOS_QA_ORIGIN ?? 'http://127.0.0.1:55482';
 const output = process.env.KOS_QA_OUTPUT ?? path.join(os.tmpdir(), 'umeda-kos-qa'); await fs.mkdir(output, { recursive: true });
 const { _electron } = require('playwright-core');
+const qaImage = 'https://example.org/synthetic-clip.svg';
+const imageFixture = route => route.fulfill({ contentType: 'image/svg+xml',
+ headers: { 'access-control-allow-origin': '*' },
+ body: '<svg xmlns="http://www.w3.org/2000/svg" width="840" height="260" viewBox="0 0 840 260"><rect width="840" height="260" fill="#eee"/><path d="M88 168L245 120 356 144 530 75 752 42" fill="none" stroke="#444" stroke-width="8"/><text x="88" y="226" font-size="28" font-family="sans-serif">Synthetic figure</text></svg>' });
 const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'umeda-kos-browser-'));
 const main = directory + '/main.cjs';
 await fs.writeFile(main, `const {app,BrowserWindow}=require('electron');app.setPath('userData',${JSON.stringify(directory+'/profile')});app.whenReady().then(()=>{const win=new BrowserWindow({width:1440,height:1000,webPreferences:{contextIsolation:true,nodeIntegration:false}});win.loadURL(${JSON.stringify(origin)});});`);
@@ -20,14 +26,236 @@ try {
  page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
  await page.addInitScript(()=>{window.__UMEDA_BOOT__={platform:'desktop',theme:'light',locale:'zh-CN'};});
  await page.reload();
- if (process.env.KOS_QA_SCREEN === 'reading-layout') {
+ if (process.env.KOS_QA_SCREEN === 'web-clip') {
+  // Synthetic pages run the production extension extractor in real Chromium;
+  // the preview drives the same paste/reader code used by the packaged hosts.
+  const post = (handle, id, text, rest = '') => '<article data-testid="tweet"><a href="/' + handle + '/status/' + id + '"><time datetime="2026-12-10T01:00:00Z">now</time></a><div data-testid="tweetText">' + text + '</div>' + rest + '</article>';
+  const postId = String(Date.now()), postText = '只保存当前帖子 ' + postId + '。';
+  const postPhoto = (href, alt) => '<a href="' + href + '" role="link"><div data-testid="tweetPhoto"><img alt="' + alt + '" src="https://pbs.twimg.com/media/' + alt + '?name=small" width="100" height="60"></div></a>';
+  await page.route('https://pbs.twimg.com/**', route => route.abort());
+  const timeline = '<title>Timeline</title><main>' + post('author', postId, postText,
+   postPhoto('/author/status/' + postId + '/photo/1', 'PostPhoto') + postPhoto('/other/status/43/photo/1', 'OtherPhoto') + '<div role="link"><div data-testid="tweetText">引用内容</div></div>') + post('other', '43', '另一条帖子') + '</main>';
+  await page.route('https://x.com/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: timeline }));
+  await page.goto('https://x.com/home');
+  assert.equal((await page.evaluate(capturePage, 'page')).kind, 'link');
+  await page.evaluate(source => { window.runClip = (0, eval)('(' + source + ')'); }, capturePage.toString());
+  const clicked = await page.evaluate(() => window.runClip('post', 'https://x.com/other/status/43'));
+  assert.equal(clicked.text, '另一条帖子');
+  await page.goto('https://x.com/author/status/' + postId);
+  const clip = await page.evaluate(capturePage, 'page');
+  assert.equal(clip.text, postText); assert.equal(clip.author, '@author');
+  assert.deepEqual(clip.images?.map(image => image.alt), ['PostPhoto']);
+  await page.locator('[data-testid="tweetText"]').first().evaluate(node => window.getSelection().selectAllChildren(node));
+  assert.equal((await page.evaluate(capturePage, 'selection')).kind, 'excerpt');
+  await page.route('https://x.com/i/article/123', route => route.fulfill({ contentType: 'text/html', body: '<main data-testid="twitterArticleReadView"><h1 data-testid="twitter-article-title">X Article</h1><div data-testid="twitterArticleRichTextView"><p>Long-form text.</p></div><aside>Ignore</aside></main>' }));
+  await page.goto('https://x.com/i/article/123');
+  const article = await page.evaluate(capturePage, 'page');
+  assert.equal(article.title, 'X Article'); assert.equal(article.text, 'Long-form text.');
+  // Browser integration: the live status URL uses a read-only Draft.js wrapper
+  // and marks its own timestamp anchor role="link", just like its quote cards.
+  // A bare reading view missed both causes of the false "link only" capture.
+  const articleStatus = 'https://x.com/author/status/119';
+  // Actual X shape: a cover and a linked tweetPhoto embedded between blocks.
+  // No real image requests are needed to verify the captured URLs and order.
+  const photo = (name, attr = '') => '<div data-testid="tweetPhoto" ' + attr + '><img style="opacity:0" width="100" height="60" alt="' + name + '" src="https://pbs.twimg.com/media/' + name + '?format=png&amp;name=small"></div>';
+  await page.route(articleStatus, route => route.fulfill({ contentType: 'text/html', body: '<main><article data-testid="tweet"><article data-testid="twitterArticleReadView">' + photo('Cover') + '<h1 data-testid="twitter-article-title">Long writing on X</h1><div data-testid="twitterArticleRichTextView"><div contenteditable="false" data-testid="longformRichTextComponent"><p>First paragraph.</p><a role="link" href="/author/article/119/media/1">' + photo('Inline') + '</a><p>Second paragraph.</p><p hidden>Hidden text.</p>' + photo('Hidden', 'hidden') + '<div contenteditable="true"><p>Unpublished draft.</p>' + photo('Draft') + '</div><div role="link">' + photo('Quote') + '</div></div></div></article><a role="link" href="/author/status/119"><time>Published</time></a></article>' + post('other', '43', 'Unrelated reply') + '</main>' }));
+  await page.goto(articleStatus);
+  const statusArticle = await page.evaluate(capturePage, 'page');
+  assert.equal(statusArticle.kind, 'text'); assert.equal(statusArticle.url, articleStatus);
+  assert.equal(statusArticle.title, 'Long writing on X');
+  assert.equal(statusArticle.text, 'First paragraph.\n\nSecond paragraph.');
+  assert.deepEqual(statusArticle.images?.map(({ alt, url, at }) => [alt, new URL(url).searchParams.get('name'), at]), [
+   ['Cover', 'large', 0], ['Inline', 'large', 'First paragraph.'.length],
+  ]);
+  await page.locator('[data-testid="twitterArticleRichTextView"] p').first().evaluate(node => window.getSelection().selectAllChildren(node));
+  const selected = await page.evaluate(capturePage, 'selection');
+  assert.equal(selected.text, 'First paragraph.'); assert.equal(selected.images, undefined);
+  await page.evaluate(source => { window.runClip = (0, eval)('(' + source + ')'); }, capturePage.toString());
+  assert.equal((await page.evaluate(() => window.runClip('post', 'https://x.com/other/status/43'))).text, 'Unrelated reply');
+  await page.route('https://x.com/author/status/120', route => route.fulfill({ contentType: 'text/html', body: '<main>' + post('other', '43', 'Unrelated reply', '<div data-testid="twitterArticleReadView"><h1 data-testid="twitter-article-title">Other article</h1><div data-testid="twitterArticleRichTextView"><p>Unrelated article body.</p></div></div>') + '</main>' }));
+  await page.goto('https://x.com/author/status/120');
+  assert.equal((await page.evaluate(capturePage, 'page')).kind, 'link');
+  await page.route('https://example.org/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Article</title><main><article><p>Real article.</p><form><textarea>Do not copy</textarea></form><aside><p>Also skip.</p></aside></article></main>' }));
+  await page.goto('https://example.org/article');
+  assert.equal((await page.evaluate(capturePage, 'page')).text, 'Real article.');
+  await page.locator('textarea').focus(); assert.equal(await page.evaluate(capturePage, 'page'), null);
+  const prose = 'A long conventional paragraph without a semantic main or article tag. The clipper should recover this text when a publisher uses a generic page wrapper. The fixture contains no personal content and no external requests. ';
+  await page.route('https://example.org/legacy', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy article</title><div class="entry-content"><h1>Legacy article</h1><p>' + prose.repeat(3) + '</p><figure><img src="/small.png" srcset="/small.png 320w, /large.png 900w" alt="Legacy figure" width="320" height="200"></figure><p>' + prose.repeat(2) + '</p><p style="display:none">Hidden fixture must not be saved.</p></div>' }));
+  await page.goto('https://example.org/legacy');
+  assert.equal((await page.evaluate(capturePage, 'page')).kind, 'link');
+  await page.addScriptTag({ path: clipperReader });
+  const legacy = await page.evaluate(capturePage, 'page');
+  assert.equal(legacy.kind, 'text'); assert(legacy.text.includes(prose.trim())); assert(!legacy.text.includes('Hidden fixture'));
+  assert.equal(legacy.images?.[0]?.url, 'https://example.org/large.png');
+  // E2E: the real Inbox reader previously left a broken image after a CDN
+  // request failed. Existing coverage only served successful images. One
+  // transient connection failure must leave the text readable and allow the
+  // original anonymous request to recover without re-importing the clip.
+  let failNextImage = false;
+  await page.route(qaImage, route => {
+   if (failNextImage) { failNextImage = false; return route.abort('connectionreset'); }
+   return imageFixture(route);
+  });
+  const initialErrors = errors.length;
+  for (const theme of ['light', 'dark']) {
+   await page.setViewportSize({width:390,height:844}); await page.goto(origin+'/?platform=mobile&theme='+theme);
+   await page.locator('.library-file').first().waitFor();
+   await page.getByRole('button',{name:'导入网页',exact:true}).click();
+   await page.locator('.web-clip-import textarea').evaluate((node, value) => {
+    const data = new DataTransfer(); data.setData('text/plain', 'UMEDA_WEB_CLIP_V1\n'+JSON.stringify(value));
+    node.dispatchEvent(new ClipboardEvent('paste', { bubbles:true, cancelable:true, clipboardData:data }));
+   }, { ...clip, images: [{ url: qaImage, alt: 'Synthetic figure', at: postText.length }] });
+   await page.locator('.web-clip-preview').getByText(postText,{exact:true}).waitFor();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Import fits a narrow window');
+   await page.screenshot({path:path.join(output,'web-clip-'+theme+'.png')});
+   await page.getByRole('button',{name:'保存到收件箱',exact:true}).click();
+   await page.getByText(theme==='light'?'已在本机保存正文':'这条网页已在卡片库中',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'打开收件箱',exact:true}).click();
+   const captured = page.locator('.library-file').filter({hasText:postText});
+   await captured.waitFor(); assert.equal(await captured.count(),1);
+   await page.screenshot({path:path.join(output,'web-clip-inbox-'+theme+'.png')});
+   failNextImage = true;
+   await captured.locator('.document-row').click();
+   await page.locator('.markdown-content').getByText(postText,{exact:true}).waitFor();
+   const retry = page.getByRole('button', { name: '重新加载图片', exact: true });
+   await retry.waitFor({ timeout: 3000 });
+   await page.screenshot({path:path.join(output,'web-clip-image-error-'+theme+'.png')});
+   await retry.click();
+   const figure = page.locator('.markdown-content').getByRole('img', { name: 'Synthetic figure' });
+   await figure.scrollIntoViewIfNeeded();
+   await page.waitForFunction(() => document.querySelector('.markdown-content img[alt="Synthetic figure"]')?.naturalWidth > 0);
+   const source = await page.getByRole('button',{name:'查看原网页',exact:true}).boundingBox();
+   assert(source && source.width>=44 && source.height>=44,'Source button is a mobile touch target');
+  }
+  assert.deepEqual(errors.slice(initialErrors),[]); console.log(JSON.stringify({webClip:true,xPostScope:true,xArticle:true,defuddleArticle:true,hiddenTextExcluded:true,editableExcluded:true,localImport:true,bothThemes:true,output}));
+ } else if (process.env.KOS_QA_SCREEN === 'clipper-preview') {
+  // Browser integration: the previous action auto-saved. Exercise the real
+  // popup and worker with one capture, one confirmation, and a failed receipt.
+  // Route the extension's source locally and stub only Chrome API boundaries.
+  const root = path.dirname(path.dirname(clipperReader));
+  await page.route(qaImage, imageFixture);
+  await page.route('https://preview.invalid/**', async route => {
+   const file = new URL(route.request().url()).pathname.slice(1);
+   const served = /^(preview\.html|preview\.css|preview\.mjs|capture-tab\.mjs|extract\.mjs|strings\.mjs|background\.js|protocol\.mjs|icons\/32\.png)$/;
+   if (!served.test(file)) return route.abort();
+   await route.fulfill({ path: path.join(root, file), ...(file.endsWith('.mjs') ? { contentType: 'text/javascript' } : {}) });
+  });
+  await page.addInitScript(() => {
+   if (location.origin !== 'https://preview.invalid') return;
+   const fixture = new URL(location.href).searchParams.get('fixture');
+   const clip = { url: 'https://x.com/sample/status/42', title: 'Synthetic article', kind: fixture === 'link' ? 'link' : 'text',
+    text: fixture === 'link' ? '' : 'The first paragraph.\n\n<img src=x onerror=alert(1)>\n\n' + 'Another line.\n'.repeat(45) };
+   if (fixture === 'image') clip.images = [{ url: 'https://example.org/synthetic-clip.svg', alt: 'Preview figure', at: 'The first paragraph.'.length }];
+   if (fixture === 'long') {
+    clip.title += ' about reviewing a capture before saving it to the library'.repeat(8);
+    clip.url += '?source=' + 'x'.repeat(420);
+   }
+   const api = { calls: [], closed: false, fail: true, popupURL: null };
+   window.previewQA = api;
+   window.close = () => { api.closed = true; };
+   const listeners = [];
+   let contextListener;
+   const error = { protocol: 'umeda-web-clipper/1', ok: false, error: 'LIBRARY_UNAVAILABLE' };
+   const receipt = { protocol: 'umeda-web-clipper/1', ok: true, kind: clip.kind, outcome: 'saved' };
+   window.chrome = {
+    i18n: { getUILanguage: () => 'zh-CN' },
+    tabs: { query: async () => [{ id: 1, url: clip.url }] },
+    scripting: { executeScript: async () => [{ result: clip }] },
+    runtime: {
+     id: 'fixture', getURL: file => 'https://preview.invalid/' + file,
+     onMessage: { addListener: fn => listeners.push(fn) }, onInstalled: { addListener() {} },
+     sendMessage: async message => {
+      // Seed the one handoff this separate test window would receive from Chrome.
+      if (message.op === 'take' && message.token === 'layout-fixture') return { clip, tabId: 1 };
+      await import('https://preview.invalid/background.js');
+      return new Promise(resolve => listeners[0](message, { id: 'fixture', url: location.href }, resolve));
+     },
+     sendNativeMessage: async (_host, data) => { api.calls.push(data.clip); return api.fail ? error : receipt; },
+    },
+    action: { setBadgeText: async () => {}, setTitle: async () => {} },
+    contextMenus: { onClicked: { addListener: fn => { contextListener = fn; } } },
+    windows: { create: async options => { api.popupURL = options.url; } },
+   };
+   api.contextPreview = async () => {
+    await import('https://preview.invalid/background.js');
+    const tab = { id: 1, url: clip.url };
+    contextListener({ menuItemId: 'post', pageUrl: clip.url, linkUrl: clip.url }, tab);
+    const popup = new URL(api.popupURL);
+    const sender = { id: 'fixture', url: popup.href };
+    const ask = () => new Promise(resolve => listeners[0]({ op: 'take', token: popup.searchParams.get('capture') }, sender, resolve));
+    return { first: await ask(), second: await ask(), privateURL: [...popup.searchParams.keys()].join() === 'capture' && !popup.href.includes(clip.url) };
+   };
+  });
+  // E2E layout regression: Chrome can measure the toolbar file with only a
+  // sliver of viewport before it fits the content. The old 400px fixture hid
+  // the viewport-width feedback loop. Even a link-only load must size itself.
+  await page.setViewportSize({ width: 64, height: 120 });
+  await page.goto('https://preview.invalid/preview.html?fixture=link');
+  await page.getByText('仅链接', { exact: true }).waitFor();
+  assert((await page.locator('body').boundingBox()).width >= 400, 'The toolbar popup must establish a readable width independently of its initial viewport');
+  for (const theme of ['light', 'dark']) {
+   await page.emulateMedia({ colorScheme: theme }); await page.setViewportSize({ width: 460, height: 590 });
+   await page.goto('https://preview.invalid/preview.html?fixture=long');
+   await page.getByRole('heading', { name: /^Synthetic article/ }).waitFor();
+   assert.equal(await page.locator('#body img').count(), 0);
+   assert((await page.locator('#body').textContent()).includes('<img src=x'));
+   assert.equal(await page.evaluate(() => window.previewQA.calls.length), 0);
+   assert(await page.evaluate(() => {
+    const review = document.querySelector('#review');
+    const save = document.querySelector('#save');
+    return document.documentElement.scrollWidth <= innerWidth && review.scrollHeight > review.clientHeight &&
+      document.querySelector('#body').getBoundingClientRect().top < review.getBoundingClientRect().bottom &&
+      save.getBoundingClientRect().bottom <= innerHeight;
+   }), 'Long metadata must wrap without pushing the text or confirmation offscreen');
+   await page.screenshot({ path: path.join(output, 'clipper-preview-' + theme + '.png') });
+   await page.getByRole('button', { name: '取消剪藏' }).click();
+   assert(await page.evaluate(() => window.previewQA.closed && !window.previewQA.calls.length));
+   await page.goto('https://preview.invalid/preview.html?fixture=image');
+   await page.getByRole('img', { name: 'Preview figure' }).scrollIntoViewIfNeeded();
+   await page.waitForFunction(() => document.querySelector('#body img')?.naturalWidth > 0);
+   assert(await page.locator('#body img').evaluate(img => img.previousSibling.textContent === 'The first paragraph.' &&
+     img.nextSibling.textContent.startsWith('<img src=x') && img.crossOrigin === 'anonymous' && img.referrerPolicy === 'no-referrer' &&
+     img.width < img.naturalWidth && img.width / img.height > 3 && document.querySelector('#save').getBoundingClientRect().bottom <= innerHeight));
+   assert.equal(await page.evaluate(() => window.previewQA.calls.length), 0);
+   await page.screenshot({ path: path.join(output, 'clipper-image-' + theme + '.png') });
+  }
+  // The same production page in the resizable context-menu window must fit
+  // a narrower viewport instead of inheriting the toolbar's fixed width.
+  await page.setViewportSize({ width: 340, height: 440 });
+  await page.goto('https://preview.invalid/preview.html?capture=layout-fixture');
+  await page.getByRole('heading', { name: 'Synthetic article' }).waitFor();
+  await page.locator('#review').focus();
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.activeElement.scrollTop > 0);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth &&
+    document.querySelector('#save').getBoundingClientRect().bottom <= innerHeight));
+  await page.setViewportSize({ width: 460, height: 590 });
+  await page.goto('https://preview.invalid/preview.html?fixture=link');
+  await page.getByText('仅链接', { exact: true }).waitFor();
+  assert(!(await page.locator('#body').isVisible()));
+  const handoff = await page.evaluate(() => window.previewQA.contextPreview());
+  assert.equal(handoff.first.clip.url, 'https://x.com/sample/status/42');
+  assert.equal(handoff.second, null); assert.equal(handoff.privateURL, true);
+  assert.equal(await page.evaluate(() => window.previewQA.calls.length), 0);
+  const saveLink = page.getByRole('button', { name: '保存链接到 Umeda' });
+  await saveLink.click();
+  await page.getByRole('status').getByText('未保存。请在 Umeda 确认资料库可用。').waitFor();
+  await page.evaluate(() => { window.previewQA.fail = false; });
+  await saveLink.click();
+  await page.getByRole('status').getByText('链接已保存到 Umeda').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.previewQA.calls.map(clip => [clip.kind, clip.url])), [
+   ['link', 'https://x.com/sample/status/42'], ['link', 'https://x.com/sample/status/42'],
+  ]);
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ previewBeforeWrite: true, cancelWithoutWrite: true, retryKeepsCapture: true, linkOnly: true, bothThemes: true, output }));
+ } else if (process.env.KOS_QA_SCREEN === 'reading-layout') {
   // E2E: production embedded entry, synthetic files. Covers the prior blank-reader
   // / cramped auxiliary-panel regression and list continuity across width changes.
   // Chromium geometry is not iPadOS multitasking or touch/VoiceOver evidence.
   for (const viewport of [{width:946,height:834},{width:768,height:1024},{width:580,height:820},{width:390,height:844},{width:320,height:640}]) for (const theme of ['light','dark']) {
    await page.setViewportSize(viewport); await page.goto(`${origin}/?platform=mobile&theme=${theme}`);
    await page.locator('.library-file').first().waitFor();
-   assert.equal(await page.locator('.knowledge-shell').getAttribute('data-view'),'files');
+   assert.equal(await page.locator('.knowledge-shell').getAttribute('data-view'),'cardLibrary');
    await page.locator('.document-row').filter({hasText:'Reading PDF'}).click();
    await page.locator('.kos-reader-pdf-canvas').first().waitFor();
    await page.locator('.reader-loading').waitFor({state:'detached'});
@@ -135,14 +363,9 @@ try {
   };
   assert(await page.evaluate(()=>matchMedia('(pointer: fine)').matches), 'Exercise the iPad trackpad case, not only coarse-pointer CSS');
   const touch = await page.context().newCDPSession(page);
-  const swipe = async (x,y,dx,dy) => {
-   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
-   for(let step=1;step<=5;step++) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*step/5,y:y+dy*step/5,id:1}]});
-   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  };
-  let touchDrag=false,touchScroll=false;
+  let touchScroll=false;
   for (const screen of ['workbench','bookshelf']) {
-   const selector=screen==='workbench'?'.dashboard-toolbar button,.dashboard-toolbar select,.dashboard-layout-toolbar button,.dashboard-grip':'.bookshelf-browser button:not(.bookshelf-open),.bookshelf-browser select,.bookshelf-search input';
+   const selector=screen==='workbench'?'.dashboard-toolbar button,.dashboard-toolbar select,.dashboard-card button,.dashboard-update-picker input':'.bookshelf-browser button:not(.bookshelf-open),.bookshelf-browser select,.bookshelf-search input';
    await page.setViewportSize({width:1024,height:768});await page.goto(`${origin}/${screen}?platform=desktop`);
    await page.locator(screen==='workbench'?'.dashboard-grid':'.bookshelf-book').first().waitFor();
    assert((await targets(selector)).some(({height})=>height<44),'Desktop compact control sizing stays unchanged');
@@ -158,15 +381,9 @@ try {
     // inside the host viewport rather than growing an unbounded document.
     const shell=screen==='workbench'?'.dashboard-shell':'.bookshelf-shell';
     assert(await page.locator(shell).evaluate(node=>Math.abs(node.getBoundingClientRect().height-innerHeight)<1));
-    if(screen==='workbench') await page.locator('.dashboard-toolbar button[aria-pressed]').click();
     await checkTargets(selector);
     if(screen==='workbench'&&viewport.width===768&&theme==='light') {
      await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-     const card=page.locator('.dashboard-schedule'),original=await card.getAttribute('style'),box=await page.locator('.dashboard-schedule .dashboard-grip').boundingBox();
-     await swipe(box.x+box.width/2,box.y+box.height/2,100,48);
-     await page.waitForFunction(value=>document.querySelector('.dashboard-schedule').getAttribute('style')!==value,original);
-     touchDrag=true;
-     await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();
      const scroller=page.locator('.dashboard-scroll'),scrollBox=await scroller.boundingBox();
      await touch.send('Input.synthesizeScrollGesture',{x:scrollBox.x+scrollBox.width-60,y:scrollBox.y+scrollBox.height-100,yDistance:-150,gestureSourceType:'touch',speed:600});
      await page.waitForFunction(()=>document.querySelector('.dashboard-scroll').scrollTop>0);touchScroll=true;
@@ -191,51 +408,158 @@ try {
     await page.screenshot({path:path.join(output,`${screen}-${viewport.width}x${viewport.height}-${theme}.png`)});
    }
   }
-  assert(touchDrag&&touchScroll);await touch.detach();
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({mobileHitTargets:true,desktopCompactTargetsUnchanged:true,padPortrait:true,padLandscape:true,phonePortrait:true,phoneLandscape:true,splitView:true,bothThemes:true,chromiumSynthesizedTouchDrag:touchDrag,chromiumSynthesizedTouchScroll:touchScroll,errors,output}));
+  assert(touchScroll);await touch.detach();
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({mobileHitTargets:true,desktopCompactTargetsUnchanged:true,padPortrait:true,padLandscape:true,phonePortrait:true,phoneLandscape:true,splitView:true,bothThemes:true,chromiumSynthesizedTouchScroll:touchScroll,errors,output}));
  } else if (process.env.KOS_QA_SCREEN === 'dashboard') {
-  await page.goto(origin+'/workbench');
-  await page.locator('.dashboard-grid').waitFor();
-  await page.setViewportSize({width:1280,height:900});
-  await page.evaluate(()=>document.fonts.ready);
-  assert.equal(await page.locator('.dashboard-card').count(),10);
-  const preference = async () => (await (await page.request.post(origin+'/bridge',{data:{operation:'library',payload:{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}}}})).json()).result;
-  await page.getByRole('button',{name:'编辑布局',exact:true}).click();
-  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();
-  await page.waitForFunction(async()=>await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}})===null);
-  const card=page.locator('.dashboard-schedule'), original=await card.getAttribute('style'), grip=page.locator('.dashboard-schedule .dashboard-grip');
-  const box=await grip.boundingBox();
-  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+110,box.y+box.height/2+58);await page.mouse.up();
-  assert.notEqual(await card.getAttribute('style'),original);
-  const edge=await page.locator('.dashboard-schedule .dashboard-resize.e').boundingBox(), dragged=await card.getAttribute('style');
-  await page.mouse.move(edge.x+5,edge.y+20);await page.mouse.down();await page.mouse.move(edge.x+115,edge.y+20);await page.mouse.up();
-  assert.notEqual(await card.getAttribute('style'),dragged);
-  await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await card.getAttribute('style'),dragged);
-  await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await card.getAttribute('style'),original);
-  await grip.focus();await page.keyboard.press('Shift+ArrowRight');
-  await page.waitForFunction(async()=>{const value=await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}});return value?.find(item=>item.id==='schedule')?.w===8;});
-  await page.reload();await page.locator('.dashboard-grid').waitFor();assert.equal((await preference()).find(item=>item.id==='schedule').w,8);
-  await page.getByRole('button',{name:'编辑布局',exact:true}).click();
-  let rejectSave=true;
-  await page.route('**/bridge',async route=>{const input=route.request().postDataJSON();if(rejectSave && input.operation==='library' && input.payload?.command==='savePreference'){rejectSave=false;await route.fulfill({json:{error:'SYNTHETIC_SAVE_FAILURE'}});}else await route.continue();});
-  await page.locator('.dashboard-schedule .dashboard-grip').focus();await page.keyboard.press('ArrowRight');
-  await page.getByRole('button',{name:'重试保存',exact:true}).waitFor();await page.getByRole('button',{name:'重试保存',exact:true}).click();
-  await page.locator('.dashboard-alert').waitFor({state:'hidden'});await page.unroute('**/bridge');
-  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();
-  await page.waitForFunction(async()=>await window.__UMEDA_PREVIEW_HOST__.call('library',{command:'preference',args:{key:'native-dashboard-layout:v1',fallback:null}})===null);
-  await page.getByRole('button',{name:'完成编辑',exact:true}).click();
-  await page.locator('.dashboard-schedule').getByRole('button',{name:'读取更多',exact:true}).click();
-  await page.locator('.dashboard-schedule .dashboard-pagination').waitFor({state:'hidden'});
-  await page.screenshot({path:path.join(output,'desktop-light.png'),fullPage:true});
-  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:path.join(output,'desktop-dark.png'),fullPage:true});
-  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'编辑布局',exact:true}).click();
-  await page.locator('.dashboard-goals').getByRole('button',{name:'向前移 · 目标概览',exact:true}).click();
-  assert.equal(await page.locator('.dashboard-card').first().getAttribute('aria-label'),'目标概览');
-  await page.getByRole('button',{name:'恢复默认布局',exact:true}).click();await page.getByRole('button',{name:'完成编辑',exact:true}).click();
-  await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.screenshot({path:path.join(output,'mobile-light.png'),fullPage:true});
-  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:path.join(output,'mobile-dark.png'),fullPage:true});
-  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({tenCards:true,gridDrag:true,edgeResize:true,keyboardResize:true,undo:true,layoutReopened:true,saveFailureAndRetry:true,defaultOverrideCleared:true,boundedPagination:true,mobileReorder:true,bothThemes:true,errors}));
+  // E2E: the production dashboard used to overflow nested scroll areas when
+  // a populated work list exceeded its card. Check reflow and navigation in the actual browser.
+  const workOpens = [];
+  page.on('request', request => {
+    if (request.url() !== origin + '/bridge' || request.method() !== 'POST') return;
+    const body = request.postDataJSON();
+    if (body.operation === 'workOpen') workOpens.push(body.payload);
+  });
+  // E2E: sparse records used to leave invisible weeks, and a cancellation-only
+  // week was painted as completed. Exercise the rendered chart with both inputs.
+  const pulseNow = Date.now();
+  const previousDay = offset => {
+    const date = new Date(pulseNow);
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - offset);
+    return date;
+  };
+  const isoDay = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(value => String(value).padStart(2, '0')).join('-');
+  await page.route('**/bridge', async route => {
+    if (route.request().postDataJSON()?.operation !== 'workActivity') {
+      // Exercise every band plus the oldest date through the actual dashboard's library snapshot.
+      const response = await route.fetch();
+      const result = await response.json();
+      const patchSnapshot = snapshot => {
+        const files = snapshot?.catalog?.files?.notes;
+        if (!files?.length) return;
+        const source = files.find(file => file.path === '11_原材料/阅读资料.md');
+        const fixture = [[1, 9], [2, 5], [3, 3], [4, 1], [364, 1], ...[8, 10, 13, 17, 23, 30, 38, 55, 81, 94, 131, 167, 211, 275].map(offset => [offset, 1 + offset % 5])];
+        for (const [offset, count] of fixture) for (let index = 0; index < count; index++) {
+          files.push({ ...source, path: '11_原材料/日历样本-' + offset + '-' + index + '.md', modifiedAt: +previousDay(offset) });
+        }
+      };
+      patchSnapshot(result.snapshot);
+      patchSnapshot(result.result);
+      return route.fulfill({ response, json: result });
+    }
+    const records = [
+      { created_items: 2, completed: 0, cancelled: 0, changed_items: 3 },
+      { created_items: 0, completed: 1, cancelled: 0, changed_items: 1 },
+      { created_items: 0, completed: 0, cancelled: 4, changed_items: 4 },
+    ].map((entry, index) => ({ ...entry, sequence: index + 1, created_at: pulseNow - (21 - 7 * index) * 86400e3,
+      operation: 'update', actor: 'user', verification: { reported_passed: 0, reported_failed: 0, not_run: 0, unknown: 0 } }));
+    await route.fulfill({ json: { result: { activity: { records, truncated: false, stagnation: [
+      { id: 'preview-0', kind: 'task', title: '核对离线修改是否保留', status: 'doing', updated_at: pulseNow - 21 * 86400e3 },
+    ] } } } });
+  });
+  for (const [width, columns] of [[390, 1], [850, 2], [1280, 6]]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto(origin + '/workbench?theme=' + theme + (columns === 1 ? '&platform=mobile' : ''));
+    await page.locator('.dashboard-pulse-bars').waitFor();
+    await page.locator('.dashboard-input .dashboard-rows button').first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.locator('.dashboard-grid').evaluate(grid => ({
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      overflowing: [...grid.querySelectorAll('.dashboard-card-body')].filter(body =>
+        body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1 || getComputedStyle(body).overflowY !== 'visible').length,
+      width: document.documentElement.scrollWidth,
+    }));
+    assert.deepEqual(layout, { columns, overflowing: 0, width });
+    // The clock and the populated to-do preview have different intrinsic heights;
+    // a shared row must have aligned card edges instead of holes under shorter cards.
+    if (columns > 1) {
+      const [clock, todos] = await page.locator('.dashboard-schedule, .dashboard-today').evaluateAll(cards => cards.map(card => {
+        const { top, bottom } = card.getBoundingClientRect(); return { top, bottom };
+      }));
+      assert.deepEqual(clock, todos);
+    }
+    assert.equal(await page.locator('.dashboard-card').count(), 11);
+    assert.equal(await page.locator('.dashboard-today .dashboard-rows button').count(), 3);
+    assert((await page.locator('.dashboard-input .dashboard-rows button').count()) <= 3);
+    assert.equal(await page.locator('.dashboard-pulse .dashboard-rows button').count(), 1);
+    assert.deepEqual(await page.locator('.dashboard-pulse-counts dd').allTextContents(), ['2', '1', '1']);
+    assert.equal(await page.locator('.dashboard-pulse-zero').count(), 10);
+    assert.deepEqual(await page.locator('.dashboard-pulse-bar .completed').evaluateAll(bars => bars.map(bar => Math.round(parseFloat(bar.style.height)))), [33]);
+    assert.equal(await page.locator('.dashboard-pulse-axis time:visible').count(), 3);
+    // E2E: the first partial week previously appeared full and the narrow view
+    // aggregated away dates. Keep 365 real dates with the same week/weekday coordinates.
+    const heatmap = page.locator('.dashboard-heatmap');
+    const cell = date => heatmap.locator('[data-date="' + date + '"]');
+    const earliest = isoDay(previousDay(364)), today = isoDay(previousDay(0)), yesterday = isoDay(previousDay(1));
+    const picker = heatmap.getByLabel('选择日期');
+    const dateOnDisplay = () => heatmap.locator('.dashboard-update-detail time').getAttribute('datetime');
+    const countOnDisplay = () => heatmap.locator('.dashboard-update-detail strong').textContent();
+    const viewport = heatmap.locator('.dashboard-update-viewport');
+    await cell(today).waitFor();
+    assert.equal(await heatmap.getByRole('gridcell').count(), 365);
+    assert.equal(await cell(earliest).evaluate(node => [...node.parentElement.parentElement.children].indexOf(node.parentElement)), (previousDay(364).getDay() + 6) % 7);
+    assert.equal(await dateOnDisplay(), today);
+    const scroll = await viewport.evaluate(el => ({ end: el.scrollWidth - el.clientWidth, left: el.scrollLeft }));
+    if (columns === 1) {
+      assert(scroll.end > 0 && Math.abs(scroll.left - scroll.end) <= 1, 'Start with the latest dates visible');
+      assert((await picker.boundingBox()).height >= 44);
+    }
+    const scale = await heatmap.evaluate(card => {
+      const key = [...card.querySelectorAll('.dashboard-update-legend > span')];
+      const fill = element => getComputedStyle(element).backgroundColor;
+      return { labels: key.map(item => item.textContent), distinct: new Set(key.map(item => fill(item.firstElementChild))).size,
+        populatedBands: [...new Set([...card.querySelectorAll('.dashboard-update-map [data-level]')].map(cell => +cell.dataset.level))].sort(),
+        cellsMatchKey: [...card.querySelectorAll('.dashboard-update-map [data-level]')]
+          .every(cell => fill(cell) === fill(key[Number(cell.dataset.level)].firstElementChild)) };
+    });
+    assert.deepEqual(scale, { labels: ['0', '1', '2–3', '4–7', '8+'], distinct: 5, populatedBands: [0, 1, 2, 3, 4], cellsMatchKey: true });
+    await picker.fill(earliest);
+    assert.equal(await dateOnDisplay(), earliest);
+    assert.equal(await countOnDisplay(), '1');
+    assert.equal(await viewport.evaluate(el => el.scrollLeft), 0);
+    await cell(earliest).press('ArrowRight');
+    assert.equal(await dateOnDisplay(), isoDay(previousDay(357)));
+    await picker.fill(today);
+    if (columns === 1 && theme === 'light') {
+      // A horizontal gesture on the plot scrolls the 365-day calendar, not the dashboard.
+      await viewport.scrollIntoViewIfNeeded();
+      const box = await viewport.boundingBox(), touch = await page.context().newCDPSession(page);
+      await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await touch.send('Input.synthesizeScrollGesture', { x: box.x + box.width / 3, y: box.y + box.height / 2,
+        xDistance: 100, gestureSourceType: 'touch', speed: 600 });
+      await page.waitForFunction(() => {
+        const plot = document.querySelector('.dashboard-update-viewport');
+        return plot.scrollWidth - plot.clientWidth - plot.scrollLeft > 25;
+      });
+      await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await touch.detach();
+      assert.equal(await dateOnDisplay(), today, 'Scrolling does not change the inspected date');
+      await picker.fill(yesterday);
+      await picker.fill(today);
+    }
+    if (columns > 1) {
+      await cell(yesterday).hover();
+      assert.equal(await dateOnDisplay(), yesterday);
+      assert.equal(await countOnDisplay(), '9', 'The readout gives the exact count above the top band');
+      await heatmap.locator('h2').hover();
+      assert.equal(await dateOnDisplay(), today);
+    }
+    if (width === 1280 && theme === 'light') {
+      const card = page.locator('.dashboard-today');
+      await card.getByRole('button', { name: '查看全部' }).click();
+      assert.deepEqual(workOpens.at(-1), {});
+      await card.locator('.dashboard-rows button').first().click();
+      assert.equal(workOpens.at(-1)?.id, 'preview-0');
+      await card.hover(); await page.mouse.wheel(0, 500);
+      await page.waitForFunction(() => document.querySelector('.dashboard-scroll').scrollTop > 0);
+      await page.locator('.dashboard-scroll').evaluate(scroller => scroller.scrollTop = 0);
+    }
+    await page.screenshot({ path: path.join(output, 'dashboard-' + width + '-' + theme + '.png') });
+    await page.locator('.dashboard-pulse').screenshot({ path: path.join(output, 'pulse-' + width + '-' + theme + '.png') });
+    await page.locator('.dashboard-heatmap').screenshot({ path: path.join(output, 'heatmap-' + width + '-' + theme + '.png') });
+  }
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ automaticLayout: true, nestedOverflow: false, boundedPreviews: true, detailNavigation: true, dailyCalendar: true, horizontalTouchScroll: true, bothThemes: true, errors, output }));
  } else {
  await page.locator('.knowledge-sidebar').getByRole('button',{name:'卡片库',exact:true}).waitFor({timeout:20000});
  assert.equal(await page.locator('.knowledge-sidebar nav button').count(),7);

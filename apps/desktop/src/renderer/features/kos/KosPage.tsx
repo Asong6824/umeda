@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { KnowledgeApp } from '@cindy/kos-workbench/ui/KnowledgeApp';
 import { DashboardApp } from '@cindy/kos-workbench/ui/DashboardApp';
 import { BookshelfApp } from '@cindy/kos-workbench/ui/BookshelfApp';
-import { parseDashboardWorkRead, parseDashboardWorkPage } from '@cindy/kos-workbench/dashboard';
+import { parseDashboardWorkActivityRead, parseDashboardWorkRead, parseDashboardWorkPage } from '@cindy/kos-workbench/dashboard';
 import { dashboardWorkSource, dashboardOpenId } from '@cindy/kos-workbench/dashboard/work';
 import { requestWork, sameWorkOwner, useWorkOwner } from '../work-management/client';
 import type { WorkOwnerStamp } from '@cindy/maker-shared/work-management';
@@ -43,6 +43,11 @@ function createHost(navigateHome: () => void, openNewTask: () => void, owner: Wo
         const input = parseDashboardWorkRead(payload);
         return parseDashboardWorkPage(await requestWork({ operation: 'list', ...input, limit: 50 }, owner)) as T;
       }
+      if (operation === 'workActivity') {
+        const input = parseDashboardWorkActivityRead(payload);
+        // The shared dashboard source validates and unwraps the response.
+        return await requestWork({ operation: 'activity', ...input }, owner) as T;
+      }
       if (operation === 'workStatus') {
         const value = await window.electronAPI.workManagement.syncStatus?.(owner);
         if (!value) throw new Error('WORK_STATUS_UNAVAILABLE');
@@ -56,8 +61,8 @@ function createHost(navigateHome: () => void, openNewTask: () => void, owner: Wo
       }
       if (operation === 'openExternal') {
         const url = new URL((payload as { url: string }).url);
-        if (url.protocol !== 'https:' || url.username || url.password) throw new Error('无法打开此链接。');
-        await window.electronAPI.openExternal(url.href);
+        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password
+          || !(await window.electronAPI.openExternal(url.href)).success) throw new Error('无法打开此链接。');
         return undefined as T;
       }
       if (operation === 'cardAi') return submitKosCardAi(payload, openNewTask) as T;

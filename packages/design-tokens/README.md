@@ -6,6 +6,8 @@ Desktop 已接管设计数值的 DTCG 编辑源。Terrazzo **2.7.1** 在构建�
 试验数值与两端绑定；同一 Terrazzo 流程输出 maker-shared 的 `generated/appearanceSchemes.ts`。
 配置及优先级见[外观架构](../../docs/dev-rules/umeda-appearance.md)。默认 `original` 不覆盖
 既有数值；颜色、基础变量和 Mobile 角色均在构建时校验，不增加运行期 Token 解析器。
+KOS 资料更新热力图的双模式端点也在该文件中定义；Terrazzo 生成共享组件消费的
+`packages/kos-workbench/generated/dashboard-tokens.ts`，不将这个局部图表色加入 Desktop 全局主题或 Mobile 原生色板。
 
 ## 修改与生成
 

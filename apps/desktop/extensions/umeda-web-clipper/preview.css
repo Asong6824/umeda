@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light dark;
+  --surface: Canvas;
+  --text-primary: CanvasText;
+  --text-secondary: color-mix(in srgb, CanvasText 74%, Canvas);
+  --border-default: color-mix(in srgb, CanvasText 20%, Canvas);
+  --control-bg-hover: color-mix(in srgb, CanvasText 8%, Canvas);
+  --accent-cta-bg: CanvasText;
+  --accent-cta-fg: Canvas;
+  --focus-ring: Highlight;
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+/* Chrome sizes the toolbar popup from the page itself. Using vw/vh here
+   makes the starting viewport constrain the very content it is measuring. */
+body { display: flex; flex-direction: column; width: 460px; max-height: 560px; margin: 0 auto; color: var(--text-primary); background: var(--surface); }
+.standalone body { width: 100%; max-width: 640px; height: 100vh; max-height: none; }
+.toolbar { display: flex; flex: none; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border-default); user-select: none; }
+#review { min-height: 0; overflow: auto; }
+.standalone #review { flex: 1; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 13px; font-weight: 600; }
+h2 { font-size: 17px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.identity { display: grid; gap: 5px; padding: 14px 18px; }
+.kind { font-weight: 600; }
+.source, .hint, #status { color: var(--text-secondary); overflow-wrap: anywhere; }
+.body { padding: 14px 18px; border-block-start: 1px solid var(--border-default); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; }
+.body img { display: block; max-width: 100%; height: auto; margin-block: 12px; color: var(--text-secondary); }
+.hint { padding: 0 18px 14px; }
+footer { flex: none; padding: 10px 18px 12px; border-top: 1px solid var(--border-default); }
+.standalone footer { margin-top: auto; }
+#status { margin-bottom: 8px; }
+#status:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 9999px; font: inherit; font-weight: 500; color: inherit; background: transparent; cursor: pointer; user-select: none; }
+button:not(:disabled):hover { background: var(--control-bg-hover); }
+button.primary { color: var(--accent-cta-fg); background: var(--accent-cta-bg); }
+button.primary:not(:disabled):hover { background: color-mix(in srgb, var(--accent-cta-bg) 84%, var(--surface)); }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, #review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="img-src 'self' https:">
+  <title>Umeda Web Clipper</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="toolbar">
+    <img src="icons/32.png" alt="" width="24" height="24">
+    <h1 data-label="preview"></h1>
+  </header>
+  <main id="review" aria-labelledby="title" tabindex="0" hidden>
+    <section class="identity">
+      <p id="kind" class="kind"></p>
+      <h2 id="title" dir="auto"></h2>
+      <p id="source" class="source" dir="ltr"></p>
+    </section>
+    <div id="body" class="body" dir="auto"></div>
+    <p id="hint" class="hint" hidden data-label="linkHint"></p>
+  </main>
+  <footer>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button id="copy" type="button" data-label="copy" hidden></button>
+      <button id="cancel" type="button" data-label="cancel"></button>
+      <button id="save" type="button" class="primary" disabled data-label="save"></button>
+    </div>
+  </footer>
+  <script type="module" src="preview.mjs"></script>
+</body>
+</html>

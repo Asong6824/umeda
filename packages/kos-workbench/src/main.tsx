@@ -34,7 +34,7 @@ const work = dashboardWorkSource(host, listener => {
   window.addEventListener('umeda-work-change', listener);
   return () => window.removeEventListener('umeda-work-change', listener);
 });
-const render = (locale = boot?.locale ?? navigator.language) => root.render(boot?.screen === 'dashboard' ? <DashboardApp store={store} work={work} locale={locale} /> : boot?.screen === 'bookshelf' ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} initialView={boot?.platform === 'mobile' ? 'files' : 'whiteboards'} />);
+const render = (locale = boot?.locale ?? navigator.language) => root.render(boot?.screen === 'dashboard' ? <DashboardApp store={store} work={work} locale={locale} /> : boot?.screen === 'bookshelf' ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} initialView={boot?.initialInbox ? 'inbox' : boot?.platform === 'mobile' ? 'cardLibrary' : 'whiteboards'} />);
 render();
 window.addEventListener('umeda-locale-change', event => {
   const locale = (event as CustomEvent<unknown>).detail;

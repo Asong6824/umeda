@@ -5,7 +5,7 @@ import type { ReaderAnnotationColor } from '../reader/model';
 import { cardsFromFiles } from './model';
 import { displayTitle } from '../documents';
 import { parseResourceEntries, resourceNoteSource } from './resourceNote';
-import { resolveCard } from './model';
+import { metadataOf, resolveCard } from './model';
 
 /**
  * Every highlight in one list. Two stores exist: reader marks (`90_系统/umeda/reading/*.json`,
@@ -38,7 +38,7 @@ export async function collectHighlights(store: LibraryModel, vaultId: string): P
         text: mark.text, note: mark.note ?? '', label: mark.positionLabel ?? '', location: mark.location ?? '', color: mark.color, at: mark.createdAt ?? mark.updatedAt ?? '' });
     }
   }
-  for (const card of cardsFromFiles(files).filter(card => card.kind === 'resource')) {
+  for (const card of cardsFromFiles(files).filter(card => metadataOf(card.file).card_kind === 'resource-note')) {
     let text: string;
     try { text = await store.readText(vaultId, card.file); } catch { unreadable++; continue; }
     const ref = resourceNoteSource(text), source = ref ? resolveCard(ref, files) : undefined;

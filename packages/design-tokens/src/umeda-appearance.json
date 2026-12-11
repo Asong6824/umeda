@@ -868,6 +868,18 @@
   },
   "reference": {
     "umeda": {
+      "porcelain-blue": {
+        "light": {
+          "$type": "color",
+          "$value": { "colorSpace": "srgb", "components": [0.2, 0.306, 0.675], "alpha": 1 },
+          "$extensions": { "com.cindy.desktop": { "format": "hex" } }
+        },
+        "dark": {
+          "$type": "color",
+          "$value": { "colorSpace": "srgb", "components": [0.729, 0.839, 0.922], "alpha": 1 },
+          "$extensions": { "com.cindy.desktop": { "format": "hex" } }
+        }
+      },
       "surface": {
         "light": {
           "$type": "color",
@@ -4465,6 +4477,11 @@
   },
   "semantic": {
     "umeda": {
+      "library-update-high": {
+        "$description": "Peak daily document count for the Umeda KOS library-update calendar and its key only.",
+        "light": { "$type": "color", "$value": "{reference.umeda.porcelain-blue.light}" },
+        "dark": { "$type": "color", "$value": "{reference.umeda.porcelain-blue.dark}" }
+      },
       "surface": {
         "light": {
           "$type": "color",

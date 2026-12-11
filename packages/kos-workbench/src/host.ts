@@ -13,6 +13,7 @@ declare global {
       locale: string;
       hostLibrary?: boolean;
       screen?: 'dashboard' | 'bookshelf';
+      initialInbox?: boolean;
       /** Mobile supplies its resolved semantic colors so the embedded view follows the RN theme. */
       colors?: Record<string, string>;
     };

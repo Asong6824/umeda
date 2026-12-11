@@ -3577,6 +3577,26 @@
       },
       "checkCase": false,
       "note": "官方飞书 / Lark 机器人中接收新消息的已关联电脑；每个应用和飞书账号独立选择，默认最新关联的电脑。"
+    },
+    {
+      "id": "umeda-dashboard-work-pulse",
+      "status": "proposed",
+      "en": "Work pulse",
+      "translations": {
+        "zh-CN": "工作脉动",
+        "zh-TW": "工作脈動",
+        "ja": "ワークパルス",
+        "ko": "업무 맥박",
+        "fr": "Pouls du travail",
+        "es": "Pulso de trabajo",
+        "de": "Arbeitspuls",
+        "pt-PT": "Pulso de trabalho",
+        "pt-BR": "Pulso de trabalho",
+        "zh-Hant-x-lzh": "工作脈動",
+        "zh-Hans-x-lzh": "工作脉动"
+      },
+      "checkCase": false,
+      "note": "2026-12-11 Umeda 数据看板新卡：近 12 周工作记录状态事件的趋势柱与停滞清单；数据来自 umeda_work_records 事件流，非 modifiedAt 快照。"
     }
   ]
 }

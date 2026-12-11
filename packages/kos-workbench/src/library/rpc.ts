@@ -4,10 +4,10 @@ import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';
 
 export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
-  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'history' | 'readVersion' | 'restore' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
+  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
-/** Domain boundary shared by native and plugin hosts. No arbitrary method invocation. */
+/** Domain boundary shared by desktop and mobile hosts. No arbitrary method invocation. */
 export async function dispatchLibrary(service: LibraryService, input: unknown): Promise<unknown> {
   if (!input || typeof input !== 'object') throw new Error('INVALID_LIBRARY_COMMAND');
   const { command, args = {} } = input as LibraryRequest;
@@ -17,6 +17,11 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   if (command === 'ready' || command === 'snapshot') { await service.ready(); return service.getSnapshot(); }
   if (command === 'refresh') { await service.ready(); await service.refresh(true); return service.getSnapshot(); }
   if (command === 'readBookshelf') return service.readBookshelf();
+  if (command === 'saveWebClip') {
+    if (args.vaultId !== undefined && !isVaultId(args.vaultId)) throw new Error('INVALID_LIBRARY_ID');
+    const result = await service.saveWebClip(args.clip, args.vaultId);
+    return { result, snapshot: service.getSnapshot() };
+  }
   if (command === 'editBookshelf') {
     if (!args.edit || typeof args.edit !== 'object' || Array.isArray(args.edit) || JSON.stringify(args.edit).length > 64000) throw new Error('INVALID_BOOKSHELF_EDIT');
     const classification = await service.editBookshelf(args.edit as ShelfEdit);

@@ -7,6 +7,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { parseDashboardWorkActivity } from '../../../../packages/kos-workbench/src/dashboard/model';
 
 const h = vi.hoisted(() => ({
   owner: { accountId: 'owner', accountKey: 'owner', generation: 1 },
@@ -39,6 +40,7 @@ vi.mock('react-native-webview', async () => {
 });
 vi.mock('expo-router', () => ({
   Stack: { Screen: () => null },
+  useLocalSearchParams: () => ({}),
   useRouter: () => ({ canGoBack: () => h.hasHistory, back: h.back, push: h.push, replace: h.replace }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }) }));
@@ -207,6 +209,32 @@ it('bounds dashboard work reads, strips non-summary data and rejects mutation pa
   expect(h.push).toHaveBeenCalledWith({ pathname: '/work', params: { item: 'one' } });
   await act(async () => root.render(createElement(WorkbenchScreen)));
   h.workExecute.mockClear(); await message('workRead', { kind: 'task' }); expect(h.workExecute).not.toHaveBeenCalled();
+});
+// Unit / native read bridge: the activity query is the dashboard's bounded trend
+// source; it stays validated and read-only like workRead, and record blobs are
+// stripped by the production parser before reaching the WebView.
+it('bounds dashboard activity reads and rejects invalid windows', async () => {
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'dashboard' })));
+  h.workExecute.mockResolvedValue({ activity: { records: [{ sequence: 3, created_at: 1700000000000, operation: 'update', actor: 'agent',
+    changed_items: 2, created_items: 0, completed: 1, cancelled: 0,
+    verification: { reported_passed: 1, reported_failed: 0, not_run: 0, unknown: 0 },
+    changes: [{ before: { title: 'private' }, after: { title: 'private' } }] }], truncated: false,
+    stagnation: [{ id: 'one', kind: 'task', title: 'Stale to-do', status: 'doing', updated_at: 1690000000000 }] } });
+  await message('workActivity', { since: 1690000000000, limit: 500 });
+  expect(h.workExecute).toHaveBeenCalledWith({ operation: 'activity', since: 1690000000000, limit: 500 });
+  const reply = vi.fn(); Function('window', h.inject.mock.lastCall![0])({ umedaWorkbenchReply: reply });
+  // A valid activity transaction previously lost the envelope and failed in the dashboard.
+  const result = parseDashboardWorkActivity(reply.mock.lastCall![0].result);
+  expect(reply.mock.lastCall![0].result.activity.records[0]).not.toHaveProperty('changes');
+  expect(result.records[0]).toMatchObject({ actor: 'agent', completed: 1 });
+  expect(result.stagnation[0].title).toBe('Stale to-do');
+  h.workExecute.mockClear(); await message('workActivity', { since: 'recent' });
+  expect(h.workExecute).not.toHaveBeenCalled();
+  h.workExecute.mockClear(); await message('workActivity', { since: 1690000000000, limit: 5000 });
+  expect(h.workExecute).not.toHaveBeenCalled();
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  h.workExecute.mockClear(); await message('workActivity', { since: 1690000000000 });
+  expect(h.workExecute).not.toHaveBeenCalled();
 });
 // Unit / owner lifecycle: a queued native read may finish after relay replacement;
 // the old screen must neither publish its data nor redirect the new owner.

@@ -1095,6 +1095,8 @@ function devEnvEntries(env) {
     ['XDT_ISOLATED_NAME', env.XDT_ISOLATED_NAME],
     // --mock 的 UI 模拟数据开关(main/index.ts 只在隔离沙箱里认)。
     ['XDT_UI_MOCK', env.XDT_UI_MOCK],
+    // Personal Umeda's local browser receiver is opt-in on each dev launch.
+    ['UMEDA_WEB_CLIPPER', env.UMEDA_WEB_CLIPPER === '1' ? '1' : undefined],
     // Cindy Make 测试窗口标记必须穿过 restart → dev-env → Forge，
     // 否则测试进程会退化成普通开发窗口（数据虽隔离，关闭／前台行为却不再是测试版）。
     ['XDT_CINDY_MAKE_TEST', env.XDT_CINDY_MAKE_TEST],

@@ -106,6 +106,49 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       }
       return { item: value, records, next_before_record: rows.length > records.length ? records.at(-1)?.sequence : null, scope: 'application', sync_status: 'local_saved' };
     }
+    if (request.operation === 'activity') {
+      object(request, ['operation', 'since', 'until', 'limit']);
+      const since = integer(request.since, 1);
+      const until = request.until === undefined ? Number.MAX_SAFE_INTEGER : integer(request.until, 1);
+      if (until < since) fail('WORK_INVALID_INPUT');
+      const limit = request.limit === undefined ? 500 : integer(request.limit, 1);
+      if (limit > 1000) fail('WORK_INVALID_INPUT');
+      const rows = db.prepare('SELECT r.sequence,r.created_at,COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c ON c.request_id=r.request_id WHERE r.created_at>=? AND r.created_at<=? ORDER BY r.sequence DESC LIMIT ?')
+        .all(since, until, limit + 1) as { sequence: number; created_at: number; data: string }[];
+      let truncated = rows.length > limit;
+      const records: Record<string, unknown>[] = [];
+      for (const row of rows.slice(0, limit)) {
+        const r = JSON.parse(row.data) as { operation?: string; actor?: { kind?: string }; changes?: unknown; verification?: unknown };
+        const changes = (Array.isArray(r.changes) ? r.changes : []) as { before?: { status?: string } | null; after?: { status?: string } }[];
+        let created = 0, completed = 0, cancelled = 0;
+        for (const change of changes) {
+          const beforeStatus = change?.before?.status, afterStatus = change?.after?.status;
+          if (change?.before === null) created++;
+          if (afterStatus === 'done' && beforeStatus !== 'done') completed++;
+          if (afterStatus === 'cancelled' && beforeStatus !== 'cancelled') cancelled++;
+        }
+        const verification = { reported_passed: 0, reported_failed: 0, not_run: 0, unknown: 0 };
+        for (const v of Array.isArray(r.verification) ? r.verification as { outcome?: string }[] : []) {
+          const outcome = v?.outcome;
+          if (outcome === 'reported_passed' || outcome === 'reported_failed' || outcome === 'not_run' || outcome === 'unknown') verification[outcome]++;
+        }
+        const operation = r.operation ?? (changes.every(change => change?.before === null) ? 'create' : 'update');
+        const entry = { sequence: row.sequence, created_at: row.created_at, operation,
+          actor: r.actor?.kind === 'user' ? 'user' : 'agent', changed_items: changes.length,
+          created_items: created, completed, cancelled, verification };
+        if (records.length && byteLength(JSON.stringify({ records: [...records, entry] })) > 48 * 1024) { truncated = true; break; }
+        records.push(entry);
+      }
+      const stagnantRows = db.prepare("SELECT data FROM umeda_work_items WHERE status IN ('doing','blocked') ORDER BY updated_at ASC LIMIT 21").all() as { data: string }[];
+      const stagnation: Record<string, unknown>[] = [];
+      for (const row of stagnantRows.slice(0, 20)) {
+        const v = JSON.parse(row.data) as WorkItem;
+        const entry = { id: v.id, kind: v.kind, title: v.title, status: v.status, updated_at: v.updated_at };
+        if (stagnation.length && byteLength(JSON.stringify({ stagnation: [...stagnation, entry] })) > 8 * 1024) break;
+        stagnation.push(entry);
+      }
+      return { activity: { records, truncated, stagnation }, scope: 'application', sync_status: 'local_saved' };
+    }
     if (request.operation === 'record') {
       object(request, ['operation', 'request_id']);
       const row = db.prepare('SELECT COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c USING(request_id) WHERE r.request_id=?').get(id(request.request_id)) as { data: string } | undefined;

@@ -7,11 +7,17 @@ const en = {
   reported: 'Reported progress · see the basis below', unreported: 'Progress not reported', partial: 'Only loaded items are shown; more remain.', more: 'Load more',
   year: 'Year', month: 'Month', week: 'Week', day: 'Day', elapsed: 'Elapsed time, not work completion',
   updatesHint: '365 days · latest modification of each current document, not full activity history',
-  noUpdates: 'No documents modified during this period.',
   cards: 'Cards', boards: 'Whiteboards', materials: 'Materials', notes: 'Notes', reviewHint: 'Indexed AI review hints; open the review queue to check the original text.',
   reviewQueue: 'Open review queue', local: 'Local snapshot', pending: 'Pending sync', conflicts: 'Conflicts', offline: 'Offline', syncing: 'Syncing',
   contact: 'Last cloud contact', unknown: 'Not known', syncHint: 'A cloud receipt does not mean every device has received it.',
   move: 'Move', up: 'Move earlier', down: 'Move later', resize: 'Resize', keyboard: 'Arrow keys move one grid step; Shift + arrows resize. Escape cancels a pointer gesture.',
+  pulse: 'Work pulse',
+  pulseHint: '12 weeks · status events from work records; completing the same item twice counts twice',
+  pulseCreated: 'Created', pulseCompleted: 'Completed', pulseUpdated: 'Updated',
+  pulseStale: 'Active items not updated for the longest',
+  pulseIdleSuffix: 'd without updates',
+  pulseTruncated: 'Only the most recent records are shown; older activity is not covered.',
+  pulseEmpty: 'No work records yet.',
 };
 type Copy = typeof en;
 export function dashboardDateLocale(locale: string): string {
@@ -20,12 +26,18 @@ export function dashboardDateLocale(locale: string): string {
   return locale;
 }
 const zh: Copy = {
-  noUpdates: '这段时间没有文档修改。',
   title: 'KOS 工作台', work: '工作管理', library: '资料库', edit: '编辑布局', finish: '完成编辑', reset: '恢复默认布局', undo: '撤销', redo: '重做', refresh: '刷新', loading: '正在读取…', failed: '读取失败，请刷新重试。', saveFailed: '布局尚未保存，请重试保存。', retry: '重试保存',
   schedule: '此刻', goals: '目标概览', progress: '时间进度', heatmap: '资料更新', today: '未完成待办', action: '项目', input: '最近资料', knowledge: '知识', review: '审阅', system: '服务状态',
   task: '待办', project: '项目', goal: '目标', todo: '待开始', doing: '进行中', blocked: '受阻', done: '已完成', cancelled: '已取消', empty: '这里还没有内容。', noSchedule: '当前工作对象没有排期字段。这里只显示进行中和受阻待办，不是日程。',
   reported: '报告进度 · 依据见下方', unreported: '尚未报告进度', partial: '只展示已读取对象，仍有更多。', more: '读取更多', year: '年', month: '月', week: '周', day: '日', elapsed: '时间已流逝比例，不是工作完成度', updatesHint: '365 天 · 当前文档最近一次修改的分布，并非完整活动历史',
   cards: '笔记卡', boards: '白板', materials: '资料', notes: '笔记', reviewHint: 'AI 待认可的索引提示；打开审阅列表后才核对正文。', reviewQueue: '打开审阅列表', local: '本机快照', pending: '待同步', conflicts: '冲突', offline: '离线', syncing: '同步中', contact: '最近云端联系', unknown: '未知', syncHint: '云端回执不代表全部设备已收到。', move: '移动', up: '向前移', down: '向后移', resize: '调整大小', keyboard: '方向键移动一格；Shift + 方向键调整大小。Escape 取消本次拖动。',
+  pulse: '工作脉动',
+  pulseHint: '近 12 周 · 工作记录里的状态事件；同一对象反复完成会重复计数',
+  pulseCreated: '新建', pulseCompleted: '完成', pulseUpdated: '更新',
+  pulseStale: '最久未更新的进行中工作',
+  pulseIdleSuffix: ' 天未更新',
+  pulseTruncated: '只显示了最近的记录，更早的活动未覆盖。',
+  pulseEmpty: '还没有工作记录。',
 };
 const labels: Record<string, string[]> = {
   'zh-TW': ['KOS 工作台','工作管理','資料庫','編輯佈局','完成編輯','目標概覽','時間進度','資料更新','未完成待辦','專案','最近資料','知識','審閱','服務狀態'],
@@ -49,16 +61,28 @@ const details: Record<string, string[]> = {
   'pt-PT': ['Anular','Refazer','Atualizar','A carregar…','Não foi possível carregar. Atualize para tentar novamente.','A disposição não foi guardada. Tente novamente.','Tentar guardar novamente','Restaurar a disposição predefinida','Agora','Por fazer','Projetos','Objetivos','Por fazer','Em curso','Bloqueado','Concluído','Cancelado','Ainda não há elementos.','Os elementos de trabalho não têm um campo de agendamento. Aqui vê trabalho ativo, não um calendário.','Progresso comunicado · fundamento abaixo','Progresso não comunicado','Só são mostrados os elementos carregados; há mais.','Carregar mais','Ano','Mês','Semana','Dia','Tempo decorrido, não trabalho concluído','365 dias · última alteração de cada documento atual, não o histórico completo','Cartões de notas','Quadros brancos','Materiais','Notas','Indícios de revisão por IA no índice; abra a lista para verificar o texto original.','Abrir lista de revisão','Instantâneo local','Sincronização pendente','Conflitos','Sem ligação','A sincronizar','Último contacto com a nuvem','Desconhecido','Uma confirmação da nuvem não significa que todos os dispositivos receberam os dados.','Mover','Mover antes','Mover depois','Redimensionar','As setas movem uma célula; Shift + setas redimensionam. Escape cancela o arrasto.'],
   'pt-BR': ['Desfazer','Refazer','Atualizar','Carregando…','Não foi possível carregar. Atualize para tentar novamente.','O layout não foi salvo. Tente novamente.','Tentar salvar novamente','Restaurar o layout padrão','Agora','Pendências','Projetos','Objetivos','A fazer','Em andamento','Bloqueado','Concluído','Cancelado','Ainda não há itens.','Os itens de trabalho não têm um campo de agendamento. Aqui você vê trabalho ativo, não um calendário.','Progresso informado · fundamento abaixo','Progresso não informado','Só são mostrados os itens carregados; há mais.','Carregar mais','Ano','Mês','Semana','Dia','Tempo decorrido, não trabalho concluído','365 dias · última alteração de cada documento atual, não o histórico completo','Cartões de notas','Quadros brancos','Materiais','Notas','Indícios de revisão por IA no índice; abra a lista para verificar o texto original.','Abrir lista de revisão','Instantâneo local','Sincronização pendente','Conflitos','Offline','Sincronizando','Último contato com a nuvem','Desconhecido','Uma confirmação da nuvem não significa que todos os dispositivos receberam os dados.','Mover','Mover antes','Mover depois','Redimensionar','As setas movem uma célula; Shift + setas redimensionam. Escape cancela o arrasto.'],
 };
-const noUpdates: Record<string, string> = {
-  'zh-TW': '這段時間沒有文件修改。', ja: 'この期間に変更された文書はありません。',
-  ko: '이 기간에 수정된 문서가 없습니다.', es: 'No se modificaron documentos durante este período.',
-  fr: 'Aucun document modifié pendant cette période.', de: 'In diesem Zeitraum wurden keine Dokumente geändert.',
-  'pt-PT': 'Não foram alterados documentos neste período.', 'pt-BR': 'Nenhum documento foi alterado neste período.',
+const pulseCopy: Record<string, Partial<Copy>> = {
+  'zh-TW': { pulse: '工作脈動', pulseHint: '近 12 週 · 工作紀錄中的狀態事件；同一對象重複完成會重複計數', pulseCreated: '新建', pulseCompleted: '完成', pulseUpdated: '更新', pulseStale: '最久未更新的進行中工作', pulseIdleSuffix: ' 天未更新', pulseTruncated: '只顯示最近的紀錄，更早的活動未涵蓋。', pulseEmpty: '還沒有工作紀錄。' },
+  ja: { pulse: 'ワークパルス', pulseHint: '12週間 · 作業記録のステータスイベント。同じ項目を二度完了すると二重に数えます', pulseCreated: '作成', pulseCompleted: '完了', pulseUpdated: '更新', pulseStale: '最も長く更新されていない進行中の項目', pulseIdleSuffix: '日間更新なし', pulseTruncated: '最近の記録のみ表示しています。古い活動は含まれません。', pulseEmpty: '作業記録がまだありません。' },
+  ko: { pulse: '업무 맥박', pulseHint: '12주 · 업무 기록의 상태 이벤트. 같은 항목을 두 번 완료하면 두 번 계산됩니다', pulseCreated: '생성', pulseCompleted: '완료', pulseUpdated: '업데이트', pulseStale: '가장 오래 업데이트되지 않은 진행 중 항목', pulseIdleSuffix: '일 동안 업데이트 없음', pulseTruncated: '최근 기록만 표시합니다. 이전 활동은 포함되지 않습니다.', pulseEmpty: '업무 기록이 아직 없습니다.' },
+  es: { pulse: 'Pulso de trabajo', pulseHint: '12 semanas · eventos de estado de los registros; completar el mismo elemento dos veces cuenta doble', pulseCreated: 'Creados', pulseCompleted: 'Completados', pulseUpdated: 'Actualizados', pulseStale: 'Elementos activos más tiempo sin actualizar', pulseIdleSuffix: 'd sin actualizar', pulseTruncated: 'Solo se muestran los registros más recientes; la actividad anterior no está cubierta.', pulseEmpty: 'Aún no hay registros de trabajo.' },
+  fr: { pulse: 'Pouls du travail', pulseHint: '12 semaines · événements de statut issus des registres ; terminer deux fois le même élément compte double', pulseCreated: 'Créés', pulseCompleted: 'Terminés', pulseUpdated: 'Mis à jour', pulseStale: 'Éléments actifs les plus anciennement mis à jour', pulseIdleSuffix: 'j sans mise à jour', pulseTruncated: 'Seuls les registres les plus récents sont affichés ; l’activité plus ancienne n’est pas couverte.', pulseEmpty: 'Aucun registre de travail pour le moment.' },
+  de: { pulse: 'Arbeitspuls', pulseHint: '12 Wochen · Statusereignisse aus Arbeitsprotokollen; doppelt abgeschlossene Einträge zählen doppelt', pulseCreated: 'Erstellt', pulseCompleted: 'Abgeschlossen', pulseUpdated: 'Aktualisiert', pulseStale: 'Aktive Einträge mit der ältesten Aktualisierung', pulseIdleSuffix: 'T ohne Aktualisierung', pulseTruncated: 'Nur die neuesten Protokolle werden angezeigt; ältere Aktivität ist nicht abgedeckt.', pulseEmpty: 'Noch keine Arbeitsprotokolle.' },
+  'pt-PT': { pulse: 'Pulso de trabalho', pulseHint: '12 semanas · eventos de estado dos registos; concluir o mesmo item duas vezes conta em dobro', pulseCreated: 'Criados', pulseCompleted: 'Concluídos', pulseUpdated: 'Atualizados', pulseStale: 'Itens ativos há mais tempo sem atualização', pulseIdleSuffix: 'd sem atualização', pulseTruncated: 'Apenas os registos mais recentes são mostrados; a atividade anterior não está coberta.', pulseEmpty: 'Ainda não existem registos de trabalho.' },
+  'pt-BR': { pulse: 'Pulso de trabalho', pulseHint: '12 semanas · eventos de status dos registros; concluir o mesmo item duas vezes conta em dobro', pulseCreated: 'Criados', pulseCompleted: 'Concluídos', pulseUpdated: 'Atualizados', pulseStale: 'Itens ativos há mais tempo sem atualização', pulseIdleSuffix: 'd sem atualização', pulseTruncated: 'Apenas os registros mais recentes são exibidos; a atividade anterior não está coberta.', pulseEmpty: 'Ainda não há registros de trabalho.' },
 };
-export function dashboardCopy(locale: string): Copy {
+const summaryCopy: Record<string, [viewAll: string, updateDate: string, updateCount: string]> = {
+  en: ['View all', 'Choose date', 'Documents'],
+  'zh-CN': ['查看全部', '选择日期', '文档数'], 'zh-TW': ['查看全部', '選擇日期', '文件數'],
+  ja: ['すべて表示', '日付を選択', '文書数'], ko: ['모두 보기', '날짜 선택', '문서 수'],
+  es: ['Ver todo', 'Elegir fecha', 'Documentos'], fr: ['Tout afficher', 'Choisir une date', 'Documents'],
+  de: ['Alle anzeigen', 'Datum auswählen', 'Dokumente'], 'pt-PT': ['Ver tudo', 'Escolher data', 'Documentos'], 'pt-BR': ['Ver tudo', 'Escolher data', 'Documentos'],
+};
+export function dashboardCopy(locale: string): Copy & { viewAll: string; updateDate: string; updateCount: string } {
   // Classical variants use the corresponding Chinese fallback for these functional
   // controls. Date formatting separately follows the script, never the private tag.
   const resolved = locale === 'zh-Hant-x-lzh' ? 'zh-TW' : locale === 'zh-Hans-x-lzh' ? 'zh-CN' : locale;
   const base = resolved.startsWith('zh') ? zh : en;
-  return { ...base, ...Object.fromEntries((labels[resolved] ?? []).map((value, index) => [keys[index], value])), ...Object.fromEntries((details[resolved] ?? []).map((value, index) => [detailKeys[index], value])), noUpdates: noUpdates[resolved] ?? base.noUpdates };
+  const [viewAll, updateDate, updateCount] = summaryCopy[resolved] ?? (resolved.startsWith('zh') ? summaryCopy['zh-CN'] : summaryCopy.en);
+  return { ...base, ...Object.fromEntries((labels[resolved] ?? []).map((value, index) => [keys[index], value])), ...Object.fromEntries((details[resolved] ?? []).map((value, index) => [detailKeys[index], value])), ...(pulseCopy[resolved] ?? {}), viewAll, updateDate, updateCount };
 }

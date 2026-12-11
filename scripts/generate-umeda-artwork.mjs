@@ -48,6 +48,19 @@ async function png(file, xml, width, height = width) {
   return bytes;
 }
 
+const mark = body(await read(`${source}/light/mark.svg`));
+const appIcon = svg(`<rect width="100" height="100" rx="22" fill="${palettes.light.disc}"/><g transform="translate(9 8) scale(.82)">${mark}</g>`);
+async function generateClipperIcons() {
+  // Chrome owns the toolbar theme; use the self-contained app icon (with its
+  // existing light plate) so the E3 mark stays readable on both backgrounds.
+  await Promise.all([16, 32, 48, 128].map(size =>
+    png(`apps/desktop/extensions/umeda-web-clipper/icons/${size}.png`, appIcon, size)));
+}
+if (process.argv.includes('--web-clipper')) {
+  await generateClipperIcons();
+  process.exit(0);
+}
+
 const portraits = {};
 const packagePortraits = {};
 for (const mode of ['light', 'dark']) {
@@ -122,13 +135,12 @@ for (const [id, index] of Object.entries(packages)) {
 }
 
 // Desktop OS icons. The updater and Mobile OS identity remain separate work.
-const mark = body(await read(`${source}/light/mark.svg`));
 const shareMark = svg(`<rect width="100" height="100" fill="${palettes.light.disc}"/>${mark}`);
 const shareBytes = await withOrigin(sharp(Buffer.from(shareMark)).resize(1024, 1024).jpeg({ quality: 94 })).toBuffer();
 await output(`${renderer}/cindy-share-character.jpg`, shareBytes);
 await output(`${mobile}/umeda/share-mark.jpg`, shareBytes);
-const appIcon = svg(`<rect width="100" height="100" rx="22" fill="${palettes.light.disc}"/><g transform="translate(9 8) scale(.82)">${mark}</g>`);
 await png('apps/desktop/resources/icon.png', appIcon, 1024);
+await generateClipperIcons();
 // macOS displays Dock PNGs as-is. Match the existing Big Sur+ grid: 824px
 // content, 185.4px corners and 100px transparent margin on a 1024px canvas.
 // Derive the dev Dock and bundle icon together so neither retains old artwork.

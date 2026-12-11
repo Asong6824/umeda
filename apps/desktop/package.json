@@ -221,6 +221,7 @@
     "ali-oss": "^6.21.0",
     "autoprefixer": "^10.4.20",
     "cross-env": "^7.0.3",
+    "defuddle": "0.19.13",
     "drizzle-kit": "^0.31.10",
     "electron": "42.11.12",
     "esbuild": "0.28.1",

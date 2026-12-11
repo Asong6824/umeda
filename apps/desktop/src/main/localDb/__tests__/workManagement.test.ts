@@ -4,7 +4,7 @@ import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { WorkItem, WorkManagementRequest } from '@cindy/maker-shared/work-management';
+import type { WorkActivitySummary, WorkItem, WorkManagementRequest } from '@cindy/maker-shared/work-management';
 import { createBetterSqliteDatabase } from '../betterSqliteFactory';
 import { runWorkManagementTransaction } from '../worker/opHandlers/workManagementTx';
 import { runWorkReplica } from '@cindy/maker-shared/work-replication';
@@ -51,6 +51,53 @@ describe('Umeda shared business progress', () => {
     expect(get(project.id)).toMatchObject({ item: { status: 'doing', revision: 1 }, records: [expect.objectContaining({ request_id: 'delivery' }), expect.anything(), expect.anything()] });
     expect(run({ operation: 'record', request_id: 'delivery' }).record).toMatchObject({ actor: { kind: 'agent_report', agent_kind: 'codex' }, verification: [{ outcome: 'reported_passed' }] });
     expect(db.prepare('SELECT status FROM sessions WHERE id=?').get('codex')).toEqual({ status: 'active' });
+  });
+
+  // Test value: the dashboard pulse card needs truthful trend facts from real record
+  // rows, not re-parsed blobs. Existing tests read single records but never the
+  // bounded projection. Minimal failures: a completion event miscounted, a done task
+  // listed as stagnant. Tier: db (real SQLite via production tx).
+  it('projects bounded activity with status events, verification outcomes and stagnation', () => {
+    const goal = create('goal', 'Better reading'), project = create('project', 'Reader', { goal_ids: [goal.id] });
+    const task = create('task', 'Fix return', { project_ids: [project.id] });
+    run({ operation: 'update', request_id: 'delivery', summary: 'Fixed return navigation', changes: [
+      { id: task.id, expected_revision: 1, status: 'done' },
+    ], verification: [{ description: 'navigation checks', outcome: 'reported_passed' }] });
+    const activity = run({ operation: 'activity', since: 1 }).activity as WorkActivitySummary;
+    expect(activity.records).toHaveLength(4);
+    expect(activity.records[0].sequence).toBeGreaterThan(activity.records.at(-1)!.sequence);
+    const delivery = activity.records.find(record => record.completed === 1)!;
+    expect(delivery).toMatchObject({ operation: 'update', actor: 'agent', changed_items: 1, created_items: 0, completed: 1, cancelled: 0,
+      verification: { reported_passed: 1, reported_failed: 0, not_run: 0, unknown: 0 } });
+    expect(delivery).not.toHaveProperty('changes');
+    const creates = activity.records.filter(record => record.operation === 'create');
+    expect(creates).toHaveLength(3);
+    expect(creates.every(record => record.created_items === 1 && record.completed === 0)).toBe(true);
+    expect(activity.truncated).toBe(false);
+    // The completed task leaves the stagnation list; doing goal and project stay, oldest update first.
+    expect(activity.stagnation.map(item => item.id)).toEqual([goal.id, project.id]);
+    expect(activity.stagnation.every(item => item.status === 'doing' && Number.isSafeInteger(item.updated_at))).toBe(true);
+  });
+
+  // Test value: the trend read is a bounded query — window, record cap and input
+  // shape are the contract that keeps it a projection instead of an arbitrary dump.
+  // Minimal failures: a record outside the window returned; an oversized limit accepted.
+  // Tier: db (real SQLite via production tx).
+  it('bounds activity by window and record cap and rejects invalid queries', () => {
+    const task = create('task', 'One');
+    run({ operation: 'update', request_id: 'second', summary: 'second pass', changes: [{ id: task.id, expected_revision: 1, status: 'doing' }] });
+    const createStamp = (run({ operation: 'get', id: task.id }).records as { created_at: number }[]).at(-1)!.created_at;
+    const windowed = run({ operation: 'activity', since: createStamp + 1 }).activity as WorkActivitySummary;
+    expect(windowed.records).toHaveLength(1);
+    expect(windowed.records[0].operation).toBe('update');
+    const capped = run({ operation: 'activity', since: 1, limit: 1 }).activity as WorkActivitySummary;
+    expect(capped.records).toHaveLength(1);
+    expect(capped.truncated).toBe(true);
+    expect(capped.stagnation.map(item => item.id)).toEqual([task.id]);
+    expect(() => run({ operation: 'activity', since: 0 })).toThrow('WORK_INVALID_INPUT');
+    expect(() => run({ operation: 'activity', since: 10, until: 9 })).toThrow('WORK_INVALID_INPUT');
+    expect(() => run({ operation: 'activity', since: 1, limit: 1001 })).toThrow('WORK_INVALID_INPUT');
+    expect(() => run({ operation: 'activity', since: 1, kind: 'task' } as WorkManagementRequest)).toThrow('WORK_INVALID_INPUT');
   });
 
   it('rolls back the entire request on a stale version or invalid relationship', () => {

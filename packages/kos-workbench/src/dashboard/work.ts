@@ -1,15 +1,17 @@
 import type { WorkbenchHost } from '../host';
-import { parseDashboardWorkPage, type DashboardWorkKind, type DashboardWorkPage } from './model';
+import { parseDashboardWorkActivity, parseDashboardWorkPage, type DashboardWorkActivity, type DashboardWorkActivityRead, type DashboardWorkKind, type DashboardWorkPage } from './model';
 
 export interface DashboardSync { queued: number; conflict_count: number; last_contact: number | null; error: boolean }
 export interface DashboardWorkSource {
   read(kind: DashboardWorkKind, after?: string): Promise<DashboardWorkPage>;
+  activity(input: DashboardWorkActivityRead): Promise<DashboardWorkActivity>;
   status(): Promise<DashboardSync>;
   subscribe(listener: () => void): () => void;
   open(id?: string): Promise<void>;
 }
 export function dashboardWorkSource(host: WorkbenchHost, subscribe: DashboardWorkSource['subscribe']): DashboardWorkSource {
   return {
+    activity: async input => parseDashboardWorkActivity(await host.call('workActivity', input)),
     read: async (kind, after) => {
       const page = parseDashboardWorkPage(await host.call('workRead', { kind, ...(after ? { after } : {}) }));
       if (page.items.some(item => item.kind !== kind)) throw new Error('INVALID_DASHBOARD_WORK_PAGE');

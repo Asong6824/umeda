@@ -7,7 +7,7 @@ import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
@@ -19,7 +19,7 @@ import { Text } from '@/components/AppText';
 import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { KOS_WORKBENCH_HTML } from '../../../../packages/kos-workbench/generated/mobile';
 import { validCardAiRequest } from '../../../../packages/kos-workbench/src/cards/actions';
-import { parseDashboardWorkRead, parseDashboardWorkPage } from '../../../../packages/kos-workbench/src/dashboard/model';
+import { parseDashboardWorkActivity, parseDashboardWorkActivityRead, parseDashboardWorkRead, parseDashboardWorkPage } from '../../../../packages/kos-workbench/src/dashboard/model';
 import { dashboardOpenId } from '../../../../packages/kos-workbench/src/dashboard/work';
 import { mobileWork, subscribeWorkChanges } from '@/work-management/runtime';
 import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
@@ -28,6 +28,8 @@ import type { NavigationLeaveGuard } from '@/navigation/PrimaryNavigationContext
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
 export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bookshelf' }) {
   const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  const initialInbox = !screen && view === 'inbox';
   const insets = useSafeAreaInsets(), { width } = useAdaptiveWindow();
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
@@ -59,7 +61,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     sidebarSurface: colors.surfaceTranslucentSidebar,
   }), [colors, mode]);
   const mobileLayout = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
-  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, screen })};true;`;
+  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, screen, initialInbox })};true;`;
   useEffect(() => {
     mounted.current = true;
     const subscription = AppState.addEventListener('change', state => { webview.current?.injectJavaScript(state === 'active' ? "window.dispatchEvent(new Event('umeda-resume'));true;" : "window.dispatchEvent(new Event('umeda-pause'));true;"); });
@@ -103,6 +105,12 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         const input = parseDashboardWorkRead(payload), runtime = mobileWork();
         if (!runtime) throw new Error('unavailable');
         result = parseDashboardWorkPage(await runtime.execute({ operation: 'list', ...input, limit: 50 }));
+      }
+      else if (message.operation === 'workActivity' && screen === 'dashboard') {
+        const input = parseDashboardWorkActivityRead(payload), runtime = mobileWork();
+        if (!runtime) throw new Error('unavailable');
+        // Keep the response envelope while projecting out fields the WebView does not need.
+        result = { activity: parseDashboardWorkActivity(await runtime.execute({ operation: 'activity', ...input })) };
       }
       else if (message.operation === 'workStatus' && screen === 'dashboard') {
         if (Object.keys(payload).length) throw new Error('invalid');
@@ -160,7 +168,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         } finally { clearTimeout(timer); }
       } else if (message.operation === 'openExternal') {
         const url = new URL(String(payload.url));
-        if (url.protocol !== 'https:' || url.username || url.password) throw new Error('invalid');
+        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid');
         await Linking.openURL(url.href);
       } else if (message.operation === 'navigateHome') {
         if (leaveCompleted.current) return;
@@ -182,7 +190,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
     <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')} onBack={() => requestLeave(goHome)} />
-    {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}`} ref={webview} source={source} style={styles.webview}
+    {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}:${initialInbox}`} ref={webview} source={source} style={styles.webview}
       onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; }} onError={() => { ready.current = false; }}
       onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}
       injectedJavaScriptBeforeContentLoaded={boot} onMessage={event => { void handle(event); }}

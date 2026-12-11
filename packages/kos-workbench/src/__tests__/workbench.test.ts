@@ -4,6 +4,7 @@
  * Rule: protocol compatibility and local storage; no accepted edit may disappear on reconnect.
  * Minimal inputs: one offline edit, competing edits, or deletion of one highlight. Tier: unit.
  */
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../scripts/fixture';
 import { createHost, type WorkbenchHost } from '../host';
@@ -27,9 +28,11 @@ import { appendResourceEntry, parseResourceEntries } from '../cards/resourceNote
 import { mentionLink } from '../cards/links';
 import { collectHighlights } from '../cards/highlights';
 import { scopeWorkbenchCss } from '../ui/scopeCss';
-import { dashboardKnowledge, dashboardWorkRows, parseDashboardWorkRead } from '../dashboard/model';
+import { dashboardActivityWeeks, dashboardKnowledge, dashboardWorkRows, parseDashboardWorkActivity, parseDashboardWorkActivityRead, parseDashboardWorkRead, type DashboardWorkActivityEntry } from '../dashboard/model';
+import { DASHBOARD_CARD_IDS, DEFAULT_BENTO_LAYOUT, migratePulseCardLayout, normalizeBentoLayout } from '../core/bento-layout';
 import { dashboardWorkSource } from '../dashboard/work';
 import { loadReaders } from '../reader/load';
+import { WEB_CLIP_PREFIX, webClipFromClipboard, webClipFromShare, type WebClipResult } from '../library/webClip';
 
 // Unit: public lazy loader. Gap: service tests never load the reader bundle.
 // Minimal failure: native rejection / script executes without exposing Readers.
@@ -93,6 +96,84 @@ describe('embedded KOS host', () => {
 });
 
 describe('portable KOS workbench', () => {
+  // Unit / durable local capture: neither existing file nor bookshelf tests cover
+  // a mobile URL upgraded by a browser clip. Use the real RPC, outbox and replica.
+  it('persists shared webpages offline, then enriches an X post without replacing owner notes', async () => {
+    const data = fixture(); await data.initialize();
+    const service = new LibraryService(data.host); await service.initialize(); data.setOffline(true);
+    const shared = webClipFromShare([{ shareType: 'url', value: 'https://twitter.com/owner/status/42?s=20' }]);
+    const saved = (await dispatchLibrary(service, { command: 'saveWebClip', args: { clip: shared } }) as { result: WebClipResult }).result;
+    expect(saved).toMatchObject({ vaultId: 'notes', kind: 'link', outcome: 'saved' });
+    expect(saved.path).toMatch(/^materials\/web-/);
+    await service.refresh(); service.dispose();
+    const reopened = new LibraryService(data.host); await reopened.ready();
+    const local = reopened.files('notes').find(file => file.path === saved.path)!;
+    const original = await reopened.readText('notes', local);
+    await reopened.saveText('notes', local.path, patchMarkdown(original, { title: '我的标题' }, '这是我的备注。'), local.revision);
+    const published = webClipFromClipboard(WEB_CLIP_PREFIX + JSON.stringify({ url: 'https://x.com/i/web/status/42?utm_source=feed',
+      title: 'Another title', author: '@owner', kind: 'text', text: '原帖正文\n\n![unsafe](https://example.org/image)\n<iframe>ignored</iframe>' }));
+    expect(await reopened.saveWebClip(published)).toMatchObject({ path: local.path, outcome: 'enriched', kind: 'text' });
+    // The same-rank, previously text-only note gets in-place figures once.
+    const image = { url: 'https://pbs.twimg.com/media/fixture?format=jpg&name=large', alt: '原帖图', at: '原帖正文'.length };
+    const illustrated = { ...published, images: [image, { ...image, url: 'https://example.org/a?sign=mock' }, { ...image, url: 'https://127.0.0.1/a' }] };
+    expect(await reopened.saveWebClip(illustrated)).toMatchObject({ path: local.path, outcome: 'enriched', kind: 'text' });
+    expect(await reopened.saveWebClip(illustrated)).toMatchObject({ path: local.path, outcome: 'existing', kind: 'text' });
+    expect(await reopened.saveWebClip(shared)).toMatchObject({ path: local.path, outcome: 'existing', kind: 'text' });
+    expect(reopened.files('notes')).toHaveLength(1);
+    data.setOffline(false); await reopened.refresh();
+    const otherCache = new Map<string, unknown>();
+    const replica = new LibraryService({ async call<T>(operation: string, raw?: unknown) {
+      const args = raw as { key: string; value: unknown };
+      if (operation === 'get') return otherCache.get(args.key) as T;
+      if (operation === 'set') { otherCache.set(args.key, args.value); return undefined as T; }
+      if (operation === 'remove') { otherCache.delete(args.key); return undefined as T; }
+      return data.host.call<T>(operation, raw);
+    } });
+    await replica.initialize();
+    const [file] = replica.files('notes'); expect(file.path).toBe(local.path);
+    const text = splitMarkdown(await replica.readText('notes', file));
+    expect(parseMetadata(text.frontmatter)).toMatchObject({ title: '我的标题', source_url: 'https://twitter.com/owner/status/42', clip_kind: 'text', author: '@owner' });
+    expect(text.body).toContain('这是我的备注。'); expect(text.body).toContain('原帖正文');
+    expect(text.body).toContain('原帖正文\n\n![原帖图](<' + image.url + '>)');
+    expect(text.body.split(image.url)).toHaveLength(2);
+    expect(text.body).not.toMatch(/sign=mock|127\.0\.0\.1/);
+    expect(text.body).toContain(String.raw`\!\[unsafe\]\(`);
+    expect(text.body).not.toContain('<iframe>');
+    replica.dispose(); reopened.dispose();
+  });
+
+  // Unit / KOS convergence: saveWebClip must enrich a pre-merge inbox file in
+  // place. The offline capture test only covers files written by the new layout.
+  it('enriches a canonical legacy inbox clip without creating a new card', async () => {
+    const url = 'https://example.org/old-article';
+    const cardId = 'web-' + createHash('sha256').update(url).digest('hex');
+    const path = '10_收件箱/' + cardId + '.md';
+    const data = fixture(); await data.initialize();
+    await data.seed(path, patchMarkdown('', { type: 'source', card_id: cardId, title: '原来的标题', source_url: url, clip_kind: 'link' }, '我的备注'));
+    const service = new LibraryService(data.host); await service.initialize();
+    try {
+      await service.readText('notes', service.files('notes')[0]);
+      data.setOffline(true);
+      expect(await service.saveWebClip({ url, kind: 'text', text: '补充的正文' })).toMatchObject({ path, outcome: 'enriched' });
+      const files = service.files('notes'); expect(files.map(file => file.path)).toEqual([path]);
+      const saved = splitMarkdown(await service.readText('notes', files[0]));
+      expect(parseMetadata(saved.frontmatter)).toMatchObject({ title: '原来的标题', clip_kind: 'text' });
+      expect(saved.body).toContain('我的备注'); expect(saved.body).toContain('补充的正文');
+    } finally { service.dispose(); }
+  });
+
+  // Unit / input boundary: Safari sends one flattened text value, and invalid
+  // URLs must not reach the durable queue. One share and one credentialed URL.
+  it('retains Safari paragraphs and rejects unsafe URLs at the persistence boundary', async () => {
+    expect(webClipFromShare([{ shareType: 'text', value: '页面标题\n\nhttps://example.org/article\n\n首段\n\n第二段' }]))
+      .toMatchObject({ title: '页面标题', url: 'https://example.org/article', kind: 'excerpt', text: '首段\n\n第二段' });
+    expect(webClipFromShare([{ shareType: 'text', value: 'https://example.org/a https://example.org/b' }])).toBeNull();
+    const data = fixture(); await data.initialize(); const service = new LibraryService(data.host); await service.initialize();
+    for (const url of ['javascript:alert(1)', 'https://user:pass@example.org', 'https://example.org/a?access_token=secret', 'https://example.org/a and text']) {
+      await expect(service.saveWebClip({ url, kind: 'link' })).rejects.toThrow('INVALID_WEB_CLIP');
+    }
+    expect(service.getSnapshot().pending).toEqual([]); service.dispose();
+  });
   // Unit / multi-category bookshelf: production client/service, not a second notes
   // store. Gap: old shelf tests only filter formats. Two tabs and one unpinned book
   // must survive offline restart, preserve the original, and follow a real move.
@@ -265,6 +346,63 @@ describe('portable KOS workbench', () => {
     expect(() => parseDashboardWorkRead({ kind: 'task', operation: 'update' })).toThrow('INVALID_DASHBOARD_WORK_READ');
     expect(() => parseDashboardWorkRead({ kind: 'task', after: 'a'.repeat(1025) })).toThrow();
     expect(dashboardWorkRows([page.items[0], { ...page.items[0], id: 'done', status: 'done' }]).unfinished.map(v => v.id)).toEqual(['goal-one']);
+  });
+  // Unit / native-dashboard trend boundary: the pulse card reads a bounded, validated
+  // activity projection — never raw record blobs. Minimal failures: a record whose
+  // completions exceed its changes; a window with until < since; a response with
+  // extra record data must be stripped to the summary fields.
+  it('validates bounded activity reads and strips record payloads to trend facts', () => {
+    const entry = { sequence: 3, created_at: 1700000000000, operation: 'update', actor: 'agent', changed_items: 2, created_items: 0,
+      completed: 1, cancelled: 0, verification: { reported_passed: 1, reported_failed: 0, not_run: 0, unknown: 0 },
+      changes: [{ before: { title: 'private' }, after: { title: 'private' } }], summary: 'record body must not cross' };
+    const activity = parseDashboardWorkActivity({ activity: { records: [entry], truncated: false,
+      stagnation: [{ id: 'one', kind: 'task', title: 'Stale to-do', status: 'doing', updated_at: 1690000000000 }] } });
+    expect(activity.records[0]).not.toHaveProperty('changes');
+    expect(activity.records[0]).not.toHaveProperty('summary');
+    expect(activity.records[0]).toMatchObject({ operation: 'update', actor: 'agent', completed: 1 });
+    expect(activity.stagnation[0].title).toBe('Stale to-do');
+    expect(parseDashboardWorkActivityRead({ since: 100, limit: 500 })).toEqual({ since: 100, limit: 500 });
+    expect(() => parseDashboardWorkActivityRead({ since: 100, until: 99 })).toThrow('INVALID_DASHBOARD_ACTIVITY_READ');
+    expect(() => parseDashboardWorkActivityRead({ since: 100, limit: 5000 })).toThrow();
+    expect(() => parseDashboardWorkActivityRead({ since: 100, kind: 'task' })).toThrow();
+    expect(() => parseDashboardWorkActivity({ activity: { records: [{ ...entry, completed: 3 }], truncated: false, stagnation: [] } })).toThrow('INVALID_DASHBOARD_ACTIVITY');
+    expect(() => parseDashboardWorkActivity({ activity: { records: [], truncated: false, stagnation: [{ id: 'x', kind: 'task', title: 'x', status: 'done', updated_at: 1 }] } })).toThrow();
+  });
+  // Unit: weekly buckets are Monday-start and window-bounded; a record older than the
+  // window must not be folded into the first visible week. No existing dashboard test
+  // covers time bucketing of work records.
+  it('buckets activity into bounded Monday-start weeks without importing older records', () => {
+    const at = (day: string, fields: Partial<DashboardWorkActivityEntry>): DashboardWorkActivityEntry => ({
+      sequence: 1, created_at: new Date(day + 'T12:00:00').getTime(), operation: 'update', actor: 'user',
+      changed_items: 1, created_items: 0, completed: 0, cancelled: 0,
+      verification: { reported_passed: 0, reported_failed: 0, not_run: 0, unknown: 0 }, ...fields });
+    // 2026-12-11 is a Friday; its week starts Monday 2026-12-07.
+    const weeks = dashboardActivityWeeks([
+      at('2026-12-11', { completed: 2, changed_items: 3 }),
+      at('2026-12-07', { created_items: 1, changed_items: 1, operation: 'create' }),
+      at('2026-09-01', { completed: 9, changed_items: 9 }),
+    ], new Date(2026, 11, 11, 15), 12);
+    expect(weeks).toHaveLength(12);
+    const current = weeks.at(-1)!;
+    expect(current.start).toBe('2026-12-07');
+    expect(current).toMatchObject({ created: 1, completed: 2, updated: 1 });
+    expect(weeks.reduce((sum, week) => sum + week.completed, 0)).toBe(2);
+    expect(weeks[0].start).toBe('2026-09-21');
+  });
+  // Unit / layout compatibility: adding the pulse card must not reset an existing
+  // ten-card layout (the port contract keeps user positions). Minimal failure: a
+  // customized pre-pulse layout passed through the production load path.
+  it('adds the pulse card to existing layouts without resetting customized positions', () => {
+    expect(DASHBOARD_CARD_IDS).toContain('pulse');
+    expect(DEFAULT_BENTO_LAYOUT.find(item => item.id === 'pulse')).toBeTruthy();
+    const customized = DEFAULT_BENTO_LAYOUT.filter(item => item.id !== 'pulse').map(item => item.id === 'today' ? { ...item, w: 6 } : item);
+    const migrated = migratePulseCardLayout(customized);
+    expect(migrated.find(item => item.id === 'today')).toMatchObject({ x: 0, y: 39, w: 6 });
+    expect(migrated.find(item => item.id === 'pulse')).toBeTruthy();
+    expect(migrated).toHaveLength(DASHBOARD_CARD_IDS.length);
+    expect(migratePulseCardLayout(null)).toEqual(normalizeBentoLayout(null));
+    const already = migratePulseCardLayout(DEFAULT_BENTO_LAYOUT);
+    expect(already.filter(item => item.id === 'pulse')).toHaveLength(1);
   });
   // Unit / truthful heatmap: the production catalog only retains latest document
   // modification dates, and old work documents are not current cards. Existing card
@@ -442,6 +580,24 @@ describe('portable KOS workbench', () => {
     expect(parseResourceEntries(after).find(entry => entry.id === first.id)?.splits).toEqual([card.path]);
     store.dispose();
   });
+  // Unit / current KOS model: exporting one reader mark twice returns one
+  // sourced excerpt, not a new legacy resource note or an overwritten draft.
+  it('saves a reader mark as a single excerpt with a stable reference to its position', async () => {
+    const data = fixture(); await data.initialize();
+    const store = new LibraryService(data.host); await store.initialize();
+    await store.saveText('notes', 'sources/a.md', '# Source', 0);
+    const source = store.files('notes').find(file => file.path === 'sources/a.md')!;
+    const repo = new CardRepository(store, 'notes');
+    const excerpt = await repo.saveExcerpt(source, 'Selected words', 'markdown:1', '段落 1', 'My note', 'mark-1');
+    const repeated = await repo.saveExcerpt(source, 'Selected words', 'markdown:1', '段落 1', '', 'mark-1');
+    expect(repeated.path).toBe(excerpt.path);
+    const contents = splitMarkdown(await store.readText('notes', repeated));
+    expect(parseMetadata(contents.frontmatter)).toMatchObject({ card_kind: 'excerpt', source_card: { path: source.path }, source_location: 'markdown:1' });
+    expect(contents.body).toContain('My note');
+    expect(store.files('notes')).toHaveLength(2);
+    store.dispose();
+  });
+
   // Unit: kos-convergence §5 (highlight collection). Reader marks and resource-note entries
   // live in two stores; the collection must show both, drop tombstoned marks, attach each to
   // its source, and count unreadable records instead of failing. Gap: no prior coverage.

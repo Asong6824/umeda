@@ -29,6 +29,10 @@ Desktop 直接导入，Mobile 在同一生成页中按 boot screen 选择工作�
 选区、标记与选中的笔记段落可准备普通 Agent 草稿，保留内容版本与位置；不会自动发送。
 封面只读取本机已有缓存或 Desktop 的托管资料副本，不因浏览书架批量下载附件。归类在宽屏浮层／窄屏底部面板中先多选后保存；新建分类不离开当前编辑。范围与验证见[书架说明](../../docs/umeda-bookshelf.md)。
 
+[Umeda Web Clipper](../../apps/desktop/extensions/umeda-web-clipper/README.md) 可从 macOS Chrome 一键保存到本机，
+个人模式 iOS 也可从系统分享直接保存链接／摘录。「KOS → 收件箱 → 导入网页」保留普通链接和复制剪藏的手动入口。
+剪藏是卡片库中的资料卡，同时出现在 KOS 一级「收件箱」；两者共用资料服务、持久队列和 Vault 同步。划线留在原文，明确保存才创建带位置的摘录卡；使用白板整理，不新建资料笔记。
+
 KOS 的前端与基础能力，供 Umeda Desktop 内置页面和 Mobile 内嵌页共用。对象解析与指标从
 KOS Framework 迁移，出处与许可见 [UPSTREAM.md](UPSTREAM.md)。没有 Obsidian、DSH、
 独立 Agent 执行器或系统提示词依赖；白板 AI 动作调用宿主公开的普通执行任务能力。
@@ -111,6 +115,8 @@ PORT=55482 pnpm --filter @cindy/kos-workbench exec tsx scripts/preview.ts
 node packages/kos-workbench/scripts/browser-smoke.mjs
 # 工作台／书架的移动宿主触控回归（使用另一份全新 preview）
 KOS_QA_SCREEN=mobile-targets node packages/kos-workbench/scripts/browser-smoke.mjs
+# 网页导入：合成网页提取、粘贴、去重和双主题窄屏阅读
+KOS_QA_SCREEN=web-clip node packages/kos-workbench/scripts/browser-smoke.mjs
 node packages/kos-workbench/scripts/whiteboard-smoke.mjs
 node packages/kos-workbench/scripts/library-storage-smoke.mjs
 ```

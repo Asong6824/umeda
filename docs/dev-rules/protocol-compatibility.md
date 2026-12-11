@@ -1,5 +1,18 @@
 # 跨端协议兼容
 
+## Umeda 网页导入（加性内部命令）
+
+本机资料桥新增 `saveWebClip`，返回保存后的本机快照与结果（新建／补充／已存在）。沿用现有
+文本文件、持久 outbox 与同步协议，无需部署服务端，无新增 IPC channel、Device Link 帧或数据库迁移。
+macOS Chrome 0.2 追加显式启用的本机交接：Native Messaging host `app.umeda.web_clipper` 只允许
+登记的扩展 origin，按 Chrome 长度前缀读一条命令，再向当前系统用户、当前 profile 的私有 Unix
+socket 转发最多 288 KiB 的 JSON 对象 `{protocol: "umeda-web-clipper/1", clip}`。Desktop 只接受剪藏这一操作，
+目标库由宿主决定；本机持久化后只返回 `{protocol, ok: true, kind, outcome}`，不返回文件路径、内容或快照。
+错误返回 `{protocol, ok: false, error}`，不回传原始错误。连接失败不自动重试、不重置同步连接。
+保留 0.1 的手动 `UMEDA_WEB_CLIP_V1` 文本交接；普通 URL 仍可单独粘贴。
+导入不请求原站。手机沿用现有 iOS 分享收件通道，只在本机持久保存后确认接收，不改变原生消息格式。
+0.3.2 的 clip 可选携带 `images: [{ url, alt, at }]`（相对于原始纯文本的 UTF-16 插入位置），仍用同一信封、回执和 288 KiB 上限。旧剪藏照常读取，旧宿主可保留文字但忽略图片字段。新版宿主只写经过校验的 HTTPS Markdown 图片外链，不接收图片字节、不下载附件；仅在打开预览或该剪藏正文时匿名请求原图。既有文本同步协议不变。
+
 ## Umeda 书架分类（2026-12-06，加性内部命令）
 
 App／内嵌页资料桥追加 `readBookshelf` 与 `editBookshelf`，旧命令和快照保持不变；旧宿主

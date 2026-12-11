@@ -7,7 +7,8 @@ import {
   type VaultSummary,
   type VaultFile,
 } from '@cindy/device-link';
-import { EDIT_MAX_BYTES, summaryFromText, localDay } from '../documents';
+import { EDIT_MAX_BYTES, summaryFromText, localDay, parseMetadata } from '../documents';
+import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
 import { mergeReadingStates } from '../reader/state';
 import { bookshelfBooks } from '../bookshelf/model';
@@ -427,6 +428,54 @@ export class LibraryService {
       throw new Error('文档过大或路径无效，内容已保留在编辑器中。');
     await this.mutate(() => this.queueText(vaultId, path, text, baseRevision));
     void this.refresh(true);
+  }
+  async saveWebClip(input: unknown, selectedVault?: string, isCurrent?: () => boolean): Promise<WebClipResult> {
+    const assertCurrent = () => { if (isCurrent?.() === false) throw new Error('WEB_CLIP_CANCELLED'); };
+    assertCurrent();
+    const clip = parseWebClip(input), key = webClipKey(clip.url);
+    const id = 'web-' + digest(encodeText(key));
+    const originalPath = WEB_CLIP_STORAGE + id + '.md';
+    const paths = [originalPath, WEB_CLIP_INBOX + id + '.md'];
+    const matchesPath = (file: VaultSummary) => paths.some(path => file.path === path || file.aliases?.includes(path));
+    await this.ready();
+    assertCurrent();
+    if (!this.snapshot.catalog.vaults.length) await this.refresh();
+    const result = await this.mutate(async (): Promise<WebClipResult> => {
+      assertCurrent();
+      const vaults = this.snapshot.catalog.vaults;
+      const vaultId = selectedVault ?? vaults.find(vault => vault.id === 'umeda-default')?.id ?? (vaults.length === 1 ? vaults[0]?.id : undefined);
+      if (!vaultId && vaults.length > 1) throw new Error('WEB_CLIP_VAULT_AMBIGUOUS');
+      if (!vaultId || !vaults.some(vault => vault.id === vaultId)) throw new Error('WEB_CLIP_VAULT_REQUIRED');
+      const files = this.files(vaultId);
+      const existing = files.find(file => !file.deleted && matchesPath(file))
+        ?? files.find(file => {
+          if (file.deleted || !file.path.endsWith('.md') || !file.frontmatter.includes(id)) return false;
+          try { return parseMetadata(file.frontmatter).card_id === id; } catch { return false; }
+        });
+      if (!existing && (this.snapshot.catalog.files[vaultId]?.some(matchesPath)
+        || this.snapshot.catalog.trash?.[vaultId]?.some(matchesPath)))
+        throw new Error('WEB_CLIP_RESTORE_REQUIRED');
+      if (existing) {
+        const meta = parseMetadata(existing.frontmatter);
+        if (meta.card_id !== id) throw new Error('WEB_CLIP_PATH_OCCUPIED');
+        const kind = clipKind(meta);
+        const upgraded = webClipRank[clip.kind] > webClipRank[kind];
+        if (!upgraded && !hasNewWebClipImages(clip, meta)) return { vaultId, path: existing.path, kind, outcome: 'existing' };
+        const before = await this.readText(vaultId, existing);
+        assertCurrent();
+        const updated = webClipDocument(clip, id, before);
+        if (updated === before) return { vaultId, path: existing.path, kind, outcome: 'existing' };
+        if (encodeText(updated).length > EDIT_MAX_BYTES) throw new Error('WEB_CLIP_TOO_LARGE');
+        await this.queueText(vaultId, existing.path, updated, existing.revision);
+        return { vaultId, path: existing.path, kind: upgraded ? clip.kind : kind, outcome: 'enriched' };
+      }
+      const text = webClipDocument(clip, id);
+      if (encodeText(text).length > EDIT_MAX_BYTES) throw new Error('WEB_CLIP_TOO_LARGE');
+      await this.queueText(vaultId, originalPath, text, 0);
+      return { vaultId, path: originalPath, kind: clip.kind, outcome: 'saved' };
+    });
+    if (result.outcome !== 'existing') void this.refresh(true);
+    return result;
   }
   private async queueText(vaultId: string, path: string, text: string, baseRevision: number) {
     const move = this.snapshot.moves?.find(move => move.vaultId === vaultId && (move.from === path || move.to === path));

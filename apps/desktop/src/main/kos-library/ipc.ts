@@ -1,7 +1,8 @@
 import path from 'node:path';
+import { realpath } from 'node:fs/promises';
 import { app, BrowserWindow, ipcMain, net } from 'electron';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
-import { ownerScopedUserDataPath } from '../appSessionState';
+import { activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState';
 import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../cindy-brain/librarySqlService';
 import { createBetterSqliteDatabase, resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from '../localDb/betterSqliteFactory';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../security/trustedAppRenderer';
@@ -10,6 +11,8 @@ import { createLogger } from '../logger';
 import { onQuit } from '../lifecycle';
 import { createKosLibrary, KosLibraryError, type KosLibrary } from './host';
 import { readManagedVaultPart } from '../vault-sync/managed';
+import { clipperAddress } from '../../../extensions/umeda-web-clipper/native/socket-address.mjs';
+import { startWebClipperSocket } from './web-clipper';
 
 export const KOS_LIBRARY_CHANNEL = 'kos:library';
 export const KOS_AVAILABLE_CHANNEL = 'kos:available';
@@ -79,6 +82,19 @@ export function stopKosLibrary(): void {
 }
 
 export function registerKosLibraryIpc(): void {
+  if (process.platform === 'darwin' && process.env.UMEDA_WEB_CLIPPER === '1' && process.env.XDT_UI_MOCK !== '1') {
+    const controller = new AbortController();
+    onQuit('umeda-web-clipper', () => controller.abort());
+    void realpath(app.getPath('userData')).then(profile => startWebClipperSocket({ ...clipperAddress(profile), signal: controller.signal, async save(clip, signal) {
+      const owner = activeOwnerScopeKey();
+      const baseUrl = relay();
+      const isCurrent = () => !signal.aborted && !isAppSessionBoundaryPending() && activeOwnerScopeKey() === owner && relay() === baseUrl;
+      if (!baseUrl || getActiveAppSession().mode !== 'local' || !isCurrent()) throw new KosLibraryError('KOS_LIBRARY_UNAVAILABLE');
+      const instance = await getKosLibrary();
+      if (instance.meta.relay !== baseUrl) throw new KosLibraryError('KOS_LIBRARY_UNAVAILABLE');
+      return instance.service.saveWebClip(clip, undefined, isCurrent);
+    } })).catch(() => { if (!controller.signal.aborted) log.warn('local web clipper socket unavailable'); });
+  }
   onQuit('kos-library', stopKosLibrary);
   ipcMain.handle(KOS_AVAILABLE_CHANNEL, event => { assertTrustedAppRendererEvent(event); return !!relay(); });
   ipcMain.handle(KOS_LIBRARY_CHANNEL, async (event, request: unknown) => {

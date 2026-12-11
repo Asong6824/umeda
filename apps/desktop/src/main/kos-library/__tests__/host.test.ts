@@ -11,6 +11,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { createConnection } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { CLIP_PROTOCOL, CLIP_LIMIT } from '../../../../extensions/umeda-web-clipper/protocol.mjs';
+import { clipperAddress } from '../../../../extensions/umeda-web-clipper/native/socket-address.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { LibrarySqlService } from '../../cindy-brain/librarySqlService';
@@ -20,6 +25,7 @@ import { createKosLibrary, type KosLibraryDeps } from '../host';
 import { LibraryClient } from '../../../../../../packages/kos-workbench/src/library/client';
 import { readManagedVaultPart, managedVaultRoot } from '../../vault-sync/managed';
 import { executeBookshelfRequest } from '../bookshelf';
+import { startWebClipperSocket } from '../web-clipper';
 
 const BASE = 'https://relay.invalid';
 const sha = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -34,6 +40,71 @@ describe('native KOS library host', () => {
     });
   });
   afterEach(async () => { await sql.dispose(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+  // Unit (local Unix socket + existing real SQLite fixture). A malformed or
+  // competing native request must not write or replace the host. A receipt must
+  // survive reopening with the cloud unavailable. No real Chrome/profile data.
+  it.skipIf(process.platform === 'win32')('accepts only a bounded web clip and acknowledges after the native outbox commits', async () => {
+    const data = fixture(); await data.initialize();
+    const deps: KosLibraryDeps = { root: path.join(tmp, 'native'), baseUrl: BASE, sql, pluginDatabase: null, active: () => true, copySqlite: async () => {},
+      fetch: async (url, init) => { const reply = await data.callHttp(url.slice(BASE.length), init.method, init.body, init.headers); return { status: reply.status, text: async () => reply.body }; },
+    };
+    let native = await createKosLibrary(deps);
+    const controller = new AbortController();
+    const profile = path.join(tmp, 'isolated-profile');
+    const address = clipperAddress(profile), { socketPath } = address;
+    const options = { ...address, signal: controller.signal, save: (clip: unknown, signal: AbortSignal) => native.service.saveWebClip(clip, undefined, () => !signal.aborted) };
+    const origin = 'chrome-extension://' + 'a'.repeat(32) + '/';
+    const helper = fileURLToPath(new URL('../../../../extensions/umeda-web-clipper/native/host.mjs', import.meta.url));
+    const fromChrome = (body: unknown, sender = origin) => new Promise<Record<string, unknown>>((resolve, reject) => {
+      const child = spawn(process.execPath, [helper, profile, origin, sender]);
+      const payload = Buffer.from(JSON.stringify(body)), header = Buffer.alloc(4), chunks: Buffer[] = [];
+      header.writeUInt32LE(payload.length);
+      child.once('error', reject);
+      child.stdin.on('error', reject);
+      child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+      child.once('close', code => {
+        try {
+          const reply = Buffer.concat(chunks);
+          expect(code).toBe(0); expect(reply.readUInt32LE(0)).toBe(reply.length - 4);
+          resolve(JSON.parse(reply.subarray(4).toString()));
+        } catch (error) { reject(error); }
+      });
+      child.stdin.write(Buffer.concat([header, payload])); // Chrome can keep stdin open while waiting for a reply.
+    });
+    const send = (body: unknown) => new Promise<Record<string, unknown> | null>((resolve, reject) => {
+      const socket = createConnection(socketPath), chunks: Buffer[] = [];
+      socket.once('connect', () => socket.end(JSON.stringify(body)));
+      socket.on('data', (chunk: Buffer) => chunks.push(chunk));
+      socket.once('error', error => ['ECONNRESET', 'EPIPE'].includes((error as NodeJS.ErrnoException).code ?? '') ? resolve(null) : reject(error));
+      socket.once('close', () => resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null));
+    });
+    try {
+      await native.service.initialize(); data.setOffline(true);
+      expect(await startWebClipperSocket(options)).toBe(true);
+      expect(await startWebClipperSocket(options)).toBe(false);
+      // The optional image references must survive the unchanged native
+      // envelope and persist as Markdown even while the library is offline.
+      const clip = { url: 'https://example.org/indigo', title: 'Indigo test', text: 'Captured on this device', kind: 'text',
+        images: [{ url: 'https://example.org/figure.png', alt: 'Figure', at: 0 }] };
+      expect(await send({ protocol: CLIP_PROTOCOL, clip, command: 'saveText', vaultId: 'another' })).toMatchObject({ ok: false, error: 'INVALID_CLIP' });
+      expect(await send({ protocol: 'future', clip })).toMatchObject({ ok: false, error: 'INVALID_CLIP' });
+      expect(await send({ protocol: CLIP_PROTOCOL, clip: { ...clip, text: 'a'.repeat(CLIP_LIMIT) } })).toBeNull();
+      expect(await send({ protocol: CLIP_PROTOCOL, clip: { ...clip, url: 'https://example.org/?token=not-a-secret' } })).toMatchObject({ ok: false, error: 'INVALID_CLIP' });
+      expect(await fromChrome({ protocol: CLIP_PROTOCOL, clip }, 'chrome-extension://' + 'b'.repeat(32) + '/')).toMatchObject({ ok: false, error: 'HOST_UNAVAILABLE' });
+      expect(native.service.getSnapshot().pending).toHaveLength(0);
+      expect(await fromChrome({ protocol: CLIP_PROTOCOL, clip })).toEqual({ protocol: CLIP_PROTOCOL, ok: true, kind: 'text', outcome: 'saved' });
+      native.stop(); native = await createKosLibrary(deps); await native.service.ready();
+      expect(await send({ protocol: CLIP_PROTOCOL, clip })).toMatchObject({ ok: true, outcome: 'existing' });
+      expect(native.service.files('notes')).toHaveLength(1);
+      expect(await native.service.readText('notes', native.service.files('notes')[0]))
+        .toContain('![Figure](<https://example.org/figure.png>)\n\nCaptured on this device');
+      data.setOffline(false);
+      await native.service.refresh(true);
+      expect(native.service.getSnapshot().pending).toEqual([]);
+      expect(native.service.getSnapshot().catalog.files.notes).toHaveLength(1);
+    } finally { controller.abort(); native.stop(); }
+  });
 
   // Unit / Agent-user parity: the real native host and Agent resource adapter must
   // share classifications with the renderer client. Old tests only read binaries.

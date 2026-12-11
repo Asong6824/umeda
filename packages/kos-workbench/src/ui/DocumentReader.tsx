@@ -13,13 +13,14 @@ import { Icon } from './Icons';
 import { mergeReadingStates, type ReadingState } from '../reader/state';
 import { readerIdentity, restoreReaderContext } from '../reader/identity';
 import { CardRepository } from '../cards/repository';
-import { needsReview, resolveCard, contentDigest } from '../cards/model';
+import { needsReview, resolveCard } from '../cards/model';
 import { prepareReadingAiAction, type CardAiReceipt } from '../cards/actions';
 import { ReviewChanges } from './ReviewChanges';
 import { ResourceNoteView } from './ResourceNoteView';
 import { MentionTextarea } from './MentionTextarea';
 import { findResourceNote } from '../cards/resourceNote';
 import { VersionHistory } from './VersionHistory';
+import { webClipImageResolver, webClipReference } from '../library/webClip';
 
 const EMPTY_READER: ReaderAdapterState = { location: '', progress: null, positionLabel: '', canNext: false, canPrevious: false, toc: [] };
 export function DocumentReader({ store, vaultId, file, files, startEditing, initialLocation, onClose, onOpen, notice, embedded = false }: {
@@ -176,11 +177,15 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
         const bytes = await store.readBytes(vaultId, file, () => alive); if (!alive) return;
         const app = { vault: { readBinary: async () => bytes.slice().buffer } };
         adapter = isPdf ? new PdfReaderAdapter(app, { path: file.path }) : new EpubReaderAdapter(app, { path: file.path });
-      } else adapter = new MarkdownReaderAdapter(acceptedText && !showChanges ? acceptedText : text ?? '', reference => {
-        const target = resolveReference(reference, file.path, files);
-        if (target) onOpen(target); else if (/^https:\/\//i.test(reference)) void store.host.call('openExternal', { url: reference });
-        else if (reference.startsWith('#')) host.querySelector(`#${CSS.escape(reference.slice(1))}`)?.scrollIntoView();
-      }, imageUrl);
+      } else {
+        const documentText = acceptedText && !showChanges ? acceptedText : text ?? '';
+        const externalImage = webClipImageResolver(splitMarkdown(documentText).frontmatter);
+        adapter = new MarkdownReaderAdapter(documentText, reference => {
+          const target = resolveReference(reference, file.path, files);
+          if (target) onOpen(target); else if (/^https:\/\//i.test(reference)) void store.host.call('openExternal', { url: reference });
+          else if (reference.startsWith('#')) host.querySelector(`#${CSS.escape(reference.slice(1))}`)?.scrollIntoView();
+        }, async reference => externalImage(reference) ?? imageUrl(reference));
+      }
       setLoadStatus('renderingDocument');
       const instance = await adapter.mount({ container: host, initialLocation: initialLocation ?? currentRecord.current.progress?.location, annotations: currentRecord.current.annotations,
         onSelection: selection => { if (alive && (selection || !document.activeElement?.closest('.selection-toolbar'))) setSelection(selection); },
@@ -216,7 +221,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     if (!selection || excerptLock.current) return;
     excerptLock.current = true; setBusy(true);
     try {
-      await new CardRepository(store, vaultId).addHighlight(file, selection.text, selection.location || readerState.location, selection.positionLabel, note);
+      await new CardRepository(store, vaultId).saveExcerpt(file, selection.text, selection.location || readerState.location, selection.positionLabel, note);
       window.getSelection()?.removeAllRanges(); setSelection(null); setNote(''); notice(t('saved'));
     } catch { setError(t('saveError')); }
     finally { excerptLock.current = false; setBusy(false); }
@@ -225,9 +230,9 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     if (excerptLock.current) return;
     excerptLock.current = true; setBusy(true);
     try {
-      await new CardRepository(store, vaultId).addHighlight(file, annotation.text, annotation.location, annotation.positionLabel, annotation.note,
-        `b-${contentDigest(`annotation:${annotation.id}`).slice(0, 20)}`);
-      notice(t('markInResourceNote'));
+      await new CardRepository(store, vaultId).saveExcerpt(file, annotation.text, annotation.location, annotation.positionLabel, annotation.note,
+        annotation.id);
+      notice(t('saved'));
     } catch { setError(t('saveError')); }
     finally { excerptLock.current = false; setBusy(false); }
   };
@@ -270,10 +275,12 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
   };
   const dialogRef = useModalDialog(close, !embedded);
   const loadingNotice = opening ? <div className="reader-loading" role="status" aria-live="polite"><span>{t(loadStatus!)}</span>{slowLoad && <small>{t('readerSlow')}</small>}</div> : null;
+  const clip = webClipReference(file.frontmatter);
   return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={() => { readerTouched.current = true; }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
     <header className="reader-header">
       {embedded && <button className="icon-button" disabled={busy} aria-label={t('back')} onClick={() => void close()}><Icon name="back" /></button>}
-      <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
+      <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
+      {clip && <button className="icon-button" aria-label={t('openWebClipSource')} title={t('openWebClipSource')} onClick={() => void store.host.call('openExternal', { url: clip.url }).catch(() => notice(t('readError')))}><Icon name="link" /></button>}
       {readerState.progress !== null && <span className="reader-progress" role="img" aria-label={`${Math.round(readerState.progress * 100)}%`}>{Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.round(readerState.progress! * 10) ? 'on' : undefined} />)}</span>}
       <div className="reader-actions">{isText && !editing && file.size <= EDIT_MAX_BYTES && <button disabled={opening || text === null || busy} onClick={() => setEditing(true)}><Icon name="edit" />{t('edit')}</button>}{editing && <button className="primary" disabled={busy || loading} onClick={() => void save()}>{t('save')}</button>}{!embedded && <button className="icon-button" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" /></button>}</div>
     </header>

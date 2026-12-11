@@ -65,6 +65,83 @@ export function dashboardKnowledge(files: VaultSummary[], now = new Date()) {
   return { cards, boards, materials, notes, pendingReview, recent, recentMaterials, days };
 }
 
+/** Bounded activity read: a time window plus a record cap, never an arbitrary query. */
+export interface DashboardWorkActivityRead { since: number; until?: number; limit?: number }
+export interface DashboardWorkActivityEntry {
+  sequence: number;
+  created_at: number;
+  operation: 'create' | 'update';
+  actor: 'user' | 'agent';
+  changed_items: number;
+  created_items: number;
+  completed: number;
+  cancelled: number;
+  verification: Record<'reported_passed' | 'reported_failed' | 'not_run' | 'unknown', number>;
+}
+export interface DashboardWorkStagnantItem { id: string; kind: DashboardWorkKind; title: string; status: 'doing' | 'blocked'; updated_at: number }
+export interface DashboardWorkActivity { records: DashboardWorkActivityEntry[]; truncated: boolean; stagnation: DashboardWorkStagnantItem[] }
+
+const timestamp = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+export function parseDashboardWorkActivityRead(value: unknown): DashboardWorkActivityRead {
+  if (!object(value) || Object.keys(value).some(key => !['since', 'until', 'limit'].includes(key)) || !timestamp(value.since)) throw new Error('INVALID_DASHBOARD_ACTIVITY_READ');
+  const until = value.until, limit = value.limit;
+  if ((until !== undefined && (!timestamp(until) || until < (value.since as number))) ||
+    (limit !== undefined && (!count(limit) || limit < 1 || limit > 1000))) throw new Error('INVALID_DASHBOARD_ACTIVITY_READ');
+  return { since: value.since as number, ...(typeof until === 'number' ? { until } : {}), ...(typeof limit === 'number' ? { limit } : {}) };
+}
+
+/** Validates the store response: anything malformed fails the whole card instead of rendering partial facts. */
+export function parseDashboardWorkActivity(value: unknown): DashboardWorkActivity {
+  if (!object(value) || !object(value.activity)) throw new Error('INVALID_DASHBOARD_ACTIVITY');
+  const activity = value.activity;
+  if (!Array.isArray(activity.records) || activity.records.length > 1000 || typeof activity.truncated !== 'boolean' ||
+    !Array.isArray(activity.stagnation) || activity.stagnation.length > 20) throw new Error('INVALID_DASHBOARD_ACTIVITY');
+  const records = activity.records.map(entry => {
+    if (!object(entry) || !count(entry.sequence) || !timestamp(entry.created_at) ||
+      !['create', 'update'].includes(String(entry.operation)) || !['user', 'agent'].includes(String(entry.actor)) ||
+      !count(entry.changed_items) || !count(entry.created_items) || !count(entry.completed) || !count(entry.cancelled) ||
+      (entry.created_items as number) > (entry.changed_items as number) || (entry.completed as number) + (entry.cancelled as number) > (entry.changed_items as number)) throw new Error('INVALID_DASHBOARD_ACTIVITY');
+    const raw = entry.verification;
+    if (!object(raw) || !count(raw.reported_passed) || !count(raw.reported_failed) || !count(raw.not_run) || !count(raw.unknown)) throw new Error('INVALID_DASHBOARD_ACTIVITY');
+    return { sequence: entry.sequence as number, created_at: entry.created_at as number, operation: entry.operation as 'create' | 'update',
+      actor: entry.actor as 'user' | 'agent', changed_items: entry.changed_items as number, created_items: entry.created_items as number,
+      completed: entry.completed as number, cancelled: entry.cancelled as number,
+      verification: { reported_passed: raw.reported_passed as number, reported_failed: raw.reported_failed as number, not_run: raw.not_run as number, unknown: raw.unknown as number } };
+  });
+  const stagnation = activity.stagnation.map(item => {
+    if (!object(item) || typeof item.id !== 'string' || !item.id || typeof item.title !== 'string' ||
+      !WORK_KINDS.includes(item.kind as DashboardWorkKind) || !['doing', 'blocked'].includes(String(item.status)) || !timestamp(item.updated_at)) throw new Error('INVALID_DASHBOARD_ACTIVITY');
+    return { id: item.id as string, kind: item.kind as DashboardWorkKind, title: item.title as string, status: item.status as 'doing' | 'blocked', updated_at: item.updated_at as number };
+  });
+  return { records, truncated: activity.truncated as boolean, stagnation };
+}
+
+export interface DashboardActivityWeek { start: string; created: number; completed: number; cancelled: number; updated: number }
+/** Monday-start weekly buckets, oldest first; records older than the window are dropped, not folded into the first week. */
+export function dashboardActivityWeeks(records: DashboardWorkActivityEntry[], now = new Date(), weeks = 12): DashboardActivityWeek[] {
+  const startOfWeek = (value: Date) => { const day = new Date(value.getFullYear(), value.getMonth(), value.getDate()); day.setDate(day.getDate() - ((day.getDay() + 6) % 7)); return day; };
+  const current = startOfWeek(now), buckets = new Map<string, DashboardActivityWeek>(), ordered: DashboardActivityWeek[] = [];
+  for (let index = weeks - 1; index >= 0; index--) {
+    const start = new Date(current); start.setDate(start.getDate() - index * 7);
+    const bucket: DashboardActivityWeek = { start: localDay(start), created: 0, completed: 0, cancelled: 0, updated: 0 };
+    buckets.set(bucket.start, bucket); ordered.push(bucket);
+  }
+  const oldest = ordered[0]?.start ?? '';
+  for (const record of records) {
+    const key = localDay(startOfWeek(new Date(record.created_at)));
+    if (key < oldest) continue;
+    const bucket = buckets.get(key);
+    if (!bucket) continue;
+    bucket.created += record.created_items;
+    bucket.completed += record.completed;
+    bucket.cancelled += record.cancelled;
+    bucket.updated += Math.max(0, record.changed_items - record.created_items - record.completed - record.cancelled);
+  }
+  return ordered;
+}
+
 export function dashboardWorkRows(items: DashboardWorkItem[]) {
   const unfinished = items.filter(item => item.status !== 'done' && item.status !== 'cancelled');
   const rank = { blocked: 0, doing: 1, todo: 2, done: 3, cancelled: 4 };

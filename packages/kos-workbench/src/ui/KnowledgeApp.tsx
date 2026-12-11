@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from '../cards/repository';
-import { cardsFromFiles, isConflictCopy, isWhiteboard, needsReview, resolveCard, reviewPendingHint, type Card } from '../cards/model';
+import { CARD_KIND_LABEL, cardsFromFiles, isConflictCopy, isWhiteboard, needsReview, resolveCard, reviewPendingHint, type Card } from '../cards/model';
 import { displayTitle } from '../documents';
 import { beforeLeave } from '../host';
 import { t, tf } from '../messages';
@@ -16,11 +16,11 @@ import { HighlightsView } from './HighlightsView';
 import { CardSummary } from './CardSummary';
 import { TagFilter } from './TagFilter';
 
-export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'files';
+export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
 type View = KnowledgeView;
 type KindFilter = 'all' | Card['kind'] | 'ai';
-const NAV: Array<[View, string]> = [['journal', 'note'], ['whiteboards', 'board'], ['cardLibrary', 'cards'], ['highlights', 'quote'], ['tagsView', 'tag'], ['reviewQueue', 'review'], ['files', 'shelf']];
-const KIND_LABEL = { note: 'noteCard', resource: 'resourceCard', excerpt: 'excerptCard', material: 'materialCard' } as const;
+const NAV: Array<[View, string]> = [['journal', 'note'], ['inbox', 'folder'], ['whiteboards', 'board'], ['cardLibrary', 'cards'], ['highlights', 'quote'], ['tagsView', 'tag'], ['reviewQueue', 'review']];
+
 const DAY = 86_400_000;
 export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultId = '' }: { store: LibraryModel; initialView?: KnowledgeView; initialVaultId?: string }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
@@ -54,7 +54,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     const timer = setInterval(resume, 60_000);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', resume); window.removeEventListener('umeda-resume', resume); };
   }, [store]);
-  useEffect(() => { if (!vaultId && snapshot.catalog.vaults.length) setVaultId(snapshot.catalog.vaults[0].id); }, [snapshot.catalog.vaults, vaultId]);
+  useEffect(() => { if (!vaultId && snapshot.catalog.vaults.length) setVaultId((snapshot.catalog.vaults.find(vault => vault.id === 'umeda-default') ?? snapshot.catalog.vaults[0]).id); }, [snapshot.catalog.vaults, vaultId]);
   useEffect(() => {
     let alive = true; setBoardReady(false); setSelected(null); setBoardPath(''); setAddFile(null); setCompose(false); setFocusCard(undefined);
     if (vaultId) void store.preference(`active-whiteboard:${vaultId}`, '').then(path => { if (alive) { setBoardPath(path); setBoardReady(true); } }).catch(() => { if (alive) { setBoardReady(true); setNotice(t('readError')); } });
@@ -133,9 +133,9 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {view === 'whiteboards' ? <div className="whiteboard-workspace">
         {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
         <aside className="card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
-          <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(KIND_LABEL[value])}</button>)}</div>
+          <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(CARD_KIND_LABEL[value])}</button>)}</div>
           {shelfCards.length ? <CardList cards={shelfCards} open={open} add={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>
-      </div> : view === 'files' ? <LibraryFiles store={store} vaultId={vaultId} files={files} onOpen={open} onCreate={() => setCompose(true)} /> : <section className="knowledge-library"><header><div><h1>{t(view)}</h1>{view === 'journal' && <p className="muted">{t('journalHint')}</p>}</div><button onClick={() => setCompose(true)}>{t('newCard')}</button></header>
+      </div> : (view === 'cardLibrary' || view === 'inbox') ? <LibraryFiles key={view + vaultId} store={store} vaultId={vaultId} cards={cards} inbox={view === 'inbox'} onOpen={open} onCreate={() => setCompose(true)} onInbox={() => setView('inbox')} boards={boards} onPlace={(file, board) => { setSelected(null); setBoardPath(board.path); setFocusCard(undefined); setAddFile(file); setView('whiteboards'); }} /> : <section className="knowledge-library"><header><div><h1>{t(view)}</h1>{view === 'journal' && <p className="muted">{t('journalHint')}</p>}</div><button onClick={() => setCompose(true)}>{t('newCard')}</button></header>
         {view === 'journal' && <JournalWidgets cards={cards} pending={pendingHints} review={() => { setView('reviewQueue'); setQuery(''); setTag(''); }} />}
         {(compose || view === 'journal') && <QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); open(file); }} notice={setNotice} />}
         {view !== 'tagsView' && <input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />}
@@ -145,7 +145,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
         {view === 'reviewQueue' && reviewProgress.unread > 0 && <div className="error-notice" role="alert"><span>{tf('reviewUnread', { n: reviewProgress.unread })}</span><button disabled={reviewLoading} onClick={() => setReviewAttempt(value => value + 1)}>{t('retry')}</button></div>}
         {view === 'highlights' ? <HighlightsView store={store} vaultId={vaultId} open={open} query={query} /> : !visibleCards.length ? (view === 'reviewQueue' && (reviewLoading || reviewProgress.unread > 0) ? null : <p className="empty">{t(view === 'reviewQueue' ? 'reviewEmpty' : query ? 'noSearchResult' : 'empty')}</p>) : <CardList cards={view === 'journal' ? visibleCards.filter(card => card.kind === 'note').sort((a, b) => b.file.modifiedAt - a.file.modifiedAt) : visibleCards} open={open} />}
       </section>}
-      {compose && (view === 'whiteboards' || view === 'files') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (activeBoard) setAddFile(file); }} notice={setNotice} /></section>}
+      {compose && (view === 'whiteboards' || view === 'cardLibrary') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
     {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
@@ -159,7 +159,7 @@ function CardList({ cards, open, add }: { cards: Card[]; open(file: VaultSummary
   const [limit, setLimit] = useState(40);
   useEffect(() => setLimit(40), [cards.length]);
   return <div className="knowledge-card-list">{cards.slice(0, limit).map(card => { const pending = card.ai && reviewPendingHint(card.file); return <article key={card.file.path} className={pending ? 'ai' : undefined} draggable onDragStart={event => { event.dataTransfer.setData('application/x-kos-card', card.file.path); event.dataTransfer.effectAllowed = 'copy'; }}>
-    <button className="knowledge-card-open" onClick={() => open(card.file)}><span className="meta">{pending && <span className="lamp" />}{pending ? t('aiReviewHint') : t(KIND_LABEL[card.kind])}</span><strong>{pending && <span className="lamp" aria-hidden="true" />}{card.title}</strong><CardSummary excerpt={card.file.excerpt} title={card.title} /></button>
+    <button className="knowledge-card-open" onClick={() => open(card.file)}><span className="meta">{pending && <span className="lamp" />}{pending ? t('aiReviewHint') : t(CARD_KIND_LABEL[card.kind])}</span><strong>{pending && <span className="lamp" aria-hidden="true" />}{card.title}</strong><CardSummary excerpt={card.file.excerpt} title={card.title} /></button>
     {card.tags.length > 0 && <small className="knowledge-card-tags" title={card.tags.join(' · ')}>{card.tags.join(' · ')}</small>}{add && <button aria-label={`${t('addToBoard')} · ${card.title}`} onClick={() => add(card.file)}>{t('addToBoardShort')}</button>}
   </article>; })}{limit < cards.length && <button onClick={() => setLimit(value => value + 40)}>{t('loadMore')}</button>}</div>;
 }

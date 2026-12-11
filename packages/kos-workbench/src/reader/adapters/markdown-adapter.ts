@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { splitMarkdown } from '../../documents';
+import { t } from '../../messages';
 import type { ReaderAdapter, ReaderAdapterMount, ReaderAnnotation } from '../model';
 import { readerSearchMatches, readerContextText } from '../model';
 import { selectionWithin } from './selection';
@@ -11,7 +12,8 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
   async mount(input: ReaderAdapterMount) {
     const body = splitMarkdown(this.text).body;
     const markdown = body.replace(/!\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, (_, path: string) => `![](${encodeURI(path)})`).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, path: string, label?: string) => `[${label ?? path}](${encodeURI(path.replace(/\.md$/, ''))})`);
-    const html = DOMPurify.sanitize(await marked.parse(markdown), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style'], FORBID_ATTR: ['style'], ALLOW_DATA_ATTR: false });
+    const html = DOMPurify.sanitize(await marked.parse(markdown), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style'],
+      FORBID_ATTR: ['style', 'srcset', 'attributionsrc'], ALLOW_DATA_ATTR: false });
     let annotations = input.annotations ?? [];
     let closed = false;
     let pendingAnnotationRender = false;
@@ -23,7 +25,33 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
         if (!reference || !this.resolveImage) continue;
         let value = imageUrls.get(reference);
         if (!value) { value = this.resolveImage(reference).catch(() => null); imageUrls.set(reference, value); }
-        void value.then(url => { if (url && !closed) image.src = url; });
+        void value.then(url => {
+          if (!url || closed || !input.container.contains(image)) return;
+          if (url.startsWith('https://')) {
+            image.referrerPolicy = 'no-referrer'; image.crossOrigin = 'anonymous';
+            image.loading = 'lazy'; image.decoding = 'async';
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'reader-image-retry'; retry.hidden = true;
+            const failure = document.createElement('span');
+            failure.textContent = t('readerImageFailed');
+            retry.append(failure, document.createTextNode(t('retryReaderImage')));
+            retry.setAttribute('aria-label', t('retryReaderImage'));
+            image.after(retry);
+            image.addEventListener('error', () => {
+              image.hidden = true; retry.hidden = false; retry.disabled = false;
+              retry.lastChild!.textContent = t('retryReaderImage');
+            });
+            image.addEventListener('load', () => { image.hidden = false; retry.hidden = true; });
+            retry.addEventListener('click', event => {
+              event.preventDefault(); event.stopPropagation();
+              if (closed || retry.disabled) return;
+              retry.disabled = true; retry.lastChild!.textContent = t('reloadingReaderImage');
+              image.loading = 'eager';
+              image.removeAttribute('src'); image.src = url;
+            });
+          }
+          image.src = url;
+        });
       }
       input.container.replaceChildren(template.content);
       input.container.classList.add('markdown-content');

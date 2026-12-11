@@ -992,6 +992,10 @@ Codex 模型的第三档速度；与推理深度 Ultra 独立。标准、快速�
 
 Umeda 工作管理中的业务任务，承接旧 KOS task；与 Agent 执行任务 Session 分开，可以由人完成或关联多段执行。
 
+### Work pulse
+
+2026-12-11 Umeda 数据看板新卡：近 12 周工作记录状态事件的趋势柱与停滞清单；数据来自 umeda_work_records 事件流，非 modifiedAt 快照。
+
 ### Data Dashboard
 
 2026-12-05 用户指定将侧边栏的 KOS 工作台入口改名为数据看板，桌面与手机的同名入口同步；只改导航名称，保留独立 KOS 入口、页面功能与内部 workbench 标识。
