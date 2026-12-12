@@ -3,9 +3,9 @@ import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import type { CodexContextWindowInfo } from '@cindy/maker-core';
 import {
-  extractBundledCodexModelCatalog,
   findCodexCatalogModel,
   patchCodexModelMaxContextWindow,
+  readBundledCodexModelCatalog,
   type CodexModelCatalog,
 } from './codex-custom-context-catalog.js';
 
@@ -61,7 +61,6 @@ export function resolveCodexContextWindowInfo(
   };
 }
 
-const bundled = new Map<string, ReturnType<typeof extractBundledCodexModelCatalog>>();
 /** Reads only the managed CLI's configuration/metadata; does not start a process or write config. */
 export async function readCodexContextWindowInfo(options: {
   codexHome: string;
@@ -110,15 +109,7 @@ export async function readCodexContextWindowInfo(options: {
         );
       } catch {
         if (!options.binaryPath) return null;
-        const stat = await fs.stat(options.binaryPath);
-        const cacheKey = `${options.binaryPath}:${stat.size}:${stat.mtimeMs}`;
-        let pending = bundled.get(cacheKey);
-        if (!pending) {
-          pending = extractBundledCodexModelCatalog(options.binaryPath);
-          bundled.set(cacheKey, pending);
-          pending.catch(() => bundled.delete(cacheKey));
-        }
-        catalog = await pending;
+        catalog = await readBundledCodexModelCatalog(options.binaryPath);
       }
     }
     if (!Array.isArray(catalog.models)) return null;

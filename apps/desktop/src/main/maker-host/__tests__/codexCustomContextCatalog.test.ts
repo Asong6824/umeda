@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 import nativeFallbackPrompt from '../codex-native-fallback-prompt.md?raw';
+import { readCodexContextWindowInfo } from '../codex-context-window.js';
 
 import {
   extractBundledCodexModelCatalog,
@@ -93,6 +94,33 @@ describe('Codex custom context model catalog', () => {
     await expect(
       extractBundledCodexModelCatalog(binaryPath, { scanChunkBytes: 64 }),
     ).resolves.toEqual(catalog);
+  });
+
+  // Unit regression: the macOS ChatGPT package launches via bin/codex, a shell
+  // script; previous fixtures put the catalog and fallback in the entrypoint.
+  // Exercise the real startup preparation and inspect the catalog passed to Codex.
+  it('prepares the runtime catalog from the native executable behind the ChatGPT launcher', async () => {
+    const native = { slug: 'gpt-native', context_window: 272_000 };
+    const { root, binaryPath } = await createFixtureBinary({ models: [native] });
+    const executable = path.join(root, 'CodexCLI.app', 'Contents', 'MacOS', 'codex');
+    await fs.mkdir(path.dirname(executable), { recursive: true });
+    await fs.rename(binaryPath, executable);
+    await fs.appendFile(executable, nativeFallbackPrompt);
+    await fs.chmod(executable, 0o755);
+    const launcher = path.join(root, 'bin', 'codex');
+    await fs.mkdir(path.dirname(launcher));
+    await fs.writeFile(launcher, '#!/bin/sh\nexec "$(dirname "$0")/../CodexCLI.app/Contents/MacOS/codex" "$@"\n');
+
+    const prepared = await prepareCodexCustomContextCatalog({ binaryPath: launcher, codexHome: root,
+      modelId: 'fixture-custom', contextWindow: 500_000 });
+
+    expect(JSON.parse(await fs.readFile(prepared.catalogPath, 'utf8')).models).toEqual([
+      native,
+      { ...nativeCodexFallbackModel('fixture-custom'), context_window: 500_000,
+        max_context_window: 500_000, auto_compact_token_limit: 450_000 },
+    ]);
+    await expect(readCodexContextWindowInfo({ binaryPath: launcher, codexHome: root, modelId: native.slug }))
+      .resolves.toMatchObject({ contextWindow: native.context_window, fallbackModel: false });
   });
 
   it('sets the selected model budget in its descriptor without changing its sibling', async () => {

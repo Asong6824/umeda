@@ -20,6 +20,36 @@ const DEFAULT_SCAN_CHUNK_BYTES = 1024 * 1024;
 const MAX_CATALOG_BYTES = 16 * 1024 * 1024;
 const bundledCatalogByBinary = new Map<string, Promise<CodexModelCatalog>>();
 
+// ChatGPT's macOS package spawns through bin/codex, but embeds metadata in its
+// app bundle. Resolve only that known layout for reads; never execute or parse
+// arbitrary launcher commands and never change the actual spawn entrypoint.
+async function resolveCodexMetadataBinary(binaryPath: string): Promise<string> {
+  const entry = await fs.realpath(binaryPath);
+  const binDir = path.dirname(entry);
+  if (path.basename(entry) !== 'codex' || path.basename(binDir) !== 'bin') return entry;
+
+  const file = await fs.open(entry, 'r');
+  try {
+    const header = Buffer.alloc(4096);
+    const { bytesRead } = await file.read(header, 0, header.length, 0);
+    const prefix = header.toString('utf8', 0, bytesRead);
+    if (!prefix.startsWith('#!/bin/sh\n') || !prefix.includes('../CodexCLI.app/Contents/MacOS/codex')) {
+      return entry;
+    }
+  } finally {
+    await file.close();
+  }
+
+  const root = path.dirname(binDir);
+  const native = await fs.realpath(path.join(root, 'CodexCLI.app', 'Contents', 'MacOS', 'codex'));
+  const relative = path.relative(root, native);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)
+    || !(await fs.stat(native)).isFile()) {
+    throw new Error('Codex launcher metadata executable is not a file inside its package');
+  }
+  return native;
+}
+
 export interface CodexModelCatalog {
   models: Array<Record<string, unknown> & { slug: string }>;
   [key: string]: unknown;
@@ -80,7 +110,7 @@ export async function readNativeCodexCatalog(binaryPath: string, codexHome: stri
     return parseCodexModelCatalog(await fs.readFile(path.resolve(codexHome, config.model_catalog_json), 'utf8'));
   }
   try { return normalizeNativeCatalog(parseCodexModelCatalog(await fs.readFile(path.join(codexHome, 'models_cache.json'), 'utf8'))); }
-  catch { return normalizeNativeCatalog(await readBundledCatalog(binaryPath, scanChunkBytes)); }
+  catch { return normalizeNativeCatalog(await readBundledCodexModelCatalog(binaryPath, scanChunkBytes)); }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -243,15 +273,16 @@ export function buildCodexModelCatalogSpawnArgs(catalogPath: string): string[] {
   return ['-c', `model_catalog_json=${JSON.stringify(catalogPath)}`];
 }
 
-async function readBundledCatalog(
+export async function readBundledCodexModelCatalog(
   binaryPath: string,
   scanChunkBytes?: number,
 ): Promise<CodexModelCatalog> {
-  const stat = await fs.stat(binaryPath);
-  const cacheKey = `${path.resolve(binaryPath)}:${stat.size}:${stat.mtimeMs}`;
+  const metadataBinary = await resolveCodexMetadataBinary(binaryPath);
+  const stat = await fs.stat(metadataBinary);
+  const cacheKey = `${metadataBinary}:${stat.size}:${stat.mtimeMs}`;
   let bundledPromise = bundledCatalogByBinary.get(cacheKey);
   if (!bundledPromise || scanChunkBytes !== undefined) {
-    bundledPromise = extractBundledCodexModelCatalog(binaryPath, { scanChunkBytes });
+    bundledPromise = extractBundledCodexModelCatalog(metadataBinary, { scanChunkBytes });
     if (scanChunkBytes === undefined) bundledCatalogByBinary.set(cacheKey, bundledPromise);
   }
   try {
@@ -322,7 +353,7 @@ async function catalogWithModels(base: CodexModelCatalog, bundled: CodexModelCat
     }
     if (instructions === undefined) {
       // Verify the CLI's unknown-model prompt once for the entire guest catalog.
-      const binary = await fs.readFile(binaryPath);
+      const binary = await fs.readFile(await resolveCodexMetadataBinary(binaryPath));
       const unixPrompt = nativeFallbackPrompt.replace(/\r\n/g, '\n');
       const windowsPrompt = unixPrompt.replace(/\n/g, '\r\n');
       instructions = binary.includes(Buffer.from(unixPrompt)) ? unixPrompt
