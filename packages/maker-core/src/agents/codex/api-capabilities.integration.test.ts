@@ -55,6 +55,7 @@ it.skipIf(!binaryPath)('discovers GPT-6.1 Ultra/Fast on the API route and passes
         '-c', 'model_provider="cindy_custom_probe"',
         '-c', `model_providers.cindy_custom_probe={name="OpenAI",base_url="http://127.0.0.1:${address.port}/v1",wire_api="responses",requires_openai_auth=false,env_key="CINDY_TEST_KEY",request_max_retries=0,supports_websockets=false}`,
         '-c', 'check_for_update_on_startup=false', '-c', 'analytics.enabled=false',
+        '-c', 'features.code_mode_only=true',
         '-c', 'mcp_servers.cindy_memory={command="false",enabled=false}',
       ],
       extraEnv: { CINDY_TEST_KEY: 'fixture-only' },
@@ -63,6 +64,7 @@ it.skipIf(!binaryPath)('discovers GPT-6.1 Ultra/Fast on the API route and passes
       codexCustomProviderRoutes: [{ providerId: 'openai-api', modelProviderId: 'cindy_custom_probe',
         capabilities: {}, responseModels: ['gpt-6.1-sol'] }],
     }),
+    requiresCodexSingleAgentThread: (_sessionId, providerId) => providerId === 'inherited-test-api',
     auth: {
       getState: async () => ({ authenticated: true }), triggerLogin: async () => ({ authenticated: true }),
       logout: async () => {}, getAuthEnv: async () => ({
@@ -121,6 +123,26 @@ it.skipIf(!binaryPath)('discovers GPT-6.1 Ultra/Fast on the API route and passes
         speedTiers: sol?.additionalSpeedTiers,
         request: { model: requests[0]!.model, reasoning: requests[0]!.reasoning, service_tier: requests[0]!.service_tier },
       }));
+      // The same native binary and HTTP transport must preserve ordinary code
+      // tools but omit collaboration for the affected route, even at Ultra.
+      await handle.close();
+      handle = await agent.startSession({ sessionId: 'inherited-single-agent', providerId: 'inherited-test-api',
+        model: 'gpt-6.1-sol', effort: 'ultra',
+        workingDir: work, permissionMode: 'bypassPermissions', makerMemoryEnabled: false });
+      await handle.send({ type: 'user', content: 'Reply OK' }, { throwOnStartFailure: true });
+      for await (const event of handle.events()) {
+        if (event.type === 'error' && (event.data as { isTerminal?: boolean }).isTerminal) {
+          throw new Error(JSON.stringify(event.data));
+        }
+        if (event.type === 'done') break;
+      }
+      expect(requests).toHaveLength(2);
+      const input = requests[1]!.input as Array<{ type: string; tools?: unknown[] }>;
+      expect(JSON.stringify(input).includes('Proactive multi-agent delegation is active.')).toBe(false);
+      // Native code mode sends declarations in the input stream, not top-level tools.
+      const toolSurface = JSON.stringify([requests[1]!.tools, ...input.filter(item => item.type === 'additional_tools').map(item => item.tools)]);
+      expect(/spawn_agent|list_agents/.test(toolSurface)).toBe(false);
+      expect(toolSurface.includes('"name":"exec"')).toBe(true);
     } finally { clearTimeout(timer); }
   } finally {
     await handle?.close();

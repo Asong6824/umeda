@@ -35,6 +35,7 @@ import {
   resolveSessionRoute,
   resolveCodexLocalAuthPolicy,
   captureCodexLocalAuthPolicy,
+  requiresCodexSingleAgentThread,
   resolveSessionRouteDecision,
   resolveFrozenProviderRouteDecision,
   resolveImplicitLocalBridgeRoute,
@@ -991,7 +992,19 @@ describe('resolveSessionRouteDecision — 自定义供应商(resolve 时注入 k
       upstreamOverride: agent === 'codex' ? 'https://relay.example/v1' : 'https://relay.example/anthropic',
       headerOverride: { authorization: 'Bearer fixture-key', ...(agent === 'claude-code' ? { 'x-api-key': 'fixture-key' } : {}) },
     } });
+    // The inherited default Responses wire is implicit in the projected route.
+    expect(requiresCodexSingleAgentThread('s-user', provider.id, 'fixture-model')).toBe(agent === 'codex');
     registry.clear();
+  });
+
+  it('keeps native delegation for an inherited Codex CLI connection to the official API', async () => {
+    const [connection] = await discoverLocalCliProviders({
+      home: path.resolve('fixture-home'), env: { OPENAI_API_KEY: 'fixture-key' },
+      read: async (file) => file.endsWith('config.toml') ? 'model = "fixture-model"' : null,
+    });
+    const provider = buildUserProvider(connection!.config);
+    setCustomProviders([provider]);
+    expect(requiresCodexSingleAgentThread('s-user', provider.id, 'fixture-model')).toBe(false);
   });
 
   it('user provider: 读注入 key + 路由到 baseUrl；isUserProviderSession=true', () => {

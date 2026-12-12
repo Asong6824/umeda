@@ -46,6 +46,8 @@ import { getAppCapabilities } from '../appCapabilities.js';
 import { sessionModelInterface, assertModelInterfaceAvailable } from './session-model-interface.js';
 import { routeLookupModelId } from './claude-model-id.js';
 import { getSessionProvider } from './session-provider-store.js';
+import { isLocalCliProviderId } from '../../shared/localCliProvider.js';
+import { CODEX_OAUTH_UPSTREAM } from './codex-gateway-config.js';
 
 /**
  * 自定义(user)供应商的 API key 读取器（注入）。
@@ -611,6 +613,20 @@ export function sessionProviderRoutingForModel(sessionId: string, provider: Prov
     [agent]: provider.models[agent]?.map(m => m.id === wireModel ? modelWithInterface(m, selected) : m),
   } } : provider;
   return providerRoutingForModel(pinned, agent, wireModel);
+}
+
+/** Local CLI imports of third-party Responses routes use Codex's single-agent tool surface. */
+export function requiresCodexSingleAgentThread(
+  sessionId: string, providerId: string | null | undefined, modelId: string,
+): boolean {
+  if (!providerId?.startsWith('local-cli:codex:') || !isLocalCliProviderId(providerId)) return false;
+  const provider = getActiveCatalog().providers.find((entry) => entry.id === providerId);
+  if (!provider) return false;
+  const route = sessionProviderRoutingForModel(sessionId, provider, 'codex', modelId);
+  // The catalog omits the wire field when it equals Codex's Responses default.
+  if (!route?.upstream || route.disabled || (route.wireProtocol ?? 'openai-responses') !== 'openai-responses') return false;
+  const hostname = URL.parse(route.upstream)?.hostname;
+  return Boolean(hostname && hostname !== 'api.openai.com' && hostname !== new URL(CODEX_OAUTH_UPSTREAM).hostname);
 }
 
 /**

@@ -2,6 +2,8 @@ import { bearerKeyFromHeaders, reportCindyGatewayKeyRejected } from '../model-ac
 import { captureUsagePricing, createUsagePricingObserver } from './model-usage-pricing.js';
 import { rewriteFastModel } from './model-fast-mode.js';
 import { createAttachmentRecovery } from './oversized-attachment-recovery.js';
+import { isLocalCliProviderId } from '../../shared/localCliProvider.js';
+import { hasCodexRootPollLoop } from './codex-root-poll-loop.js';
 import { clearCodexTextOnlyPolicies, codexTextOnlyRequestGuard, codexTextOnlyWebSocketTransforms, isCodexTextOnly } from './codex-text-only-policy.js';
 import { restrictSubscriptionRequest, withSubscriptionFastRequestPolicy } from './subscription-fast-request-policy.js';
 import {
@@ -3166,7 +3168,31 @@ export function createModelRoutingTransform(
       // model 传给 scope 门(空串 = 控制面 GET,不受范围限制);声明了 modelPrefixes 的
       // 供应商(如 xai)只捕获自家命名空间的请求,其余回落默认路由。
       const perSession = resolveSessionRouteDecision(sessionId, 'codex', gatewayKey, model || undefined);
-      if (perSession) return perSession;
+      if (perSession) {
+        // A native Responses loop on an inherited API connection can keep sampling
+        // forever without surfacing any tool events to Session's existing guard.
+        // Refuse only the offending continuation, not the account, host or request history.
+        if (model && explicitProviderId?.startsWith('local-cli:codex:') && isLocalCliProviderId(explicitProviderId)
+          && !(perSession instanceof Promise) && !perSession.localHandler && perSession.upstreamOverride
+          && !isChatGptUpstreamBase(perSession.upstreamOverride)
+          && new URL(perSession.upstreamOverride).hostname !== 'api.openai.com'
+          && ctx.method === 'POST' && ctx.url.split('?', 1)[0] === '/responses'
+          && !headerValue(ctx.headers, 'x-openai-subagent')
+          && threadId !== 'unknown' && sessionToThread.get(sessionId) === threadId
+          && isPlainObject(body) && hasCodexRootPollLoop(body.input)) {
+          return {
+            localHandler: async ({ res }) => {
+              res.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+              res.end(JSON.stringify({ error: {
+                type: 'invalid_request_error',
+                code: 'codex_root_poll_loop',
+                message: 'Codex repeatedly checked for subagents when none were running. This turn was stopped; send a new message to continue.',
+              } }));
+            },
+          };
+        }
+        return perSession;
+      }
       // scope 门放下来的请求在 provider-oauth spawn 下没有可用凭证兜底:子进程只带占位
       // env key,直落默认网关必 401(#890 Codex review 第二轮指出)。换网关 key 给它一条
       // 真正可用的默认路由(与 cc ② 段 oauth-spawn 默认换 key 同语义);没网关 key 时保持

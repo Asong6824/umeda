@@ -231,6 +231,66 @@ async function runLocalRefusal(decision: unknown): Promise<{ status: number; bod
   return { status, body: JSON.parse(raw) };
 }
 
+describe('inherited Codex CLI Responses routing', () => {
+  // Unit regression: the native app-server does not surface list_agents to the generic loop
+  // guard. A replay of eight unchanged self-only polls must stop locally; a real wait, child
+  // progress or a new user message must still reach the same provider.
+  it('stops the root-only polling loop without rejecting progress or a new turn', async () => {
+    const host = await freshCodexProxyHost();
+    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { setCustomProviders } = await import('../active-catalog.js');
+    const { setCustomProviderKeyReader } = await import('../provider-route.js');
+    const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
+    const id = 'local-cli:codex:000000000000000000000001';
+    const session = 'poll-session';
+    const thread = 'poll-thread';
+    const model = 'gpt-6.2-sol';
+    const upstream = 'https://responses.fixture.example/v1';
+    setCustomProviders([buildUserProvider({ id, name: 'Codex CLI', runtimes: {
+      codex: { baseUrl: upstream, wireProtocol: 'openai-responses', models: [{ id: model, name: model }] },
+    } })]);
+    setCustomProviderKeyReader(() => 'fixture-key');
+    setSessionProvider(session, id);
+    host.registerComposed(session, thread, 'PRODUCT_PROMPT');
+    const user = { type: 'message', role: 'user' };
+    const poll = (i: number, sleepMs = 1, child = false) => [
+      { type: 'reasoning' },
+      { type: 'function_call', namespace: 'collaboration', name: 'list_agents', arguments: '{}', call_id: `poll-${i}` },
+      { type: 'function_call_output', call_id: `poll-${i}`, output: JSON.stringify({ agents: [
+        { agent_name: '/root', agent_status: 'running' },
+        ...(child ? [{ agent_name: '/root/worker', agent_status: 'running' }] : []),
+      ] }) },
+      { type: 'function_call', namespace: 'clock', name: 'sleep', arguments: JSON.stringify({ duration_ms: sleepMs }), call_id: `sleep-${i}` },
+      { type: 'function_call_output', call_id: `sleep-${i}`, output: 'Wall time: 0.0042 seconds\nSleep completed.' },
+    ];
+    const history = (sleepMs?: number, child?: boolean) => [user, ...Array.from({ length: 8 }, (_, i) => poll(i, sleepMs, child)).flat()];
+    const route = host.createModelRoutingTransform('provider-oauth');
+    const request = (input: unknown[], threadId = thread) => route({ model, input }, {
+      reqId: 1, method: 'POST', url: '/responses', headers: { 'thread-id': threadId },
+    });
+    try {
+      expect(await runLocalRefusal(await request(history()))).toMatchObject({
+        status: 400, body: { error: { code: 'codex_root_poll_loop' } },
+      });
+      for (const input of [history(30_000), history(1, true), [...history(), user], [user, ...poll(0)]]) {
+        expect(await request(input)).toMatchObject({ upstreamOverride: upstream });
+      }
+      // Exact thread binding: no fallback refusal for another thread or the official account.
+      expect((await request(history(), 'different-thread'))?.localHandler).toBeUndefined();
+      setSessionProvider(session, 'openai');
+      const subscriptionRoute = host.createModelRoutingTransform('oauth-bearer');
+      expect(await subscriptionRoute({ model, input: history() }, {
+        reqId: 1, method: 'POST', url: '/responses', headers: { 'thread-id': thread },
+      })).toMatchObject({ upstreamOverride: 'https://chatgpt.com/backend-api/codex' });
+    } finally {
+      host.unregister(session);
+      clearSessionProvider(session);
+      setCustomProviderKeyReader(() => null);
+      setCustomProviders([]);
+    }
+  });
+});
+
 describe('withCodexUpstreamRecording', () => {
   const DEFAULT_UPSTREAM = 'https://gateway.example/v1';
   const ctxFor = (threadId?: string) => ({

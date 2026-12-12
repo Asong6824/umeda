@@ -101,6 +101,18 @@ Pi / Codex 的检测在任务所在电脑的 Session 上，用的是受邀者自
 回归见 `loop-guard.test.ts`、`tool-loop-review.test.ts`、`session.tool-loop.test.ts`、
 Claude Code 的 `upstream-idle-watchdog.test.ts` 与 desktop 的 `tool-loop-reviewer.test.ts`。
 
+桌面从本机 Codex CLI 继承第三方 Responses API 时，新版 Codex 的 `collaboration.list_agents`
+可能没有对应的 app-server tool item，不能进入上述通用 Guard。代理仅检查已绑定根线程的当前请求末尾：
+连续八次已配对的查询都只返回运行中的 `/root`（中间最多夹杂推理和不超过 100 ms 的已完成 sleep）
+时，本地返回不可重试的 HTTP 400 `codex_root_poll_loop`，阻止继续消耗请求。其它调用、真实等待、
+子代理存在或新消息都是边界。此判据不留跨轮状态，不改历史、不重放输入，也不改订阅或其他供应商线路。
+
+Umeda 的本机普通任务若选用继承自 Codex CLI 的非 OpenAI Responses API，默认在原生
+`thread/start`／`thread/resume` 配置中关闭 Codex 子代理功能，终端与其他工具仍由
+Codex 原生执行。官方订阅、直连 OpenAI API、智能调配、独立子代理路由、Orca、伙伴、Review
+及远程运行不套用此兼容策略。跨此策略的模型切换复用现有历史保留式重建，不改代理协议、不新增
+请求或重试，原循环保护保留为兜底。原生 HTTP 请求回归见 `api-capabilities.integration.test.ts`。
+
 ## 宿主事件流暂停（`holdEventStream`）
 
 宿主要把 provider 产物落库后再让其它订阅方看到时（目前只有 Codex 原生生成图，见

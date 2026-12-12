@@ -1044,6 +1044,13 @@ export interface AgentDeps {
     signal?: AbortSignal,
   ) => CodexLocalAuthPolicyResolution | Promise<CodexLocalAuthPolicyResolution>;
 
+  /** Local routing compatibility policy; does not change credentials or execution permissions. */
+  requiresCodexSingleAgentThread?: (
+    sessionId: string,
+    providerId: string | null | undefined,
+    modelId: string,
+  ) => boolean;
+
   /**
    * Per-model requested context window (user override first, explicit provider default second).
    * A one-session native catalog permits this window without changing sibling routes.

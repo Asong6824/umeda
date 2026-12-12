@@ -5046,6 +5046,11 @@ assertRouteCurrent();
     // SSH shares a daemon across tasks; its context settings belong to each
     // thread/start or thread/resume config, never a local single-session host.
     let usesCustomContextHost = !opts.remoteHostId && initialCustomContextCatalogIdentity !== null;
+    const singleAgentThreadFor = (providerId: string | null | undefined, model: string): boolean =>
+      !opts.remoteHostId && !hosted && !reviewMode && !opts.botRuntimeProfile && !opts[LOCAL_AGENT_CLIENT]
+      && vo.orcaRole !== 'lead' && vo.orcaRole !== 'worker'
+      && this.deps.requiresCodexSingleAgentThread?.(sid, providerId, model) === true;
+    const initialSingleAgentThread = singleAgentThreadFor(opts.providerId, opts.model);
     const resolveModelSwitchCatalogIdentity = async (
       newModel: string,
       setOpts?: { providerId?: string | null; contextWindowBudget?: number | null },
@@ -5076,6 +5081,7 @@ assertRouteCurrent();
         const catalogIdentity = await resolveModelSwitchCatalogIdentity(newModel, setOpts);
         if (!selection || selection.isCurrent()) {
           return catalogIdentity !== initialCustomContextCatalogIdentity
+            || singleAgentThreadFor(nextProvider, newModel) !== initialSingleAgentThread
             || (selection !== null && selection.policy !== localAuthPolicy);
         }
         if (attempt >= 7) throw new CodexRouteSelectionChangedError('Codex route changed repeatedly during model switch');
@@ -5294,16 +5300,18 @@ assertRouteCurrent();
       customProviderThreadConfig = {
         web_search: 'disabled',
         'features.standalone_web_search': false,
-        ...(customProviderThreadPolicy.disableSubagents
-          ? {
-              'features.multi_agent': false,
-              'features.multi_agent_v2': false,
-              'agents.enabled': false,
-            }
-          : customProviderThreadPolicy.disableModelOverrides
-            ? { 'features.multi_agent_v2.expose_spawn_agent_model_overrides': false }
-            : {}),
+        ...(customProviderThreadPolicy.disableModelOverrides && !customProviderThreadPolicy.disableSubagents
+          ? { 'features.multi_agent_v2.expose_spawn_agent_model_overrides': false }
+          : {}),
       };
+    }
+    if (customProviderThreadPolicy.disableSubagents || (initialSingleAgentThread && hostUsesCodexProxy
+      && !independentSubagentRoute && host.getSubagentRoutingProfile?.() !== 'smart')) {
+      Object.assign(customProviderThreadConfig, {
+        'features.multi_agent': false,
+        'features.multi_agent_v2': false,
+        'agents.enabled': false,
+      });
     }
     let threadModelProvider = opts.remoteHostId
       ? undefined
