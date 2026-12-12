@@ -6,7 +6,7 @@ import { NEW_SESSION_AGENT_OPTIONS, hostDraftRuntimeFromDefaults, isHostDraftDef
 import { cacheNewSessionHostDefaults, getNewSessionHostDefaults, rememberNewSessionHostRuntime, type NewSessionHostDefaults } from './newSessionHostDefaultsCache';
 
 export function useNewSessionHostDefaults({
-  selectedDeviceId, deviceLinkStatus, maker, openLink, outboxOwner, remoteAgentChoice, draft
+  selectedDeviceId, deviceLinkStatus, maker, openLink, outboxOwner, remoteAgentChoice, draft, onlyAgent
 }: {
   selectedDeviceId: string;
   deviceLinkStatus: string;
@@ -15,6 +15,7 @@ export function useNewSessionHostDefaults({
   outboxOwner: MobileAuthOwnerGeneration;
   remoteAgentChoice: unknown;
   draft: NewSessionDraft;
+  onlyAgent?: NewSessionAgentKind;
 }) {
   const selectedDeviceRef = useRef(selectedDeviceId);
   selectedDeviceRef.current = selectedDeviceId;
@@ -59,7 +60,8 @@ export function useNewSessionHostDefaults({
         if (!isCurrent()) return null;
       }
     };
-    const byAgent = Object.fromEntries(NEW_SESSION_AGENT_OPTIONS.map(({ kind }) => [kind, readAgent(kind).then((runtime) => {
+    const agents = onlyAgent ? [onlyAgent] : NEW_SESSION_AGENT_OPTIONS.map(({ kind }) => kind);
+    const byAgent = Object.fromEntries(agents.map(kind => [kind, readAgent(kind).then((runtime) => {
       if (!isCurrent()) return;
       // Publish each engine as soon as it settles. Leaving this page while an
       // unrelated engine is slow must not discard a successful default.
@@ -88,7 +90,7 @@ export function useNewSessionHostDefaults({
     return () => {
       cancelled = true;
     };
-  }, [deviceLinkStatus, maker, openLink, selectedDeviceId, outboxOwner]);
+  }, [deviceLinkStatus, maker, openLink, selectedDeviceId, outboxOwner, onlyAgent]);
   // 只等目标 agent 的默认读完(读完、失败都算);没有在途读取(离线 / 未选设备)时不等,
   // 按目录默认继续。effect 重跑会换一份新的在途读取,跟着等新的那份(有限次)。
   const waitHostDraftDefaults = useCallback(async (deviceId: string, agentKind: NewSessionAgentKind) => {

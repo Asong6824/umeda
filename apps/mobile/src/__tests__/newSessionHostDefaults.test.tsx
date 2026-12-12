@@ -18,6 +18,7 @@ vi.mock('@/debug/mobileDebugLog', () => ({ mobileDebugLog: vi.fn() }));
 function usePageDefaults(bindings: Parameters<typeof useNewSessionHostDefaults>[0] & {
   preferences: NewSessionStoredPreferences | null;
   providers?: ProviderView[];
+  shortcutRun?: boolean;
 }) {
   const [draft, setDraft] = useState(bindings.draft);
   const [settledDeviceId, setSettledDeviceId] = useState<string | null>(null);
@@ -37,6 +38,7 @@ function usePageDefaults(bindings: Parameters<typeof useNewSessionHostDefaults>[
     runtimeActionSeqRef: useRef(0), deviceProviders, deviceProvidersRef: useRef(deviceProviders),
     catalogReadyRef: useRef(deviceProviders.ready), capabilities: null, modelRows: flattenProviderSections(modelSections.sections),
     modelSections,
+    shortcutRun: bindings.shortcutRun,
     flatModelsForUnsupportedHost: () => undefined, targetAgentHasFast: () => false,
     draftMemory: { getFast: () => false, getEffort: () => undefined, setFast: () => {}, setEffort: () => {} },
     settleRuntime: (_source, deviceId) => setSettledDeviceId(deviceId),
@@ -72,14 +74,14 @@ function deferred<T>() {
   const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
   return { promise, resolve, reject };
 }
-function mount(deviceId = 'desktop', agentKind: NewSessionAgentKind = 'codex', failedAgent?: string, storedAgent: NewSessionAgentKind | null = null, pendingAgents: NewSessionAgentKind[] = [], providers?: ProviderView[]) {
+function mount(deviceId = 'desktop', agentKind: NewSessionAgentKind = 'codex', failedAgent?: string, storedAgent: NewSessionAgentKind | null = null, pendingAgents: NewSessionAgentKind[] = [], providers?: ProviderView[], shortcutRun?: boolean) {
   if (root) act(() => root!.unmount());
   const read = deferred<MobileNewMakerDefaults>();
   const pendingReads = new Map(pendingAgents.map((agent) => [agent, deferred<MobileNewMakerDefaults>()]));
   const bindings = {
-    providers, selectedDeviceId: deviceId, deviceLinkStatus: 'online', selectedDeviceRef: { current: deviceId },
+    providers, shortcutRun, selectedDeviceId: deviceId, deviceLinkStatus: 'online', selectedDeviceRef: { current: deviceId },
     outboxOwner: getMobileAuthOwner(), remoteAgentChoice: null,
-    draft: { ...DEFAULT_NEW_SESSION_DRAFT, agentKind, model: 'chosen', providerId: 'provider', effort: 'high', fastMode: false },
+    draft: { ...DEFAULT_NEW_SESSION_DRAFT, agentKind, model: shortcutRun ? '' : 'chosen', providerId: shortcutRun ? null : 'provider', effort: 'high', fastMode: false },
     maker: { getNewMakerDefaults: vi.fn((agent?: string) => agent === failedAgent ? Promise.reject(new Error('read failed')) : pendingReads.get(agent as NewSessionAgentKind)?.promise ?? read.promise), applyNewMakerDraftPref: vi.fn(async () => {}) },
     openLink: vi.fn(async () => {}),
     preferences: storedAgent ? { agentKind: storedAgent, permissionModeByAgent: {}, device: null, workspaceKind: null, workingDirByDevice: {}, remoteAgentByDevice: {} } : null,
@@ -92,6 +94,28 @@ function mount(deviceId = 'desktop', agentKind: NewSessionAgentKind = 'codex', f
   return { read, pendingReads, bindings, render, get state() { return state; } };
 }
 const defaults = (model: string) => ({ worktreeEnabled: false, model, providerId: 'provider', effort: 'high' });
+
+// Unit regression: a shortcut must select the requested model on the target
+// Mac even when the phone remembers Claude and the Mac prefers another model.
+// Ordinary new-task tests cover restoring preferences, not this entry point.
+it.each([true, false])('uses the exact voice model when offered (%s)', async (offered) => {
+  const models = ['host-model', ...(offered ? ['gpt-6.2-sol'] : [])].map(id => ({
+    id, name: id, contextWindow: 100_000, efforts: [], defaultEffort: null,
+  }));
+  const providers: ProviderView[] = [{
+    id: 'provider', name: 'Provider', source: 'user', agents: ['codex'], connected: true,
+    auth: { method: 'apiKey' }, access: { kind: 'api' },
+    routing: { codex: { upstream: 'https://example.test', authStrategy: 'api-key-header' } },
+    models: { codex: models },
+  }];
+  const page = mount('desktop', 'codex', undefined, 'claude-code', [], providers, true);
+  await act(async () => page.read.resolve(defaults('host-model')));
+  expect(page.state.draft).toMatchObject({
+    agentKind: 'codex', model: offered ? 'gpt-6.2-sol' : '', providerId: offered ? 'provider' : null,
+  });
+  expect(page.state.pending).toBe(false);
+  expect(page.bindings.maker.applyNewMakerDraftPref).not.toHaveBeenCalled();
+});
 
 // A new-task page can be left before optional engines finish. Its successful
 // engine and explicit model choice must already be available on the next visit.

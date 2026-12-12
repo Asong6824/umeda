@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "Choose a Task",
+    "unavailable": "Could not load the shortcut draft."
+  },
   "githubPrs": {
     "title": "Manage PR Links",
     "hint": "Up to 3 in the header; pinned PRs appear first",

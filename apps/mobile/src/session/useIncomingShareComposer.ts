@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 export function useIncomingShareComposer(options: {
   destination: string | readonly string[];
   ready: boolean;
+  shortcutReady?: boolean;
   appendText(text: string): void;
   attachmentCount: number;
   enqueueUploads: ReturnType<typeof useMobileLocalAttachments>['enqueueUploads'];
@@ -28,9 +29,11 @@ export function useIncomingShareComposer(options: {
     const target = latest.current;
     const destinations = typeof target.destination === 'string' ? [target.destination] : target.destination;
     if (!focused || !target.ready || !batch || !batch.destination || !destinations.includes(batch.destination)
-      || !auth.isAuthenticated || getMobileAuthOwner().accountId !== auth.user?.id) return;
+      || getMobileAuthOwner().accountId !== auth.user?.id) return;
+    const isShortcut = batch.source !== undefined;
+    if (isShortcut ? !auth.isLocalMode || target.shortcutReady === false : !auth.isAuthenticated) return;
     const selection = selectIncomingShareUploadCandidates(batch.payloads);
-    if (selection.candidates.length + target.attachmentCount + target.getPendingUploadCount() > MOBILE_MAX_ATTACHMENTS) {
+    if (selection.candidates.length && selection.candidates.length + target.attachmentCount + target.getPendingUploadCount() > MOBILE_MAX_ATTACHMENTS) {
       // Retain the complete batch until the user frees space. Never silently drop files.
       target.onError(t('composer.upload.maxAttachments', { count: MOBILE_MAX_ATTACHMENTS }));
       return;
@@ -48,5 +51,5 @@ export function useIncomingShareComposer(options: {
     })), { token: auth.getAccessToken() });
     if (selection.rejectedUris.length) void deleteIncomingSharedFiles(selection.rejectedUris).catch(() => undefined);
     target.onError(selection.rejectedUris.length ? t('composer.upload.noFileRead') : null);
-  }, [auth, batch, focused, options.destination, options.ready, options.attachmentCount, pendingCount, t]);
+  }, [auth, batch, focused, options.destination, options.ready, options.shortcutReady, options.attachmentCount, pendingCount, t]);
 }

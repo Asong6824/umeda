@@ -9,7 +9,7 @@ import { useIncomingShareComposer } from '@/session/useIncomingShareComposer';
 import { __resetIncomingShareForTest, discardIncomingShareBatch, receiveIncomingShare, stageIncomingShareBatch, selectIncomingShareDestination, incomingShareBatchId, incomingShareDestination } from '@/session/incomingShare';
 import { setMobileAuthOwner, __testing as ownerTesting } from '@/auth/authOwnerGeneration';
 import type { ResolvedSharePayload } from 'expo-sharing';
-const h = vi.hoisted(() => ({ focused: true, auth: { isAuthenticated: true, user: { id: 'a' }, getAccessToken: async () => 'token' } }));
+const h = vi.hoisted(() => ({ focused: true, auth: { isAuthenticated: true, isLocalMode: false, user: { id: 'a' }, getAccessToken: async () => 'token' } }));
 vi.mock('expo-router', () => ({ useIsFocused: () => h.focused }));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => h.auth }));
 vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key }) }));
@@ -26,7 +26,7 @@ function Composer({ destination = 'chosen', ready = true, count = 0 }: { destina
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   ownerTesting.reset(); setMobileAuthOwner('a'); __resetIncomingShareForTest();
-  h.focused = true; vi.clearAllMocks(); root = createRoot(document.createElement('div'));
+  h.focused = true; h.auth.isAuthenticated = true; h.auth.isLocalMode = false; vi.clearAllMocks(); root = createRoot(document.createElement('div'));
 });
 afterEach(() => { act(() => root.unmount()); __resetIncomingShareForTest(); });
 function share(ack = vi.fn()) {
@@ -107,4 +107,21 @@ it('also accepts a task-row selection when the mounted route retains companion i
   act(() => root.render(<Composer destination={['chosen', 'resource-alias']} />));
   expect(ack).toHaveBeenCalledOnce();
   expect(appendText).toHaveBeenCalledOnce();
+});
+
+// Unit: dictate first, then choose a different destination. The local owner
+// can receive the text in either composer, including with a full attachment tray.
+it.each(['new', incomingShareDestination('mac', 'task')])('inserts a shortcut once into the chosen local composer %s', (target) => {
+  h.auth.isAuthenticated = false;
+  h.auth.isLocalMode = true;
+  const acknowledge = vi.fn();
+  const recording = { ...link, value: 'Run the test suite', shareType: 'text', contentType: 'text', contentUri: null, contentMimeType: null } as const;
+  const batch = stageIncomingShareBatch([recording], acknowledge, 'shortcut:recording', 'shortcut')!;
+  act(() => root.render(<Composer destination={target} count={20} />));
+  expect(appendText).not.toHaveBeenCalled();
+  expect(acknowledge).not.toHaveBeenCalled();
+  act(() => { selectIncomingShareDestination(batch.id, target); });
+  expect(appendText).toHaveBeenCalledExactlyOnceWith(recording.value);
+  expect(acknowledge).toHaveBeenCalledOnce();
+  expect(enqueueUploads).not.toHaveBeenCalled();
 });

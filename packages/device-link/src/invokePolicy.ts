@@ -1,3 +1,4 @@
+import { UMEDA_SHORTCUT_START_CHANNEL } from './umedaShortcutStart.js';
 import { INVOKE_TIMEOUT_OVERRIDES_MS } from './allowlist.js';
 import {
   TASK_MIGRATION_CHANNEL,
@@ -44,6 +45,7 @@ const INTERACTIVE_INVOKE_CHANNELS = new Set([
   'maker:send',
   'maker:abort-session',
   'maker:input:enqueue',
+  UMEDA_SHORTCUT_START_CHANNEL,
   'maker:input:steer',
   'maker:input:stop',
   'maker:input:resume',

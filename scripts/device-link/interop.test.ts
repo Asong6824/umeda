@@ -4,6 +4,8 @@ import { nodeRelayAuthCrypto } from "../../packages/device-link/src/nodeRelayCry
 import { RelayFrameAuthenticator } from "../../packages/device-link/src/selfHostedRelayAuth";
 import { PLUGIN_SYNC_CHANNEL } from "../../packages/device-link/src/pluginSyncProtocol";
 import { UMEDA_COMMAND_NOTICE, UMEDA_COMMAND_PATH } from '../../packages/device-link/src/umedaCommands';
+import { PROTOCOL_VERSION } from '../../packages/device-link/src/protocol';
+import { UMEDA_SHORTCUT_START_CAPABILITY, UMEDA_SHORTCUT_START_CHANNEL } from '../../packages/device-link/src/umedaShortcutStart';
 import {
   createClient,
   createHost,
@@ -96,7 +98,7 @@ it("interoperates with an explicitly provisioned isolated relay and automaticall
     timing,
     frameAuth: frameAuthSpec ? frameAuthFor(frameAuthSpec, "controller", rejected) : undefined,
   });
-  const data = createHost(host.client);
+  const data = createHost(host.client, true);
   let recovery: ReturnType<typeof createMobileRecovery> | undefined;
   try {
     host.client.start();
@@ -142,6 +144,14 @@ it("interoperates with an explicitly provisioned isolated relay and automaticall
       "interop-gap",
     ]);
     expect(controller.sockets.length).toBeGreaterThan(1);
+    const link = await controller.client.openLink(hostId, {
+      controllerName: 'Interop controller', protocolVersion: PROTOCOL_VERSION, appVersion: '0.0.0-test',
+    });
+    expect(link.capabilities).toContain(UMEDA_SHORTCUT_START_CAPABILITY);
+    const id = '12345678-1234-4123-8123-123456789012';
+    expect(await controller.client.invoke(hostId, {
+      channel: UMEDA_SHORTCUT_START_CHANNEL, args: [id, { text: 'interop' }],
+    })).toEqual({ ok: true, result: { sessionId: id, clientId: id, state: 'accepted' } });
     expect(rejected).toEqual([]);
     if (scheme === 'None') {
       // Real workerd + production WS client: offline cloud ownership, duplicate HTTP

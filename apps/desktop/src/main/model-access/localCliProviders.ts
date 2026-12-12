@@ -159,18 +159,32 @@ export async function discoverLocalCliProviders(io: LocalCliProviderIo): Promise
     const apiKey = token && baseUrl && new URL(baseUrl).hostname !== 'api.anthropic.com'
       && !token.startsWith('sk-ant-oat') ? token : string(env.ANTHROPIC_API_KEY);
     if (!baseUrl || !apiKey) return;
-    const ids = [...new Set([
-      env.ANTHROPIC_MODEL, config.model,
-      env.ANTHROPIC_DEFAULT_OPUS_MODEL, env.ANTHROPIC_DEFAULT_SONNET_MODEL,
-      env.ANTHROPIC_DEFAULT_HAIKU_MODEL,
-    ].map(string).filter((id): id is string => !!id && !['opus', 'sonnet', 'haiku'].includes(id)))];
+    const tiers = ['OPUS', 'SONNET', 'HAIKU'].flatMap(tier => {
+      const id = string(env[`ANTHROPIC_DEFAULT_${tier}_MODEL`]);
+      const name = string(env[`ANTHROPIC_DEFAULT_${tier}_MODEL_NAME`]);
+      return id ? [{ id, name }] : [];
+    });
+    // A CLI default may name a configured tier by its display label. Only
+    // translate a label when this same connection supplies one unambiguous ID.
+    const ids = new Set<string>();
+    for (const value of [env.ANTHROPIC_MODEL, config.model]) {
+      const id = string(value);
+      if (!id) continue;
+      const matches = new Set(tiers.filter(tier => tier.name === id).map(tier => tier.id));
+      ids.add(!tiers.some(tier => tier.id === id) && matches.size === 1 ? [...matches][0] : id);
+    }
+    for (const tier of tiers) ids.add(tier.id);
+    const models = [...ids].filter(id => !['opus', 'sonnet', 'haiku'].includes(id)).map(id => ({
+      ...model(id),
+      name: tiers.find(tier => tier.id === id && tier.name)?.name ?? id,
+    }));
     const headers: Record<string, string> = {};
     for (const line of (string(env.ANTHROPIC_CUSTOM_HEADERS) ?? '').split('\n').filter(Boolean)) {
       const colon = line.indexOf(':');
       if (colon < 1) return;
       headers[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
     }
-    return connection('claude-code', baseUrl, apiKey, ids.map(model), 'anthropic-messages', headers);
+    return connection('claude-code', baseUrl, apiKey, models, 'anthropic-messages', headers);
   };
   const results = await Promise.allSettled([codex(), claude()]);
   return results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);

@@ -9,16 +9,21 @@ import {
   subscribeMobileAuthOwner,
 } from "@/auth/authOwnerGeneration";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
-import { parseSharedTaskPeer } from "@cindy/device-link";
+import { DeviceLinkError, parseSharedTaskPeer, UMEDA_SHORTCUT_START_CHANNEL, UMEDA_SHORTCUT_START_CAPABILITY,
+  type UmedaShortcutStartInput, type UmedaShortcutStartReceipt } from "@cindy/device-link";
 import {
   createMobileMakerTransport,
   type RemoteInvoke,
 } from "@/device-link/mobileMakerTransport";
 import {
   formatRemoteError,
+  humanizeRemoteError,
   isAutoRecoveringRemoteError,
 } from "@/device-link/remoteStatus";
 import { i18n } from "@/i18n";
+import { isClassicalLocale, resolveSystemLocale } from '@/i18n/locale';
+import { currentClassicalStyle } from '@/i18n/classicalStyleStore';
+import { isDeviceProvidersVisibilityNotReadyError } from '@/device-link/deviceProvidersCache';
 import {
   createDurableOutboxDelivery,
   type DeliveryProjection,
@@ -178,6 +183,47 @@ export function MobileOutboxBridge() {
       isCurrent,
       canRun: r => canRun(r) || (isCurrent() && AppState.currentState === 'active' && !hidden(r)
         && canUseUmedaOutbox(r, remoteSessionStore.getSessions())),
+      beforeOrdinaryDelivery: () => initializeOutboxFiles().catch(() => undefined),
+      startShortcut: async (r) => {
+        const started = Date.now();
+        const accepted = await latest.current.link.openLink(r.deviceId);
+        if (!accepted.capabilities?.includes(UMEDA_SHORTCUT_START_CAPABILITY)) {
+          // This job may already own a task on the Mac. Only the combined
+          // endpoint can reconcile the same IDs after an interrupted write.
+          throw new DeviceLinkError('CHANNEL_NOT_ALLOWED', 'Shortcut start is unavailable on this computer');
+        }
+        if (!canRun(r) || hidden(r)) throw new DeviceLinkError('NOT_CONNECTED', 'Shortcut delivery paused');
+        const opened = Date.now();
+        const uiLanguage = resolveSystemLocale(i18n.resolvedLanguage || i18n.language);
+        const input: UmedaShortcutStartInput = { text: r.item.text, uiLanguage,
+          ...(isClassicalLocale(uiLanguage) ? { classicalStyle: currentClassicalStyle() } : {}) };
+        const receipt = await invokeOwned(r)<UmedaShortcutStartReceipt>(r.deviceId, UMEDA_SHORTCUT_START_CHANNEL,
+          [r.item.sessionId, input]);
+        if (receipt?.state !== 'accepted' || receipt.sessionId !== r.item.sessionId || receipt.clientId !== r.item.clientId) {
+          throw new DeviceLinkError('INTERNAL', 'Shortcut receipt unavailable');
+        }
+        const finished = Date.now();
+        const recordedAt = r.shortcutStart?.recordedAt;
+        mobileDebugLog('debug', 'new-session', 'shortcut accepted', {
+          client: r.item.clientId.slice(0, 8), linkMs: opened - started, invokeMs: finished - opened,
+          queuedMs: Math.max(0, started - r.createdAt),
+          ...(recordedAt && recordedAt <= finished ? { nativeHandoffToReceiptMs: finished - recordedAt } : {}),
+          ...(Number.isFinite(receipt.createdInMs) ? { hostCreateMs: receipt.createdInMs } : {}),
+          ...(Number.isFinite(receipt.enqueuedInMs) ? { hostTotalMs: receipt.enqueuedInMs } : {}),
+        });
+        const projected = remoteSessionStore.getSessions().find(session =>
+          session.id === r.item.sessionId && session.deviceLinkDeviceId === r.deviceId);
+        remoteSessionStore.applySessionPatch(r.deviceId, r.item.sessionId, {
+          pendingLocalCreation: false,
+          // A successful receipt confirms that this shortcut created an ordinary desktop task.
+          ...(projected?.pendingLocalCreation && projected.source === undefined ? { source: 'desktop' } : {}),
+        });
+      },
+      describeShortcut: (error) => {
+        const marker = formatRemoteError(error);
+        if (marker.includes('[INTERNAL]')) return i18n.t('session.outbox.confirmationRequired');
+        return humanizeRemoteError(error);
+      },
       sessionPolicy,
       projection: async (r) => {
         captureProjectionEpoch(r);
@@ -376,6 +422,8 @@ export function MobileOutboxBridge() {
         isAutoRecoveringRemoteError(error) ||
         ['NETWORK_UNAVAILABLE', 'REQUEST_TIMEOUT', 'RATE_LIMITED', 'INTERNAL'].includes(
           typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '') ||
+        formatRemoteError(error).includes('[INTERNAL] Shortcut input receipt unavailable') ||
+        isDeviceProvidersVisibilityNotReadyError(error) ||
         (error instanceof MobileSessionReferenceError &&
           error.code === "SESSION_REFERENCE_OFFLINE"),
       describe: formatRemoteError,
@@ -398,11 +446,7 @@ export function MobileOutboxBridge() {
     runnerRef.current = delivery;
     const run = () => {
       messageLeases.refresh();
-      // Scavenging failure blocks new copies, not already-owned messages' delivery.
-      void initializeOutboxFiles()
-        .catch(() => undefined)
-        .then(() => delivery.run())
-        .catch(() => undefined);
+      void delivery.run().catch(() => undefined);
     };
     void mobileDurableOutbox
       .activate(accountId)

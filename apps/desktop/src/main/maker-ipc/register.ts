@@ -1,3 +1,5 @@
+import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_START_CHANNEL } from '@cindy/device-link';
+import { startUmedaShortcutTask } from './umedaShortcutStart.js';
 import { registerRuntimeSettingsSection } from '../app-settings/runtime.js';
 import { z as settingsSchema } from 'zod';
 import { registerPreferenceControlIpc } from '../app-settings/preferences.js';
@@ -232,6 +234,8 @@ import {
   actualSourceIdForModel,
   effectiveSourceIdForModel,
   isModelSelectableForNewRoute,
+  isModelVisible,
+  connectedProvidersForAgent,
   buildUserProvider,
   mergeDiscoveredRuntimeModels,
   findCatalogModel,
@@ -772,6 +776,7 @@ import {
 import type { GitSnapshotCoordinator } from '../git-snapshot/gitSnapshotCoordinator.js';
 import {
   getRemoteNewMakerDefaults,
+  getNewTaskDraftSelection,
   getRemoteNewMakerDefaultsByVendor,
   getWorkerDefaultsFromNewMaker,
   getWorkerCreationSelection,
@@ -1345,6 +1350,7 @@ import {
 import { readSessionRuntimeFallbackSettings } from '../maker-host/session-runtime-fallback-store.js';
 import {
   getModelVisibilityMirrorSnapshot,
+  getModelVisibilityOverride,
   syncModelVisibilityMirrorForOwner,
   waitForModelVisibilityMirror,
 } from '../maker-host/model-visibility-mirror.js';
@@ -1493,6 +1499,7 @@ import {
   readDeviceLinkInvokeSourceDevice,
   runOutsideDeviceLinkInvokeContext,
 } from '../device-link/invoke-context.js';
+import { dispatchLocalInvoke } from '../device-link/invoke-registry.js';
 import { beginRemoteSendTrace } from '../device-link/remoteSendTrace.js';
 import { stampSharedTaskInput } from './sharedTaskInput.js';
 import { createSharedTaskContextUsageGuard } from './sharedTaskContextUsage.js';
@@ -10597,11 +10604,15 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     creationOwner: getDbClient,
     closeCancelledSession: async session => { await maker.closeSessionIfCurrent(session); },
     bootstrapSession: async (co) => {
-      assertSessionCreationCurrent();
+      const assertCurrent = () => {
+        assertSessionCreationCurrent();
+        getDeviceLinkInvokeContext()?.assertControllerCurrent?.();
+      };
+      assertCurrent();
       await ensureRemoteReadyForSessionStart({ createOpts: co });
-      assertSessionCreationCurrent();
-      const result = await bootstrapSession(co, assertSessionCreationCurrent);
-      assertSessionCreationCurrent();
+      assertCurrent();
+      const result = await bootstrapSession(co, assertCurrent);
+      assertCurrent();
       // maker:create-session 是手机 / device-link 的创建入口，不经过
       // local-db:sessions:create，因此后者维护 recent_workdirs 的逻辑不会运行。
       // worktree 两步流此时 co.workingDir 已是隔离目录；picker 需要记住用户选的
@@ -22287,6 +22298,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
           assertCurrentInputGeneration();
           if (inputOwner !== getCurrentDbClientSnapshot()) throwIpcError('PRECONDITION_FAILED', 'Account changed before input');
           assertRemoteInputClearNotInFlight(sid, deviceLinkInvoke);
+          getDeviceLinkInvokeContext()?.assertControllerCurrent?.();
           return inputCoordinator.enqueue(sid, input, {
             ...(opts && typeof opts === 'object' ? (opts as { sendAtMs?: number }) : undefined),
             // 本机与远控用户显式输入可放行崩溃恢复暂停，避免「继续任务」再次排进暂停队列。
@@ -22390,6 +22402,60 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       }
     },
   );
+
+  ipcMain.handle(UMEDA_SHORTCUT_START_CHANNEL, async (_event, id: unknown, input: unknown) => {
+    const context = getDeviceLinkInvokeContext();
+    const assertControllerCurrent = context?.assertControllerCurrent;
+    const owner = getCurrentDbClientSnapshot();
+    if (!assertControllerCurrent || !owner || context?.channel !== UMEDA_SHORTCUT_START_CHANNEL || context.sharedTask) {
+      throwIpcError('PRECONDITION_FAILED', 'Linked-device shortcut required');
+    }
+    const assertCurrent = () => {
+      assertControllerCurrent();
+      if (owner !== getCurrentDbClientSnapshot()) throwIpcError('PRECONDITION_FAILED', 'Task owner changed');
+    };
+    return startUmedaShortcutTask(id, input, {
+      assertCurrent,
+      withSessionLock: withSendToSessionLock,
+      session: getSessionRowSnapshotStrict,
+      create: async (sessionId) => {
+        const [providers] = await Promise.all([
+          getDesktopProviderService({ allowSideEffects: false }).listProviders({ allowSideEffects: false }),
+          waitForModelVisibilityMirror(),
+        ]);
+        assertCurrent();
+        const defaults = getNewTaskDraftSelection(activeOwnerScopeKey(), 'codex');
+        const order = readProviderOrder();
+        const rank = (id: string) => order.indexOf(id) === -1 ? order.length : order.indexOf(id);
+        const routes = connectedProvidersForAgent(providers, 'codex')
+          .sort((a, b) => rank(a.id) - rank(b.id))
+          .flatMap(provider => {
+            const model = findCatalogModel(provider, UMEDA_SHORTCUT_MODEL, 'codex', { exact: true });
+            return model && isModelSelectableForNewRoute(model, { userProvider: provider.source === 'user' })
+              && isModelVisible(getModelVisibilityOverride('codex', provider.id, model.id), model.defaultEnabled)
+              ? [{ providerId: provider.id, model }] : [];
+          });
+        const route = routes.find(candidate => candidate.providerId === defaults?.providerId) ?? routes[0];
+        if (!route) throwIpcError('PRECONDITION_FAILED', 'Shortcut model is unavailable');
+        const remembered = defaults?.model === UMEDA_SHORTCUT_MODEL
+          ? getRemoteNewMakerDefaults('codex').effort : undefined;
+        const effort = resolveCompatibleSessionRuntimeEffort(route.model,
+          route.model.efforts.find(value => value === remembered) ?? null);
+        await dispatchLocalInvoke(MAKER_INVOKE.CREATE_SESSION, [{
+          id: sessionId, workspaceKind: 'dialogue', agentKind: 'codex', model: UMEDA_SHORTCUT_MODEL,
+          providerId: route.providerId, permissionMode: 'auto', fastMode: false,
+          ...(effort ? { effort } : {}),
+        }]);
+      },
+      receipt: async (sessionId, clientId) =>
+        (await readInputDeliveryReceipts(sessionId, [clientId]))[0]?.state ?? 'unknown',
+      // Use the same handler and invoke context as a normal mobile message so
+      // origin, Clear fences, persistence, and Auto Review are applied there.
+      enqueue: (sessionId, item) => dispatchLocalInvoke(MAKER_INVOKE.INPUT_ENQUEUE, [
+        sessionId, item, { expectedClearBoundaryMs: null },
+      ]),
+    });
+  });
 
   ipcMain.handle(
     MAKER_INVOKE.INPUT_COMPACT,

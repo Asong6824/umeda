@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "Escolher uma tarefa",
+    "unavailable": "Não foi possível carregar o rascunho do atalho."
+  },
   "githubPrs": {
     "title": "Gerenciar links de PRs",
     "hint": "Até 3 no cabeçalho; PRs fixados aparecem primeiro",

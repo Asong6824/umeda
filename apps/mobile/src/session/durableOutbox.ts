@@ -76,6 +76,8 @@ export interface DurableOutboxRecord {
   refreshUploads?: boolean;
   /** Slot whose upload threw on the last attempt; the bubble offers a re-upload on that image only. */
   failedUploadSlot?: number;
+  /** A capability-checked combined create/send. Retain this marker on ambiguous writes. */
+  shortcutStart?: { recordedAt?: number };
   creation?: {
     draft: NewSessionDraft;
     originalWorkingDir?: string;
@@ -319,6 +321,10 @@ function isLoadableOutboxRecord(
       || (typeof row.storageSessionId === 'string' && row.storageSessionId.length > 0))
     && keyFor(row) === key
     && Array.isArray(row.uploads)
+    && (row.shortcutStart === undefined || (!!row.shortcutStart && typeof row.shortcutStart === 'object'
+      && !!row.creation && !row.chat && !row.relay && row.uploads.length === 0
+      && row.item.sessionId === row.item.clientId
+      && (row.shortcutStart.recordedAt === undefined || Number.isFinite(row.shortcutStart.recordedAt))))
     && (row.relay === undefined || (row.relay !== null && typeof row.relay.baseUrl === 'string'
       && typeof row.relay.relayId === 'string' && typeof row.relay.sourceDeviceId === 'string'
       && ['submitting', 'queued', 'accepted'].includes(row.relay.state)

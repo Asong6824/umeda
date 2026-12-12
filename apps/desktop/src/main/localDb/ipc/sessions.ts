@@ -1058,6 +1058,7 @@ export interface SessionRowSnapshot {
   model?: string | null;
   /** Native id used by the execution host to resolve the task's subscription account. */
   sdkSessionId?: string | null;
+  effort?: string | null;
   /** Authoritative `/clear` visibility boundary (unix ms). */
   clearedAt?: number | null;
 }
@@ -1086,6 +1087,7 @@ async function selectSessionRowSnapshot(id: string): Promise<SessionRowSnapshot 
       source: sessions.source,
       model: sessions.model,
       sdkSessionId: sessions.sdkSessionId,
+      effort: sessions.effort,
     })
     .from(sessions)
     .where(eq(sessions.id, id))

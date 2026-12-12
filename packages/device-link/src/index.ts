@@ -89,3 +89,4 @@ export { StallDiagnostics, diagnosticChannel, diagnosticRef, diagnosticOperation
 export { signRelayInitialization, verifyRelayInitialization, type RelayInitialization } from './relayInitialization.js';
 export * from './umedaCommands.js';
 export * from './vaultSync';
+export * from "./umedaShortcutStart.js";

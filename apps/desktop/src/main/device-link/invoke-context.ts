@@ -43,6 +43,8 @@ export interface DeviceLinkInvokeContext {
    * 只用于来源展示与发给模型的设备说明,不参与任何判定。
    */
   controllerName?: string;
+  /** Host-only authorization fence for a combined shortcut write. */
+  assertControllerCurrent?: () => void;
   /** Captured before asynchronous dispatch checks; cannot mutate a replacement subscription. */
   historyView?: ReturnType<typeof subscriptions.prepareHistoryView>;
 }

@@ -58,6 +58,7 @@ export function reconcileNewSessionSubmitDraft(
   g: SubmitGuardCatalog,
   hasFast: () => boolean,
   t: HiddenModelText,
+  requiredModel?: string,
 ): NewSessionDraft {
   if (
     g.catalogKnown &&
@@ -80,6 +81,10 @@ export function reconcileNewSessionSubmitDraft(
     g.providers,
     g.visibilityOverrides,
   );
+  if (requiredModel && (resolved.model !== requiredModel || (g.catalogKnown
+    && !g.rows.some(({ model }) => model.id === requiredModel)))) {
+    throw new Error(t("session.common.modelUnavailableReselect", { model: requiredModel }));
+  }
   assertSubmitModelResolved(resolved, effectiveDraft.model);
   const pairChanged =
     resolved.model !== effectiveDraft.model ||
@@ -127,6 +132,7 @@ export function revalidateNewSessionDraftAfterAuth(
   fresh: DeviceProvidersPayload,
   hasFast: () => boolean,
   t: HiddenModelText,
+  requiredModel?: string,
 ): Partial<NewSessionDraft> {
   const rows = flattenProviderSections(
     buildMobileModelSections({
@@ -148,6 +154,7 @@ export function revalidateNewSessionDraftAfterAuth(
     },
     hasFast,
     t,
+    requiredModel,
   );
   return {
     model: next.model,

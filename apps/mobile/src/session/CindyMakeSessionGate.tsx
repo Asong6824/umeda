@@ -14,6 +14,7 @@ import { useNewSessionCreationTask } from './newSessionCreation';
 import { SessionEntryStatus } from './SessionEntryRecovery';
 import { useCachedCompanionSession } from './useCachedCompanionSession';
 import { forgetRemoteResource } from '@/device-link/remoteResourceCache';
+import { getCurrentMobileOutboxRecords, mobileDurableOutbox } from './mobileDurableOutbox';
 
 export const SESSION_ENTRY_LOOKUP_TIMEOUT_MS = 20_000;
 type Lookup = { key: string; status: 'loading' | 'failed' | 'missing' | 'timedOut' | 'loaded' };
@@ -54,7 +55,11 @@ export function CindyMakeSessionGate({ sessionId, deviceId: routeDeviceId, child
   const task = useNewSessionCreationTask(sessionId);
   const localCreation = task?.sessionId === sessionId && task.deviceId === deviceId
     && (task.status === 'running' || task.status === 'create-failed') ? task : null;
-  const creationBlocked = localCreation !== null;
+  const readShortcutStarting = useCallback(() => ownsSessionSubscription && getCurrentMobileOutboxRecords().some(record =>
+    record.deviceId === deviceId && record.item.sessionId === sessionId && !!record.shortcutStart),
+  [ownsSessionSubscription, deviceId, sessionId]);
+  const shortcutStarting = useSyncExternalStore(mobileDurableOutbox.subscribe, readShortcutStarting);
+  const creationBlocked = localCreation !== null || shortcutStarting;
   const [attempt, setAttempt] = useState(0);
   const scope = JSON.stringify([sessionId, deviceId, accountGeneration]);
   const key = JSON.stringify([sessionId, deviceId, accountGeneration, connectionEpoch, relayStatus, presence, focused, foreground, attempt]);
@@ -131,7 +136,7 @@ export function CindyMakeSessionGate({ sessionId, deviceId: routeDeviceId, child
   // Locally initiated tasks already have an optimistic message/composer. Keep
   // that screen mounted; it also owns automatic draft recovery after failure.
   // File routes still require confirmed remote metadata.
-  if (localCreation && ownsSessionSubscription) return children;
+  if (creationBlocked && ownsSessionSubscription) return children;
   // Notification routes can precede the home/session mirror on a cold launch.
   // Mount the real chat so its history cache hydrates while metadata is checked.
   // A raw push resourceId never grants this path: the saved device/session link must match.

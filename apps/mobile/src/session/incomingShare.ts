@@ -29,6 +29,8 @@ export interface IncomingShareBatch {
   acknowledge: () => void;
   owner: MobileAuthOwnerGeneration;
   destination?: string;
+  source?: 'shortcut' | 'shortcut-run';
+  recordedAt?: number;
 }
 
 export interface IncomingShareUploadSelection {
@@ -200,13 +202,20 @@ export function stageIncomingShareBatch(
   payloads: readonly ResolvedSharePayload[],
   acknowledge: () => void,
   id = incomingShareBatchId(payloads),
+  source?: IncomingShareBatch['source'],
+  recordedAt?: number,
 ): IncomingShareBatch | null {
   if (payloads.length === 0 || getMobileAuthOwner().switching) return null;
   const existing = pendingBatches.find((batch) => batch.id === id);
   if (existing) return existing;
   unsubscribeOwner ??= observeIncomingShareOwner(updateIncomingShareOwner);
-  const batch = { id, payloads: [...payloads], acknowledge, owner: getMobileAuthOwner() };
-  pendingBatches.push(batch);
+  if (source) {
+    const older = pendingBatches.findIndex(batch => batch.source !== undefined);
+    if (older !== -1) acknowledgeBatch(pendingBatches.splice(older, 1)[0]!);
+  }
+  const batch = { id, payloads: [...payloads], acknowledge, owner: getMobileAuthOwner(), source, ...(recordedAt === undefined ? {} : { recordedAt }) };
+  if (source) pendingBatches.unshift(batch);
+  else pendingBatches.push(batch);
   currentBatch = pendingBatches[0]!;
   emit();
   return batch;
@@ -219,6 +228,25 @@ export function selectIncomingShareDestination(id: string, destination: string):
   pendingBatches[0] = currentBatch;
   emit();
   return true;
+}
+
+/** Run actions are authorized by a live native batch, with the target pinned by the bridge. */
+const SHORTCUT_RUN_ID = /^shortcut:([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\.json$/;
+
+export function shortcutRunSessionId(id: string): string | undefined {
+  return SHORTCUT_RUN_ID.exec(id)?.[1];
+}
+
+export function getShortcutRunBatch(id: string, deviceId: string) {
+  const batch = getSnapshot();
+  const sessionId = shortcutRunSessionId(id);
+  return sessionId && batch?.source === 'shortcut-run' && batch.id === id
+    && !!deviceId && batch.destination === shortcutRunDestination(deviceId)
+    && isMobileAuthOwnerCurrent(batch.owner) ? { batch, sessionId } : null;
+}
+
+export function shortcutRunDestination(deviceId: string): string {
+  return 'shortcut-run:' + deviceId;
 }
 
 export function incomingShareText(payloads: readonly ResolvedSharePayload[]): string {

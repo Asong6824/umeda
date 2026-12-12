@@ -5,6 +5,7 @@ import { sharedTaskHostPeer } from '@cindy/device-link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CindyMakeSessionGate, SESSION_ENTRY_LOOKUP_TIMEOUT_MS } from '@/session/CindyMakeSessionGate';
 import type { NewSessionCreationTask } from '@/session/newSessionCreation';
+import type { DurableOutboxRecord } from '@/session/durableOutbox';
 import type { MainWindowAction } from '@/components/MobilePrimitives';
 
 const state = vi.hoisted(() => ({
@@ -22,12 +23,19 @@ const state = vi.hoisted(() => ({
   appListeners: new Set<(value: string) => void>(),
   accountGeneration: 1,
   task: null as NewSessionCreationTask | null,
+  outbox: [] as Array<Pick<DurableOutboxRecord, 'deviceId' | 'shortcutStart'> & { item: { sessionId: string } }>,
   router: { canGoBack: vi.fn(() => true), back: vi.fn(), replace: vi.fn() },
 }));
 vi.mock('@/session/useCachedCompanionSession', () => ({ useCachedCompanionSession: () => state.cachedCompanion ? { ref: { id: 'bot-a' } } : null }));
 vi.mock('@/device-link/remoteResourceCache', () => ({ forgetRemoteResource: vi.fn() }));
 vi.mock('@/session/newSessionCreation', () => ({
   useNewSessionCreationTask: () => state.task,
+}));
+vi.mock('@/session/mobileDurableOutbox', () => ({
+  getCurrentMobileOutboxRecords: () => state.outbox,
+  mobileDurableOutbox: { subscribe: (listener: () => void) => {
+    state.listeners.add(listener); return () => { state.listeners.delete(listener); };
+  } },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/device-link/remoteStatus', () => ({ formatRemoteError: (error: Error) => error.message }));
@@ -93,6 +101,7 @@ beforeEach(() => {
   state.appListeners.clear();
   state.accountGeneration = 1;
   state.task = null;
+  state.outbox = [];
   state.router.canGoBack.mockReset().mockReturnValue(true);
   state.router.back.mockReset();
   state.router.replace.mockReset();
@@ -147,6 +156,17 @@ describe('mobile Cindy Make links', () => {
     state.cachedCompanion = true; state.status = 'stopped';
     await act(async () => root.render(<CindyMakeSessionGate sessionId="new-task" deviceId="device-a"><Content /></CindyMakeSessionGate>));
     expect(container.textContent).toContain('session.entry.loading');
+  });
+
+  // A durable shortcut row lacks remote source metadata until the create receipt. Unit tier.
+  it('mounts a pending shortcut immediately for its exact task route', async () => {
+    state.outbox = [{ item: { sessionId: 'new-task' }, deviceId: 'device-a', shortcutStart: {} }];
+    await renderGate();
+    expect(container.textContent).toBe('Composer');
+    expect(state.maker.getSession).not.toHaveBeenCalled();
+    await act(async () => root.render(<CindyMakeSessionGate sessionId="new-task" deviceId="device-a"><Content /></CindyMakeSessionGate>));
+    expect(state.maker.getSession).toHaveBeenCalledExactlyOnceWith('new-task');
+    expect(container.textContent).toContain('session.entry.missing');
   });
 
   it('waits for cold startup and recovers a transient metadata read in the same connection', async () => {

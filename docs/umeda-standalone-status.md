@@ -1,5 +1,24 @@
 # Umeda 独立中转：WIP 进度
 
+## iPhone / iPad 语音快捷指令
+
+安装含新动作的 Umeda 原生包后，在每台设备上配置一次：
+
+1. 在 Apple「快捷指令」新建快捷指令，先添加「听写文本」，选好语言和停止听写方式。
+2. 添加 Umeda 的 **Run New Task in Umeda**，将 **Text** 设为上一步的「听写文本」变量。
+   已配置过 Umeda 草稿动作时，可以保留快捷指令和唤醒词，只替换该动作。
+3. 先点运行。听写结束后，Umeda 在上次新建任务时选的可用电脑上用 Codex 的
+   `gpt-6.2-sol` 创建任务并发送首条消息，也可使用唯一可用的电脑。电脑未提供该模型时，
+   Umeda 会保留听写，并在当前页面提供恢复入口。找不到明确的电脑时，会保留文字并打开任务选择页。
+   如果要接着已有任务或先检查草稿，使用 **Draft Text in Umeda** 动作。
+4. 在 iOS／iPadOS 18 或更新版本，打开「设置 → 辅助功能 → 人声快捷键」，
+   选择刚创建的快捷指令并录入「嗨 Umeda」。使用时先说唤醒词，等听写开始再说指令。
+
+锁屏时打开 Umeda 需要按系统要求解锁。转写文本在本机受系统数据保护的缓存中交接。
+新版 Mac 会用一个请求创建并持久入队，默认使用 Auto Review。旧版 Mac 沿用分步流程。
+新的听写会替换尚未领取的旧听写，缓存保留一天。
+旧版本已缓存的听写可在新版选择去向。
+
 ## KOS 插件退役（2026-12-05，源码）
 
 - Desktop 已直接在 `/kos` 渲染共享 `KnowledgeApp`，由 `main/kos-library/` 持有资料服务；
@@ -27,7 +46,7 @@
   `umeda.asong.one`（`packages/maker-shared/src/clientEndpointOrigins.ts`），GitHub 备份地址改为
   本仓 `Asong6824/umeda`。CN 清单 `config/endpoint.json` 未改，Umeda 不使用 CN 构建。
 - **主动舍弃的功能**：Cindy 账号登录、聊天服务、模型目录与额度（回退随包目录，继承的本机
-  CLI 连接不受影响）、语音输入、插件市场与 Skill Hub、分享、Webhook、Telegram／飞书等官方渠道、
+  CLI 连接不受影响）、Cindy 托管语音输入、插件市场与 Skill Hub、分享、Webhook、Telegram／飞书等官方渠道、
   反馈、头像上传与应用更新说明。这些字段留空即关闭入口，客户端已按此设计。
 - **Agent 运行时不下载**：Claude Code、Codex、Pi 不再从任何 CDN 下载。dev 与正式包都只用本机
   程序（`apps/desktop/src/main/agent-binaries/localRuntime.ts`）：环境变量

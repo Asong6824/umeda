@@ -1,12 +1,15 @@
 import { useEffect, useRef, type MutableRefObject, type Dispatch, type SetStateAction } from 'react';
+import { UMEDA_SHORTCUT_MODEL } from '@cindy/device-link';
 import type { UseDeviceProvidersResult } from '@/device-link/useDeviceProviders';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import { isStoredAgentRestorePending, nextStoredAgentRestoreStep, canResolveStoredAgentRuntime, pickAgentDefaultRuntime, defaultPermissionModeForNewSessionAgent, resolveNewSessionAutoDefault, type NewSessionStoredPreferences, type StoredAgentRestoreState, type NewSessionAgentKind, type NewSessionRuntime, type NewSessionDraft } from './newSession';
-import { buildMobileModelSections, flattenProviderSections, isFastRestorable, type ProviderModelRow } from './providerModelSections';
+import { buildMobileModelSections, flattenProviderSections, isFastRestorable, reconcileEffortForModel, type ProviderModelRow } from './providerModelSections';
 import type { MobileAgentCapabilities, MobileModelOption } from './agentCapabilities';
 import type { MobileModelMemoryAccessors } from './draftModelMemory';
 import type { NewSessionHostDefaults } from './newSessionHostDefaultsCache';
 import { confirmFullAccessChange } from './fullAccessConfirmation';
+
+export { UMEDA_SHORTCUT_MODEL };
 
 export function useNewSessionDefaultSelection({
   newSessionPreferences,
@@ -33,6 +36,7 @@ export function useNewSessionDefaultSelection({
   capabilities,
   modelRows,
   modelSections,
+  shortcutRun,
 }: {
   newSessionPreferences: NewSessionStoredPreferences | null;
   newSessionPreferencesLoaded: boolean;
@@ -58,12 +62,13 @@ export function useNewSessionDefaultSelection({
   capabilities: MobileAgentCapabilities | null;
   modelRows: ProviderModelRow[];
   modelSections: ReturnType<typeof buildMobileModelSections>;
+  shortcutRun?: boolean;
 }) {
   const storedAgentRestoreRef = useRef<StoredAgentRestoreState | null>(null);
   const autoDefaultSnapshotRef = useRef<NewSessionHostDefaults | null | undefined>(undefined);
   useEffect(() => {
     const storedAgentKind = newSessionPreferences?.agentKind;
-    if (!newSessionPreferencesLoaded || !storedAgentKind) return;
+    if (shortcutRun || !newSessionPreferencesLoaded || !storedAgentKind) return;
     if (userTouchedRuntimeRef.current) return;
     const restored = storedAgentRestoreRef.current;
     if (!isStoredAgentRestorePending({
@@ -196,12 +201,13 @@ export function useNewSessionDefaultSelection({
     newSessionPreferencesLoaded,
     preferredDefaultDevice?.deviceId,
     selectedDeviceId,
+    shortcutRun,
   ]);
 
   // 权限记忆恢复:偏好加载后按当前 agent 恢复上次选过的档(一次;对齐桌面 lastByVendor)。
   // storedAgentKind 路径由上面的 effect 覆盖;这里兜住「没存过 agent 但存过权限」的场景。
   useEffect(() => {
-    if (!newSessionPreferencesLoaded || appliedPermissionMemoryRef.current) return;
+    if (shortcutRun || !newSessionPreferencesLoaded || appliedPermissionMemoryRef.current) return;
     appliedPermissionMemoryRef.current = true;
     // 有存储的 agent 时由上面的 agent 恢复 effect 统一处理，避免同一轮出现两个确认框。
     if (newSessionPreferences?.agentKind) return;
@@ -218,14 +224,36 @@ export function useNewSessionDefaultSelection({
     return () => {
       cancelled = true;
     };
-  }, [draft.agentKind, draft.permissionMode, newSessionPreferences, newSessionPreferencesLoaded]);
+  }, [draft.agentKind, draft.permissionMode, newSessionPreferences, newSessionPreferencesLoaded, shortcutRun]);
+
+  useEffect(() => {
+    if (!shortcutRun || userTouchedRuntimeRef.current || !selectedDeviceId || !deviceProviders.ready) return;
+    const rows = flattenProviderSections(buildMobileModelSections({
+      providers: deviceProviders.providers,
+      agentKind: 'codex',
+      visibilityOverrides: deviceProviders.modelVisibilityOverrides,
+    }).sections).filter(({ model }) => model.id === UMEDA_SHORTCUT_MODEL);
+    const hostRuntime = hostRuntimeFor('codex');
+    const row = rows.find(({ provider }) => provider.id === hostRuntime?.providerId) ?? rows[0];
+    const model = row?.model.id ?? '';
+    const providerId = row?.provider.id ?? null;
+    const effort = row ? reconcileEffortForModel(row.model, hostRuntime?.model === model ? hostRuntime.effort : '') : '';
+    setDraft(current => {
+      if (userTouchedRuntimeRef.current || selectedDeviceRef.current !== selectedDeviceId) return current;
+      if (current.agentKind === 'codex' && current.model === model && current.providerId === providerId && current.effort === effort) return current;
+      return { ...current, agentKind: 'codex', model, providerId, effort, fastMode: false };
+    });
+    settleRuntime('shortcut-default', selectedDeviceId);
+  }, [shortcutRun, selectedDeviceId, deviceProviders.ready, deviceProviders.providers,
+    deviceProviders.modelVisibilityOverrides, hostRuntimeFor, hostDraftDefaults,
+    userTouchedRuntimeRef, selectedDeviceRef, setDraft, settleRuntime]);
 
   // 新建任务默认运行配置 = 被控电脑记住的当前 agent 新建任务默认(model+effort+来源,与桌面远程新建同源);
   // 没有则优先区域默认、再用模型列表最上面那个。一旦用户手动选过模型即不再覆盖;切设备(未手动选过)按新设备重算。
   // 决策逻辑全在纯函数 resolveNewSessionAutoDefault 里(便于单测);此 effect 只负责"调纯函数 → setDraft + 更新 ref"。
   // 被控电脑默认与 providers 都是异步到达,任一就绪后此 effect 再触发。
   useEffect(() => {
-    if (!newSessionPreferencesLoaded) return;
+    if (shortcutRun || !newSessionPreferencesLoaded) return;
     const result = resolveNewSessionAutoDefault({
       userTouched: userTouchedRuntimeRef.current,
       appliedDeviceId: autoDefaultSnapshotRef.current === hostDraftDefaults ? autoDefaultDeviceRef.current : null,
@@ -255,7 +283,9 @@ export function useNewSessionDefaultSelection({
     const storedPermissionMode = appliedPermissionMemoryRef.current
       ? undefined
       : newSessionPreferences?.permissionModeByAgent[nextAgentKind];
-    const nextPermissionMode = appliedPermissionMemoryRef.current
+    const nextPermissionMode = nextAgentKind !== draft.agentKind
+      ? defaultPermissionModeForNewSessionAgent(nextAgentKind)
+      : appliedPermissionMemoryRef.current
       ? draft.permissionMode
       : storedPermissionMode ?? defaultPermissionModeForNewSessionAgent(nextAgentKind);
     let cancelled = false;
@@ -298,6 +328,6 @@ export function useNewSessionDefaultSelection({
         autoDefaultSnapshotRef.current = previousAutoDefaultSnapshot;
       }
     };
-  }, [capabilities?.availableModels, deviceProviders.providers, deviceProviders.loading, draft.effort, draft.permissionMode, draft.agentKind, modelRows, deviceProviders.ready, deviceProviders.modelVisibilityOverrides, deviceProviders.unsupported, modelSections.connected.length, newSessionPreferences, newSessionPreferencesLoaded, selectedDeviceId, hostDefaultsSettled, hostDraftDefaults, hostRuntimeFor]);
+  }, [capabilities?.availableModels, deviceProviders.providers, deviceProviders.loading, draft.effort, draft.permissionMode, draft.agentKind, draft.model, modelRows, deviceProviders.ready, deviceProviders.modelVisibilityOverrides, deviceProviders.unsupported, modelSections.connected.length, newSessionPreferences, newSessionPreferencesLoaded, selectedDeviceId, hostDefaultsSettled, hostDraftDefaults, hostRuntimeFor, shortcutRun]);
 
 }

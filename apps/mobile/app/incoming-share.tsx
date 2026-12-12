@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { ChevronRight, Link, MessageSquare, Plus, Search, X } from 'lucide-react-native';
+import { ChevronRight, Link, Mic, MessageSquare, Plus, Search, X } from 'lucide-react-native';
 import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
 import { useIsFocused, useNavigation, useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -48,7 +48,8 @@ export default function IncomingShareScreen() {
   const { accountGeneration } = useAuth();
   const { readDeviceList, openLink, invoke, status, presenceVersion } = useDeviceLink();
   const revoked = useRevokedDevices();
-  const roster = useTeammateRoster(focused && !!batch);
+  const isShortcut = batch?.source !== undefined;
+  const roster = useTeammateRoster(focused && !!batch && !isShortcut);
   const [query, setQuery] = useState('');
   const [directory, setDirectory] = useState<{ owner: number; devices: NewSessionDeviceOption[]; tasks: Task[] } | null>(null);
   const tasks = directory?.owner === accountGeneration ? directory.tasks.filter(item => !revoked.has(item.deviceId)) : [];
@@ -99,25 +100,27 @@ export default function IncomingShareScreen() {
   const needle = query.normalize('NFKC').trim().toLocaleLowerCase(i18n.language);
   const rows = useMemo<Row[]>(() => {
     const matches = (title: string) => title.normalize('NFKC').toLocaleLowerCase(i18n.language).includes(needle);
-    const companions = roster.items.filter(item => matches(`${resolveRemoteText(item.item.display.title, i18n.language)} ${item.host.deviceName}`));
+    const companions = isShortcut ? [] : roster.items.filter(item => matches(`${resolveRemoteText(item.item.display.title, i18n.language)} ${item.host.deviceName}`));
     const matchingTasks = tasks.filter(item => matches(`${item.session.title} ${item.deviceName}`))
       .sort((a, b) => (Date.parse(getSessionListActivityAt(b.session)) || 0) - (Date.parse(getSessionListActivityAt(a.session)) || 0));
     const result: Row[] = [{ key: 'new', kind: 'new' }];
-    if (companions.length || !needle) result.push({ key: 'companions', kind: 'heading', label: t('composer.incomingShare.companions') });
-    if (companions.length) result.push({ key: 'companion-strip', kind: 'companions', items: companions });
-    if (roster.loading) result.push({ key: 'companions-loading', kind: 'status', loading: true });
-    else if (!companions.length && !needle) result.push({ key: 'companions-empty', kind: 'status', label: t('composer.incomingShare.noCompanions') });
-    if (roster.error) result.push({ key: 'companions-retry', kind: 'status', retry: 'roster', label: t('composer.incomingShare.retry') });
+    if (!isShortcut) {
+      if (companions.length || !needle) result.push({ key: 'companions', kind: 'heading', label: t('composer.incomingShare.companions') });
+      if (companions.length) result.push({ key: 'companion-strip', kind: 'companions', items: companions });
+      if (roster.loading) result.push({ key: 'companions-loading', kind: 'status', loading: true });
+      else if (!companions.length && !needle) result.push({ key: 'companions-empty', kind: 'status', label: t('composer.incomingShare.noCompanions') });
+      if (roster.error) result.push({ key: 'companions-retry', kind: 'status', retry: 'roster', label: t('composer.incomingShare.retry') });
+    }
     if (matchingTasks.length || !needle) result.push({ key: 'tasks', kind: 'heading', label: t('composer.incomingShare.tasks') });
     for (const item of matchingTasks)
       result.push({ key: `task:${incomingShareDestination(item.deviceId, item.session.id)}`, kind: 'task', item });
     if (loading) result.push({ key: 'tasks-loading', kind: 'status', loading: true });
     else if (!matchingTasks.length && !needle) result.push({ key: 'tasks-empty', kind: 'status', label: t('composer.incomingShare.noTasks') });
     if (error) result.push({ key: 'tasks-retry', kind: 'status', retry: 'tasks', label: t('composer.incomingShare.retry') });
-    if (needle && !loading && !roster.loading && !error && !roster.error && !companions.length && !matchingTasks.length)
+    if (needle && !loading && !error && (isShortcut || (!roster.loading && !roster.error)) && !companions.length && !matchingTasks.length)
       result.push({ key: 'no-matches', kind: 'status', label: t('composer.incomingShare.noMatches') });
     return result;
-  }, [needle, i18n.language, t, roster.items, roster.loading, roster.error, tasks, loading, error]);
+  }, [needle, isShortcut, i18n.language, t, roster.items, roster.loading, roster.error, tasks, loading, error]);
   const text = batch ? incomingShareText(batch.payloads) : '';
   const files = batch?.payloads.filter(item => item.shareType !== 'text' && item.shareType !== 'url') ?? [];
   const handoffBatchId = useRef<string | null>(null);
@@ -137,9 +140,12 @@ export default function IncomingShareScreen() {
     leaveIncomingShareChooser(batch && handoffBatchId.current !== batch.id ? batch.id : null,
       () => navigation.dispatch(data.action));
   });
+  useEffect(() => { if (isShortcut) setQuery(''); }, [batch?.id, isShortcut]);
   const back = () => goBackGuarded(router);
+  const searchKey = isShortcut ? 'plugins.searchTasks' : 'composer.incomingShare.search';
+  const TextIcon = isShortcut ? Mic : Link;
   return <SafeAreaView edges={simpleScreenSafeAreaEdges()} style={styles.root}>
-    <SimpleStackHeader title={t('composer.incomingShare.title')} onBack={back} />
+    <SimpleStackHeader title={t(isShortcut ? 'session.shortcutDraft.chooseTask' : 'composer.incomingShare.title')} onBack={back} />
     {!batch ? <Text style={styles.status}>{t('composer.incomingShare.empty')}</Text> : <KeyboardAvoidingView
       style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.preview} testID="incomingShare.preview">
@@ -148,7 +154,7 @@ export default function IncomingShareScreen() {
             ? <Image source={{ uri: files[0]!.contentUri ?? files[0]!.value }} style={styles.previewImage}
               accessibilityLabel={files[0]!.originalName || t('composer.incomingShare.file')} />
             : <View style={styles.previewIcon}><FileTypeIcon name={files[0]!.originalName || ''} size={iconSize.action} /></View>
-            : <View style={styles.previewIcon}><Link color={colors.textSecondary} size={iconSize.action} strokeWidth={iconStroke.regular} /></View>}
+            : <View style={styles.previewIcon}><TextIcon color={colors.textSecondary} size={iconSize.action} strokeWidth={iconStroke.regular} /></View>}
           <View style={styles.rowContent}>
             {!!text && <Text numberOfLines={2} style={styles.body}>{text.replace(/\n{2,}/g, '\n')}</Text>}
             {!!files.length && <Text numberOfLines={1} style={styles.title}>{files[0]!.originalName || t('composer.incomingShare.file')}</Text>}
@@ -160,7 +166,7 @@ export default function IncomingShareScreen() {
       <View style={styles.search}>
         <Search color={colors.textSecondary} size={iconSize.md} strokeWidth={iconStroke.regular} />
         <TextInput value={query} onChangeText={setQuery} style={styles.searchInput} testID="incomingShare.search"
-          placeholder={t('composer.incomingShare.search')} accessibilityLabel={t('composer.incomingShare.search')}
+          placeholder={t(searchKey)} accessibilityLabel={t(searchKey)}
           placeholderTextColor={colors.textPlaceholder} autoCorrect={false} autoCapitalize="none" returnKeyType="search" />
         {!!query && <Pressable accessibilityRole="button" accessibilityLabel={t('composer.incomingShare.clearSearch')}
           style={({ pressed }) => [styles.clear, pressed && mobileInteractionStyles.pressed]} onPress={() => setQuery('')}>

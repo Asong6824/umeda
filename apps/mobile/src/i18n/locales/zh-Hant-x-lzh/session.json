@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "擇任務",
+    "unavailable": "未能讀捷徑之稿。"
+  },
   "githubPrs": {
     "title": "掌 PR 連結",
     "hint": "頂列至多示 3 個，固定之 PR 居先",

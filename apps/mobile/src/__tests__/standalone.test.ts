@@ -8,6 +8,31 @@
 import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true, UMEDA_LOCAL_OWNER: 'local-v1' }));
 vi.mock('expo-crypto', () => ({ getRandomBytes: () => new Uint8Array(32) }));
+vi.mock('react', async (importOriginal) => ({
+  ...await importOriginal<typeof import('react')>(),
+  useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
+}));
+const shortcutFiles = vi.hoisted(() => new Map<string, { payload: string; timestamp: number }>());
+vi.mock('expo-file-system', () => {
+  class File {
+    constructor(readonly name: string) {}
+    get uri() { return this.name; }
+    get exists() { return shortcutFiles.has(this.name); }
+    get size() { return shortcutFiles.get(this.name)?.payload.length ?? 0; }
+    get lastModified() { return shortcutFiles.get(this.name)?.timestamp; }
+    textSync() { return shortcutFiles.get(this.name)!.payload; }
+    delete() { shortcutFiles.delete(this.name); }
+  }
+  return {
+    File,
+    Paths: { cache: '' },
+    Directory: class {
+      create() {}
+      list() { return [...shortcutFiles.keys()].map(name => new File(name)); }
+      watch() { return { remove() {} }; }
+    },
+  };
+});
 const storage = vi.hoisted(() => new Map<string, string>());
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
   getItem: vi.fn(async (key: string) => storage.get(key) ?? null),
@@ -21,6 +46,8 @@ import { getSecureItem } from '@/auth/secureStorage';
 import { getMobileAuthOwner, setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { __testing, selfHostedRelayAuthorizationFor, setActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { buildMobileSessionDeepLink, parseSessionDeepLinkUrl, parseProjectDeepLinkUrl } from '@/session/sessionLinks';
+import { watchUmedaShortcutDrafts } from '@/session/umedaShortcutDraftInbox';
+import { consumeIncomingShareBatch, getShortcutRunBatch, incomingShareText, selectIncomingShareDestination, shortcutRunDestination, useIncomingShareBatch } from '@/session/incomingShare';
 
 afterEach(() => { setMobileAuthOwner(null); storage.clear(); __testing.reset(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -68,6 +95,47 @@ it('opens standalone task links in its own app and still recognizes desktop task
   expect(parseProjectDeepLinkUrl('umeda://project/%2Frepo')).toEqual({ workingDir: '/repo' });
   expect(AUTH_REGION).toBe('global');
   expect(APP_SCHEME).toBe('umeda');
+});
+
+// Unit: drafts from both installed action versions must open without a bound task.
+// The newest protected file reaches the live chooser once and is removed on acknowledgement.
+it.each([1, 2, 3])('stages a version %s recording for a fresh destination choice', version => {
+  setMobileAuthOwner('local-v1');
+  const file = '12345678-1234-1234-1234-123456789abc.json';
+  const older = '12345678-1234-1234-1234-123456789abe.json';
+  const text = '运行测试';
+  const time = Date.now();
+  shortcutFiles.set(older, { payload: JSON.stringify({ version: 2, text: '较早的听写' }), timestamp: time - 1 });
+  shortcutFiles.set(file, {
+    payload: JSON.stringify({ version, text, ...(version === 1 ? { link: 'umeda://session/old?device=old' } : {}) }),
+    timestamp: time,
+  });
+  const reportError = vi.fn();
+  const watcher = watchUmedaShortcutDrafts(reportError);
+  try {
+    const batch = useIncomingShareBatch()!;
+    expect(batch.source).toBe(version === 3 ? 'shortcut-run' : 'shortcut');
+    expect(batch.destination).toBeUndefined();
+    expect(batch.id).not.toContain(text);
+    expect(incomingShareText(batch.payloads)).toBe(text);
+    expect(shortcutFiles.has(file)).toBe(true);
+    expect(shortcutFiles.has(older)).toBe(false);
+    expect(getShortcutRunBatch(batch.id, 'mac')).toBeNull();
+    const destination = shortcutRunDestination('mac');
+    expect(selectIncomingShareDestination(batch.id, destination)).toBe(true);
+    watcher.refresh();
+    expect(useIncomingShareBatch()?.destination).toBe(destination);
+    expect(getShortcutRunBatch(batch.id, 'other-mac')).toBeNull();
+    expect(getShortcutRunBatch(batch.id, 'mac')?.sessionId ?? null).toBe(version === 3 ? file.slice(0, -5) : null);
+    expect(consumeIncomingShareBatch(batch.id)).toBe(true);
+    watcher.refresh();
+    expect(useIncomingShareBatch()).toBeNull();
+    expect(shortcutFiles.has(file)).toBe(false);
+    expect(reportError).not.toHaveBeenCalled();
+  } finally {
+    watcher.remove();
+    shortcutFiles.clear();
+  }
 });
 
 it('refuses official requests before networking even when an account token is supplied', async () => {

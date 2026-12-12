@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "Elegir una tarea",
+    "unavailable": "No se pudo cargar el borrador del atajo."
+  },
   "githubPrs": {
     "title": "Administrar enlaces de PR",
     "hint": "Hasta 3 en el encabezado; los PR fijados aparecen primero",

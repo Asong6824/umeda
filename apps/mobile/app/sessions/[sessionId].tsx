@@ -1225,10 +1225,14 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   // A failed roster read leaves presence unknown after reconnect. Allow the
   // existing link/subscription path to establish reachability instead of
   // blocking both history and sync until a presence change happens to arrive.
-  const remoteHistoryAvailable = status === 'online' && getPresenceAvailability(deviceId) !== false;
   // Unknown presence while connecting is loading, not evidence of a lost computer.
   const showCachedHistoryNotice = shouldShowCachedHistoryNotice(status, getPresenceAvailability(deviceId));
   const currentSession = useRemoteSessionDetail(deviceId, sessionId);
+  const rawOutboxRecords = useSyncExternalStore(mobileDurableOutbox.subscribe, mobileDurableOutbox.getSnapshot);
+  const durableOutboxRecords = useMemo(() => rawOutboxRecords.filter((record) => record.accountId === outboxOwner.accountKey && !isDurableOutboxSettled(record)), [rawOutboxRecords, outboxOwner]);
+  const shortcutStarting = durableOutboxRecords.some(record => record.item.sessionId === sessionId
+    && record.deviceId === deviceId && record.shortcutStart);
+  const remoteHistoryAvailable = status === 'online' && getPresenceAvailability(deviceId) !== false && !shortcutStarting;
   const sideChatParent = useRemoteSessionDetail(deviceId, currentSession?.source === 'side-chat' ? (currentSession.parentSessionId ?? '')
       : '');
   const sideChatBoundary = currentSession?.source === 'side-chat' ? Date.parse(currentSession.createdAt) : undefined;
@@ -1787,8 +1791,6 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   // ref 在 send() 同步段立即置位,后续点击当场拦下(同 new.tsx creatingRef /
   // voiceStopInFlightRef 的既有模式)。
   const sendInFlightRef = useRef(false);
-  const rawOutboxRecords = useSyncExternalStore(mobileDurableOutbox.subscribe, mobileDurableOutbox.getSnapshot);
-  const durableOutboxRecords = useMemo(() => rawOutboxRecords.filter((record) => record.accountId === outboxOwner.accountKey && !isDurableOutboxSettled(record)), [rawOutboxRecords, outboxOwner]);
   const outboxItems = useMemo(() => durableOutboxRecords
     .filter((r) => r.deviceId === deviceId && r.item.sessionId === sessionId && r.accountId === getMobileAuthOwner().accountKey)
     .map(durableOutboxDisplayItem), [durableOutboxRecords, deviceId, sessionId]);
@@ -2276,8 +2278,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   );
   const collabWorkerDeviceId = collab.workerForm.form.executionDeviceId ?? deviceId;
   const collabDeviceProviders = useDeviceProviders(collabWorkerDeviceId || undefined, collab.workerForm.modelPicker.open);
-  const collabModelPricing = useDeviceModelPricing(collabWorkerDeviceId || undefined);
-  const collabApiKeyStatus = useDeviceApiKeyStatus(collabWorkerDeviceId || undefined);
+  const collabModelPricing = useDeviceModelPricing(shortcutStarting ? undefined : collabWorkerDeviceId || undefined);
+  const collabApiKeyStatus = useDeviceApiKeyStatus(shortcutStarting ? undefined : collabWorkerDeviceId || undefined);
   // SSH 远端 Lead 的 Worker 只能用远端可路由的来源(与桌面创建 Worker 面板同口径)。
   const collabWorkerProviders = useMemo(
     () => orcaWorkerProvidersForLead(collabDeviceProviders.providers, !!currentSession?.remoteHostId?.trim()),
@@ -2966,8 +2968,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
     [composerAgentCatalog.providers, composerAgentCatalog.modelVisibilityOverrides, composerDisplayAgentKind, composerDisplaySession],
   );
   // 模型列表元信息(单价 / 折扣版 key presence)—— 与新建会话页同一套隧道缓存 hook。
-  const deviceModelPricing = useDeviceModelPricing(deviceId || undefined);
-  const deviceApiKeyStatus = useDeviceApiKeyStatus(deviceId || undefined);
+  const deviceModelPricing = useDeviceModelPricing(shortcutStarting ? undefined : deviceId || undefined);
+  const deviceApiKeyStatus = useDeviceApiKeyStatus(shortcutStarting ? undefined : deviceId || undefined);
   // 会话「非选中模型」effort/fast 的镜像 accessors:乐观写本地镜像 + 双写穿被控端
   // (set-session-model-pref 写真实会话记忆 / apply-new-maker-draft-pref 同步草稿默认,
   // 对齐桌面 CCAgentSessionView 的 device-link 分支;旧被控端 CHANNEL_NOT_ALLOWED 静默降级)。
@@ -3355,6 +3357,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
       kind: readRouteParam(params.resourceKind) ?? '', id: readRouteParam(params.resourceId) ?? '',
     })],
     ready: composerDraftHydrated && canUseComposer && companionEntry.ready && !queueEditingRef.current && !messageEditingRef.current,
+    shortcutReady: appStateActive && currentSession?.status === 'active' && !currentSession.pendingLocalCreation
+      && !isDeviceAccessRevoked && !sending && voiceState !== 'listening' && !voiceIsProcessing,
     appendText: (text) =>
       setComposerDraft((current) => [current, text].filter(Boolean).join('\n\n')),
     attachmentCount: attachments.length,
@@ -3658,7 +3662,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   }, [applyComposerDocument, composerDraftHydrated, quotes, sessionId]);
 
   useEffect(() => {
-    if (!currentAgentKind || !deviceId) {
+    if (!currentAgentKind || !deviceId || shortcutStarting) {
       capabilitiesLoadSeqRef.current += 1;
       setCapabilities(null);
       setCapabilitiesLoading(false);
@@ -3718,7 +3722,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
       cancelled = true;
       unsubscribe();
     };
-  }, [currentAgentKind, deviceId, maker, openLink]);
+  }, [currentAgentKind, deviceId, maker, openLink, shortcutStarting]);
 
   useEffect(() => {
     if (
@@ -3825,7 +3829,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   ]);
 
   useEffect(() => {
-    if (!deviceId || !sessionAgentSwitchSupported) {
+    if (!deviceId || !sessionAgentSwitchSupported || shortcutStarting) {
       agentSwitchIntentLoadSeqRef.current += 1;
       return;
     }
@@ -3853,7 +3857,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
     return () => {
       cancelled = true;
     };
-  }, [connectionEpoch, deviceId, lastSyncedAt, maker, openLink, sessionAgentSwitchSupported, sessionId]);
+  }, [connectionEpoch, deviceId, lastSyncedAt, maker, openLink, sessionAgentSwitchSupported, sessionId, shortcutStarting]);
 
   const syncSession = useCallback(async (syncRun: RemoteSyncRun) => {
     const snapshotStartedAt = Date.now();
@@ -4195,6 +4199,11 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
     () => requestSync({ reason: 'passive-refresh' }),
     [requestSync],
   );
+  const previousShortcutStart = useRef(false);
+  useEffect(() => {
+    if (previousShortcutStart.current && !shortcutStarting) void load();
+    previousShortcutStart.current = shortcutStarting;
+  }, [load, shortcutStarting]);
   useEffect(() => {
     if (messageReloadRevision === 0) return;
     if (handledMessageReloadRevisionRef.current === messageReloadRevision) return;

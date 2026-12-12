@@ -159,6 +159,27 @@ describe('local CLI API connections', () => {
       '{"apiKeyHelper":"must-not-execute","model":"some-model"}' }))).toEqual([]);
   });
 
+  // Unit regression: Shortcuts used the first imported Claude model, but a
+  // configured display name in ANTHROPIC_MODEL was sent as the upstream ID.
+  // Existing fixtures only set IDs, so they never exposed the duplicate alias.
+  it('imports the ID paired with a configured Claude display name', async () => {
+    const [connection] = await discoverLocalCliProviders(fixture({ '.claude/settings.json': JSON.stringify({ env: {
+      ANTHROPIC_BASE_URL: 'https://claude-relay.example/anthropic',
+      ANTHROPIC_AUTH_TOKEN: 'fixture-claude-key',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'custom-opus',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'custom-sonnet',
+      ANTHROPIC_DEFAULT_SONNET_MODEL_NAME: 'Custom Sonnet',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'Custom Haiku',
+    } }) }, { ANTHROPIC_MODEL: 'Custom Sonnet' }));
+
+    const models = buildUserProvider(connection.config).models['claude-code'];
+    expect(models?.map(model => [model.id, model.name])).toEqual([
+      ['custom-sonnet', 'Custom Sonnet'],
+      ['custom-opus', 'custom-opus'],
+      ['Custom Haiku', 'Custom Haiku'],
+    ]);
+  });
+
   it('keeps custom headers main-only and does not read user settings in UI mock mode', async () => {
     const io = fixture({ '.codex/config.toml': codexConfig + '\n[model_providers.relay.http_headers]\nx-tenant = "private-tenant"',
       '.codex/auth.json': '{"OPENAI_API_KEY":"fixture-key"}' });

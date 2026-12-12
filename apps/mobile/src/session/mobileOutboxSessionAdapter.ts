@@ -1,4 +1,5 @@
 import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { DeviceLinkError } from '@cindy/device-link';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
 import { cindyMakeOutboxPolicy } from './cindyMakeOutboxPolicy';
 import { isDurableOutboxHandedOff, isDurableOutboxSettled, type DurableOutboxRecord } from './durableOutbox';
@@ -67,9 +68,15 @@ export function createOutboxSessionAccess(deps: OutboxSessionAccessDeps) {
         if (!deps.getRecords().includes(record)) throw new Error('OUTBOX_STALE_WRITE');
         if (hidden(record)) throw new Error('OUTBOX_SESSION_DISABLED');
       };
-      guardRecord();
+      const preSend = () => {
+        guardRecord();
+        if (record.shortcutStart && !deps.isForeground()) {
+          throw new DeviceLinkError('NOT_CONNECTED', 'Shortcut delivery paused');
+        }
+      };
+      preSend();
       const result = await deps.invoke(deviceId, channel, args, {
-        preSend: guardRecord,
+        preSend,
       });
       guardRecord();
       return result as never;
@@ -91,6 +98,7 @@ export function createOutboxSessionAccess(deps: OutboxSessionAccessDeps) {
   };
   const canRun = (record: DurableOutboxRecord) =>
     !record.chat && deps.isForeground() &&
+    !(record.shortcutStart && (hidden(record) || record.state === 'failed')) &&
     (hidden(record) ||
       isDurableOutboxSettled(record) ||
       (!record.suspended &&
@@ -139,15 +147,17 @@ export function createOutboxMessageLeases(deps: OutboxMessageLeaseDeps) {
         deps.store.upsertDeviceSession(
           record.deviceId,
           record.creation.deviceName,
-          sessionFromCreateResult(
+          { ...sessionFromCreateResult(
             { sessionId: record.item.sessionId },
             {
               ...record.creation.draft,
               attachments: outboxItemAttachments(record.item),
             },
-          ),
+          ), ...(record.shortcutStart ? { pendingLocalCreation: true } : {}) },
         );
       }
+      // An uncreated shortcut has no remote history to lease yet.
+      if (record.shortcutStart) continue;
       if (!deps.needsReconciliation(record)) continue;
       const key = outboxSessionKey(record);
       keys.add(key);

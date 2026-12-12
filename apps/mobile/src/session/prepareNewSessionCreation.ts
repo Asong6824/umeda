@@ -59,6 +59,7 @@ export type NewSessionCreationPreparationServices =
 
 export interface NewSessionCreationPreparationInput {
   effectiveDraft: NewSessionDraft;
+  shortcutRunId?: string;
   outboxRecoveryRef: RefObject<DurableOutboxRecord | null>;
   selectedDeviceId: string;
   selectedDeviceName: string;
@@ -181,7 +182,7 @@ export async function prepareNewSessionCreation(
   const recoveryIdentity = recovering
     ? outboxCreationRetryIdentity(recovering, createNewSessionId)
     : null;
-  const sessionId = recoveryIdentity?.sessionId ?? createNewSessionId();
+  const sessionId = recoveryIdentity?.sessionId ?? input.shortcutRunId ?? createNewSessionId();
   if (recovering) {
     // Editing creation parameters is allowed only after the original task is proven absent.
     let found = false;
@@ -221,7 +222,7 @@ export async function prepareNewSessionCreation(
   if (!isCurrentOwner()) return;
   input.onHoldDurableCreation(holdNewSessionCreationDraft(sessionId));
   const firstMessageClientId =
-    recovering?.item.clientId ?? createOutboxClientId();
+    recovering?.item.clientId ?? input.shortcutRunId ?? createOutboxClientId();
   const useDurableCreation = legacyPlanRestore === null;
   if (recovering && !useDurableCreation)
     throw new Error(t("session.outbox.legacyPlanRecovery"));

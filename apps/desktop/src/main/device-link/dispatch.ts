@@ -15,6 +15,8 @@ import {
   SETUP_SNAPSHOT_CHANNEL,
   SETUP_TRANSFER_CHANNEL,
   TASK_MIGRATION_CHANNEL,
+  UMEDA_SHORTCUT_START_CHANNEL,
+  UMEDA_SHORTCUT_START_CAPABILITY,
   encodeSessionTagCatalog,
   decodeSessionTagCatalog,
   decodeModelSpeedPayload,
@@ -133,7 +135,8 @@ import { createLogger } from '../logger';
 import { projectMobileMessagePage, projectMobileToolPush } from './mobileToolProjection';
 import { normalizeSessionProviderId } from '../maker-host/session-provider-store.js';
 import { readDeviceLinkSettings } from './settings-store';
-import { noteControllerAccessAllowed, noteControllerAccessDenied, syncRemoteControlAccessGeneration } from './remoteControlAccess.js';
+import { deviceAccessGeneration, noteControllerAccessAllowed, noteControllerAccessDenied,
+  remoteControlAccessGeneration, syncRemoteControlAccessGeneration } from './remoteControlAccess.js';
 import { PLUGIN_OAUTH_CHANNEL, PROVIDER_GROUP_REMOTE_CHANNEL } from '@cindy/device-link';
 import { requestPluginOauth, invalidatePluginOauth } from '../plugin-oauth/runtime.js';
 import { dispatchLocalInvoke } from './invoke-registry';
@@ -3008,7 +3011,7 @@ function handleLinkOpen(
     client.sendLinkAccept(src, requestId, {
       appVersion: app.getVersion(),
       allowlistHash: computeAllowlistHash(),
-      capabilities: [DEVICE_LINK_CAPABILITY_HISTORY_VIEW_V1, DEVICE_LINK_CAPABILITY_BACKGROUND_LINK_V1, DEVICE_LINK_CAPABILITY_GITHUB_READ_V1],
+      capabilities: [DEVICE_LINK_CAPABILITY_HISTORY_VIEW_V1, DEVICE_LINK_CAPABILITY_BACKGROUND_LINK_V1, DEVICE_LINK_CAPABILITY_GITHUB_READ_V1, UMEDA_SHORTCUT_START_CAPABILITY],
     });
   } catch (err) {
     // 背压等瞬时失败:短退避重试(见 LINK_ACCEPT_RETRY_DELAYS_MS 注释),
@@ -5025,6 +5028,16 @@ async function executeRemoteInvoke(src: string, payload: InvokePayload | undefin
       }
     }
 
+    const shortcutAccess = payload.channel === UMEDA_SHORTCUT_START_CHANNEL
+      ? { control: remoteControlAccessGeneration(), device: deviceAccessGeneration(src) } : null;
+    const assertShortcutControllerCurrent = shortcutAccess ? () => {
+      if (!broadcastTap.isDataOwnerBroadcastScopeCurrent(invocationOwner) || !ordinaryPeer
+        || !readDeviceLinkSettings().remoteControlEnabled || isControllerRevoked(src)
+        || shortcutAccess.control !== remoteControlAccessGeneration()
+        || shortcutAccess.device !== deviceAccessGeneration(src)) {
+        throw new Error('[ACCESS_REVOKED] Remote control is no longer allowed');
+      }
+    } : undefined;
     const historyView = (payload.channel === 'local-db:messages:view' || payload.channel === 'local-db:messages:view-intent')
       && typeof args[0] === 'string' ? subscriptions.prepareHistoryView(src, args[0]) : undefined;
     if (hasRemoteBotSessionLookup()) await timing.measure('authorizeBefore', () => assertRemoteBotInvocationAllowed(args, payload.channel));
@@ -5042,6 +5055,7 @@ async function executeRemoteInvoke(src: string, payload: InvokePayload | undefin
         controllerPlatform: getControllerPlatform(src),
         // 来源展示名快照:presence / 目录权威名优先,其次控制帧自报名;只用于归属展示。
         controllerName: resolveControllerName(src, undefined),
+        assertControllerCurrent: assertShortcutControllerCurrent,
         historyView,
       },
       // provider:list 的首参只承载隧道能力协商，不进入本机 IPC handler。

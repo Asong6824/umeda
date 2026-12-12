@@ -73,6 +73,11 @@ module.exports = {
         filePath: "plugins/usage-widgets",
         reasons: ["home-screen widget extension native source"],
       },
+      ...(process.env.EXPO_PUBLIC_UMEDA_MODE !== '0' ? [{
+        type: "dir",
+        filePath: "plugins/umeda-shortcuts",
+        reasons: ["Umeda App Intents native source"],
+      }] : []),
       ...[
         "../desktop/native/menubar/BarlowCondensed-Medium.ttf",
         "../desktop/native/menubar/BarlowCondensed-SemiBold.ttf",

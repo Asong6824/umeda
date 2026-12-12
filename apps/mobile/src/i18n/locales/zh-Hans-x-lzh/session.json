@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "择任务",
+    "unavailable": "未能读快捷指令之稿。"
+  },
   "githubPrs": {
     "title": "掌 PR 链接",
     "hint": "顶列至多示 3 个，固定之 PR 居先",

@@ -21,6 +21,10 @@ export interface DurableOutboxDeliveryDeps {
   store: ReturnType<typeof createDurableOutbox>;
   isCurrent(): boolean;
   canRun(record: DurableOutboxRecord): boolean;
+  /** File cleanup gates attachment delivery, while text-only shortcuts need only the ledger. */
+  beforeOrdinaryDelivery?(): Promise<unknown>;
+  startShortcut?(record: DurableOutboxRecord): Promise<void>;
+  describeShortcut?(error: unknown): string;
   relayDelivery?(record: DurableOutboxRecord, update: (patch: Partial<DurableOutboxRecord>) => Promise<DurableOutboxRecord>): Promise<'fallback' | 'waiting' | 'accepted' | 'cancelled'>;
   sessionPolicy?(record: DurableOutboxRecord): Promise<OutboxSessionPolicy>;
   projection(record: DurableOutboxRecord): Promise<DeliveryProjection>;
@@ -146,6 +150,21 @@ export function createDurableOutboxDelivery(deps: DurableOutboxDeliveryDeps) {
       if (current(record)) await finish();
     };
     try {
+      if (record.shortcutStart && !isDurableOutboxSettled(record)) {
+        if (!deps.startShortcut || record.state === 'failed' || !deps.canRun(record)) return;
+        if (record.state !== 'sending') {
+          await update({ state: 'sending', enqueueStarted: true, error: undefined });
+        }
+        if (!current(record) || !deps.canRun(record)) return;
+        await deps.startShortcut(record);
+        await update({ state: 'host-owned', retrySafe: true, shortcutStart: undefined, error: undefined });
+        attempts.delete(id(record));
+        due.set(id(record), Date.now() + 1_000);
+        await deps.accepted?.(record);
+        return;
+      }
+      await deps.beforeOrdinaryDelivery?.();
+      if (!current(record)) return;
       if (!isDurableOutboxSettled(record) && deps.relayDelivery) {
         const outcome = await deps.relayDelivery(record, async patch => { await update(patch); return record; });
         if (!current(record)) return;
@@ -413,19 +432,23 @@ export function createDurableOutboxDelivery(deps: DurableOutboxDeliveryDeps) {
         id(record),
         Date.now() + Math.min(30_000, 1_000 * 2 ** Math.min(count, 5)),
       );
+      const retryable = deps.retryable(error);
+      if (record.shortcutStart && !retryable) due.delete(id(record));
       // Never turn an uncertain write into a fresh message or discard its ID.
       await update({
         state:
           isDurableOutboxSettled(record)
             ? record.state
+            : record.shortcutStart
+              ? (retryable ? 'confirming' : 'failed')
             : record.relay && record.relay.state !== 'accepted'
               ? record.state === 'failed' ? 'failed' : 'queued'
             : record.state === "sending"
               ? "confirming"
-              : deps.retryable(error)
+              : retryable
                 ? record.state
                 : "failed",
-        error: deps.describe(error),
+        error: record.shortcutStart && deps.describeShortcut ? deps.describeShortcut(error) : deps.describe(error),
         failedUploadSlot: uploadingSlot,
         ...(!isDurableOutboxSettled(record) && deps.mediaFailed?.(error) && record.uploads.length
           ? { refreshUploads: true }

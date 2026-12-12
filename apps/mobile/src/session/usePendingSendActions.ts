@@ -29,7 +29,7 @@ export function usePendingOutboxActions({
   const retryOutboxItem = useCallback((clientId: string) => {
     const record = findDurableOutboxRecord(clientId);
     if (!record || record.state !== 'failed') return;
-    if (record.creation && !record.prepared && !record.template) {
+    if (!record.shortcutStart && record.creation && !record.prepared && !record.template) {
       const owner = getMobileAuthOwner();
       void mobileDurableOutbox.update(record, { suspended: true }).then(() => {
         if (isMobileAuthOwnerCurrent(owner) && outboxSessionAliveRef.current === sessionId) {

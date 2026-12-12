@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "Aufgabe auswählen",
+    "unavailable": "Der Kurzbefehl-Entwurf konnte nicht geladen werden."
+  },
   "githubPrs": {
     "title": "PR-Links verwalten",
     "hint": "Bis zu 3 in der Kopfzeile; angeheftete PRs erscheinen zuerst",

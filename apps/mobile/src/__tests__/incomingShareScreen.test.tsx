@@ -18,7 +18,7 @@ vi.mock('react-native', () => ({
     typeof children === 'function' ? children({ pressed: false }) : children),
   FlatList: ({ data, renderItem }: any) => el('div', null, data.map((item: any) => el('div', { key: item.key }, renderItem({ item })))),
 }));
-vi.mock('lucide-react-native', () => ({ ChevronRight: () => null, Link: () => null, MessageSquare: () => null,
+vi.mock('lucide-react-native', () => ({ ChevronRight: () => null, Link: () => null, Mic: () => null, MessageSquare: () => null,
   Plus: () => null, Search: () => null, X: () => null }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => el('div', null, children) }));
 vi.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ dismissTo: mock.dismissTo }),

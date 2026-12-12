@@ -24,6 +24,7 @@
  * 不接受 URL、不直接打开系统设置/请求 OS 授权、不修改开关;系统权限按钮仅本机可信
  * Renderer 可调用。它由业务 dispatch 拦截,绝不放行通用 UI / shell IPC。
  */
+import { UMEDA_SHORTCUT_START_CHANNEL } from './umedaShortcutStart.js';
 import { FILE_PEER_CHANNEL } from './filePeer.js';
 import { MACHINE_STATUS_CHANNEL } from './machineStatus.js';
 import { PROVIDER_GROUP_REMOTE_CHANNEL } from './providerGroup.js';
@@ -195,6 +196,7 @@ export const DL_VOICE_DICTIONARY_GET_CHANNEL = 'device-link:voice:dictionary:get
 const CORE_INVOKE_CHANNELS: readonly string[] = [
   // —— 会话生命周期 ——
   'maker:create-session',
+  UMEDA_SHORTCUT_START_CHANNEL,
   'maker:close-session',
   'maker:abort-session',
   'maker:send',
@@ -764,6 +766,7 @@ const EXTENDED_INVOKE_CHANNELS: readonly string[] = [
  * host-owned audit runs, so none of these channels may inject or mutate input.
  */
 export const REMOTE_REVIEW_EXTERNAL_INPUT_CHANNELS: ReadonlySet<string> = new Set([
+  UMEDA_SHORTCUT_START_CHANNEL,
   'maker:send',
   'maker:steer',
   'maker:input:enqueue',
@@ -921,6 +924,7 @@ export const PUSH_FORWARD_ALLOWLIST: ReadonlySet<string> = new Set([
  * client-agnostic:mobile/web 控制端应使用同一映射(与 allowlist 同为协议契约)。
  */
 export const INVOKE_TIMEOUT_OVERRIDES_MS: Readonly<Record<string, number>> = {
+  [UMEDA_SHORTCUT_START_CHANNEL]: 30_000,
   // Evidence collection may include git diff and bounded artifact reads before
   // the host can acknowledge the newly-created Reviewer session.
   'maker:review:start': 90_000,

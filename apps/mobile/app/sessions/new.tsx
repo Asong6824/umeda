@@ -41,7 +41,7 @@ import { useIncomingShareComposer } from '@/session/useIncomingShareComposer';
 import { ModelSpeedIcon } from '@/session/ModelSpeedIcon';
 import { useNewSessionHostDefaults } from '@/session/useNewSessionHostDefaults';
 import { ErrorNotice } from '@/components/ErrorNotice';
-import { useNewSessionDefaultSelection } from '@/session/useNewSessionDefaultSelection';
+import { UMEDA_SHORTCUT_MODEL, useNewSessionDefaultSelection } from '@/session/useNewSessionDefaultSelection';
 import { parseGoalCommand } from '@cindy/maker-shared/goal-command';
 import { mergeMobileGoalCommand, parseMobileDesktopCommand } from '@/session/desktopSlashCommands';
 import { modelNeedsReselection } from '@/session/modelReselection';
@@ -163,6 +163,9 @@ import { buildMobileImageAttachmentCandidate } from '@/session/mobileImageAttach
 import { useMobileLocalAttachments } from '@/session/useMobileLocalAttachments';
 import {
   useIncomingShareBatch,
+  getShortcutRunBatch,
+  incomingShareText,
+  consumeIncomingShareBatch,
 } from '@/session/incomingShare';
 import {
   AT_RESOURCE_QUERY_DEBOUNCE_MS,
@@ -523,8 +526,13 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     recoverySessionId?: string;
     editSessionId?: string;
     creationError?: string;
+    shortcutRunId?: string;
   }>();
   const routeDeviceId = String(params.deviceId ?? '');
+  const shortcutRunId = readRouteString(params.shortcutRunId);
+  const initialShortcutRun = useRef(shortcutRunId ? getShortcutRunBatch(shortcutRunId, routeDeviceId) : null).current;
+  const [shortcutFormEditing, setShortcutFormEditing] = useState(false);
+  const shortcutAutoStart = !!initialShortcutRun && !shortcutFormEditing;
   const routeDeviceName = deviceDisplayName(routeDeviceId, typeof params.deviceName === 'string' ? params.deviceName : undefined);
   const initialWorkingDir = readRouteString(params.workingDir);
   const visualFocusComposer = MOBILE_VISUAL_MOCK_ENABLED && readRouteString(params.visualFocusComposer) === '1';
@@ -594,7 +602,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const selectedDeviceLabel = selectedDeviceId ? deviceDisplayName(selectedDeviceId, selectedDeviceOption?.name || selectedDeviceName, deviceOptions) : t('session.new.selectDevice');
   const maker = useMobileMakerTransport(selectedDeviceId);
   const sessions = useRemoteSessions();
-  const projectAliases = useRemoteProjectAliases([selectedDeviceId]);
+  const projectAliases = useRemoteProjectAliases(shortcutAutoStart ? [] : [selectedDeviceId]);
   const recentWorkspaces = useMemo(
     () => buildRecentWorkspaceOptions(
       sessions.filter((session) => session.deviceLinkDeviceId === selectedDeviceId),
@@ -604,8 +612,13 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     ),
     [selectedDeviceId, sessions, projectAliases],
   );
-  const [draft, setDraft] = useState<NewSessionDraft>(() => createInitialNewSessionDraft({
-    initialWorkingDir, visualInitialDraft, routeDraft: params.draft, suggestion: params.suggestion, t,
+  const [draft, setDraft] = useState<NewSessionDraft>(() => ({
+    ...createInitialNewSessionDraft({
+      initialWorkingDir, visualInitialDraft,
+      routeDraft: initialShortcutRun ? incomingShareText(initialShortcutRun.batch.payloads) : params.draft,
+      suggestion: params.suggestion, t,
+    }),
+    ...(initialShortcutRun ? { agentKind: 'codex' as const } : {}),
   }));
   const firstMessageRef = useRef(draft.firstMessage);
   const [planModeDraftOn, setPlanModeDraftOn] = useState(false);
@@ -739,6 +752,9 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   }, [workspacePickerOpen, measureWorkspacePicker]);
   // 模型浮窗(ContextSheet 同款 Modal;新建页权限已提为独立选择器,浮窗只留模型)。
   const [modelSheetOpen, setModelSheetOpen] = useState(false);
+  useEffect(() => {
+    if (initialShortcutRun && (modelSheetOpen || devicePickerOpen)) setShortcutFormEditing(true);
+  }, [initialShortcutRun, modelSheetOpen, devicePickerOpen]);
   // 权限模式独立浮窗(composer 工具条权限药丸点开;面板自持档位,见 NativePermissionSheet)。
   const [permissionSheetOpen, setPermissionSheetOpen] = useState(false);
   const [agentPickerOpen, setAgentPickerOpen] = useState(false);
@@ -949,7 +965,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   markNewSessionIncomingShare(incomingShareBatch, incomingShareReceivedRef);
   const isShareTargetFocused = useIsFocused();
   useAutoResumeNewSessionDraft({
-    enabled: !(params.recoverySessionId || params.editSessionId || params.draft || params.suggestion
+    enabled: !(initialShortcutRun || params.recoverySessionId || params.editSessionId || params.draft || params.suggestion
       || visualInitialDraft || !newSessionPreferencesLoaded),
     deviceId: selectedDeviceId, workingDir: initialWorkingDir, owner: outboxOwner,
     hasInput: hasRecoveryInput,
@@ -1000,7 +1016,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const appliedDefaultDeviceKeyRef = useRef<string | null>(null);
   // 权限记忆只在偏好加载后恢复一次(之后由用户选择 / 切 agent 驱动),防止重复覆盖。
   const appliedPermissionMemoryRef = useRef(false);
-  const userTouchedWorkspaceRef = useRef(false);
+  const userTouchedWorkspaceRef = useRef(!!initialShortcutRun);
   const firstMessageInputRef = useRef<TextInputInstance>(null);
   const composerPillOpen = useComposerPillOpen(composerDock.enabled, () => firstMessageInputRef.current?.focus());
   const voiceDraftScrollRef = useRef<ScrollViewInstance>(null);
@@ -1044,7 +1060,8 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   // 同账号同设备先用跨页缓存,再后台读齐三个 agent;刷新不阻塞新建或覆盖手动选择。
   // 无缓存时才等待首读;旧被控端或重试后仍失败也算读完,回落目录默认,不无限等待。
   const { hostDraftDefaults, hostDefaultsSettled, hostRuntimeFor, waitHostDraftDefaults, requestHostChoiceWrite } = useNewSessionHostDefaults({
-    selectedDeviceId, deviceLinkStatus, maker, openLink, outboxOwner, remoteAgentChoice, draft
+    selectedDeviceId, deviceLinkStatus, maker, openLink, outboxOwner, remoteAgentChoice, draft,
+    onlyAgent: shortcutAutoStart ? 'codex' : undefined,
   });
   // selectedDeviceId 的渲染期镜像:异步回调(权限确认 .then)提交前比对触发时捕获的设备,
   // 不一致即放弃写入 —— 防止确认弹窗期间用户切了设备,回调把旧设备的来源/配置写进草稿
@@ -1065,12 +1082,12 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     modelSheetOpen,
   );
   // 模型列表元信息(单价 / 折扣版 key presence)+ 草稿 per-(agent,来源,模型) 记忆(对齐桌面)。
-  const deviceModelPricing = useDeviceModelPricing(selectedDeviceId || undefined);
-  const deviceApiKeyStatus = useDeviceApiKeyStatus(selectedDeviceId || undefined);
+  const deviceModelPricing = useDeviceModelPricing(shortcutAutoStart ? undefined : selectedDeviceId || undefined);
+  const deviceApiKeyStatus = useDeviceApiKeyStatus(shortcutAutoStart ? undefined : selectedDeviceId || undefined);
   const collabWorkerDeviceId = collabForm.form.executionDeviceId ?? selectedDeviceId;
   const collabDeviceProviders = useDeviceProviders(collabWorkerDeviceId || undefined, collabForm.modelPicker.open);
-  const collabModelPricing = useDeviceModelPricing(collabWorkerDeviceId || undefined);
-  const collabApiKeyStatus = useDeviceApiKeyStatus(collabWorkerDeviceId || undefined);
+  const collabModelPricing = useDeviceModelPricing(shortcutAutoStart ? undefined : collabWorkerDeviceId || undefined);
+  const collabApiKeyStatus = useDeviceApiKeyStatus(shortcutAutoStart ? undefined : collabWorkerDeviceId || undefined);
   const draftMemory = useMemo(() => draftModelMemoryFor(selectedDeviceId), [selectedDeviceId]);
   useEffect(() => {
     void hydrateDraftModelMemory();
@@ -1145,14 +1162,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   // 本页用户自己改过运行配置就不再恢复。
   const remoteAgentRestoreKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!newSessionPreferencesLoaded || !selectedDeviceId || userTouchedRuntimeRef.current) return;
+    if (initialShortcutRun || !newSessionPreferencesLoaded || !selectedDeviceId || userTouchedRuntimeRef.current) return;
     const key = JSON.stringify([selectedDeviceId, draft.agentKind]);
     if (remoteAgentRestoreKeyRef.current === key) return;
     remoteAgentRestoreKeyRef.current = key;
     const saved = newSessionPreferences?.remoteAgentByDevice[selectedDeviceId]?.[draft.agentKind];
     if (!saved || isSharedTaskPeer(selectedDeviceId)) return;
     setRemoteAgentChoice({ controlledDeviceId: selectedDeviceId, pick: saved, restored: true });
-  }, [draft.agentKind, newSessionPreferences, newSessionPreferencesLoaded, selectedDeviceId]);
+  }, [draft.agentKind, initialShortcutRun, newSessionPreferences, newSessionPreferencesLoaded, selectedDeviceId]);
   // 恢复出来的选择此刻用不了(被控电脑不再提供远程模型、那台离线或读不到、模型已不在那份目录里)
   // → 退回被控电脑的默认;记忆保留,那台恢复后下次打开照样选回。
   const restoredRemoteAgentUnusable = !!remoteAgentChoice?.restored && !!remoteAgentPick && (
@@ -1281,6 +1298,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     capabilities,
     modelRows,
     modelSections,
+    shortcutRun: !!initialShortcutRun,
   });
 
   // 目录就绪后的来源终检(codex review P1):自动默认/恢复在目录加载期信任的来源可能已失效
@@ -1288,9 +1306,9 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   // (其他来源顶替 / 首项 / 留空),不留裸模型回落默认网关(codex review P2)。
   // 无变化时返回原引用,不触发额外渲染。
   useEffect(() => {
-    if (!deviceProviders.ready) return;
+    if (!deviceProviders.ready || (initialShortcutRun && !userTouchedRuntimeRef.current)) return;
     setDraft((current) => reconcileNewSessionCatalogDraft(current, modelRows, deviceProviders));
-  }, [deviceProviders.ready, deviceProviders.providers, deviceProviders.modelVisibilityOverrides, modelRows]);
+  }, [deviceProviders.ready, deviceProviders.providers, deviceProviders.modelVisibilityOverrides, initialShortcutRun, modelRows]);
   const draftContent = useMemo(
     // pending(乐观上传中)也算数:拍完照立刻点创建是常见路径,create() 里会等它们落定。
     () => ({ attachmentCount: attachments.length + pendingUploads.length }),
@@ -1761,6 +1779,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
 
   useIncomingShareComposer({
     destination: 'new', ready: isShareTargetFocused && newSessionPreferencesLoaded && !creating,
+    shortcutReady: voiceState !== 'listening' && voiceState !== 'submitting' && voiceState !== 'refining',
     appendText: (text) => appendNewSessionSharedText({ firstMessageRef, creatingRef, editRecoveredDraft,
       voiceDictionaryLearningTrackerRef, setDraft }, text),
     attachmentCount: attachments.length,
@@ -1911,7 +1930,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       setCapabilities(next);
       setCapabilitiesLoading(false);
       setCapabilitiesError(null);
-      setDraft((current) => current.agentKind === agentKind
+      setDraft((current) => current.agentKind === agentKind && (!initialShortcutRun || userTouchedRuntimeRef.current)
         ? reconcileRuntimeDraftWithCapabilities(current, next, {
           preserveUnknownModel: explicitProviderModelSelectionRef.current === current.model,
         })
@@ -1922,7 +1941,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     if (cachedCapabilities) {
       setCapabilities(cachedCapabilities);
       setCapabilitiesLoading(false);
-      setDraft((current) => current.agentKind === agentKind
+      setDraft((current) => current.agentKind === agentKind && (!initialShortcutRun || userTouchedRuntimeRef.current)
         ? reconcileRuntimeDraftWithCapabilities(current, cachedCapabilities, {
           preserveUnknownModel: explicitProviderModelSelectionRef.current === current.model,
         })
@@ -1972,7 +1991,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       cancelled = true;
       unsubscribe();
     };
-  }, [availableAgentRefreshNonce, selectedDeviceId, draft.agentKind, maker, openLink]);
+  }, [availableAgentRefreshNonce, selectedDeviceId, draft.agentKind, initialShortcutRun, maker, openLink]);
 
   // Fast 记忆延迟恢复(codex review P1):切/恢复 agent 的瞬间,目标 agent 的能力表
   // 尚未到达(或残留着切换前 agent 的),恢复点只能保守置 false;真正的恢复在这里——
@@ -2001,7 +2020,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   // 拉被控端 runtime 已注册的 agent 集合(过滤新建 agent 入口)。fail-open:失败/无设备时置 null
   // (不过滤),真正的兜底是被控端 requireAgent。窗口/设备切换重拉,让按需下载补齐的 Pi 及时出现。
   useEffect(() => {
-    if (!selectedDeviceId) {
+    if (!selectedDeviceId || shortcutAutoStart) {
       setAvailableAgentKinds(null);
       return;
     }
@@ -2027,7 +2046,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     return () => {
       cancelled = true;
     };
-  }, [selectedDeviceId, maker, openLink, availableAgentRosterRefreshNonce]);
+  }, [selectedDeviceId, maker, openLink, availableAgentRosterRefreshNonce, shortcutAutoStart]);
 
   useEffect(() => {
     if (!selectedDeviceId) {
@@ -3684,9 +3703,10 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   useEffect(() => {
     if (!availableAgentKinds) return;
     if (availableAgentKinds.has(draft.agentKind)) return;
+    if (initialShortcutRun && !userTouchedRuntimeRef.current) return;
     const fallback = NEW_SESSION_AGENT_OPTIONS.find((option) => availableAgentKinds.has(option.kind));
     if (fallback && fallback.kind !== draft.agentKind) switchAgent(fallback.kind);
-  }, [availableAgentKinds, draft.agentKind, switchAgent]);
+  }, [availableAgentKinds, draft.agentKind, initialShortcutRun, switchAgent]);
 
   useNewSessionInitialWorkspace({
     selectedDeviceId,
@@ -3942,7 +3962,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     patchDraft({ permissionMode: remembered && remembered !== 'plan' ? remembered : fallback });
   }, [draft.permissionMode, patchDraft, planModeCapability, runtimeOptions.permissionOptions]);
 
-  const createMessageSession = useCallback(async () => {
+  const createMessageSession = useCallback(async (shortcutId?: string) => {
     if (leaveForeignOutboxRecovery()) return;
     if (
       creatingRef.current
@@ -3991,13 +4011,29 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     // 建出重复会话(codex review P2)。交接成功后锁保持到组件销毁;「返回编辑」
     // 回来的是新 mount,creatingRef 天然复位。
     let handedOff = false;
+    const shortcutStillCurrent = () => !shortcutId || (!!shortcutRunId && navigation.isFocused()
+      && AppState.currentState === 'active' && !!getShortcutRunBatch(shortcutRunId, selectedDeviceId));
     const creationLeases: { precreated: (() => void) | null; durable: (() => void) | null;
     } = { precreated: null, durable: null };
     const accountIdAtCreate = auth.user?.id?.trim() ?? '';
     const authOwnerAtCreate = getMobileAuthOwner();
     const { isCurrentOwner, worktreeAccountId } = captureNewSessionOwner(authOwnerAtCreate, accountIdAtCreate);
     try {
-      if (!isCurrentOwner()) return;
+      if (!isCurrentOwner() || !shortcutStillCurrent()) return;
+      if (shortcutId && shortcutRunId) {
+        // The durable outbox owns a previously accepted recording after a cold restart.
+        await mobileDurableOutbox.ready();
+        if (!isCurrentOwner() || !shortcutStillCurrent()) return;
+        const existing = getCurrentMobileOutboxRecords().find(record => record.item.sessionId === shortcutId);
+        if (existing) {
+          try { consumeIncomingShareBatch(shortcutRunId); } catch { /* The accepted job continues to own the recording. */ }
+          handedOff = true;
+          router.replace({ pathname: '/sessions/[sessionId]', params: {
+            sessionId: shortcutId, deviceId: existing.deviceId, deviceName: existing.creation?.deviceName,
+          } });
+          return;
+        }
+      }
       // 选了另一台电脑的模型:模型 / 来源 / 档位与 Agent 所在电脑一起落进要创建的草稿。
       let effectiveDraft = applyRemoteAgentPick(draft, remoteAgentPick);
       // ㉙ 设备守卫全程化(独立 review P1-1/P1-2):设备快照必须取自**闭包**
@@ -4041,7 +4077,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       if (!ensureDeviceAlive()) return;
       void saveNewSessionPreferences({
         agentKind: effectiveDraft.agentKind,
-        workspaceKind: effectiveDraft.workspaceKind,
+        ...(shortcutId ? {} : { workspaceKind: effectiveDraft.workspaceKind }),
         device: {
           deviceId: selectedDeviceId,
           name: deviceDisplayName(selectedDeviceId, selectedDeviceName),
@@ -4102,8 +4138,10 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       // / 首条消息 enqueue 全部由 newSessionCreation 模块级后台管线完成(本页
       // unmount 不终止),失败重试面在会话页(横幅:重试 / 返回编辑)。
       // Recovery may have cancelled this creation while the editor was already open.
+      if (!shortcutStillCurrent()) return;
       const prepared = await prepareNewSessionCreation({
         effectiveDraft,
+        shortcutRunId: shortcutId,
         outboxRecoveryRef,
         selectedDeviceId,
         selectedDeviceName,
@@ -4174,7 +4212,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         });
         const applyGuard = (g: SubmitGuardCatalog): void => {
           effectiveDraft = reconcileNewSessionSubmitDraft(effectiveDraft, g,
-            () => targetAgentHasFast(guardDeviceId, effectiveDraft.agentKind), t);
+            () => targetAgentHasFast(guardDeviceId, effectiveDraft.agentKind), t, shortcutId ? UMEDA_SHORTCUT_MODEL : undefined);
         };
         // 有界稳定循环:每轮 await 返回后同步核对 genAt,稳定才退出(≤3)。
         // 哨兵初值必被首轮循环覆盖(for 循环体至少执行一次),消除 null 收窄。
@@ -4197,8 +4235,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         if (!ensureDeviceAlive()) return;
         applyGuard(guardResult);
       }
+      // The normal creation outbox owns the submitted text. A newer recording
+      // may have replaced the inbox while this one was being persisted.
+      if (isCurrentOwner() && initialShortcutRun && shortcutRunId) {
+        try { consumeIncomingShareBatch(shortcutRunId); } catch { /* The stable outbox ID prevents double dispatch. */ }
+      }
       startNewSessionCreation({
         startedAt,
+        waitForShortcutPeerRecovery: !!shortcutId,
         sessionId,
         firstMessageClientId,
         deviceId: deviceIdSnapshot,
@@ -4233,7 +4277,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         // 鉴权 fresh 之后联合校验 (model, providerId)(codex review P2):建链/鉴权
         // 期间工作站可能已替换 provider——patch 覆盖本次创建,不再向已删除来源发。
         revalidateDraftAfterAuth: async (fresh) => revalidateNewSessionDraftAfterAuth(effectiveDraft, fresh,
-          () => targetAgentHasFast(selectedDeviceId, effectiveDraft.agentKind), t),
+          () => targetAgentHasFast(selectedDeviceId, effectiveDraft.agentKind), t, shortcutId ? UMEDA_SHORTCUT_MODEL : undefined),
         authGateHint: agentAuthGateHint(agentKindSnapshot),
         onUnauthenticated: () => evictDeviceProviders(deviceIdSnapshot),
         isCurrentOwner,
@@ -4316,6 +4360,9 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     voiceIsProcessing,
     voiceState,
     waitForPendingUploads,
+    shortcutRunId,
+    initialShortcutRun,
+    navigation,
     worktreeEligibility,
     worktreeCreateBlocked,
     worktreeApplicable,
@@ -4327,6 +4374,49 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     isWorktreeCreateIntentCurrent,
     resolveWorktreeCreateErrorKey,
   ]);
+
+  useEffect(() => {
+    if (!initialShortcutRun || !shortcutRunId) return;
+    return navigation.addListener('beforeRemove' as never, () => {
+      try { consumeIncomingShareBatch(shortcutRunId); } catch { /* Leave an unreadable recording for a later scan. */ }
+    });
+  }, [initialShortcutRun, shortcutRunId, navigation]);
+
+  const shortcutAttempted = useRef(false);
+  const [shortcutAppActive, setShortcutAppActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    if (!initialShortcutRun) return;
+    const subscription = AppState.addEventListener('change', state => setShortcutAppActive(state === 'active'));
+    return () => subscription.remove();
+  }, [initialShortcutRun]);
+  useEffect(() => {
+    if (!shortcutAutoStart || !shortcutRunId || !auth.isLocalMode || !isShareTargetFocused
+      || incomingShareBatch?.id !== shortcutRunId || shortcutAttempted.current
+      || !newSessionPreferencesLoaded || runtimePending || creating || voiceIsBusy
+      || !shortcutAppActive) return;
+    const run = getShortcutRunBatch(shortcutRunId, selectedDeviceId);
+    if (!run || selectedDeviceId !== routeDeviceId) return;
+    const original = incomingShareText(run.batch.payloads);
+    if (!original || original !== draft.firstMessage || original !== firstMessageRef.current
+      || draft.workspaceKind !== 'dialogue' || draftContent.attachmentCount > 0
+      || userTouchedDeviceRef.current || userTouchedRuntimeRef.current) return;
+    if (!deviceProviders.ready || draft.agentKind !== 'codex' || draft.model !== UMEDA_SHORTCUT_MODEL
+      || !modelRows.some(({ model, provider }) => model.id === UMEDA_SHORTCUT_MODEL && provider.id === draft.providerId)
+      || (availableAgentKinds && !availableAgentKinds.has('codex'))) {
+      if (deviceProviders.ready || deviceProviders.unsupported) {
+        setError(t('session.common.modelUnavailableReselect', { model: UMEDA_SHORTCUT_MODEL }));
+      } else if (deviceProviders.error) {
+        setError(deviceProviders.error);
+      }
+      return;
+    }
+    if (!canCreate) return;
+    shortcutAttempted.current = true;
+    void createMessageSession(run.sessionId);
+  }, [shortcutAutoStart, shortcutRunId, auth.isLocalMode, isShareTargetFocused, incomingShareBatch,
+    newSessionPreferencesLoaded, runtimePending, creating, voiceIsBusy, selectedDeviceId, routeDeviceId,
+    draft.agentKind, draft.model, draft.providerId, draft.firstMessage, draft.workspaceKind, draftContent.attachmentCount, canCreate, availableAgentKinds, modelRows,
+    shortcutAppActive, createMessageSession, deviceProviders.ready, deviceProviders.unsupported, deviceProviders.error, t]);
 
   // 目标模式建会话(对齐桌面 handleCreateGoal):createSession → goal.set(被控端落
   // 目标消息 + 自动开跑第一轮)→ 跳转会话页。不走普通首条消息发送,目标文案即对话起点;

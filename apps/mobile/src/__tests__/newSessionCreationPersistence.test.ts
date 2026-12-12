@@ -80,7 +80,7 @@ beforeEach(async () => {
   await mobileDurableOutbox.activate(getMobileAuthOwner().accountKey);
 });
 
-function harness(previous: DurableOutboxRecord | null = null) {
+function harness(previous: DurableOutboxRecord | null = null, shortcutRunId?: string) {
   let sequence = 0;
   const draft = newSessionDraft({ agentKind: 'codex', workspaceKind: 'project', workingDir: '/repo', model: 'model',
     providerId: null, effort: 'high', permissionMode: 'ask', fastMode: false, firstMessage: 'keep my input' });
@@ -115,7 +115,7 @@ function harness(previous: DurableOutboxRecord | null = null) {
     const releases: Array<() => void> = [];
     try {
       return await prepareNewSessionCreation({
-        ...bindings, onHoldDurableCreation: release => releases.push(release),
+        ...bindings, shortcutRunId, onHoldDurableCreation: release => releases.push(release),
         onHoldPrecreatedRegistration: release => releases.push(release),
       }, { ...newSessionCreationPreparationServices, ...bindings });
     } finally {
@@ -864,3 +864,20 @@ it.each(['copy-fails', 'save-fails', 'source-edited', 'deleted', 'account-change
     }
   },
 );
+
+// Unit: the same native recording after a restart must keep one durable task and first message.
+it('uses the recording identity for durable creation across a repeated submission', async () => {
+  const id = '77696232-cf52-4ecc-91d0-f62ec8328cfe';
+  const first = harness(null, id);
+  first.bindings.creatingWorktree = false;
+  first.bindings.sendAttachments = [];
+  const saved = await first.run();
+  expect(saved).toMatchObject({ sessionId: id, firstMessageClientId: id });
+  const second = harness(null, id);
+  second.bindings.creatingWorktree = false;
+  second.bindings.sendAttachments = [];
+  await expect(second.run()).rejects.toThrow('OUTBOX_DUPLICATE_ID');
+  const [record] = getCurrentMobileOutboxRecords();
+  expect(getCurrentMobileOutboxRecords()).toHaveLength(1);
+  expect(record.item).toMatchObject({ sessionId: id, clientId: id, text: 'keep my input' });
+});

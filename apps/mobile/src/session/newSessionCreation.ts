@@ -29,7 +29,8 @@ import { useSyncExternalStore } from 'react';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner, type MobileAuthOwnerGeneration } from '@/auth/authOwnerGeneration';
 import type { SlowSendPhase } from '@/session/SlowSendNotice';
 import * as ExpoCrypto from 'expo-crypto';
-import { isPreconditionFailedRemoteError } from '@cindy/maker-shared/device-link-contract';
+import { isDeviceUnresponsiveRemoteError, isPreconditionFailedRemoteError } from '@cindy/maker-shared/device-link-contract';
+import { unresponsiveDevicesStore } from '@/device-link/unresponsiveDevicesStore';
 import { DEFAULT_DRAFT_SESSION_TITLE } from '@cindy/maker-shared/session-title';
 import { i18n } from '@/i18n';
 import { isTransientRemoteError, withTransientRemoteRetry } from '@/device-link/remoteRetry';
@@ -82,6 +83,8 @@ export interface NewSessionCreationTransport {
 export interface NewSessionCreationParams {
   /** 从按下发送起计时，跨页面交接不重置慢发送提示。 */
   startedAt?: number;
+  /** A foreground voice request can wait for the existing peer recovery probe. */
+  waitForShortcutPeerRecovery?: boolean;
   firstMessageClientId?: string;
   sessionId: string;
   deviceId: string;
@@ -704,7 +707,8 @@ export function dismissRecoveredPrecreatedSession(record: { sessionId: string; d
  */
 export function shouldBlockSessionSync(sessionId: string): boolean {
   const status = getNewSessionCreationTask(sessionId)?.status;
-  return status === 'running' || status === 'create-failed';
+  return status === 'running' || status === 'create-failed' || getCurrentMobileOutboxRecords().some(record =>
+    record.item.sessionId === sessionId && record.shortcutStart);
 }
 
 export function subscribeNewSessionCreationTasks(callback: () => void): () => void {
@@ -1129,7 +1133,7 @@ async function createSessionIdempotent(
     }
     try {
       assertTaskOwnerCurrent(task);
-      const created = await maker.createSession(createOpts);
+      const created = await runAfterShortcutPeerRecovery(task, () => maker.createSession(createOpts));
       assertTaskOwnerCurrent(task);
       const result = normalizeCreateSessionResult(created);
       if (!result) throw new Error(i18n.t('session.new.noSessionIdReturned'));
@@ -1237,6 +1241,35 @@ function cancelStaleOwnerTask(task: InternalTask): void {
   emit();
 }
 
+async function runAfterShortcutPeerRecovery<T>(task: InternalTask, operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (!task.params.waitForShortcutPeerRecovery || !isDeviceUnresponsiveRemoteError(error)) throw error;
+    // A circuit rejection is local and the call did not go out. Wait for the
+    // existing probe to confirm recovery before trying that same operation once.
+    const recovered = await new Promise<boolean>((resolve) => {
+      const finish = (ready: boolean) => {
+        clearTimeout(timer);
+        unsubscribePeer();
+        unsubscribeOwner();
+        resolve(ready);
+      };
+      const check = () => {
+        if (!isTaskOwnerCurrent(task)) finish(false);
+        else if (!unresponsiveDevicesStore.has(task.deviceId)) finish(true);
+      };
+      const timer = setTimeout(() => finish(false), 30_000);
+      const unsubscribePeer = unresponsiveDevicesStore.subscribe(check);
+      const unsubscribeOwner = subscribeMobileAuthOwner(check);
+      check();
+    });
+    assertTaskOwnerCurrent(task);
+    if (!recovered) throw error;
+    return operation();
+  }
+}
+
 async function runPipeline(task: InternalTask): Promise<void> {
   const phase = (value: SlowSendPhase) => {
     task.phase = value;
@@ -1270,13 +1303,13 @@ async function runPipeline(task: InternalTask): Promise<void> {
         assertTaskOwnerCurrent(task);
       }
     }
-    await withTransientRemoteRetry(async () => {
+    await runAfterShortcutPeerRecovery(task, () => withTransientRemoteRetry(async () => {
       assertTaskOwnerCurrent(task);
       await openLink(params.deviceId);
       assertTaskOwnerCurrent(task);
       await subscribe(`new-session:${params.deviceId}`, params.deviceId, ['sessions']);
       assertTaskOwnerCurrent(task);
-    });
+    }));
     // 建链/订阅完成后再启动鉴权 fresh revalidate(codex review P2:将最终目录
     // 刷新放到建链和订阅之后)——与建链并行启动时,listProviders 可能在建链完成
     // 前就返回旧目录快照(来源 A),而建链期间工作站已替换为 B,后续拿旧 A 快照
@@ -1329,7 +1362,9 @@ async function runPipeline(task: InternalTask): Promise<void> {
     // 排队 createOpts 用合成行兜底(project 会话字段本就齐全)。
     phase('sending');
     let freshSession: RemoteSession | null = null;
-    try {
+    const useConfirmedShortcutWorkspace = params.waitForShortcutPeerRecovery && !params.orcaEnable
+      && !params.planModeArm && effectiveFinalDraft.workspaceKind === 'dialogue' && !!createOutcome.workDir;
+    if (!useConfirmedShortcutWorkspace) try {
       assertTaskOwnerCurrent(task);
       freshSession = await maker.getSession(sessionId);
       assertTaskOwnerCurrent(task);

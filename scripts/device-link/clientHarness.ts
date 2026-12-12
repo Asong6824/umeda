@@ -4,6 +4,8 @@ import {
   PeerRecoveryScheduler,
   DeviceLinkError,
   PROTOCOL_VERSION,
+  UMEDA_SHORTCUT_START_CAPABILITY,
+  UMEDA_SHORTCUT_START_CHANNEL,
   type DeviceLinkFrameAuth,
   type DeviceLinkTiming,
   type Envelope,
@@ -93,7 +95,7 @@ export async function invoke(
 }
 
 /** Host data/IPC fixture. Transport, reliable ordering and request matching are production code. */
-export function createHost(client: DeviceLinkClient) {
+export function createHost(client: DeviceLinkClient, shortcutStart = false) {
   const messages = [{ id: "m1", clientId: "m1", content: "initial" }];
   const subscriptions = new Map<string, string[]>();
   const executions = new Map<string, number>();
@@ -108,6 +110,7 @@ export function createHost(client: DeviceLinkClient) {
       client.sendLinkAccept(env.src, env.id, {
         appVersion: "0.0.0-test",
         allowlistHash: "fixture",
+        ...(shortcutStart ? { capabilities: [UMEDA_SHORTCUT_START_CAPABILITY] } : {}),
       });
       return;
     }
@@ -116,6 +119,9 @@ export function createHost(client: DeviceLinkClient) {
     executions.set(env.id, (executions.get(env.id) ?? 0) + 1);
     let result: unknown;
     switch (channel) {
+      case UMEDA_SHORTCUT_START_CHANNEL:
+        result = { sessionId: args[0], clientId: args[0], state: 'accepted' };
+        break;
       case "device-link:subscribe":
         if (failNextSubscribe) {
           failNextSubscribe = false;

@@ -12,6 +12,7 @@ import type { MobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import type { RemoteSerializedAttachment } from '@/session/types';
 import { createDurableOutbox, type DurableOutboxRecord } from '@/session/durableOutbox';
 import { buildOutboxItem } from '@/session/sessionOutbox';
+import { unresponsiveDevicesStore } from '@/device-link/unresponsiveDevicesStore';
 import { createOutboxMessageLeases, outboxNeedsReconciliation, outboxSessionIsHidden } from '@/session/mobileOutboxSessionAdapter';
 
 const recoveryStorage = vi.hoisted(() => new Map<string, string>());
@@ -177,6 +178,47 @@ async function flushPipeline(): Promise<void> {
 }
 
 describe('newSessionCreation pipeline', () => {
+  it('hands off the legacy shortcut using the workspace returned by creation', async () => {
+    const maker = makeMaker({ createSession: vi.fn(async () => ({ sessionId: 'voice-task', workDir: '/dialogue/voice-task' })) });
+    const handoffFirstMessage = vi.fn(async () => undefined);
+    const params = makeParams('voice-task', maker, {
+      draft: { ...DRAFT, workspaceKind: 'dialogue', workingDir: '' }, waitForShortcutPeerRecovery: true,
+    });
+    startNewSessionCreation({ ...params, transport: { ...params.transport, handoffFirstMessage } });
+    await flushPipeline();
+    expect(maker.getSession).not.toHaveBeenCalled();
+    expect(handoffFirstMessage).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      text: DRAFT.firstMessage, workingDir: '/dialogue/voice-task',
+      createOpts: expect.objectContaining({ workingDir: '/dialogue/voice-task' }),
+    }));
+  });
+
+  // Unit: the iPhone voice run hit an open circuit before creation. The
+  // existing transient retry cases do not exercise the recovery notification.
+  it('resumes a voice task on peer recovery with the same task and message IDs', async () => {
+    unresponsiveDevicesStore.markUnresponsive('dev-1');
+    const createSession = vi.fn(async (opts: { id?: string }) => ({ sessionId: opts.id }))
+      .mockRejectedValueOnce(new Error('[DEVICE_UNRESPONSIVE] circuit open'));
+    const maker = makeMaker({ createSession });
+    startNewSessionCreation(makeParams('voice-task', maker, {
+      waitForShortcutPeerRecovery: true,
+      firstMessageClientId: 'voice-message',
+    }));
+    try {
+      await flushPipeline();
+      expect(getNewSessionCreationTask('voice-task')?.status).toBe('running');
+      expect(createSession).toHaveBeenCalledTimes(1);
+      expect(maker.input.enqueue).not.toHaveBeenCalled();
+    } finally {
+      unresponsiveDevicesStore.clearUnresponsive('dev-1');
+    }
+    await flushPipeline();
+    expect(createSession.mock.calls.map(([opts]) => opts.id)).toEqual(['voice-task', 'voice-task']);
+    expect(maker.input.enqueue).toHaveBeenCalledTimes(1);
+    expect(maker.input.enqueue.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ clientId: 'voice-message' }));
+    expect(getNewSessionCreationTask('voice-task')).toBeNull();
+  });
+
   it('carries unsent composer text and files through legacy memory recovery', async () => {
     const maker = makeMaker({ createSession: vi.fn(async () => { throw new Error('[MODEL_UNAVAILABLE] unavailable'); }) });
     startNewSessionCreation(makeParams('s1', maker));

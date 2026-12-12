@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "セッションを選択",
+    "unavailable": "ショートカットの下書きを読み込めませんでした。"
+  },
   "githubPrs": {
     "title": "PR リンクを管理",
     "hint": "上部に最大 3 件表示。固定した PR を優先します",

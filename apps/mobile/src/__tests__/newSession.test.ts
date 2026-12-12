@@ -2184,7 +2184,7 @@ describe('new session worktree wiring (source locks)', () => {
       recovery,
     );
     const sessionId = newSource.indexOf(
-      'const sessionId = recoveryIdentity?.sessionId ?? createNewSessionId();',
+      'const sessionId = recoveryIdentity?.sessionId ??',
       pendingGuard,
     );
     const worktreeCreate = newSource.indexOf(
@@ -2919,4 +2919,24 @@ describe('页面 Auto 校准和提交保留 Cindy 来源身份', () => {
       expect(result).toMatchObject({ model: auto, providerId: 'pool-new' });
     },
   );
+});
+
+// Unit: the post-authentication catalog can lose the selected shortcut model
+// while the task is being created. Normal draft tests allow another model;
+// the voice path must preserve the exact choice or return to the editor.
+it('preserves the voice model across a provider refresh or reports it unavailable', () => {
+  const model = 'gpt-6.2-sol';
+  const codexProvider = (id: string, modelId: string): ProviderModelRow['provider'] => ({
+    id, name: id, source: 'user', agents: ['codex'], connected: true,
+    auth: { method: 'apiKey' }, access: { kind: 'api' },
+    routing: { codex: { upstream: 'https://example.test', authStrategy: 'api-key-header' } },
+    models: { codex: [{ id: modelId, name: modelId, efforts: [], defaultEffort: null, contextWindow: 0 }] },
+  });
+  const draft = newSessionDraft({ agentKind: 'codex', model, providerId: 'old' });
+  const other = codexProvider('other', 'different-model');
+  const next = codexProvider('new', model);
+  const revalidate = (providers: ProviderModelRow['provider'][]) =>
+    revalidateNewSessionDraftAfterAuth(draft, { providers }, () => false, key => key, model);
+  expect(revalidate([other, next])).toMatchObject({ model, providerId: 'new' });
+  expect(() => revalidate([other])).toThrow('session.common.modelUnavailableReselect');
 });

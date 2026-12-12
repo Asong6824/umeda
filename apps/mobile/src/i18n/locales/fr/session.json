@@ -1,4 +1,8 @@
 {
+  "shortcutDraft": {
+    "chooseTask": "Choisir une tâche",
+    "unavailable": "Impossible de charger le brouillon du raccourci."
+  },
   "githubPrs": {
     "title": "Gérer les liens de PR",
     "hint": "Jusqu’à 3 dans l’en-tête ; les PR épinglées apparaissent en premier",

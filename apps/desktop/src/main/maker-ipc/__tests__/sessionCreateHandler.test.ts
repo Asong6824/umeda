@@ -5,6 +5,49 @@ import { MAKER_INVOKE } from '../channels';
 import { registerMakerSessionCreateHandler } from '../sessionCreateHandler';
 import { IpcHarness } from './helpers/ipcHarness';
 import { CredentialModeSwitchBusyError } from '../../maker-host/codex-credential-switch';
+import { startUmedaShortcutTask } from '../umedaShortcutStart';
+import { withSendToSessionLock } from '../sendToSessionLock';
+import { UMEDA_SHORTCUT_MODEL } from '@cindy/device-link';
+
+describe('Umeda shortcut task creation', () => {
+  const id = '12345678-1234-4123-8123-123456789012';
+  const input = { text: 'check today' };
+
+  function shortcutHost() {
+    const row = { status: 'active', source: 'desktop', model: UMEDA_SHORTCUT_MODEL, agentKind: 'codex',
+      workingDir: '/dialogue', workspaceKind: 'dialogue', providerId: 'provider', userSendAt: null, permissionMode: 'auto' };
+    let stored: typeof row | null = null;
+    let receipt: 'unknown' | 'pending' | 'removed' = 'unknown';
+    const assertCurrent = vi.fn();
+    const create = vi.fn(async () => { stored = row; });
+    const enqueue = vi.fn(async () => { receipt = 'pending'; });
+    const invoke = () => startUmedaShortcutTask(id, input, { assertCurrent, withSessionLock: withSendToSessionLock,
+      session: async () => stored, create, enqueue, receipt: async () => receipt });
+    return { create, enqueue, invoke, assertCurrent, remove: () => { receipt = 'removed'; } };
+  }
+
+  it('creates and durably enqueues once across concurrent calls and a replay', async () => {
+    const host = shortcutHost();
+    const results = await Promise.all([host.invoke(), host.invoke()]);
+    for (const result of results) expect(result).toMatchObject({ sessionId: id, clientId: id, state: 'accepted' });
+    expect(host.create).toHaveBeenCalledOnce();
+    expect(host.enqueue).toHaveBeenCalledExactlyOnceWith(id, expect.objectContaining({
+      clientId: id, durableDelivery: true, text: input.text, permissionMode: 'auto', model: UMEDA_SHORTCUT_MODEL,
+    }));
+    host.remove();
+    await expect(host.invoke()).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+    expect(host.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it('stops before enqueuing when access changes during creation', async () => {
+    const host = shortcutHost();
+    host.create.mockImplementationOnce(async () => {
+      host.assertCurrent.mockImplementation(() => { throw new Error('ACCESS_REVOKED'); });
+    });
+    await expect(host.invoke()).rejects.toThrow('ACCESS_REVOKED');
+    expect(host.enqueue).not.toHaveBeenCalled();
+  });
+});
 
 function createSessionStub(overrides: Record<string, unknown> = {}) {
   return {

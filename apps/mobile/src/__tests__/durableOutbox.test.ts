@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { accountVaultKey } from '@cindy/auth-client';
 import { cancelledCreationDraft, outboxCreationRetryIdentity } from '../session/cancelledCreationDraft';
+import { DEFAULT_NEW_SESSION_DRAFT } from '../session/newSession';
 import { cindyMakeOutboxPolicy } from '../session/cindyMakeOutboxPolicy';
 import {
   createDurableOutbox,
@@ -190,6 +191,44 @@ async function setup(storage = disk()) {
     },
   };
 }
+
+it('replays a shortcut with the original identities after a lost reply and a cold start', async () => {
+  const { store, storage, deps } = await setup();
+  const row = message('voice-id', 'voice-id');
+  row.creation = { draft: DEFAULT_NEW_SESSION_DRAFT, deviceName: 'Mac', planModeArm: false, restorePermissionMode: null };
+  row.shortcutStart = {};
+  row.enqueueStarted = false;
+  await store.add(row);
+  const startShortcut = vi.fn(async (_record: DurableOutboxRecord) => {}).mockRejectedValueOnce(new Error('lost reply'));
+  const beforeOrdinaryDelivery = vi.fn(async () => undefined);
+  const first = createDurableOutboxDelivery({ ...deps, startShortcut, beforeOrdinaryDelivery });
+  await first.run();
+  expect(store.getSnapshot()[0]).toMatchObject({ state: 'confirming', enqueueStarted: true, shortcutStart: {} });
+  first.stop();
+  const restarted = createDurableOutbox(storage);
+  await restarted.activate('alice');
+  await createDurableOutboxDelivery({ ...deps, store: restarted, startShortcut }).run();
+  expect(startShortcut.mock.calls.map(([r]) => [r.deviceId, r.item.sessionId, r.item.clientId, r.enqueueStarted]))
+    .toEqual([['mac-a', 'voice-id', 'voice-id', true], ['mac-a', 'voice-id', 'voice-id', true]]);
+  expect(deps.projection).not.toHaveBeenCalled();
+  expect(beforeOrdinaryDelivery).not.toHaveBeenCalled();
+  expect(deps.enqueue).not.toHaveBeenCalled();
+  expect(restarted.getSnapshot()[0]).toMatchObject({ state: 'host-owned', retrySafe: true, shortcutStart: undefined });
+});
+
+it('keeps the original shortcut when the Mac no longer supports its uncertain write', async () => {
+  const { store, deps } = await setup();
+  const row = { ...message('voice-id', 'voice-id'), shortcutStart: {}, enqueueStarted: true, state: 'confirming' as const };
+  await store.add(row);
+  const startShortcut = vi.fn(async () => { throw new Error('CHANNEL_NOT_ALLOWED'); });
+  const delivery = createDurableOutboxDelivery({ ...deps, startShortcut, retryable: () => false });
+  await delivery.run();
+  delivery.wake();
+  await delivery.run();
+  expect(startShortcut).toHaveBeenCalledOnce();
+  expect(deps.enqueue).not.toHaveBeenCalled();
+  expect(store.getSnapshot()[0]).toMatchObject({ state: 'failed', enqueueStarted: true, shortcutStart: {}, item: row.item });
+});
 
 describe('disabled Cindy Make outbox recovery', () => {
   it.each(['cindy-make', 'cindy-make-merge'])('cleans upgraded %s records before contacting a legacy host', async (source) => {
