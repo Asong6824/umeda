@@ -11,6 +11,7 @@ import { EDIT_MAX_BYTES, summaryFromText, localDay, parseMetadata } from '../doc
 import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
 import { mergeReadingStates } from '../reader/state';
+import { isWhiteboard } from '../cards/model';
 import { bookshelfBooks } from '../bookshelf/model';
 import { BOOKSHELF_PATH, emptyShelf, parseShelf, newer, tabName, validTabId, membershipKey, mergeShelfStates, type ShelfState, type ShelfEdit, type BookshelfClassification } from '../bookshelf/state';
 
@@ -55,6 +56,7 @@ export class LibraryService {
   private hasStorageReport = false;
   private localBinary = false;
   private moving: string | null = null;
+  private deleting = new Set<string>();
   private bookIndexes: Record<string, BookIndex> = {};
   private bookSummary() { return Object.fromEntries(Object.entries(this.bookIndexes).map(([key, index]) => [key, { count: index.parts.length, complete: index.complete, bytes: index.bytes }])); }
   private downloading: Promise<void> | null = null;
@@ -478,6 +480,7 @@ export class LibraryService {
     return result;
   }
   private async queueText(vaultId: string, path: string, text: string, baseRevision: number) {
+    if (this.deleting.has(vaultId + '/' + path)) throw Object.assign(new Error('WHITEBOARD_DELETE_IN_PROGRESS'), { status: 423 });
     const move = this.snapshot.moves?.find(move => move.vaultId === vaultId && (move.from === path || move.to === path));
     if (move?.attempted) throw Object.assign(new Error('请先完成移动同步，编辑草稿仍保留。'), { status: 423 });
     if (move?.status === 'pending') path = move.from;
@@ -897,11 +900,44 @@ export class LibraryService {
   async restore(vaultId: string, path: string, revision: number, baseRevision: number): Promise<void> {
     await this.changeDocument('restore', vaultId, path, { revision, baseRevision });
   }
+  async deleteWhiteboard(vaultId: string, path: string, baseRevision: number): Promise<void> {
+    await this.ready();
+    if (!isVaultId(vaultId) || !isVaultPath(path) || !Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('INVALID_LIBRARY_VERSION');
+    const key = vaultId + '/' + path;
+    const file = await this.mutate(async () => {
+      if (!this.snapshot.catalog.capabilities?.includes('vault-library-v1')) throw new Error('LIBRARY_TRASH_UNAVAILABLE');
+      const current = this.files(vaultId).find(file => file.path === path && !file.deleted);
+      if (!current || current.revision !== baseRevision) throw Object.assign(new Error('WHITEBOARD_CHANGED'), { status: 409 });
+      if (!isWhiteboard(current)) throw new Error('INVALID_WHITEBOARD');
+      if (this.deleting.has(key) || this.snapshot.pending.some(edit => edit.vaultId === vaultId && edit.path === path)
+        || this.snapshot.moves?.some(move => move.vaultId === vaultId && (move.from === path || move.to === path))) {
+        throw Object.assign(new Error('WHITEBOARD_SYNC_REQUIRED'), { status: 423 });
+      }
+      this.deleting.add(key);
+      return current;
+    });
+    try {
+      const deleted = await this.http<VaultFile>(
+        `/api/vaults/${vaultId}/file?path=${encodeURIComponent(path)}`,
+        'DELETE', undefined, { 'x-vault-base-revision': String(baseRevision) },
+      );
+      if (!deleted || deleted.path !== path || deleted.movedTo || (file.documentId && file.documentId !== deleted.documentId)) {
+        throw Object.assign(new Error('WHITEBOARD_CHANGED'), { status: 409 });
+      }
+      if (deleted.deleted !== true || deleted.hash !== null || deleted.size !== 0 || !Number.isSafeInteger(deleted.revision) || deleted.revision <= baseRevision) {
+        throw new Error('INVALID_LIBRARY_RECEIPT');
+      }
+      // Let any index read started before the delete receipt finish before applying it.
+      await this.refreshPromise;
+      await this.acceptFiles(vaultId, [deleted]);
+    } finally { this.deleting.delete(key); }
+  }
   async move(vaultId: string, path: string, to: string, baseRevision: number): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path) || !isVaultPath(to) || path === to) throw new Error('INVALID_LIBRARY_PATH');
     await this.mutate(async () => {
       if (!this.snapshot.catalog.capabilities?.includes('vault-library-v1')) throw new Error('LIBRARY_MOVE_UNAVAILABLE');
+      if (this.deleting.has(vaultId + '/' + path) || this.deleting.has(vaultId + '/' + to)) throw Object.assign(new Error('WHITEBOARD_DELETE_IN_PROGRESS'), { status: 423 });
       const file = this.files(vaultId).find(file => file.path === path);
       if (!file?.documentId || !file.revision) throw new Error('请先同步新文档，再移动。');
       if (file.revision !== baseRevision) throw Object.assign(new Error('文档已更新，请重新打开移动窗口。'), { status: 409 });
@@ -1007,7 +1043,7 @@ export class LibraryService {
       const deleted = new Map((Object.hasOwn(this.snapshot.catalog.trash ?? {}, vaultId) ? this.snapshot.catalog.trash![vaultId] : []).map(file => [file.path, file]));
       for (const file of receipts) {
         if (!isVaultPath(file.path) || !Number.isSafeInteger(file.revision)) throw new Error('INVALID_LIBRARY_RECEIPT');
-        if ((files.get(file.path)?.revision ?? 0) > file.revision) continue;
+        if ((files.get(file.path)?.revision ?? deleted.get(file.path)?.revision ?? 0) > file.revision) continue;
         if (file.deleted) { files.delete(file.path); if (!file.movedTo) deleted.set(file.path, { ...file, frontmatter: '', excerpt: '' }); }
         else {
           const cached = await this.get<string | null>(`text:${vaultId}:${file.hash}`, null);

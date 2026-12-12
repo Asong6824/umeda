@@ -1,4 +1,12 @@
 const zh = {
+  deleteBoard: '删除白板', deleteBoardTitle: '删除「{name}」？',
+  boardActions: '白板操作', renameBoard: '重命名白板', saveBoardName: '保存名称', boardRenamed: '白板已重命名',
+  renameBoardInvalid: '名称不能为空，也不能只包含路径或控制字符。', renameBoardNeedsSync: '白板仍在同步或已有移动未完成，请稍后再重命名。',
+  renameBoardChanged: '白板已变化或已有同名白板，请同步后重试。', renameBoardFailed: '未能重命名白板，原白板未改动。',
+  deleteBoardHint: '白板的布局、连线和画布文字会一同移入回收站，卡片库里的原卡片会保留。可在「卡片库」的「回收站」中恢复白板。',
+  deletingBoard: '正在删除白板…', boardDeleted: '白板已移入回收站',
+  deleteBoardNeedsSync: '请关闭弹窗，等白板同步完成后再删除。', deleteBoardChanged: '这张白板已有变化。请关闭弹窗，查看最新版本后重新确认。',
+  deleteBoardFailed: '未能确认白板已删除。请检查网络后重试。',
   replaceWebClip: '更换内容',
   importWebClip: '导入网页', webClipPaste: '粘贴网页链接或浏览器复制的内容', saveWebClip: '保存到收件箱', webClipInvalid: '没有识别到可导入的网页内容。',
   webClipSaveFailed: '未能保存网页。', webClipNoVault: '尚未确定接收网页的资料库。', webClipChooseVault: '连接资料库后再保存。',
@@ -72,6 +80,14 @@ const zh = {
 };
 type Key = keyof typeof zh;
 const en: Record<Key, string> = {
+  deleteBoard: 'Delete Whiteboard', deleteBoardTitle: 'Delete “{name}”?',
+  boardActions: 'Whiteboard Actions', renameBoard: 'Rename Whiteboard', saveBoardName: 'Save Name', boardRenamed: 'Whiteboard renamed',
+  renameBoardInvalid: 'Enter a name that is not empty or made only of path and control characters.', renameBoardNeedsSync: 'The whiteboard is still syncing or has an unfinished move. Try again later.',
+  renameBoardChanged: 'The whiteboard changed or another whiteboard already has this name. Sync and try again.', renameBoardFailed: 'The whiteboard could not be renamed. The original is unchanged.',
+  deleteBoardHint: 'The layout, connections, and canvas text move to Trash. The original cards stay in the Card Library. To restore the whiteboard, open Trash in the Card Library.',
+  deletingBoard: 'Deleting whiteboard…', boardDeleted: 'Whiteboard moved to Trash',
+  deleteBoardNeedsSync: 'Close this dialog and wait for the whiteboard to sync before deleting it.', deleteBoardChanged: 'This whiteboard has changed. Close this dialog and review the latest version before confirming again.',
+  deleteBoardFailed: 'Couldn’t confirm the deletion. Check your connection and try again.',
   replaceWebClip: 'Replace clip',
   importWebClip: 'Import webpage', webClipPaste: 'Paste a webpage URL or a clip copied from your browser', saveWebClip: 'Save to inbox', webClipInvalid: 'No importable webpage was found.',
   webClipSaveFailed: 'Could not save webpage.', webClipNoVault: 'No destination vault is available.', webClipChooseVault: 'Connect the library before saving.',

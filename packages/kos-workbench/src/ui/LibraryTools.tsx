@@ -1,8 +1,48 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { isVaultPath, type VaultSummary } from '@cindy/device-link';
 import type { LibraryModel, StorageReport } from '../library/model';
-import { t } from '../messages';
+import { t, tf } from '../messages';
 import { useModalDialog } from './useModalDialog';
+
+export function DeleteWhiteboard({ name, deleteBoard, onClose }: { name: string; deleteBoard(): Promise<void>; onClose(): void }) {
+  const id = useId(), dialog = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<'deleteBoardNeedsSync' | 'deleteBoardChanged' | 'deleteBoardFailed' | ''>('');
+  const deleting = useRef(false);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    cancel.current?.focus();
+    return () => element.close();
+  }, []);
+  const close = () => {
+    if (deleting.current) return;
+    dialog.current?.close();
+    onClose();
+  };
+  const submit = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
+    setBusy(true); setError('');
+    try { await deleteBoard(); }
+    catch (error) {
+      const status = (error as { status?: number })?.status;
+      setError(status === 423 ? 'deleteBoardNeedsSync' : status === 409 || status === 404 ? 'deleteBoardChanged' : 'deleteBoardFailed');
+      requestAnimationFrame(() => cancel.current?.focus());
+      return;
+    } finally { deleting.current = false; setBusy(false); }
+    close();
+  };
+  return <dialog ref={dialog} className="modal board-delete-dialog" role="alertdialog" aria-labelledby={id + '-title'} aria-describedby={id + '-hint'} onCancel={event => { event.preventDefault(); close(); }}>
+    <h2 id={id + '-title'}>{tf('deleteBoardTitle', { name })}</h2>
+    <p id={id + '-hint'}>{t('deleteBoardHint')}</p>
+    {busy && <p role="status">{t('deletingBoard')}</p>}
+    {error && <p role="alert">{t(error)}</p>}
+    <footer>
+      <button ref={cancel} type="button" disabled={busy} onClick={close}>{t('cancel')}</button>
+      <button type="button" className="board-delete-confirm" disabled={busy || error === 'deleteBoardChanged' || error === 'deleteBoardNeedsSync'} onClick={() => void submit()}>{t('deleteBoard')}</button>
+    </footer>
+  </dialog>;
+}
 
 export function MoveDocument({ store, vaultId, file, onClose }: { store: LibraryModel; vaultId: string; file: VaultSummary; onClose(): void }) {
   const [path, setPath] = useState(file.path), [error, setError] = useState(''), [busy, setBusy] = useState(false);

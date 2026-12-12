@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from '../cards/repository';
-import { CARD_KIND_LABEL, cardsFromFiles, isConflictCopy, isWhiteboard, needsReview, resolveCard, reviewPendingHint, type Card } from '../cards/model';
+import { CARD_KIND_LABEL, cardsFromFiles, isWhiteboard, needsReview, resolveCard, reviewPendingHint, type Card } from '../cards/model';
 import { displayTitle } from '../documents';
 import { beforeLeave } from '../host';
 import { t, tf } from '../messages';
@@ -15,6 +15,8 @@ import { MentionTextarea } from './MentionTextarea';
 import { HighlightsView } from './HighlightsView';
 import { CardSummary } from './CardSummary';
 import { TagFilter } from './TagFilter';
+import { DeleteWhiteboard } from './LibraryTools';
+import { WhiteboardEntry } from './WhiteboardEntry';
 
 export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
 type View = KnowledgeView;
@@ -30,6 +32,9 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const [location, setLocation] = useState<string | undefined>(), [focusCard, setFocusCard] = useState<string>();
   const [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [tag, setTag] = useState('');
   const [createBoard, setCreateBoard] = useState(false), [boardTitle, setBoardTitle] = useState(''), [creating, setCreating] = useState(false);
+  const [boardToDelete, setBoardToDelete] = useState<VaultSummary | null>(null);
+  const [shell, setShell] = useState<HTMLDivElement | null>(null);
+  const boardEditor = useRef<{ flush(): Promise<void> }>(null), boardDirectory = useRef<HTMLDivElement>(null), newBoardButton = useRef<HTMLButtonElement>(null);
   const [compose, setCompose] = useState(false), [addFile, setAddFile] = useState<VaultSummary | null>(null);
   const [reviewPaths, setReviewPaths] = useState<Set<string>>(new Set()), [reviewLoading, setReviewLoading] = useState(false);
   const [reviewAttempt, setReviewAttempt] = useState(0), [reviewProgress, setReviewProgress] = useState({ checked: 0, total: 0, unread: 0 });
@@ -43,7 +48,8 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const reviewVersion = JSON.stringify(reviewFiles.map(file => [file.path, file.documentId, file.revision, file.hash, file.modifiedAt, file.frontmatter,
     snapshot.pending.filter(edit => edit.vaultId === vaultId && edit.path === file.path).map(edit => edit.id)]));
   const boards = useMemo(() => files.filter(file => !file.deleted && isWhiteboard(file)), [files]);
-  const activeBoard = boards.find(file => file.path === boardPath);
+  const activeBoard = boardReady ? boards.find(file => file.path === boardPath) ?? boards[0] : undefined;
+  const activePath = activeBoard?.path;
   const repository = useMemo(() => new CardRepository(store, vaultId), [store, vaultId]);
   const boardLock = useRef(false);
   useEffect(() => {
@@ -56,12 +62,11 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   }, [store]);
   useEffect(() => { if (!vaultId && snapshot.catalog.vaults.length) setVaultId((snapshot.catalog.vaults.find(vault => vault.id === 'umeda-default') ?? snapshot.catalog.vaults[0]).id); }, [snapshot.catalog.vaults, vaultId]);
   useEffect(() => {
-    let alive = true; setBoardReady(false); setSelected(null); setBoardPath(''); setAddFile(null); setCompose(false); setFocusCard(undefined);
+    let alive = true; setBoardReady(false); setSelected(null); setBoardPath(''); setBoardToDelete(null); setAddFile(null); setCompose(false); setFocusCard(undefined);
     if (vaultId) void store.preference(`active-whiteboard:${vaultId}`, '').then(path => { if (alive) { setBoardPath(path); setBoardReady(true); } }).catch(() => { if (alive) { setBoardReady(true); setNotice(t('readError')); } });
     return () => { alive = false; };
   }, [store, vaultId]);
-  useEffect(() => { if (boardReady && boardPath) void store.savePreference(`active-whiteboard:${vaultId}`, boardPath).catch(() => setNotice(t('saveError'))); }, [store, vaultId, boardReady, boardPath]);
-  useEffect(() => { if (boardReady && !boardPath && boards.length) setBoardPath(boards[0].path); }, [boards, boardPath, boardReady]);
+  useEffect(() => { if (activePath) void store.savePreference(`active-whiteboard:${vaultId}`, activePath).catch(() => setNotice(t('saveError'))); }, [store, vaultId, activePath]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(timer); }, [notice]);
   useEffect(() => {
     setSearchPaths(null); if (!query.trim()) return;
@@ -115,12 +120,49 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     try { const file = await repository.createBoard(boardTitle.trim()); setBoardPath(file.path); setCreateBoard(false); setBoardTitle(''); setView('whiteboards'); }
     catch { setNotice(t('saveError')); } finally { boardLock.current = false; setCreating(false); }
   };
-  return <div className="knowledge-shell" data-view={view} data-reading={selected ? 'true' : undefined}>
+  const deleteBoard = async (file: VaultSummary) => {
+    if (activePath === file.path) await boardEditor.current?.flush();
+    const current = store.getSnapshot();
+    if (!file.revision || current.pending.some(edit => edit.vaultId === vaultId && edit.path === file.path)) {
+      throw Object.assign(new Error('WHITEBOARD_SYNC_REQUIRED'), { status: 423 });
+    }
+    try { await store.deleteWhiteboard(vaultId, file.path, file.revision); }
+    catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 409 || status === 404) void store.refresh().catch(() => {});
+      throw error;
+    }
+    setBoardPath(path => path === file.path ? '' : path);
+    setFocusCard(undefined);
+    setAddFile(null);
+    setNotice(t('boardDeleted'));
+    requestAnimationFrame(() => (boardDirectory.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]') ?? newBoardButton.current)?.focus());
+  };
+  const renameBoard = async (file: VaultSummary, title: string) => {
+    if (activePath === file.path) await boardEditor.current?.flush();
+    try {
+      const renamed = await repository.renameBoard(file, title);
+      if (activePath === file.path) { setBoardPath(renamed.path); setFocusCard(undefined); setAddFile(null); }
+      setNotice(t('boardRenamed'));
+      return renamed;
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 409 || status === 404) void store.refresh().catch(() => {});
+      throw error;
+    }
+  };
+  const canManageBoards = snapshot.catalog.capabilities?.includes('vault-library-v1') === true;
+  return <div ref={setShell} className="knowledge-shell" data-view={view} data-reading={selected ? 'true' : undefined}>
     <aside className="knowledge-sidebar"><header><span className="kos-brand"><strong aria-label="KOS">kos</strong><span className="meta">{t('kosSubtitle')}</span></span>{snapshot.catalog.vaults.length > 1 && <select aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}>{snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}</select>}</header>
       <nav>{NAV.map(([id, icon]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { setView(id); setTag(''); setQuery(''); }}><Icon name={icon} />{t(id)}{id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}</button>)}</nav>
-      <div className="whiteboard-directory" hidden={view !== 'whiteboards' && !createBoard}><header><span className="meta">{t('whiteboards')}</span><button aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} /></button></header>
+      <div ref={boardDirectory} className="whiteboard-directory" hidden={view !== 'whiteboards' && !createBoard}><header><span className="meta">{t('whiteboards')}</span><button ref={newBoardButton} aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} /></button></header>
         {createBoard && <form onSubmit={event => void saveNewBoard(event)}><input autoFocus aria-label={t('boardTitle')} placeholder={t('boardTitle')} value={boardTitle} maxLength={160} onChange={event => setBoardTitle(event.target.value)} /><button disabled={creating || !boardTitle.trim()}>{t('save')}</button><button type="button" disabled={creating} onClick={() => setCreateBoard(false)}>{t('close')}</button></form>}
-        {boards.map(file => <button key={file.path} aria-current={view === 'whiteboards' && file.path === boardPath ? 'page' : undefined} onClick={() => { setBoardPath(file.path); setView('whiteboards'); setFocusCard(undefined); }}><span>{displayTitle(file)}</span>{isConflictCopy(file) && <span className="conflict-badge">{t('conflictCopy')}</span>}</button>)}
+        {boards.map(file => {
+          const active = view === 'whiteboards' && file.path === activePath;
+          return <WhiteboardEntry key={file.documentId ?? file.path} file={file} active={active} canManage={canManageBoards} portalTarget={shell}
+            open={() => { setBoardPath(file.path); setView('whiteboards'); setFocusCard(undefined); }}
+            rename={title => renameBoard(file, title)} remove={() => setBoardToDelete(file)} />;
+        })}
       </div>
       <footer>
         <div className="status-row" role="status"><span className={`glyph${snapshot.loading ? ' live' : syncWarn ? ' warn' : ''}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(index => <i key={index} className={snapshot.loading || index < (syncWarn ? 2 : 5) ? 'on' : undefined} />)}</span><span>{syncLabel}</span><button onClick={() => void store.refresh().catch(() => setNotice(t('readError')))}>{t('refresh')}</button></div>
@@ -131,7 +173,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {snapshot.error && <div className="error-notice" role="alert">{snapshot.error}</div>}
       {!snapshot.loading && !snapshot.catalog.vaults.length ? <div className="empty"><h1>{t('noVault')}</h1><p>{t('noVaultHint')}</p></div> : <>
       {view === 'whiteboards' ? <div className="whiteboard-workspace">
-        {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
+        {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
         <aside className="card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
           <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(CARD_KIND_LABEL[value])}</button>)}</div>
           {shelfCards.length ? <CardList cards={shelfCards} open={open} add={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>
@@ -152,6 +194,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {!selected.deleted && /\.md$/i.test(selected.path) && <Backlinks key={selected.path} repository={repository} selected={selected} open={open} />}
       {!selected.deleted && <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />}
     </aside>}
+    {boardToDelete && <DeleteWhiteboard name={displayTitle(boardToDelete)} deleteBoard={() => deleteBoard(boardToDelete)} onClose={() => setBoardToDelete(null)} />}
     {notice && <div className="toast" role="status">{notice}</div>}
   </div>;
 }

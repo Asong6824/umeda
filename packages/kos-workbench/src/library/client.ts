@@ -61,6 +61,7 @@ export class LibraryClient implements LibraryModel {
   async history(vaultId: string, path: string, before?: number) { await this.ready(); return this.command<{ files: VaultFile[]; more: boolean; indexing?: boolean; indexCursor?: string }>('history', { vaultId, path, before }); }
   async readVersion(vaultId: string, file: VaultFile) { await this.ready(); return this.command<string>('readVersion', { vaultId, file }); }
   async restore(vaultId: string, path: string, revision: number, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('restore', { vaultId, path, revision, baseRevision })); }
+  async deleteWhiteboard(vaultId: string, path: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('deleteWhiteboard', { vaultId, path, baseRevision })); }
   async cancelMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('cancelMove', { vaultId, id })); }
   async retryMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('retryMove', { vaultId, id })); }
   async storageReport() { await this.ready(); return this.command<StorageReport | null>('storageReport'); }

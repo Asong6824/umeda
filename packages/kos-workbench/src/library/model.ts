@@ -51,7 +51,7 @@ export interface WorkbenchSnapshot {
 export interface OfflineFile { vaultId: string; path: string; documentId?: string; hash?: string; status: 'pending' | 'ready' | 'error' }
 export interface SearchResults { hits: Array<{ file: VaultSummary; snippet: string; location?: string; label?: string }>; covered: number; total: number; more: boolean }
 
-export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'pinOffline' | 'cancelOffline'>;
+export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'pinOffline' | 'cancelOffline'>;
 
 export function filesFromSnapshot(snapshot: WorkbenchSnapshot, vaultId: string): VaultSummary[] {
     const files = new Map(

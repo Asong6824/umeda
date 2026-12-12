@@ -677,6 +677,64 @@ describe('portable KOS workbench', () => {
     expect(() => parseWhiteboard(patchMarkdown('', {}, '{"version":1,"items":[],"links":[{"id":"x","from":"missing","to":"missing"}]}'))).toThrow();
     store.dispose();
   });
+  // 测试价值
+  // - 生产入口与可观察结果：CardRepository.renameBoard；旧 Markdown 白板保留路径与正文，
+  //   只把 frontmatter title 改成新名称，且不产生文件移动。
+  // - Bug／规则依据：白板重命名需求；画布与旧 Markdown 的名称真相源不同，不能统一走 move。
+  // - 现有覆盖缺口：相邻删除用例只覆盖 .canvas，旧白板保存用例只验证不重置损坏内容。
+  // - 最小失败输入：一张带未知 frontmatter 字段和 JSON 正文的旧 Markdown 白板。
+  // - tier：unit；真实 LibraryService 与内存 CloudVault，无网络。
+  it('renames a legacy Markdown whiteboard in frontmatter without moving its file', async () => {
+    const data = fixture(); await data.initialize();
+    const body = '{"version":1,"items":[],"links":[]}';
+    await data.seed('whiteboards/legacy.md', patchMarkdown('', { type: 'whiteboard', title: '旧名称', owner_field: '保留' }, body));
+    const store = new LibraryService(data.host); await store.initialize();
+    const repository = new CardRepository(store, 'notes'), file = store.files('notes')[0];
+
+    const renamed = await repository.renameBoard(file, '新名称');
+
+    expect(renamed.path).toBe(file.path);
+    const saved = splitMarkdown(await store.readText('notes', renamed));
+    expect(parseMetadata(saved.frontmatter)).toMatchObject({ type: 'whiteboard', title: '新名称', owner_field: '保留' });
+    expect(saved.body).toBe(body);
+    expect(store.getSnapshot().moves ?? []).toEqual([]);
+    store.dispose();
+  });
+  // Unit / Vault protocol: exercise app-initiated deletion through the view bridge.
+  // Existing history coverage deletes outside the app. One board referencing one note
+  // must survive a stale request and offline edit, then be recoverable without touching the note.
+  it('moves only the confirmed whiteboard revision to trash and can restore it', async () => {
+    const data = fixture(); await data.initialize();
+    const path = 'whiteboards/Test.canvas', notePath = 'cards/idea.md';
+    const text = '{"nodes":[{"id":"n","type":"file","file":"cards/idea.md","x":0,"y":0,"width":100,"height":100}],"edges":[]}';
+    const original = await data.seed(path, '{"nodes":[],"edges":[]}');
+    const note = await data.seed(notePath, '# Idea');
+    const service = new LibraryService(data.host); await service.initialize();
+    const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) {
+      return await dispatchLibrary(service, input) as T;
+    } }, listener => service.subscribe(() => listener(service.getSnapshot())));
+    await client.ready();
+    const newer = await data.seed(path, text, original.revision);
+    await expect(client.deleteWhiteboard('notes', path, original.revision)).rejects.toMatchObject({ status: 409 });
+    await client.refresh();
+    await expect(client.deleteWhiteboard('notes', notePath, note.revision)).rejects.toThrow('INVALID_WHITEBOARD');
+    data.setOffline(true);
+    const edited = text.replace('"x":0', '"x":42');
+    await client.saveText('notes', path, edited, newer.revision);
+    await expect(client.deleteWhiteboard('notes', path, newer.revision)).rejects.toMatchObject({ status: 423 });
+    data.setOffline(false); await client.refresh();
+    const current = client.files('notes').find(file => file.path === path)!;
+    await client.deleteWhiteboard('notes', path, current.revision);
+    const [deleted] = client.getSnapshot().catalog.trash!.notes;
+    expect(deleted).toMatchObject({ path, documentId: current.documentId, deleted: true });
+    expect(client.files('notes').map(file => [file.path, file.revision])).toEqual([[notePath, note.revision]]);
+    const replacement = await new CardRepository(client, 'notes').createBoard('Test');
+    expect(replacement.path).toBe('whiteboards/Test 2.canvas');
+    await client.restore('notes', path, current.revision, deleted.revision);
+    const restored = client.files('notes').find(file => file.path === path)!;
+    expect(await client.readText('notes', restored)).toBe(edited);
+    client.dispose(); service.dispose();
+  });
   // Unit: real UI bridge timing regression found in whiteboard smoke. A save reply
   // can still carry revision zero after the host has already acknowledged the file.
   it('opens a new board when its acknowledgement overtakes the view snapshot', async () => {

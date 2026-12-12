@@ -4,7 +4,7 @@ import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';
 
 export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
-  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
+  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
 /** Domain boundary shared by desktop and mobile hosts. No arbitrary method invocation. */
@@ -59,9 +59,11 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
     if (!isVaultPath(args.path) || (args.before !== undefined && (!Number.isSafeInteger(args.before) || Number(args.before) < 1))) throw new Error('INVALID_LIBRARY_VERSION');
     return service.history(args.vaultId, args.path, args.before as number | undefined);
   }
-  if (command === 'move' || command === 'restore') {
+  if (command === 'move' || command === 'restore' || command === 'deleteWhiteboard') {
     if (!isVaultPath(args.path) || !Number.isSafeInteger(args.baseRevision) || Number(args.baseRevision) < 1) throw new Error('INVALID_LIBRARY_VERSION');
-    if (command === 'move') {
+    if (command === 'deleteWhiteboard') {
+      await service.deleteWhiteboard(args.vaultId, args.path, Number(args.baseRevision));
+    } else if (command === 'move') {
       if (!isVaultPath(args.to)) throw new Error('INVALID_LIBRARY_PATH');
       await service.move(args.vaultId, args.path, args.to, Number(args.baseRevision));
     } else {

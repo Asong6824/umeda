@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ReactFlow, ReactFlowProvider, Handle, Position, NodeResizer, Background, Controls, MarkerType, applyNodeChanges, useReactFlow, type Node, type NodeProps, type Edge } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import type { VaultSummary } from '@cindy/device-link';
@@ -44,10 +44,10 @@ const nodeTypes = { card: CardNode };
 /** Keeps card text readable when fitting many cards; the owner can still zoom out manually. */
 const MIN_FIT_ZOOM = 0.6;
 
-export function Whiteboard(props: { store: LibraryModel; vaultId: string; file: VaultSummary; files: VaultSummary[]; addFile: VaultSummary | null; added(): void; open(file: VaultSummary): void; notice(message: string): void; focusCard?: string }) {
+export function Whiteboard(props: { store: LibraryModel; vaultId: string; file: VaultSummary; files: VaultSummary[]; addFile: VaultSummary | null; added(): void; open(file: VaultSummary): void; notice(message: string): void; focusCard?: string; editorRef?: Ref<{ flush(): Promise<void> }> }) {
   return <ReactFlowProvider><Canvas key={`${props.vaultId}:${props.file.path}`} {...props} /></ReactFlowProvider>;
 }
-function Canvas({ store, vaultId, file, files, addFile, added, open, notice, focusCard }: Parameters<typeof Whiteboard>[0]) {
+function Canvas({ store, vaultId, file, files, addFile, added, open, notice, focusCard, editorRef }: Parameters<typeof Whiteboard>[0]) {
   const repository = useMemo(() => new CardRepository(store, vaultId), [store, vaultId]);
   const [board, setBoard] = useState<Board | null>(null), [error, setError] = useState(false), [saving, setSaving] = useState(false), [saveFailed, setSaveFailed] = useState(false);
   const [nodes, setNodes] = useState<CanvasNode[]>([]), [selectedEdge, setSelectedEdge] = useState<string | null>(null);
@@ -74,6 +74,7 @@ function Canvas({ store, vaultId, file, files, addFile, added, open, notice, foc
     return () => { alive.current = false; clearTimeout(timer.current); void flush().catch(() => {}); };
   }, [repository, file.path]);
   useEffect(() => beforeLeave(flush), [repository, file.path]);
+  useImperativeHandle(editorRef, () => ({ flush }));
   useEffect(() => {
     // Returning to an already-open board after using another device must show the
     // newly synchronized layout. Never replace edits still waiting for local save.

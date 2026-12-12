@@ -68,6 +68,13 @@ const fill = async (label: string, value: string) => {
     input!.dispatchEvent(new Event('input', { bubbles: true }));
   });
 };
+const openBoardActions = async (title: string) => {
+  const row = [...container.querySelectorAll<HTMLElement>('.whiteboard-entry')]
+    .find(node => node.querySelector('button')?.textContent === title);
+  const trigger = row?.querySelector<HTMLButtonElement>('.whiteboard-actions-trigger');
+  expect(trigger, `${title} 的白板操作`).not.toBeNull();
+  await act(async () => trigger!.click());
+};
 
 /** Unit / DESIGN §1: plain summaries and bounded tag disclosure must not alter source/search.
  * Existing tests only covered loading/review recovery. Minimal failures: a Markdown link,
@@ -111,6 +118,90 @@ it('discloses tags in batches and keeps the selected filter visible during tag s
   await click('全部');
   expect(container.querySelectorAll('.knowledge-card-open')).toHaveLength(13);
   expect(store.readText).not.toHaveBeenCalled();
+});
+
+// Unit / DESIGN §14.2: the library tests exercise deletion but not confirmation,
+// keyboard focus or what appears after the selected board disappears. Two boards
+// and one deferred delete model the user cancelling, then confirming once.
+it('confirms deletion of the selected whiteboard and focuses the remaining board', async () => {
+  const [first, second] = ['第一张', '第二张'].map(name => file(`whiteboards/${name}.canvas`));
+  const receipt = deferred<void>();
+  files = [first, second];
+  snapshot = { ...snapshot, catalog: { ...snapshot.catalog, capabilities: ['vault-library-v1'] } };
+  Object.assign(store, {
+    readText: async () => '{"nodes":[],"edges":[]}',
+    deleteWhiteboard: vi.fn(async () => {
+      await receipt.promise;
+      files = [first]; snapshot = { ...snapshot, sequence: 1 };
+      for (const listener of listeners) listener();
+    }),
+  });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  const proto = HTMLDialogElement.prototype;
+  // jsdom has no top layer. Only emulate opening and closing; exercise the real UI handlers.
+  Object.defineProperties(proto, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+  try {
+    await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes' })));
+    await click('第二张'); await openBoardActions('第二张'); await click('删除白板');
+    const dialog = container.querySelector('dialog[open]')!;
+    expect(dialog.textContent).toContain('删除「第二张」？');
+    expect(document.activeElement?.textContent).toBe('取消');
+    await click('取消');
+    expect(store.deleteWhiteboard).not.toHaveBeenCalled();
+    expect(container.querySelector('dialog')).toBeNull();
+
+    await openBoardActions('第二张'); await click('删除白板'); await click('删除白板');
+    expect(store.deleteWhiteboard).toHaveBeenCalledExactlyOnceWith('notes', second.path, second.revision);
+    expect(container.querySelector('dialog [role="status"]')?.textContent).toBe('正在删除白板…');
+    await act(async () => { receipt.resolve(); });
+    await act(async () => vi.advanceTimersToNextFrame());
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.activeElement?.textContent).toBe('第一张');
+    expect(container.textContent).toContain('白板已移入回收站');
+  } finally {
+    await act(async () => root.render(null));
+    Reflect.deleteProperty(proto, 'showModal'); Reflect.deleteProperty(proto, 'close');
+  }
+});
+
+// 测试价值
+// - 生产入口与可观察结果：KnowledgeApp → 行内更多菜单 → 重命名表单；用户看到新名称，
+//   当前白板保持选中，持久层收到同目录的 .canvas 移动。
+// - Bug／规则依据：本次白板操作菜单需求与 DESIGN §14.2；菜单关闭后必须恢复可用焦点。
+// - 现有覆盖缺口：删除用例只覆盖确认弹窗，service 用例只覆盖移动协议，没有真实菜单到重命名结果的链路。
+// - 最小失败输入：两张可管理画布，选中第二张并提交一个新名称。
+// - tier：unit；jsdom 内挂载真实组件，I/O 为内存 fake，无网络和真实等待。
+it('renames the selected whiteboard from its overflow menu and keeps it active', async () => {
+  const [first, second] = ['第一张', '第二张'].map(name => ({ ...file(`whiteboards/${name}.canvas`), documentId: `board-${name}` }));
+  files = [first, second];
+  snapshot = { ...snapshot, catalog: { ...snapshot.catalog, capabilities: ['vault-library-v1'] } };
+  Object.assign(store, {
+    readText: async () => '{"nodes":[],"edges":[]}',
+    move: vi.fn(async (_vaultId: string, path: string, to: string) => {
+      files = files.map(item => item.path === path ? { ...item, path: to } : item);
+      snapshot = { ...snapshot, sequence: 1 };
+      for (const listener of listeners) listener();
+    }),
+  });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes' })));
+
+  await click('第二张');
+  await openBoardActions('第二张');
+  await click('重命名白板');
+  await fill('白板名称', '白板名称');
+  await click('保存名称');
+  await act(async () => vi.advanceTimersToNextFrame());
+
+  expect(store.move).toHaveBeenCalledExactlyOnceWith('notes', second.path, 'whiteboards/白板名称.canvas', second.revision);
+  const active = container.querySelector('.whiteboard-entry button[aria-current="page"]');
+  expect(active?.textContent).toBe('白板名称');
+  expect(container.querySelector('.board-head h1')?.textContent).toBe('白板名称');
+  expect(container.textContent).toContain('白板已重命名');
+  expect(document.activeElement).toBe(active);
 });
 
 // Unit / KOS navigation: a moved clip still appears in the inbox, an old import

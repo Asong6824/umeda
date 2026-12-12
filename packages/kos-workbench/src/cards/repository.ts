@@ -83,12 +83,35 @@ export class CardRepository {
   }
   /** JSON Canvas file named after the board, so Obsidian and other canvas tools show the same title. */
   async createBoard(title: string) {
-    const base = title.replace(/[\\/:*?"<>|#^[\]\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80) || 'whiteboard';
-    const taken = new Set(this.library.files(this.vaultId).filter(file => !file.deleted).map(file => file.path.toLocaleLowerCase()));
+    const base = boardFileName(title);
+    // Keep names in Trash reserved so a new board cannot replace a recoverable one.
+    const trash = this.library.getSnapshot().catalog.trash?.[this.vaultId] ?? [];
+    const taken = new Set([...this.library.files(this.vaultId), ...trash].map(file => file.path.toLocaleLowerCase()));
     let path = `whiteboards/${base}.canvas`;
     for (let index = 2; taken.has(path.toLocaleLowerCase()); index++) path = `whiteboards/${base} ${index}.canvas`;
     await this.library.saveText(this.vaultId, path, serializeCanvas({ version: 1, items: [], links: [] }), 0);
     return this.library.files(this.vaultId).find(file => file.path === path)!;
+  }
+  /**
+   * Canvas boards are named by their file, while legacy Markdown boards keep the
+   * display title in frontmatter. Rename exactly one of those sources so the
+   * sidebar and other canvas tools never disagree about the board name.
+   */
+  async renameBoard(file: VaultSummary, title: string) {
+    const name = normalizedBoardName(title);
+    if (!name) throw new Error('WHITEBOARD_NAME_INVALID');
+    const current = this.library.files(this.vaultId).find(item => !item.deleted && (file.documentId ? item.documentId === file.documentId : item.path === file.path));
+    if (!current) throw Object.assign(new Error('WHITEBOARD_NOT_FOUND'), { status: 404 });
+    if (isCanvasPath(current.path)) {
+      const extension = current.path.slice(current.path.lastIndexOf('.'));
+      const directory = current.path.slice(0, current.path.lastIndexOf('/') + 1);
+      const to = `${directory}${name}${extension}`;
+      if (to !== current.path) await this.library.move(this.vaultId, current.path, to, current.revision);
+      return this.library.files(this.vaultId).find(item => !item.deleted && (current.documentId ? item.documentId === current.documentId : item.path === to)) ?? { ...current, path: to };
+    }
+    const text = await this.readCurrentText(current);
+    await this.library.saveText(this.vaultId, current.path, patchMarkdown(text, { title: name }), current.revision);
+    return this.library.files(this.vaultId).find(item => !item.deleted && item.path === current.path) ?? current;
   }
   async readCurrentText(file: VaultSummary) {
     const latest = () => this.library.files(this.vaultId).find(item => item.path === file.path && !item.deleted) ?? file;
@@ -161,4 +184,12 @@ export class CardRepository {
     await this.library.saveText(this.vaultId, file.path, restored, file.revision);
     return restored;
   }
+}
+
+/** Board names become one safe path segment; the 80-character cap matches existing board creation. */
+function boardFileName(title: string) {
+  return normalizedBoardName(title) || 'whiteboard';
+}
+function normalizedBoardName(title: string) {
+  return title.replace(/[\\/:*?"<>|#^[\]\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80);
 }
