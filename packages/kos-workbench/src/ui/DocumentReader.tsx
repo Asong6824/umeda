@@ -142,13 +142,14 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     return () => { alive = false; };
   }, [store, vaultId, text]);
   useEffect(() => {
-    if (loading || editing || !hostRef.current || readFailure === 'context') return;
+    const scrollContainer = hostRef.current;
+    if (loading || editing || !scrollContainer || readFailure === 'context') return;
     let alive = true, mounted: ReaderAdapterHandle | null = null;
     setLoadError(''); setReadFailure(null); setLoadStatus('renderingDocument'); setReaderState(EMPTY_READER); setSelection(null);
     // Each asynchronous mount owns its container. A late close from the previous
     // accepted/proposed version must never clear the new reader's contents.
     const host = document.createElement('div'); host.className = 'reader-adapter-host';
-    hostRef.current.replaceChildren(host);
+    scrollContainer.replaceChildren(host);
     const mount = async () => {
       let adapter;
       const imageUrl = async (reference: string) => {
@@ -187,7 +188,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
         }, async reference => externalImage(reference) ?? imageUrl(reference));
       }
       setLoadStatus('renderingDocument');
-      const instance = await adapter.mount({ container: host, initialLocation: initialLocation ?? currentRecord.current.progress?.location, annotations: currentRecord.current.annotations,
+      const instance = await adapter.mount({ container: host, scrollContainer, initialLocation: initialLocation ?? currentRecord.current.progress?.location, annotations: currentRecord.current.annotations,
         onSelection: selection => { if (alive && (selection || !document.activeElement?.closest('.selection-toolbar'))) setSelection(selection); },
         onState: state => { if (!alive) return; setReaderState(state); if (state.location && (!restoringRecord.current || readerTouched.current)) void persistRecord({ ...currentRecord.current, progress: { kind: isPdf ? 'pdf' : isEpub ? 'epub' : 'markdown', location: state.location, progress: state.progress, updatedAt: new Date().toISOString() } }); },
       });

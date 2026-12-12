@@ -248,6 +248,52 @@ try {
   ]);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ previewBeforeWrite: true, cancelWithoutWrite: true, retryKeepsCapture: true, linkOnly: true, bothThemes: true, output }));
+ } else if (process.env.KOS_QA_SCREEN === 'pdf-navigation') {
+  // A multipage PDF with a short final page exercises actual scrolling, not just footer state.
+  const reader = page.locator('.document-reader'), viewport = reader.locator('.reader-document');
+  const expectPage = async number => {
+   const heading = viewport.getByText('PDF navigation fixture - Page ' + number, { exact: true });
+   await heading.waitFor({ timeout: 5000 });
+   await page.waitForFunction(number => {
+    const view = document.querySelector('.reader-document');
+    const shell = view?.querySelector('.kos-reader-pdf-page[data-page="' + number + '"]');
+    const title = shell?.querySelector('.kos-reader-pdf-text-layer span')?.getBoundingClientRect();
+    const frame = view?.getBoundingClientRect();
+    return document.querySelector('.reader-footer span')?.textContent === number + ' / 3'
+     && title && frame && title.top >= frame.top - 1 && title.bottom <= frame.bottom + 1;
+   }, number, { timeout: 5000 });
+  };
+  for (const [platform, theme] of [['desktop', 'light'], ['mobile', 'dark']]) {
+   await page.setViewportSize({ width: 946, height: 834 });
+   await page.goto(origin + '/?platform=' + platform + '&theme=' + theme);
+   if (platform === 'desktop') await page.getByRole('button', { name: '卡片库', exact: true }).click();
+   const file = page.locator('.document-row').filter({ hasText: 'PDF Navigation' });
+   await file.click();
+   await expectPage(1);
+   await reader.getByRole('button', { name: '下一页' }).click();
+   await expectPage(2);
+   await reader.getByRole('button', { name: '下一页' }).click();
+   await expectPage(3);
+   await reader.getByRole('button', { name: '上一页' }).click();
+   await expectPage(2);
+   await page.setViewportSize({ width: 390, height: 844 });
+   await expectPage(2);
+   await viewport.hover();
+   await page.mouse.wheel(0, 1500);
+   await expectPage(3);
+   await reader.getByRole('button', { name: '返回', exact: true }).click();
+   await reader.waitFor({ state: 'detached' });
+   await file.click();
+   await expectPage(3);
+   await page.screenshot({ path: path.join(output, 'pdf-navigation-' + platform + '-' + theme + '.png') });
+   await reader.getByRole('button', { name: '上一页' }).click();
+   await reader.getByRole('button', { name: '上一页' }).click();
+   await expectPage(1);
+   await reader.getByRole('button', { name: '返回', exact: true }).click();
+   await reader.waitFor({ state: 'detached' });
+  }
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ pdfNavigation: true, platforms: ['desktop','mobile'], output }));
  } else if (process.env.KOS_QA_SCREEN === 'reading-layout') {
   // E2E: production embedded entry, synthetic files. Covers the prior blank-reader
   // / cramped auxiliary-panel regression and list continuity across width changes.

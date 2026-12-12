@@ -130,6 +130,9 @@ iPad 横竖屏及分屏的双主题触控边界、分类行空白点击、移动
 工作台与书架明确使用 WebView 视口高度，避免依赖 Desktop 的 flex 父容器。
 `reading-layout` 检查 Mobile 默认文件入口、列表／阅读的宽窄切换、PDF／文本双主题、
 阅读触控目标与辅助栏定位；使用与其他 smoke 分开的全新 preview，仍不替代 iPadOS 实机验收。
+`pdf-navigation` 检查多页 PDF 翻页、滚动、窗口重排与重开续读时，页码和正文是否一致。
+用 `KOS_QA_FIXTURE=pdf-navigation` 启动全新 preview，再设置 `KOS_QA_SCREEN=pdf-navigation`
+运行同一 browser smoke；覆盖桌面／移动宿主和浅色／深色，不替代 iPhone／iPad 触摸验收。
 `content-polish` 检查摘要中的 Markdown／裸网址、原文搜索、标签搜索与分批展开、键盘焦点、
 长书名以及五种窗口下的双主题与 44pt 标签目标。用 `KOS_QA_FIXTURE=content-polish` 启动
 另一份全新 preview，再以 `KOS_QA_SCREEN=content-polish` 运行同一 browser smoke；

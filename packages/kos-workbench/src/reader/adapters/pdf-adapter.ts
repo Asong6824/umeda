@@ -87,6 +87,7 @@ export class PdfReaderAdapter implements ReaderAdapter {
   constructor(private readonly app: App, private readonly file: TFile) {}
 
   async mount(input: ReaderAdapterMount): Promise<ReaderAdapterHandle> {
+    const scroller = input.scrollContainer;
     const data = await this.app.vault.readBinary(this.file);
     const pdfjs = await loadPdfJs() as unknown as PdfJs;
     const loadingTask = pdfjs.getDocument({ data });
@@ -132,10 +133,11 @@ export class PdfReaderAdapter implements ReaderAdapter {
     let observedWidth = 0;
     let scrollFrame: number | null = null;
     let resizeFrame: number | null = null;
+    let positionedTop: number | null = null;
     let annotations = input.annotations ?? [];
     const pageText = new Map<number, string>();
 
-    const availableWidth = () => Math.max(120, input.container.clientWidth - 40);
+    const availableWidth = () => Math.max(120, scroller.clientWidth - 40);
     const viewportFor = (page: PdfPage) => {
       const base = page.getViewport({ scale: 1 });
       const scale = Math.min(2.2, availableWidth() / base.width);
@@ -284,12 +286,15 @@ export class PdfReaderAdapter implements ReaderAdapter {
     };
 
     const pageAtScrollPosition = () => {
-      const marker = input.container.scrollTop + Math.min(180, input.container.clientHeight * 0.3);
+      const frame = scroller.getBoundingClientRect();
+      const viewportTop = frame.top + scroller.clientTop;
+      // A short final page may never reach the reading marker, even at the end.
+      if (scroller.scrollTop > 0 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1) return pdf.numPages;
+      const marker = viewportTop + Math.min(180, scroller.clientHeight * 0.3);
       let nearest = pageViews[0];
       let nearestDistance = Number.POSITIVE_INFINITY;
       for (const view of pageViews) {
-        const top = view.shell.offsetTop;
-        const bottom = top + view.shell.offsetHeight;
+        const { top, bottom } = view.shell.getBoundingClientRect();
         if (marker >= top && marker < bottom) return view.pageNumber;
         const distance = Math.min(Math.abs(marker - top), Math.abs(marker - bottom));
         if (distance < nearestDistance) {
@@ -304,10 +309,11 @@ export class PdfReaderAdapter implements ReaderAdapter {
       if (scrollFrame !== null) return;
       scrollFrame = window.requestAnimationFrame(() => {
         scrollFrame = null;
-        if (!closed) setCurrentPage(pageAtScrollPosition());
+        if (closed || !stage.isConnected || scroller.scrollTop === positionedTop) return;
+        positionedTop = null;
+        setCurrentPage(pageAtScrollPosition());
       });
     };
-    input.container.addEventListener('scroll', onScroll, { passive: true });
 
     const onSelectionChange = () => {
       const selection = input.container.ownerDocument.getSelection();
@@ -366,40 +372,44 @@ export class PdfReaderAdapter implements ReaderAdapter {
       return result;
     };
 
-    const scrollToPage = async (next: number, behavior: ScrollBehavior = 'smooth') => {
-      if (closed) return;
+    const positionPage = (target: number) => {
+      if (closed || !stage.isConnected) return;
+      const top = pageViews[target - 1].shell.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop;
+      scroller.scrollTop += top - 20;
+      // Don't treat our own jump or reflow as reading a different page.
+      positionedTop = scroller.scrollTop;
+    };
+
+    const scrollToPage = async (next: number) => {
+      if (closed || !stage.isConnected) return;
       const target = Math.min(pdf.numPages, Math.max(1, next));
+      positionPage(target);
       setCurrentPage(target);
-      await renderView(pageViews[target - 1]);
-      if (closed) return;
-      input.container.scrollTo({
-        top: Math.max(0, pageViews[target - 1].shell.offsetTop - 20),
-        behavior,
-      });
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      const width = input.container.clientWidth;
-      if (closed || width <= 0 || Math.abs(width - observedWidth) < 1 || resizeFrame !== null) return;
+      const width = scroller.clientWidth;
+      if (closed || !stage.isConnected || width <= 0 || Math.abs(width - observedWidth) < 1 || resizeFrame !== null) return;
       resizeFrame = window.requestAnimationFrame(() => {
         resizeFrame = null;
-        if (closed) return;
-        observedWidth = input.container.clientWidth;
+        if (closed || !stage.isConnected) return;
+        observedWidth = scroller.clientWidth;
         for (const view of pageViews) clearView(view);
         layoutViews();
-        void scrollToPage(pageNumber, 'auto').catch(() => undefined);
+        positionPage(pageNumber);
         renderWindow();
       });
     });
 
     layoutViews();
     toc = await buildOutline().catch(() => []);
-    observedWidth = input.container.clientWidth;
+    observedWidth = scroller.clientWidth;
     await renderView(pageViews[pageNumber - 1]);
-    input.container.scrollTop = Math.max(0, pageViews[pageNumber - 1].shell.offsetTop - 20);
+    positionPage(pageNumber);
     emit();
     renderWindow();
-    resizeObserver.observe(input.container);
+    resizeObserver.observe(scroller);
+    scroller.addEventListener('scroll', onScroll, { passive: true });
 
     return {
       previous: () => scrollToPage(pageNumber - 1),
@@ -432,7 +442,7 @@ export class PdfReaderAdapter implements ReaderAdapter {
       close: async () => {
         closed = true;
         resizeObserver.disconnect();
-        input.container.removeEventListener('scroll', onScroll);
+        scroller.removeEventListener('scroll', onScroll);
         input.container.ownerDocument.removeEventListener('selectionchange', onSelectionChange);
         if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
         if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame);

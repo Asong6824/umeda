@@ -35,6 +35,7 @@ if (process.env.KOS_QA_FIXTURE === 'content-polish') {
 }
 const syntheticWork = Array.from({ length: 54 }, (_, index) => ({ id: `preview-${index}`, kind: 'task', title: index === 0 ? '核对离线修改是否保留' : index === 1 ? '等待资料同步的确认' : `验证行动事项 ${index + 1}`, status: index === 1 ? 'blocked' : index === 0 ? 'doing' : 'todo', revision: 1, progress: null }));
 await data.seed('11_原材料/Reading PDF.pdf', samplePdf());
+if (process.env.KOS_QA_FIXTURE === 'pdf-navigation') await data.seed('11_原材料/PDF Navigation.pdf', samplePdf([792, 900, 360]));
 await data.seed('11_原材料/Reading EPUB.epub', await sampleEpub());
 await data.seed('11_原材料/搜索测试.md', '# 搜索测试\n\n' + '这是用于验证搜索覆盖范围的普通段落。\n'.repeat(700) + '\n超出摘要的全文验收标记。');
 await data.seed('11_原材料/figure.svg', new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100"><rect width="360" height="100" fill="#dde8df"/><text x="20" y="55" font-size="20">KOS attachment fixture</text></svg>'));

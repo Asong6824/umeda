@@ -97,7 +97,10 @@ export interface ReaderAdapterHandle {
 }
 
 export interface ReaderAdapterMount {
+  /** Owned by this mount; adapters may replace or clear its children. */
   container: HTMLElement;
+  /** The reader viewport, which can outlive the mounted adapter's content. */
+  scrollContainer: HTMLElement;
   initialLocation?: string;
   layoutMode?: ReaderLayoutMode;
   annotations?: ReaderAnnotation[];

@@ -1,14 +1,19 @@
 /** Tiny synthetic books. No personal documents enter UI tests or screenshots. */
 import JSZip from 'jszip';
 
-export function samplePdf(): Uint8Array {
-  const content = 'BT /F1 18 Tf 72 740 Td (Portable KOS reading test) Tj 0 -30 Td /F1 12 Tf (Highlight this sentence and keep the note.) Tj ET';
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${content.length} >>\nstream\n${content}\nendstream`];
+export function samplePdf(pageHeights = [792]): Uint8Array {
+  const kids = pageHeights.map((_, index) => (4 + index * 2) + ' 0 R').join(' ');
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${kids}] /Count ${pageHeights.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  for (const [index, height] of pageHeights.entries()) {
+    const title = pageHeights.length === 1 ? 'Portable KOS reading test' : `PDF navigation fixture - Page ${index + 1}`;
+    const content = `BT /F1 18 Tf 72 ${height - 52} Td (${title}) Tj 0 -30 Td /F1 12 Tf (Highlight this sentence and keep the note.) Tj ET`;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 ${height}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length + 2} 0 R >>`,
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  }
   let pdf = '%PDF-1.4\n', offsets = [0];
   for (const [index, object] of objects.entries()) { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; }
-  const xref = pdf.length; pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const xref = pdf.length; pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n${offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(pdf);
 }
 export async function sampleEpub(withCover = false): Promise<Uint8Array> {
