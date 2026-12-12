@@ -3397,6 +3397,28 @@ describe('computer mcp integration', () => {
     expect(spawnMock).not.toHaveBeenCalled();
   });
 
+  it('turns a missing driver binary into the one place the person can fix it', async () => {
+    // 测试价值
+    // - 生产入口与可观察结果:getComputerMcpDeps().callTool —— Agent 收到的错误从原始
+    //   `spawn cua-driver ENOENT` 变成指向设置页的 DRIVER_NOT_INSTALLED。
+    // - Bug／规则依据:驱动未安装时模型只会照抄 ENOENT 或换路绕行,用户仍要自己找设置;
+    //   安装入口只有设置页那一个按钮。
+    // - 现有覆盖缺口:相邻用例只覆盖 status 的 installed:false 与开关关闭分支。
+    // - 最小失败输入:驱动 MCP 会话 connect 以 ENOENT 失败。
+    // - tier:unit(进程内 mock client / transport)。
+    mcpConnectMock.mockRejectedValueOnce(
+      Object.assign(new Error('spawn cua-driver ENOENT'), { code: 'ENOENT' }),
+    );
+    const deps = getComputerMcpDeps();
+
+    const error = await deps
+      .callTool('list_windows', {}, { sessionId: 'session-missing-driver' })
+      .then(() => undefined, (err: unknown) => err);
+
+    expect(error).toMatchObject({ code: 'DRIVER_NOT_INSTALLED' });
+    expect((error as Error).message).toContain('cindy://settings/builtin-tools');
+  });
+
   it('closes active MCP sessions and blocks tool dispatch while permission onboarding is paused', async () => {
     setPlatform('darwin');
     mcpCallToolMock

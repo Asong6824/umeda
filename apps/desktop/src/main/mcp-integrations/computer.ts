@@ -433,6 +433,23 @@ class ComputerDriverError extends Error {
   }
 }
 
+/**
+ * 驱动没装时给 Agent 的指引。原始的 `spawn cua-driver ENOENT` 只会让模型照抄命令或
+ * 换一条路绕过去,用户仍然要自己找设置;安装入口只有设置页那一个按钮。
+ */
+const DRIVER_NOT_INSTALLED_MESSAGE =
+  `The Computer Use driver (${DRIVER_COMMAND}) is not installed. Tell the person this step needs it: Settings → Built-in tools → Computer Use (link: cindy://settings/builtin-tools; macOS also asks for Accessibility and Screen Recording there). Only they can install it; do not install the driver from the shell.`;
+
+/**
+ * 只认「驱动可执行文件不存在」:Node spawn 的 ENOENT code,或 SDK 传输层把同一个
+ * 失败包成消息(必须同时提到驱动命令名,避免把驱动自己报的缺文件错误误判成未安装)。
+ */
+function isMissingDriverError(err: unknown): boolean {
+  if ((err as { code?: unknown } | null)?.code === 'ENOENT') return true;
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return message.includes('ENOENT') && message.includes(DRIVER_COMMAND);
+}
+
 let permissionGrantInFlight: Promise<ExecResult> | null = null;
 let permissionGrantStartedAt = 0;
 let permissionGrantChild: ChildProcess | null = null;
@@ -4017,7 +4034,14 @@ export function getComputerMcpDeps(options: ComputerMcpDepsOptions = {}): Comput
         );
       }
       await ensureRuntime();
-      return callComputerDriverTool(name, args, context);
+      try {
+        return await callComputerDriverTool(name, args, context);
+      } catch (err) {
+        if (isMissingDriverError(err)) {
+          throw new ComputerDriverError(DRIVER_NOT_INSTALLED_MESSAGE, 'DRIVER_NOT_INSTALLED');
+        }
+        throw err;
+      }
     },
     // Loaded on use: the 代输入 driver brings the native input helpers with it.
     isSecureTarget: async (target) => (await import('../input-handoff/macDriver.js')).isSecureInputTarget(target),
