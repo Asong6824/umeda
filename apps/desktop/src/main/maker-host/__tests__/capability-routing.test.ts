@@ -22,6 +22,7 @@ describe('buildDesktopCapabilityRoutingPolicy', () => {
     const routes = codexPluginRoutes(true);
 
     expect(routes.map((route) => route.source.id)).toEqual([
+      'unified-computer-use@openai-bundled',
       'computer-use@openai-bundled',
       'browser@openai-bundled',
       'chrome@openai-bundled',
@@ -40,6 +41,7 @@ describe('buildDesktopCapabilityRoutingPolicy', () => {
     const routes = codexPluginRoutes(false, true);
 
     expect(routes.map((route) => route.source.id)).toEqual([
+      'unified-computer-use@openai-bundled',
       'computer-use@openai-bundled',
       'browser@openai-bundled',
     ]);
@@ -91,6 +93,7 @@ describe('buildDesktopCapabilityRoutingPolicy', () => {
     );
 
     expect(routes.map((route) => route.source.id)).toEqual([
+      'unified-computer-use@openai-bundled',
       'browser@openai-bundled',
       'chrome@openai-bundled',
     ]);
@@ -167,6 +170,30 @@ describe('desktop capability routing stays enforceable', () => {
     for (const variant of variants) {
       expect(findUnenforcedCapabilityRoutes(buildDesktopCapabilityRoutingPolicy(variant)))
         .toEqual([]);
+    }
+  });
+
+  it('keeps the Codex unified Computer Use plugin disabled in every runtime', () => {
+    // 测试价值
+    // - 生产入口与可观察结果:buildDesktopCapabilityRoutingPolicy —— 每个 Codex 线程
+    //   的工具面里都不出现第二个 Computer Use 入口(cua_repl)。
+    // - Bug／规则依据:该插件的浏览器面依赖 Codex 桌面端进程注入的管道,电脑面绕过
+    //   Cindy 的 Computer Use 开关与守卫;路由表此前完全没有覆盖它。
+    // - 现有覆盖缺口:相邻用例只断言 browser / chrome / computer-use 三条路由。
+    // - 最小失败输入:任一运行时组合(含 remoteHostId)下缺少该 disabled 路由。
+    // - tier:unit(纯策略函数)。
+    for (const variant of variants) {
+      const route = buildDesktopCapabilityRoutingPolicy(variant).overrides.find(
+        (candidate) =>
+          candidate.source.kind === 'harness-plugin'
+          && candidate.source.harness === 'codex'
+          && candidate.source.surface === 'plugin'
+          && candidate.source.id === 'unified-computer-use@openai-bundled',
+      );
+      expect(route).toMatchObject({ invocation: 'disabled' });
+      // 无 replacement 才能在远端宿主上保留(带 cindy-host replacement 的路由会被
+      // buildCodexSessionCapabilityRoutingPolicy 在远端丢弃)。
+      expect(route?.replacement).toBeUndefined();
     }
   });
 

@@ -20,6 +20,30 @@ const CODEX_COMPUTER_USE_REPLACEMENT_ROUTE = {
 } as const satisfies CapabilityRouteOverride;
 
 /**
+ * `unified-computer-use` 是 Codex 桌面端自带的统一 Computer Use 插件(它的 MCP
+ * server 是 `cua_repl`)。它在 Cindy 里必须始终关闭,两条理由各自独立:
+ *  - 浏览器面:它经桌面端进程注入的 browser-access 管道工作,Cindy 不宿主这套运行时,
+ *    模型看到工具却必然失败;
+ *  - 电脑面:它直连 Sky 服务操作这台 Mac,绕过 Cindy 的 Computer Use 开关、目标窗口
+ *    校验、安全输入框拒绝、有人操作时让出前台与结果核验(与用户自装 `cua-driver`
+ *    MCP 被禁是同一条边界)。
+ * 因此不加 replacement、也不看运行时是否可用:任何宿主上一律禁用,唯一入口是
+ * `cindy_computer`。
+ */
+const CODEX_UNIFIED_COMPUTER_USE_UNAVAILABLE_OVERRIDE = {
+  capabilityId: 'computer-use',
+  source: {
+    kind: 'harness-plugin',
+    harness: 'codex',
+    surface: 'plugin',
+    id: 'unified-computer-use@openai-bundled',
+  },
+  invocation: 'disabled',
+  reason:
+    'Cindy does not host the Codex desktop browser-access runtime, and its desktop surface would bypass Cindy\'s Computer Use switch and guards.',
+} as const satisfies CapabilityRouteOverride;
+
+/**
  * The user's own registrations of the same desktop driver that `cindy_computer`
  * wraps. Claude Code reads them from `~/.claude.json`; left visible they win the
  * model's choice (long server instructions) and skip every Cindy guard: target
@@ -232,6 +256,7 @@ export const DESKTOP_CAPABILITY_ROUTING_POLICY = {
       invocation: 'disabled',
       reason: 'The bundled Skill requires node_repl, which is unavailable in Cindy.',
     },
+    CODEX_UNIFIED_COMPUTER_USE_UNAVAILABLE_OVERRIDE,
     ...HARNESS_OUTPUT_SURFACE_OVERRIDES,
     ...CLAUDE_USER_DESKTOP_DRIVER_ROUTES,
   ],

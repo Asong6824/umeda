@@ -8,7 +8,7 @@ function computerUseRoutes(policy: CapabilityRoutingPolicy) {
 }
 
 describe('desktop Computer Use capability routing', () => {
-  it('keeps only the node_repl compatibility restriction before Cindy Computer Use is applied', () => {
+  it('keeps the node_repl restriction and the always-off unified plugin before Cindy Computer Use is applied', () => {
     const routes = computerUseRoutes(
       buildDesktopCapabilityRoutingPolicy({
         cindyComputerAvailable: false,
@@ -24,6 +24,15 @@ describe('desktop Computer Use capability routing', () => {
         }),
         invocation: 'disabled',
       }),
+      // 无 replacement、不看 cindyComputerAvailable:它的浏览器面没有宿主,电脑面会绕过
+      // Cindy 的 Computer Use 开关。
+      expect.objectContaining({
+        source: expect.objectContaining({
+          surface: 'plugin',
+          id: 'unified-computer-use@openai-bundled',
+        }),
+        invocation: 'disabled',
+      }),
     ]);
   });
 
@@ -34,8 +43,8 @@ describe('desktop Computer Use capability routing', () => {
       }),
     );
 
-    expect(routes.filter((route) => route.source.kind !== 'user-mcp')).toHaveLength(2);
-    expect(routes.filter((route) => route.source.kind !== 'user-mcp')[1]).toMatchObject({
+    expect(routes.filter((route) => route.source.kind !== 'user-mcp')).toHaveLength(3);
+    expect(routes.filter((route) => route.source.kind !== 'user-mcp')[2]).toMatchObject({
       source: {
         surface: 'plugin',
         id: 'computer-use@openai-bundled',
