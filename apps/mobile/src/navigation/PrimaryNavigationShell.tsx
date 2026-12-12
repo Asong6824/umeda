@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
+import { randomUUID } from 'expo-crypto';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { UMEDA_STANDALONE } from '@/config/standalone';
@@ -24,22 +25,47 @@ export function PrimaryNavigationShell({ children }: { children: ReactNode }) {
     && !['/login', '/add-account', '/devices/desktop/', '/remote-desktop'].some(prefix => path.startsWith(prefix));
   const layout = useMemo(() => primaryNavigationLayout(window, collapsed, enabled), [window, collapsed, enabled]);
   const leaveGuard = useRef<NavigationLeaveGuard | null>(null);
+  const drawerPresent = useRef(false);
+  const searchAfterDrawer = useRef(false);
   const registerLeaveGuard = useCallback((guard: NavigationLeaveGuard) => {
     leaveGuard.current = guard;
     return () => { if (leaveGuard.current === guard) leaveGuard.current = null; };
   }, []);
   useEffect(() => { setDrawerOpen(false); }, [layout.persistent]);
   const openMenu = useCallback(() => {
-    if (layout.persistent) setCollapsed(value => !value); else setDrawerOpen(true);
+    if (layout.persistent) setCollapsed(value => !value);
+    else { drawerPresent.current = true; setDrawerOpen(true); }
   }, [layout.persistent]);
   const context = useMemo(() => enabled ? { openMenu, persistent: layout.persistent, registerLeaveGuard } : null, [enabled, openMenu, layout.persistent, registerLeaveGuard]);
   const navigate = useCallback((target: PrimaryPath) => {
     if (path === target) return;
     // Top-level destinations replace one another, rather than piling up a stack.
-    const leave = () => { setDrawerOpen(false); router.replace(target); };
+    const leave = () => { searchAfterDrawer.current = false; setDrawerOpen(false); router.replace(target); };
     if (leaveGuard.current) leaveGuard.current(leave); else leave();
   }, [path, router]);
-  const menu = <PrimaryNavigationMenu path={path} navigate={navigate} />;
+  const showTaskSearch = useCallback(() => {
+    const params = { taskSearch: randomUUID() };
+    if (path === '/devices') router.setParams(params);
+    else router.replace({ pathname: '/devices', params });
+  }, [path, router]);
+  const finishDrawerClose = useCallback(() => {
+    drawerPresent.current = false;
+    if (!searchAfterDrawer.current) return;
+    searchAfterDrawer.current = false;
+    if (enabled) showTaskSearch();
+  }, [enabled, showTaskSearch]);
+  useEffect(() => {
+    // Resizing can unmount the overlay before its close callback runs.
+    if (layout.persistent || !enabled) finishDrawerClose();
+  }, [layout.persistent, enabled, finishDrawerClose]);
+  const openSearch = useCallback(() => {
+    const leave = () => {
+      if (drawerPresent.current) { searchAfterDrawer.current = true; setDrawerOpen(false); }
+      else showTaskSearch();
+    };
+    if (path !== '/devices' && leaveGuard.current) leaveGuard.current(leave); else leave();
+  }, [path, showTaskSearch]);
+  const menu = <PrimaryNavigationMenu path={path} navigate={navigate} onOpenSearch={openSearch} />;
   return <PrimaryNavigationContext.Provider value={context}>
     <View style={styles.root}>
       <View pointerEvents={layout.persistent ? 'auto' : 'none'} accessibilityElementsHidden={!layout.persistent}
@@ -65,9 +91,9 @@ export function PrimaryNavigationShell({ children }: { children: ReactNode }) {
         </GeometryContext.Provider>
       </View>
     </View>
-    {enabled && !layout.persistent ? <HomeChromeDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}
+    {enabled && !layout.persistent ? <HomeChromeDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} onClosed={finishDrawerClose}
       user={auth.user} accountActionsAvailable={false} navigationContent={menu}
-      onOpenSearch={() => navigate('/search')} onOpenAccounts={() => {}} onOpenDevices={() => navigate('/devices/manage')}
+      onOpenSearch={openSearch} onOpenAccounts={() => {}} onOpenDevices={() => navigate('/devices/manage')}
       onOpenSettings={() => navigate('/settings')} onLogout={() => {}} /> : null}
   </PrimaryNavigationContext.Provider>;
 }

@@ -3,7 +3,9 @@
  * 圆角 pill、左侧放大镜、占位「搜索标题或内容…」、有字时清空、右侧筛选钮。
  */
 import { LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react-native";
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import type { TextInputInstance } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TextInput } from "@/components/AppText";
 import { FilterReminderDot } from "@/components/FilterReminderDot";
@@ -27,9 +29,11 @@ export function HomeSearchBar({
   filterA11y,
   filterActions,
   filterActive,
+  focusRequest,
   onChangeQuery,
   onDismiss,
   onFilterAction,
+  onFocusRequested,
   onOpenFilter,
   padded = true,
   query,
@@ -40,9 +44,11 @@ export function HomeSearchBar({
   filterA11y?: string;
   filterActions?: readonly NativePullDownAction[];
   filterActive: boolean;
+  focusRequest?: string;
   onChangeQuery(value: string): void;
   onDismiss?: () => void;
   onFilterAction?(id: string): void;
+  onFocusRequested?(): void;
   onOpenFilter(): void;
   padded?: boolean;
   query: string;
@@ -58,6 +64,14 @@ export function HomeSearchBar({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const reduceMotion = useReduceMotionEnabled();
+  const input = useRef<TextInputInstance>(null);
+  const handledFocusRequest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!focusRequest || handledFocusRequest.current === focusRequest || !input.current) return;
+    handledFocusRequest.current = focusRequest;
+    input.current.focus();
+    onFocusRequested?.();
+  }, [focusRequest, onFocusRequested]);
   const trimmed = query.trim();
   const nativeFilter = Boolean(filterActions && onFilterAction);
   const filterButton = (
@@ -106,6 +120,7 @@ export function HomeSearchBar({
           />
         )}
         <TextInput
+          ref={input}
           accessibilityLabel={t("devices.list.search.placeholder")}
           autoCapitalize="none"
           autoCorrect={false}

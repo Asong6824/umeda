@@ -13,7 +13,7 @@ import type { WindowGeometry } from '@/platform/windowGeometry';
 const h = vi.hoisted(() => ({
   window: { width: 1194, height: 834, insets: { top: 24, left: 0, right: 0, bottom: 20 }, regularWidth: true, regularHeight: true, barEdge: 'none', regions: [], reservedRegionsSupported: true } as WindowGeometry,
   path: '/work', owner: { accountKey: 'fixture', generation: 1 }, items: [] as WorkItem[],
-  replace: vi.fn(), push: vi.fn(), execute: vi.fn(), recent: vi.fn(), alerts: [] as any[], listeners: new Set<() => void>(),
+  replace: vi.fn(), setParams: vi.fn(), push: vi.fn(), execute: vi.fn(), recent: vi.fn(), alerts: [] as any[], listeners: new Set<() => void>(),
 }));
 vi.mock('react-native', async () => {
   const { createElement } = await import('react');
@@ -39,7 +39,9 @@ vi.mock('@/components/AppText', () => ({
 vi.mock('@/components/MobilePrimitives', () => ({ MainWindowOptionButton: ({ label, onPress, disabled }: any) => el('button', { onClick: onPress, disabled }, label) }));
 vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ title, leading, onBack }: any) => el('header', {}, leading, title, onBack ? el('button', { onClick: onBack }, 'Back') : null) }));
 vi.mock('@/session/HomeHeaderGlassButton', () => ({ HomeHeaderGlassButton: ({ children, accessibilityLabel, onPress, testID }: any) => el('button', { onClick: onPress, 'aria-label': accessibilityLabel, 'data-testid': testID }, children) }));
-vi.mock('@/session/HomeChromeDrawer', () => ({ HomeChromeDrawer: ({ open, navigationContent }: any) => open ? el('aside', { role: 'dialog' }, navigationContent) : null }));
+vi.mock('@/session/HomeChromeDrawer', () => ({ HomeChromeDrawer: ({ open, onClosed, navigationContent }: any) => open
+  ? el('aside', { role: 'dialog' }, navigationContent)
+  : el('button', { 'data-testid': 'finish-drawer-close', onClick: onClosed }) }));
 vi.mock('@/session/MarkdownFileReader', () => ({ MarkdownFileReader: ({ markdown }: any) => el('article', {}, markdown) }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaInsetsContext: (require('react') as typeof import('react')).createContext(null) }));
 vi.mock('@/platform/AdaptiveWindowContext', async () => {
@@ -52,8 +54,8 @@ vi.mock('@/auth/authOwnerGeneration', () => ({ subscribeMobileAuthOwner: () => (
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelayRouteGeneration: () => 0 }));
 vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => h.push }));
-vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
-vi.mock('expo-crypto', () => ({ randomUUID: () => 'fixture-command' }));
+vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
+vi.mock('expo-crypto', () => ({ randomUUID: vi.fn(() => 'fixture-command') }));
 vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Home', 'LayoutDashboard', 'Library', 'ListTodo', 'Monitor', 'Plug', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen'].map(name => [name, () => null])));
 const translate = (key: string, options?: { kind?: string }) => key + (options?.kind ? ` ${options.kind}` : '');
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: translate }) }));
@@ -66,6 +68,8 @@ vi.mock('@/work-management/runtime', () => ({
   subscribeWorkChanges: (listener: () => void) => { h.listeners.add(listener); return () => h.listeners.delete(listener); },
 }));
 import { PrimaryNavigationShell } from '@/navigation/PrimaryNavigationShell';
+import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
+import { randomUUID } from 'expo-crypto';
 import WorkScreen from '@/work-management/WorkScreen';
 
 let host: HTMLDivElement, root: Root;
@@ -80,6 +84,27 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 const render = async (home = false) => { await act(async () => root.render(<PrimaryNavigationShell><WorkScreen home={home} /></PrimaryNavigationShell>)); };
 const click = async (selector: string) => { await act(async () => host.querySelector<HTMLButtonElement>(selector)!.click()); };
+
+// Search is a command on the existing task list (there is no /search route).
+// Unit: exercise both shell presentations, including the native overlay close boundary.
+it('opens task search from the sidebar and waits for the drawer to close before refocusing it', async () => {
+  vi.mocked(randomUUID).mockReturnValueOnce('open-task-search').mockReturnValueOnce('refocus-task-search');
+  h.path = '/bookshelf';
+  function Content() { return <button onClick={usePrimaryNavigation()?.openMenu}>Menu</button>; }
+  const paint = async () => act(async () => root.render(<PrimaryNavigationShell><Content /></PrimaryNavigationShell>));
+  await paint();
+  const search = '[data-testid="primaryNavigation./search"]';
+  await click(search);
+  expect(h.replace).toHaveBeenCalledExactlyOnceWith({ pathname: '/devices', params: { taskSearch: 'open-task-search' } });
+
+  h.path = '/devices'; h.window = { ...h.window, width: 500, regularWidth: false }; await paint();
+  await click('button:not([data-testid])');
+  await click(search);
+  expect(h.setParams).not.toHaveBeenCalled();
+  await click('[data-testid="finish-drawer-close"]');
+  expect(h.setParams).toHaveBeenCalledExactlyOnceWith({ taskSearch: 'refocus-task-search' });
+  expect(h.replace).toHaveBeenCalledTimes(1);
+});
 const change = async (label: string, value: string) => {
   const input = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); });

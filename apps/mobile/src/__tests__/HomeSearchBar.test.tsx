@@ -17,7 +17,8 @@ vi.mock('lucide-react-native', () => ({ Search: () => null, SlidersHorizontal: (
   LoaderCircle: () => el('i', { 'data-testid': 'static-progress' }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/components/AppText', () => ({ TextInput: () => null }));
+vi.mock('@/components/AppText', () => ({ TextInput: ({ ref, value, accessibilityLabel, onChangeText }: any) =>
+  el('input', { ref, value, 'aria-label': accessibilityLabel, onChange: (event: any) => onChangeText(event.target.value) }) }));
 vi.mock('@/components/mobileInteractionStyles', () => ({ mobileInteractionStyles: {} }));
 vi.mock('@/components/FilterReminderDot', () => ({ FilterReminderDot: () => el('i', { 'data-testid': 'filter-dot' }) }));
 vi.mock('@/platform/chrome', () => ({ NativePullDownMenu: ({ children }: any) => children }));
@@ -32,6 +33,7 @@ let node: HTMLDivElement;
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   node = document.createElement('div');
+  document.body.append(node);
   root = createRoot(node);
   motion.reduced = false;
 });
@@ -52,7 +54,25 @@ it.each([false, true, null])('keeps search progress visible with reduced motion=
   await act(async () => root.render(el(HomeSearchBar, { ...props, searching: false })));
   expect(node.querySelector('[role="progressbar"]')).toBeNull();
 });
-afterEach(async () => { await act(async () => root.unmount()); });
+afterEach(async () => { await act(async () => root.unmount()); node.remove(); });
+
+// Unit: a menu command must focus an already-mounted field with a retained query.
+// Initial autoFocus cannot cover repeat commands or preserve the existing input selection.
+it('refocuses the existing input on each new request without resetting its query', async () => {
+  const onFocusRequested = vi.fn();
+  const props = { autoFocus: false, filterActive: false, onChangeQuery: vi.fn(), onOpenFilter: vi.fn(), query: 'needle', onFocusRequested };
+  const render = (focusRequest?: string) => act(async () => root.render(el(HomeSearchBar, { ...props, focusRequest })));
+  await render();
+  const input = node.querySelector('input')!;
+  for (const request of ['first', 'second']) {
+    input.blur();
+    await render(request);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('needle');
+    await render();
+  }
+  expect(onFocusRequested).toHaveBeenCalledTimes(2);
+});
 
 // 搜索栏筛选钮的提醒点已改用共用的 FilterReminderDot(与首页「⋯」的归档提醒共用):
 // 只有筛选条件生效时才出现在筛选钮内,没有筛选时不出现。

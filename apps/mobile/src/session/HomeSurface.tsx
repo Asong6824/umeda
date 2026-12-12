@@ -443,6 +443,9 @@ class HomeSyncScopeSupersededError extends Error {
 
 export interface MobileHomeProps {
   active?: boolean;
+  /** One-shot request from the top-level task list route; embedded lists don't consume it. */
+  searchRequest?: string;
+  onSearchOpened?: () => void;
   /** The same Home surface, constrained by its host rather than the screen width. */
   width?: number;
   currentSessionId?: string;
@@ -491,7 +494,7 @@ export function MobileHome(props: MobileHomeProps) {
   </AnimationVisibilityProvider>;
 }
 
-function HomeScreenContent({ active = true, width, newSessionInSystemBar = false, newSessionInHeader = false, onSelectSession, runNavigation, newSessionActionRef }: MobileHomeProps) {
+function HomeScreenContent({ active = true, width, newSessionInSystemBar = false, newSessionInHeader = false, onSelectSession, runNavigation, newSessionActionRef, searchRequest, onSearchOpened }: MobileHomeProps) {
   const ownedSharedTasks = useSharedTasks();
   // The retained page and its visible sidebar must never release each other's subscriptions.
   const HOME_LIST_SUBSCRIPTION_OWNER = `device-list:${useId()}`;
@@ -723,6 +726,10 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
   // Hidden task pane synchronizes every host for its destination badge, independent of UI filters.
   selectedDeviceIdRef.current = active ? selectedDeviceId : null;
   const [searchOpen, setSearchOpen] = useRetainedHomeState(viewSession, 'searchOpen', false);
+  const activeSearchRequest = routeFocused && active ? searchRequest : undefined;
+  useEffect(() => {
+    if (activeSearchRequest && !searchOpen) setSearchOpen(true);
+  }, [activeSearchRequest, searchOpen, setSearchOpen]);
   const [searchFilterOpen, setSearchFilterOpen] = useState(false);
   // 恢复偏好时暂存的设备名:设备列表尚未同步回来前表头用它兜底,避免显示成占位文案。
   const [restoredDeviceName, setRestoredDeviceName] = useRetainedHomeState<string | null>(viewSession, 'restoredDeviceName', null);
@@ -3518,7 +3525,9 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
 
         {searchOpen || !!searchQuery.trim() ? (
           <HomeSearchBar
-            autoFocus={searchOpen && !searchQuery}
+            autoFocus={!activeSearchRequest && searchOpen && !searchQuery}
+            focusRequest={searchOpen ? activeSearchRequest : undefined}
+            onFocusRequested={onSearchOpened}
             filterA11y={searchFilterA11y}
             filterActions={searchFilterMenu.filterActions}
             filterActive={indexedSearch.activeFilterCount > 0}
