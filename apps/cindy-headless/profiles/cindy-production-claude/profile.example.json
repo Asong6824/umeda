@@ -13,7 +13,7 @@
   },
   "permissionMode": "bypassPermissions",
   "systemPromptFile": "prompt.md",
-  "expectedSystemPromptDigest": "bcbe0d8a844205b3be15fe31743cd00311322b1786f27cfdcb6ffdd20c133e95",
+  "expectedSystemPromptDigest": "c1bb1e709097b1202d69436d2b0149a06b1b047698b4f554801774ee0ccc39f6",
   "makerMemory": true,
   "nativeMemory": false,
   "projectContext": true,

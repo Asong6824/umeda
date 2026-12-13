@@ -12,7 +12,7 @@ const PRODUCT_PROMPT_REVISION_META_KEY = 'codex_history_product_prompt_revision'
  * The startup initializer will re-arm each delivered direct-resume thread once;
  * a successful native delivery flips that session's existing boolean back to true.
  */
-export const CODEX_PRODUCT_PROMPT_REVISION = '3';
+export const CODEX_PRODUCT_PROMPT_REVISION = '4';
 
 function hasColumn(db: Database.Database, table: string, column: string): boolean {
   const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name?: unknown }>;
