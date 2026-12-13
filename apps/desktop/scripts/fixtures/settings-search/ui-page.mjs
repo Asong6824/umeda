@@ -91,15 +91,9 @@ export default {
       assert.equal(await slider.evaluate(el => getComputedStyle(el.closest('.cindy-slider')).opacity), '0.5');
       await ui.capture('blur-suspended');
     }
-    // Caller annotations must survive custom components, including the two
-    // classical selectors sharing a definition distinct from display language.
+    // Caller annotations must survive custom components.
     if (ui.data.tab === 'general') {
       assert.equal(await panel.locator('#settings-language [role="combobox"]').getAttribute('data-setting-id'), 'general.displayLanguage');
-      if (ui.locale.includes('lzh')) {
-        const classical = panel.locator('#settings-classical-language [role="combobox"]');
-        assert.equal(await classical.count(), 2);
-        for (const control of await classical.all()) assert.equal(await control.getAttribute('data-setting-id'), 'general.classicalLanguage');
-      }
     }
     if (ui.data.customAuxiliary) {
       for (const slot of ['preferred', 'fallback1', 'fallback2']) {

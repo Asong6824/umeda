@@ -49,8 +49,7 @@ const en = {
 };
 type Copy = typeof en;
 export function dashboardDateLocale(locale: string): string {
-  if (locale === 'zh-Hant-x-lzh' || locale === 'zh-TW') return 'zh-Hant';
-  if (locale === 'zh-Hans-x-lzh') return 'zh-Hans';
+  if (locale === 'zh-TW') return 'zh-Hant';
   return locale;
 }
 const zh: Copy = {
@@ -169,9 +168,7 @@ const cloudCopy: Record<string, Partial<Copy>> = {
     purgeDone: '{size} liberados.', purgeConfirm: 'Liberar', purgeCancel: 'Cancelar', purgeUnsupported: 'Este relay não consegue liberar conteúdo da nuvem.', purgeIncomplete: 'Não foi possível ler todas as referências, então nada foi liberado. Tente mais tarde.', purgeFailed: 'A liberação não terminou. Tente novamente.' },
 };
 export function dashboardCopy(locale: string): Copy & { viewAll: string; updateDate: string; updateCount: string } {
-  // Classical variants use the corresponding Chinese fallback for these functional
-  // controls. Date formatting separately follows the script, never the private tag.
-  const resolved = locale === 'zh-Hant-x-lzh' ? 'zh-TW' : locale === 'zh-Hans-x-lzh' ? 'zh-CN' : locale;
+  const resolved = locale;
   const base = resolved.startsWith('zh') ? zh : en;
   const [viewAll, updateDate, updateCount] = summaryCopy[resolved] ?? (resolved.startsWith('zh') ? summaryCopy['zh-CN'] : summaryCopy.en);
   return { ...base, ...Object.fromEntries((labels[resolved] ?? []).map((value, index) => [keys[index], value])), ...Object.fromEntries((details[resolved] ?? []).map((value, index) => [detailKeys[index], value])), ...(pulseCopy[resolved] ?? {}), ...(cloudCopy[resolved] ?? {}), viewAll, updateDate, updateCount };

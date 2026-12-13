@@ -1,7 +1,7 @@
 import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_TEXT_MAX_BYTES, type UmedaShortcutStartReceipt } from '@cindy/device-link';
 import type { AgentInputQueuedMessage } from '../../shared/agentInputQueue.js';
 import { requireObject, throwIpcError } from '../utils/ipcValidate.js';
-import { readClaimedClassicalStyle, readClaimedUiLanguage } from './uiLanguageErrorNote.js';
+import { readClaimedUiLanguage } from './uiLanguageErrorNote.js';
 
 interface ShortcutSession {
   status: string;
@@ -71,12 +71,10 @@ export async function startUmedaShortcutTask(id: unknown, input: unknown, deps: 
       }
       const createdAt = new Date().toISOString();
       const uiLanguage = readClaimedUiLanguage(body);
-      const classicalStyle = readClaimedClassicalStyle(body);
       await deps.enqueue(id, {
         clientId,
         text,
         ...(uiLanguage ? { uiLanguage } : {}),
-        ...(classicalStyle ? { classicalStyle } : {}),
         durableDelivery: true,
         model: UMEDA_SHORTCUT_MODEL, effort: row.effort ?? '',
         permissionMode: 'auto', workingDir: row.workingDir,

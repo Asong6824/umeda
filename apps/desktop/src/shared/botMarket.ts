@@ -1,5 +1,5 @@
 import type { CompanionImportResult } from '@cindy/maker-shared/companion-import';
-import { modernLocaleOf, resolveSystemLocale } from './locale';
+import { resolveSystemLocale } from './locale';
 
 /** Same whitelist as the offline package compiler. */
 export const BOT_CAPABILITY_ICONS = ['code', 'check', 'folder', 'file', 'target', 'list', 'layout', 'search', 'history',
@@ -49,7 +49,7 @@ export interface BotMarketEntry extends BotPackageIdentity, BotMarketCopy {
 }
 /** UI language → package copy language: Traditional Chinese → zh-TW, other Chinese → zh-CN, unknown → en. */
 export function botMarketLocale(language: string | undefined | null): 'zh-CN' | BotMarketLocale {
-  return modernLocaleOf(resolveSystemLocale(language)) as 'zh-CN' | BotMarketLocale;
+  return resolveSystemLocale(language) as 'zh-CN' | BotMarketLocale;
 }
 /** The entry as the given UI language should see it. */
 export function localizedBotMarketEntry(entry: BotMarketEntry, language: string | undefined | null): BotMarketEntry {

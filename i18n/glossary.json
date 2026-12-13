@@ -1,28 +1,28 @@
 {
   "$schema": "./glossary.schema.json",
   "version": 1,
-  "locales": ["en", "zh-CN", "zh-TW", "ja", "ko", "fr", "es", "de", "pt-PT", "pt-BR", "zh-Hant-x-lzh", "zh-Hans-x-lzh"],
+  "locales": ["en", "zh-CN", "zh-TW", "ja", "ko", "fr", "es", "de", "pt-PT", "pt-BR"],
   "sourceLocale": "en",
   "punctuationExempt": ["desktop:settings.help.qnaFeedbackBodyTemplate"],
   "terms": [
-    {"id":"umeda-app-brand","status":"proposed","en":"Umeda","translations":{"zh-CN":"Umeda","zh-TW":"Umeda","ja":"Umeda","ko":"Umeda","fr":"Umeda","es":"Umeda","de":"Umeda","pt-PT":"Umeda","pt-BR":"Umeda","zh-Hant-x-lzh":"Umeda","zh-Hans-x-lzh":"Umeda"},"note":"2026-12-06 主人指定个人客户端界面应用名统一为 Umeda；只作用于展示，不改 Cindy AI 服务名、真实账号或伙伴自定义名称、历史内容、协议、路径、存储身份或系统提示词。"},
+    {"id":"umeda-app-brand","status":"proposed","en":"Umeda","translations":{"zh-CN":"Umeda","zh-TW":"Umeda","ja":"Umeda","ko":"Umeda","fr":"Umeda","es":"Umeda","de":"Umeda","pt-PT":"Umeda","pt-BR":"Umeda"},"note":"2026-12-06 主人指定个人客户端界面应用名统一为 Umeda；只作用于展示，不改 Cindy AI 服务名、真实账号或伙伴自定义名称、历史内容、协议、路径、存储身份或系统提示词。"},
     {"id":"umeda-bookshelf-content-category","status":"proposed","en":"Content Category","translations":{"zh-CN":"内容分类","zh-TW":"內容分類"},"checkCase":false,"note":"2026-12-06 主人指定书架按内容分类而非 PDF／EPUB 格式筛选；分类以自定义 Tab 呈现，一本书可归入多个分类，不是文件夹，不移动原件。"},
-    {"id":"umeda-bookshelf","status":"proposed","en":"Bookshelf","translations":{"zh-CN":"书架","zh-TW":"書架","ja":"本棚","ko":"책장","es":"Estantería","fr":"Bibliothèque","de":"Bücherregal","pt-PT":"Estante","pt-BR":"Estante","zh-Hant-x-lzh":"書架","zh-Hans-x-lzh":"书架"},"checkCase":false,"note":"2026-12-06 主人指定的资料库书籍阅读入口；汇总 PDF／EPUB 并连接原阅读器、KOS 资料笔记与明确发起的 Agent 草稿，不是另一个内容库。"},
+    {"id":"umeda-bookshelf","status":"proposed","en":"Bookshelf","translations":{"zh-CN":"书架","zh-TW":"書架","ja":"本棚","ko":"책장","es":"Estantería","fr":"Bibliothèque","de":"Bücherregal","pt-PT":"Estante","pt-BR":"Estante"},"checkCase":false,"note":"2026-12-06 主人指定的资料库书籍阅读入口；汇总 PDF／EPUB 并连接原阅读器、KOS 资料笔记与明确发起的 Agent 草稿，不是另一个内容库。"},
     {"id":"kos-card","status":"proposed","en":"Card","translations":{"zh-CN":"卡片","zh-TW":"卡片"},"checkCase":false,"note":"个人 KOS 知识载体的统一身份；正文可以为笔记、原始资料或带定位的摘录，与普通 UI 卡片容器分开。"},
     {"id":"kos-whiteboard","status":"proposed","en":"Whiteboard","translations":{"zh-CN":"白板","zh-TW":"白板"},"checkCase":false,"note":"个人 KOS 的思考空间，引用卡片并保存布局与关系，不拥有卡片正文。"},
     {"id":"kos-card-library","status":"proposed","en":"Card Library","translations":{"zh-CN":"卡片库","zh-TW":"卡片庫"},"checkCase":false,"note":"个人 KOS 所有知识卡片的统一浏览入口，不指工作管理对象。"},
     {"id":"umeda-work-management","status":"proposed","en":"Work","translations":{"zh-CN":"工作管理","zh-TW":"工作管理","ja":"仕事の管理","ko":"업무 관리"},"checkCase":false,"note":"个人 Umeda 的应用级目标、项目与待办入口；不指代码目录，不替换 Cindy 执行任务列表。"},
     {"id":"umeda-business-todo","status":"proposed","en":"To-do","translations":{"zh-CN":"待办","zh-TW":"待辦","ja":"やること","ko":"할 일"},"checkCase":false,"note":"Umeda 工作管理中的业务任务，承接旧 KOS task；与 Agent 执行任务 Session 分开，可以由人完成或关联多段执行。"},
     {"id":"umeda-kos-workbench","status":"proposed","en":"KOS workbench","translations":{"zh-CN":"KOS 工作台","zh-TW":"KOS 工作台"},"checkCase":false,"note":"Umeda 内的个人资料、目标、行动与阅读看板；不指伙伴近况浮层，也不代表 Agent 任务或执行链路。KOS task 对象在此界面称行动事项，避免与 Cindy session 的任务混淆。"},
-    {"id":"umeda-data-dashboard","status":"proposed","en":"Data Dashboard","translations":{"zh-CN":"数据看板","zh-TW":"資料看板","ja":"データダッシュボード","ko":"데이터 대시보드","es":"Panel de datos","fr":"Tableau de bord","de":"Daten-Dashboard","pt-PT":"Painel de dados","pt-BR":"Painel de dados","zh-Hant-x-lzh":"數據看板","zh-Hans-x-lzh":"数据看板"},"checkCase":false,"note":"2026-12-05 用户指定将侧边栏的 KOS 工作台入口改名为数据看板，桌面与手机的同名入口同步；只改导航名称，保留独立 KOS 入口、页面功能与内部 workbench 标识。"},
+    {"id":"umeda-data-dashboard","status":"proposed","en":"Data Dashboard","translations":{"zh-CN":"数据看板","zh-TW":"資料看板","ja":"データダッシュボード","ko":"데이터 대시보드","es":"Panel de datos","fr":"Tableau de bord","de":"Daten-Dashboard","pt-PT":"Painel de dados","pt-BR":"Painel de dados"},"checkCase":false,"note":"2026-12-05 用户指定将侧边栏的 KOS 工作台入口改名为数据看板，桌面与手机的同名入口同步；只改导航名称，保留独立 KOS 入口、页面功能与内部 workbench 标识。"},
     {"id": "umeda-vault", "status": "proposed", "en": "Vault", "translations": {"zh-CN": "资料库", "zh-TW": "資料庫", "ja": "資料庫", "ko": "자료실"}, "note": "Umeda 跨设备同步的文档与附件内容库；不代表 Agent 任务工作目录。", "checkCase": false},
-    {"id": "umeda-cloud-storage", "status": "proposed", "en": "Cloud storage", "translations": {"zh-CN": "云端占用", "zh-TW": "雲端佔用", "ja": "クラウドの保存容量", "ko": "클라우드 저장 용량", "es": "Almacenamiento en la nube", "fr": "Stockage cloud", "de": "Cloud-Speicher", "pt-PT": "Armazenamento na nuvem", "pt-BR": "Armazenamento na nuvem", "zh-Hant-x-lzh": "雲端所佔", "zh-Hans-x-lzh": "云端所占"}, "checkCase": false, "note": "2026-12-13 资料库云端占用的展示名：数据看板卡片与关于页「存储空间」的云端分区共用。中文写「云端占用」，不写「云端用量」——「用量」是账号与 token Usage 的已裁决译法（见 usage 条目；「资源监视器」同样因这个原因避开「用量」），混用会让人以为与模型额度有关。口径固定两个数：云端实际占用 = 对象存储里真实存在的对象（含历史版本与已删文档的内容），有效内容 = 当前清单仍引用的对象；删除文档不会减少云端占用。"},
-    {"id":"plugin-community","status":"proposed","en":"Community","translations":{"zh-CN":"社区","zh-TW":"社群","ja":"コミュニティ","ko":"커뮤니티","fr":"Communauté","es":"Comunidad","de":"Community","pt-BR":"Comunidade","pt-PT":"Comunidade","zh-Hans-x-lzh":"社区","zh-Hant-x-lzh":"社群"},"note":"插件公开来源下的社区发布者身份标识，与官方并列；用户于 2026-11-09 确认设计。社区作者继续不公开署名；不表示个人私有市场或运行时信任。"},
+    {"id": "umeda-cloud-storage", "status": "proposed", "en": "Cloud storage", "translations": {"zh-CN": "云端占用", "zh-TW": "雲端佔用", "ja": "クラウドの保存容量", "ko": "클라우드 저장 용량", "es": "Almacenamiento en la nube", "fr": "Stockage cloud", "de": "Cloud-Speicher", "pt-PT": "Armazenamento na nuvem", "pt-BR": "Armazenamento na nuvem"}, "checkCase": false, "note": "2026-12-13 资料库云端占用的展示名：数据看板卡片与关于页「存储空间」的云端分区共用。中文写「云端占用」，不写「云端用量」——「用量」是账号与 token Usage 的已裁决译法（见 usage 条目；「资源监视器」同样因这个原因避开「用量」），混用会让人以为与模型额度有关。口径固定两个数：云端实际占用 = 对象存储里真实存在的对象（含历史版本与已删文档的内容），有效内容 = 当前清单仍引用的对象；删除文档不会减少云端占用。"},
+    {"id":"plugin-community","status":"proposed","en":"Community","translations":{"zh-CN":"社区","zh-TW":"社群","ja":"コミュニティ","ko":"커뮤니티","fr":"Communauté","es":"Comunidad","de":"Community","pt-BR":"Comunidade","pt-PT":"Comunidade"},"note":"插件公开来源下的社区发布者身份标识，与官方并列；用户于 2026-11-09 确认设计。社区作者继续不公开署名；不表示个人私有市场或运行时信任。"},
     {"id":"automation-trigger-mode","status":"proposed","en":"Trigger mode","translations":{"zh-CN":"触发方式","zh-TW":"觸發方式","ja":"トリガー方式","ko":"트리거 방식"},"note":"自动化何时运行的选择：定时、手动或 Webhook。独立于执行方式（AI 任务或脚本），用户于 2026-11-04 选择此交互方向。"},
-    {"id": "request-refund", "status": "proposed", "en": "Request Refund", "translations": {"zh-CN": "申请退款", "zh-TW": "申請退款", "ja": "返金を申請", "ko": "환불 신청", "fr": "Demander un remboursement", "es": "Solicitar reembolso", "de": "Rückerstattung anfordern", "pt-PT": "Pedir reembolso", "pt-BR": "Solicitar reembolso", "zh-Hant-x-lzh": "請退款", "zh-Hans-x-lzh": "请退款"}, "note": "订单行的邮件退款申请入口；由用户确认使用客服邮件处理，不代表自动退款。"},
-    {"id": "provider-transaction-id", "status": "proposed", "en": "Provider transaction ID", "translations": {"zh-CN": "渠道交易号", "zh-TW": "渠道交易號", "ja": "決済取引ID", "ko": "결제 거래 ID", "fr": "Identifiant de transaction du prestataire", "es": "ID de transacción del proveedor", "de": "Transaktions-ID des Zahlungsanbieters", "pt-PT": "ID de transação do prestador", "pt-BR": "ID da transação do provedor", "zh-Hant-x-lzh": "渠道交易號", "zh-Hans-x-lzh": "渠道交易号"}, "note": "支付渠道记录的交易号，用于开票弹窗和邮件；支付宝为实际交易号，Stripe 为 PaymentIntent ID 或 Charge ID，不是本地订单号或商户订单号。"},
-    {"id": "island-subtle-reminders", "status": "proposed", "en": "Subtle reminders", "translations": {"zh-CN": "轻提醒", "zh-TW": "輕提醒", "ja": "控えめな通知", "ko": "은은한 알림", "es": "Avisos discretos", "fr": "Alertes discrètes", "de": "Dezente Hinweise", "pt-PT": "Avisos discretos", "pt-BR": "Avisos discretos", "zh-Hant-x-lzh": "輕提醒", "zh-Hans-x-lzh": "轻提醒"}, "checkCase": false, "note": "灵动岛设置：新消息、待回复和错误通过图标变化提示，不向下弹出通知卡片；手动点击展开完整任务列表保持不变。"},
-    {"id": "gitlab-merge-request", "status": "proposed", "en": "MR", "translations": {"zh-CN": "MR", "zh-TW": "MR", "ja": "MR", "ko": "MR", "fr": "MR", "es": "MR", "de": "MR", "pt-PT": "MR", "pt-BR": "MR", "zh-Hans-x-lzh": "MR", "zh-Hant-x-lzh": "MR"}, "note": "GitLab Merge Request 的平台名称，界面保留 MR 与 !编号；不同于 GitHub PR。"},
+    {"id": "request-refund", "status": "proposed", "en": "Request Refund", "translations": {"zh-CN": "申请退款", "zh-TW": "申請退款", "ja": "返金を申請", "ko": "환불 신청", "fr": "Demander un remboursement", "es": "Solicitar reembolso", "de": "Rückerstattung anfordern", "pt-PT": "Pedir reembolso", "pt-BR": "Solicitar reembolso"}, "note": "订单行的邮件退款申请入口；由用户确认使用客服邮件处理，不代表自动退款。"},
+    {"id": "provider-transaction-id", "status": "proposed", "en": "Provider transaction ID", "translations": {"zh-CN": "渠道交易号", "zh-TW": "渠道交易號", "ja": "決済取引ID", "ko": "결제 거래 ID", "fr": "Identifiant de transaction du prestataire", "es": "ID de transacción del proveedor", "de": "Transaktions-ID des Zahlungsanbieters", "pt-PT": "ID de transação do prestador", "pt-BR": "ID da transação do provedor"}, "note": "支付渠道记录的交易号，用于开票弹窗和邮件；支付宝为实际交易号，Stripe 为 PaymentIntent ID 或 Charge ID，不是本地订单号或商户订单号。"},
+    {"id": "island-subtle-reminders", "status": "proposed", "en": "Subtle reminders", "translations": {"zh-CN": "轻提醒", "zh-TW": "輕提醒", "ja": "控えめな通知", "ko": "은은한 알림", "es": "Avisos discretos", "fr": "Alertes discrètes", "de": "Dezente Hinweise", "pt-PT": "Avisos discretos", "pt-BR": "Avisos discretos"}, "checkCase": false, "note": "灵动岛设置：新消息、待回复和错误通过图标变化提示，不向下弹出通知卡片；手动点击展开完整任务列表保持不变。"},
+    {"id": "gitlab-merge-request", "status": "proposed", "en": "MR", "translations": {"zh-CN": "MR", "zh-TW": "MR", "ja": "MR", "ko": "MR", "fr": "MR", "es": "MR", "de": "MR", "pt-PT": "MR", "pt-BR": "MR"}, "note": "GitLab Merge Request 的平台名称，界面保留 MR 与 !编号；不同于 GitHub PR。"},
     {"id": "additional-fees", "status": "proposed", "en": "Additional fees", "translations": {"zh-CN": "附加费用", "zh-TW": "附加費用", "ja": "追加費用", "ko": "추가 비용"}, "note": "任务中主对话之外的额外模型费用，按模型和调用渠道汇总；用户于 2026-10-30 选定中文名称。"},
     {"id": "cindy-ai-personal", "status": "proposed", "en": "Cindy AI · Personal", "translations": {"zh-CN": "Cindy AI · 个人", "zh-TW": "Cindy AI · 個人", "ja": "Cindy AI · 個人", "ko": "Cindy AI · 개인"}, "note": "个人身份使用的 Cindy AI 显示名。按模型来源电脑的登录身份生成；不改变供应商 ID、路由或 Auto 模型名。"},
     {"id": "cindy-ai-xd", "status": "proposed", "en": "Cindy AI · XD", "translations": {"zh-CN": "Cindy AI · 心动", "zh-TW": "Cindy AI · 心動", "ja": "Cindy AI · XD", "ko": "Cindy AI · XD"}, "note": "心动企业身份使用的 Cindy AI 显示名。其他企业使用 Cindy AI · 企业名称；与 Nova 或新版网关后端无关。身份未知时只显示 Cindy AI，不猜测归属。"},
@@ -478,8 +478,8 @@
         "fr": "actif",
         "de": "Aktiv",
         "pt-PT": "Ativo",
-        "pt-BR": "Ativo", "zh-Hant-x-lzh": "活躍", "zh-Hans-x-lzh": "活跃"
-      }, "minorityByDesign": {"zh-Hant-x-lzh": "文言版按语境分译：状态标签用「活躍」，运行中用「方行」，订阅/规则生效用「生效」；三者各有专义，不强求统一。", "zh-Hans-x-lzh": "文言版按语境分译：状态标签用「活躍」，运行中用「方行」，订阅/规则生效用「生效」；三者各有专义，不强求统一。"},
+        "pt-BR": "Ativo"
+      },
       "checkCase": false,
       "alsoAllowed": {
         "zh-CN": [
@@ -815,7 +815,7 @@
         "zh-CN": "Agent",
         "zh-TW": "Agent",
         "ja": "Agent",
-        "ko": "Agent", "es": "Agent", "fr": "Agent", "de": "Agent", "pt-PT": "Agent", "pt-BR": "Agent", "zh-Hant-x-lzh": "Agent", "zh-Hans-x-lzh": "Agent"},
+        "ko": "Agent", "es": "Agent", "fr": "Agent", "de": "Agent", "pt-PT": "Agent", "pt-BR": "Agent"},
       "forbidden": {
         "zh-CN": [
           "智能体",
@@ -830,7 +830,7 @@
             "text": "代理",
             "whenEn": "Agent"
           }
-        ], "zh-Hant-x-lzh": ["智能體", {"text": "代理", "whenEn": "Agent"}], "zh-Hans-x-lzh": ["智能体", {"text": "代理", "whenEn": "Agent"}]
+        ]
       },
       "note": "产品一级概念，五语统一保留英文原词。zh-CN 现状 44:5 已是主流；zh-TW 沿用同一裁决；ja / ko 实测拉丁 Agent 同样是主流（59:38 / 58:39），故四个目标语言一致（2026-07 修正：此前误按抽样声明为片假名 エージェント / 한글 에이전트，那是少数派）。「代理」一词在中文 UI 里整体废弃——Agent 与 Proxy 都保留英文，不共用这个译名；「代理」按英文源分别登记在 agent / subagent / proxy 三条下（条件禁用），不再统一挂 proxy——统一登记会让自动替换无法确定目标：2026-07 一次批量重放就把 \"Agent\"→「代理」的 4 处和 \"Subagent models\" 的 4 处一并换成了 Proxy，产出「子 Proxy 模型」这种错译。引入术语表时全仓仅 9 处「代理」，已全部清理为 Agent / Subagent / Proxy。豁免 settings.remote 整段：那里的 agent 指 ssh-agent（英文原文即 \"SSH agent\" / \"probe agent\"），是与产品 Agent 同形的另一个概念。",
       "exempt": ["desktop:settings.remote."]
@@ -848,7 +848,7 @@
         "fr": "auteur",
         "de": "Autor",
         "pt-PT": "Autor",
-        "pt-BR": "Autor", "zh-Hant-x-lzh": "作者", "zh-Hans-x-lzh": "作者"
+        "pt-BR": "Autor"
       },
       "checkCase": false,
       "forbidden": {
@@ -908,7 +908,7 @@
         "fr": "automatisation",
         "de": "Automatisierung",
         "pt-PT": "Automatização",
-        "pt-BR": "Automação", "zh-Hant-x-lzh": "自運", "zh-Hans-x-lzh": "自运"
+        "pt-BR": "Automação"
       },
       "alsoAllowed": {
         "zh-CN": [
@@ -969,7 +969,7 @@
         "fr": "solde",
         "de": "Guthaben",
         "pt-PT": "Saldo",
-        "pt-BR": "Saldo", "zh-Hant-x-lzh": "餘資", "zh-Hans-x-lzh": "余资"
+        "pt-BR": "Saldo"
       },
       "checkCase": false,
       "forbidden": {
@@ -1009,7 +1009,7 @@
         "fr": "conversation",
         "de": "Chat",
         "pt-PT": "Conversa",
-        "pt-BR": "Conversa", "zh-Hant-x-lzh": "言談", "zh-Hans-x-lzh": "言谈"
+        "pt-BR": "Conversa"
       },
       "checkCase": false,
       "forbidden": {
@@ -1018,7 +1018,7 @@
         ],
         "zh-TW": [
           "聊天"
-        ], "zh-Hant-x-lzh": ["聊天"], "zh-Hans-x-lzh": ["聊天"]
+        ]
       },
       "note": "Chat 专指任务内人与 AI 交流的过程与内容（对话区 / 对话正文 / 对话记录 / 继续对话），中文「对话」。指那个可打开可删除的条目时用 Session（中文「任务」）——此前 Chat 与 Session 混用同一个中文词的问题已随 2026-07-31 的改名解决：英文侧指容器的 Chat 已改为 Session。「聊天」一律禁用。ja / ko 保留各自既有译法。",
       "alsoAllowed": {
@@ -1059,7 +1059,7 @@
         "fr": "collaboration",
         "de": "Zusammenarbeit",
         "pt-PT": "Colaboração",
-        "pt-BR": "Colaboração", "zh-Hant-x-lzh": "協同", "zh-Hans-x-lzh": "协同"
+        "pt-BR": "Colaboração"
       },
       "checkCase": false,
       "forbidden": {
@@ -1114,7 +1114,7 @@
         "fr": "Réduire",
         "de": "Einklappen",
         "pt-PT": "Recolher",
-        "pt-BR": "Recolher", "zh-Hant-x-lzh": "收", "zh-Hans-x-lzh": "收"
+        "pt-BR": "Recolher"
       },
       "checkCase": false,
       "forbidden": {
@@ -1165,8 +1165,8 @@
         "fr": "crédits",
         "de": "Credits",
         "pt-PT": "Créditos",
-        "pt-BR": "Créditos", "zh-Hant-x-lzh": "籌", "zh-Hans-x-lzh": "筹"
-      }, "minorityByDesign": {"zh-Hant-x-lzh": "文言版里多数命中是第三方服务自身的 credits（Codex / ChatGPT 等），按 zh-TW 惯例保留原名；Cindy 自家点数用「籌」。", "zh-Hans-x-lzh": "文言版里多数命中是第三方服务自身的 credits（Codex / ChatGPT 等），按 zh-TW 惯例保留原名；Cindy 自家点数用「籌」。"},
+        "pt-BR": "Créditos"
+      },
       "checkCase": false,
       "alsoAllowed": {
         "zh-CN": [
@@ -1293,7 +1293,7 @@
         "fr": "répertoire",
         "de": "Verzeichnis",
         "pt-PT": "Diretório",
-        "pt-BR": "Diretório", "zh-Hant-x-lzh": "目錄", "zh-Hans-x-lzh": "目录"
+        "pt-BR": "Diretório"
       },
       "checkCase": false,
       "forbidden": {},
@@ -1327,7 +1327,7 @@
         "zh-CN": "关闭",
         "zh-TW": "關閉",
         "ja": "閉じる",
-        "ko": "닫기", "es": "Cerrar", "fr": "Fermer", "de": "Schließen", "pt-PT": "Fechar", "pt-BR": "Fechar", "zh-Hant-x-lzh": "闔", "zh-Hans-x-lzh": "阖"},
+        "ko": "닫기", "es": "Cerrar", "fr": "Fermer", "de": "Schließen", "pt-PT": "Fechar", "pt-BR": "Fechar"},
       "checkCase": false,
       "forbidden": {
         "zh-CN": [
@@ -1366,7 +1366,7 @@
         "fr": "effort de raisonnement",
         "de": "Denkintensität",
         "pt-PT": "Esforço de raciocínio",
-        "pt-BR": "Esforço de raciocínio", "zh-Hant-x-lzh": "思之深淺", "zh-Hans-x-lzh": "思之深浅"
+        "pt-BR": "Esforço de raciocínio"
       },
       "forbidden": {
         "zh-CN": [
@@ -1423,7 +1423,7 @@
         "fr": "issue",
         "de": "Issue",
         "pt-PT": "Issue",
-        "pt-BR": "Issue", "zh-Hant-x-lzh": "Issue", "zh-Hans-x-lzh": "Issue"
+        "pt-BR": "Issue"
       },
       "checkCase": false,
       "forbidden": {
@@ -1434,7 +1434,7 @@
         "zh-TW": [
           "工單",
           "議題"
-        ], "zh-Hant-x-lzh": ["工單", "議題"], "zh-Hans-x-lzh": ["工单", "议题"],
+        ],
         "ja": [
           {
             "text": "課題",
@@ -1531,7 +1531,7 @@
         "zh-CN": "隐私政策",
         "zh-TW": "隱私政策",
         "ja": "プライバシーポリシー",
-        "ko": "개인정보 처리방침", "es": "Política de privacidad", "fr": "Politique de confidentialité", "de": "Datenschutzerklärung", "pt-PT": "Política de Privacidade", "pt-BR": "Política de Privacidade", "zh-Hant-x-lzh": "隱私政策", "zh-Hans-x-lzh": "隐私政策"},
+        "ko": "개인정보 처리방침", "es": "Política de privacidad", "fr": "Politique de confidentialité", "de": "Datenschutzerklärung", "pt-PT": "Política de Privacidade", "pt-BR": "Política de Privacidade"},
       "checkCase": false,
       "forbidden": {
         "zh-TW": [
@@ -1586,7 +1586,7 @@
         "fr": "plugin",
         "de": "Plugin",
         "pt-PT": "plugin",
-        "pt-BR": "plugin", "zh-Hant-x-lzh": "法器", "zh-Hans-x-lzh": "法器"
+        "pt-BR": "plugin"
       },
       "forbidden": {
         "zh-CN": [
@@ -1597,7 +1597,7 @@
           "Plugin",
           "plugin",
           "外掛"
-        ], "zh-Hant-x-lzh": ["外掛"], "zh-Hans-x-lzh": ["插件"]
+        ]
       },
       "note": "中文一律「插件」，不保留英文原词（现状 94:4）。历史上 Ghost / Plugin 两种叫法并存，对外统一为「插件」。",
       "exempt": [
@@ -1637,7 +1637,7 @@
         "fr": "projet",
         "de": "Projekt",
         "pt-PT": "Projeto",
-        "pt-BR": "Projeto", "zh-Hant-x-lzh": "案", "zh-Hans-x-lzh": "案"
+        "pt-BR": "Projeto"
       },
       "forbidden": {
         "zh-CN": [
@@ -1683,7 +1683,7 @@
         "fr": "fournisseur",
         "de": "Anbieter",
         "pt-PT": "Fornecedor",
-        "pt-BR": "Provedor", "zh-Hant-x-lzh": "供方", "zh-Hans-x-lzh": "供方"
+        "pt-BR": "Provedor"
       },
       "alsoAllowed": {
         "zh-CN": [
@@ -1755,7 +1755,7 @@
         "zh-CN": "Proxy",
         "zh-TW": "Proxy",
         "ja": "プロキシ",
-        "ko": "프록시", "es": "proxy", "fr": "proxy", "de": "Proxy", "pt-PT": "proxy", "pt-BR": "proxy", "zh-Hant-x-lzh": "Proxy", "zh-Hans-x-lzh": "Proxy"},
+        "ko": "프록시", "es": "proxy", "fr": "proxy", "de": "Proxy", "pt-PT": "proxy", "pt-BR": "proxy"},
       "forbidden": {
         "zh-CN": [
           {
@@ -1768,7 +1768,7 @@
             "text": "代理",
             "whenEn": "Proxy"
           }
-        ], "zh-Hant-x-lzh": [{"text": "代理", "whenEn": "Proxy"}], "zh-Hans-x-lzh": [{"text": "代理", "whenEn": "Proxy"}]
+        ]
       },
       "note": "网络代理，中文保留英文原词（2026-07 裁决：Agent 与 Proxy 都不叫「代理」）。本条只管英文源为 Proxy 的那些——Agent / Subagent 的「代理」误译各自登记在自己条目下。ja / ko 沿用既有音译。whenEn 的匹配走 makeSourceTermMatcher,复数按英语真实形态展开:Proxy 的复数是 proxies,原先只认「加 s」,英文源写 system proxies 时这条条件禁用会整个跳过。"
     },
@@ -1785,7 +1785,7 @@
         "fr": "quota",
         "de": "Kontingent",
         "pt-PT": "Quota",
-        "pt-BR": "Cota", "zh-Hant-x-lzh": "限額", "zh-Hans-x-lzh": "限额"
+        "pt-BR": "Cota"
       },
       "checkCase": false,
       "forbidden": {
@@ -1844,7 +1844,7 @@
         "fr": "en cours d'exécution",
         "de": "Wird ausgeführt",
         "pt-PT": "Em execução",
-        "pt-BR": "Em execução", "zh-Hant-x-lzh": "方行", "zh-Hans-x-lzh": "方行"
+        "pt-BR": "Em execução"
       },
       "checkCase": false,
       "alsoAllowed": {
@@ -1937,7 +1937,7 @@
         "fr": "session",
         "de": "Sitzung",
         "pt-PT": "Sessão",
-        "pt-BR": "Sessão", "zh-Hant-x-lzh": "差事", "zh-Hans-x-lzh": "差事"
+        "pt-BR": "Sessão"
       },
       "checkCase": false,
       "forbidden": {
@@ -1946,7 +1946,7 @@
         ],
         "zh-TW": [
           "會話"
-        ], "zh-Hant-x-lzh": ["會話"], "zh-Hans-x-lzh": ["会话"]
+        ]
       },
       "note": "面向用户叫「任务」——它是左侧列表里可单独打开/删除/分享的条目，有自己的独立空间、可以同时跑多个；「对话」表达不出这个并行性（2026-07-31 裁决，替代此前的「对话」）。任务内人与 AI 交流的过程与内容仍叫「对话」，见 alsoAllowed 与 chat 条目。「会话」继续禁用于产品概念。但英文的 session 在本仓实际承载**五个**不同概念，其中最容易译错、也最影响用户行为的是 Agent 运行时会话——已单独立为 agent-session 条目，中文叫「Agent 会话」，务必先读它再改这类文案；余下三类（登录/绑定校验、SSH 远程与传输、操作系统桌面）与 mobile 语音连接会话都与产品无关，存量译法不在本条约束内，见本条 exempt。代码与内部标识仍用 Session，本条只约束 UI 文案。ja / ko 用音译 `セッション` / `세션`，本次一并收敛：改名前这两种语言就在混用（音译 271 / 277 处 vs `会話`・`대화` 16 / 11 处），改完英文后不一致放大到 133 处，2026-07-31 逐条判断后统一到音译（详见 docs/product-rules/task-and-conversation-naming.md §5.1）。日韩不存在中文那种一词多义问题，所以 `タスク` / `작업`（task）无需像中文那样改写成「自动化」。交流过程仍用 `会話` / `대화`，chat history 仍用 `チャット履歴` / `채팅 기록`。概念分层与判定规则见 docs/product-rules/task-and-conversation-naming.md。",
       "exempt": [
@@ -2044,7 +2044,7 @@
         "fr": "session Agent",
         "de": "Agent-Sitzung",
         "pt-PT": "Sessão do Agent",
-        "pt-BR": "Sessão do Agent", "zh-Hant-x-lzh": "Agent 會話", "zh-Hans-x-lzh": "Agent 会话"
+        "pt-BR": "Sessão do Agent"
       },
       "checkCase": false,
       "forbidden": {
@@ -2167,7 +2167,7 @@
         "fr": "skill",
         "de": "Skill",
         "pt-PT": "Skill",
-        "pt-BR": "Skill", "zh-Hant-x-lzh": "技藝", "zh-Hans-x-lzh": "技艺"
+        "pt-BR": "Skill"
       },
       "alsoAllowed": {
         "zh-CN": [
@@ -2212,7 +2212,7 @@
         "zh-CN": "SkillHub",
         "zh-TW": "SkillHub",
         "ja": "SkillHub",
-        "ko": "SkillHub", "es": "SkillHub", "fr": "SkillHub", "de": "SkillHub", "pt-PT": "SkillHub", "pt-BR": "SkillHub", "zh-Hant-x-lzh": "SkillHub", "zh-Hans-x-lzh": "SkillHub"},
+        "ko": "SkillHub", "es": "SkillHub", "fr": "SkillHub", "de": "SkillHub", "pt-PT": "SkillHub", "pt-BR": "SkillHub"},
       "forbidden": {
         "ja": ["スキルハブ"],
         "ko": ["스킬 허브"]
@@ -2239,7 +2239,7 @@
         "zh-CN": "Subagent",
         "zh-TW": "Subagent",
         "ja": "サブエージェント",
-        "ko": "하위 에이전트", "es": "Subagent", "fr": "sous-Agent", "de": "Subagent", "pt-PT": "Subagent", "pt-BR": "Subagent", "zh-Hant-x-lzh": "Subagent", "zh-Hans-x-lzh": "Subagent"},
+        "ko": "하위 에이전트", "es": "Subagent", "fr": "sous-Agent", "de": "Subagent", "pt-PT": "Subagent", "pt-BR": "Subagent"},
       "forbidden": {
         "zh-CN": [
           {
@@ -2252,7 +2252,7 @@
             "text": "代理",
             "whenEn": "Subagent"
           }
-        ], "zh-Hant-x-lzh": [{"text": "代理", "whenEn": "Subagent"}], "zh-Hans-x-lzh": [{"text": "代理", "whenEn": "Subagent"}]
+        ]
       },
       "note": "Agent 的派生概念，中文跟随 Agent 保留英文原词，不译「子代理」。「代理」在此条下按 whenEn=Subagent 登记：同一个中文词在 Agent / Subagent / Proxy 三处各有来源，只有按英文源区分，自动替换才知道该换成哪个词。ja / ko 沿用既有音译。"
     },
@@ -2269,7 +2269,7 @@
         "fr": "fil",
         "de": "Thread",
         "pt-PT": "Tópico",
-        "pt-BR": "Tópico", "zh-Hant-x-lzh": "話題", "zh-Hans-x-lzh": "话题"
+        "pt-BR": "Tópico"
       },
       "checkCase": false,
       "alsoAllowed": {
@@ -2339,7 +2339,7 @@
         "fr": "consommation",
         "de": "Nutzung",
         "pt-PT": "Utilização",
-        "pt-BR": "Uso", "zh-Hant-x-lzh": "耗用", "zh-Hans-x-lzh": "耗用"
+        "pt-BR": "Uso"
       },
       "forbidden": {
         "zh-CN": [
@@ -2450,7 +2450,7 @@
         "zh-CN": "Worker",
         "zh-TW": "Worker",
         "ja": "Worker",
-        "ko": "Worker", "es": "Worker", "fr": "Worker", "de": "Worker", "pt-PT": "Worker", "pt-BR": "Worker", "zh-Hant-x-lzh": "Worker", "zh-Hans-x-lzh": "Worker"},
+        "ko": "Worker", "es": "Worker", "fr": "Worker", "de": "Worker", "pt-PT": "Worker", "pt-BR": "Worker"},
       "forbidden": {},
       "note": "Orca 协同角色名，五语统一保留英文。这里只钉大小写形态：首字母大写 Worker。小写 worker 由 guard 的大小写规则单独覆盖（desktop 26:13 混用、mobile 一律小写）。"
     },
@@ -2480,7 +2480,7 @@
         "fr": "répertoire de travail",
         "de": "Arbeitsverzeichnis",
         "pt-PT": "Diretório de trabalho",
-        "pt-BR": "Diretório de trabalho", "zh-Hant-x-lzh": "工作目錄", "zh-Hans-x-lzh": "工作目录"
+        "pt-BR": "Diretório de trabalho"
       },
       "checkCase": false,
       "forbidden": {
@@ -2528,7 +2528,7 @@
         "fr": "worktree",
         "de": "Worktree",
         "pt-PT": "Worktree",
-        "pt-BR": "Worktree", "zh-Hant-x-lzh": "worktree", "zh-Hans-x-lzh": "worktree"
+        "pt-BR": "Worktree"
       },
       "checkCase": false,
       "forbidden": {
@@ -2551,7 +2551,7 @@
             "text": "工作區",
             "whenEn": "Worktree"
           }
-        ], "zh-Hant-x-lzh": [{"text": "工作樹", "whenEn": "Worktree"}], "zh-Hans-x-lzh": [{"text": "工作树", "whenEn": "Worktree"}]
+        ]
       },
       "note": "Git worktree 是外部工具的既定概念，五语一律保留英文小写原词（现状 21 处最多）。desktop:chat 一个模块里就有 worktree / 工作区 / 工作树 三种写法。特别要紧的是「工作区」——它同时被用于 worktree、Workspace、working tree 三个不同英文概念，必须让出来只表示 Workspace；working directory 用「工作目录」。条件禁用只在英文源含 Worktree 时生效，不影响 Workspace 的正常翻译。豁免导入提示那一句：英文原文同时出现 worktree 与 main workspace，条件禁用是按整句英文判定的，无法区分句内两个概念——那里的「主工作区」正是 Workspace，必须保留，否则会把「不影响主工作区」这条安全边界说成「不影响主 worktree」。",
       "exempt": [
@@ -2686,7 +2686,7 @@
         "fr": "tâche",
         "de": "Aufgabe",
         "pt-PT": "Tarefa",
-        "pt-BR": "Tarefa", "zh-Hant-x-lzh": "差事", "zh-Hans-x-lzh": "差事"
+        "pt-BR": "Tarefa"
       },
       "checkCase": false,
       "note": "指 Agent 正在执行的一件活，与 Session（也叫「任务」）同名。**同一句里同时出现两者时必须消解歧义**：task 一侧优先动词化（\"当前任务正在运行\" / \"执行完成\"），确需名词时用「执行」或「作业」——\"当前任务正在执行任务\" 这类写法一律不可接受。不同句、语境清晰时沿用「任务」（现状 104 处）。定时任务（Schedule）与后台作业各有限定词，不歧义。判定规则见 docs/product-rules/task-and-conversation-naming.md §3。",
@@ -2724,7 +2724,7 @@
         "fr": "message",
         "de": "Nachricht",
         "pt-PT": "Mensagem",
-        "pt-BR": "Mensagem", "zh-Hant-x-lzh": "訊", "zh-Hans-x-lzh": "讯"
+        "pt-BR": "Mensagem"
       },
       "checkCase": false,
       "forbidden": {
@@ -2776,7 +2776,7 @@
         "fr": "tour",
         "de": "Runde",
         "pt-PT": "Turno",
-        "pt-BR": "Turno", "zh-Hant-x-lzh": "輪", "zh-Hans-x-lzh": "轮"
+        "pt-BR": "Turno"
       },
       "checkCase": false,
       "note": "一次提问到一次回答结束。**内部概念，不作为界面术语**：面向用户一律说「消息」，只在确实要强调一次完整往返时说「一轮」（如「上一轮」）。不要引入「轮次」作为界面用词。",
@@ -3539,9 +3539,7 @@
         "es": "Agent Notch",
         "de": "Agent Notch",
         "pt-PT": "Agent Notch",
-        "pt-BR": "Agent Notch",
-        "zh-Hans-x-lzh": "任务胶囊",
-        "zh-Hant-x-lzh": "任務膠囊"
+        "pt-BR": "Agent Notch"
       },
       "checkCase": false,
       "note": "Cindy 在屏幕顶部显示任务的面板（原名灵动岛 / Agent Island）。苹果在新款 MacBook Pro 上推出灵动岛后改名，避免与 Apple 的灵动岛混同；中文不直译 notch（「刘海」易联想发型），用户于 2026-11-07 选定。设置页搜索保留旧名作别名。"
@@ -3572,9 +3570,7 @@
         "es": "Ordenador de trabajo",
         "de": "Arbeitscomputer",
         "pt-PT": "Computador de trabalho",
-        "pt-BR": "Computador de trabalho",
-        "zh-Hant-x-lzh": "工作電腦",
-        "zh-Hans-x-lzh": "工作电脑"
+        "pt-BR": "Computador de trabalho"
       },
       "checkCase": false,
       "note": "官方飞书 / Lark 机器人中接收新消息的已关联电脑；每个应用和飞书账号独立选择，默认最新关联的电脑。"
@@ -3592,12 +3588,28 @@
         "es": "Pulso de trabajo",
         "de": "Arbeitspuls",
         "pt-PT": "Pulso de trabalho",
-        "pt-BR": "Pulso de trabalho",
-        "zh-Hant-x-lzh": "工作脈動",
-        "zh-Hans-x-lzh": "工作脉动"
+        "pt-BR": "Pulso de trabalho"
       },
       "checkCase": false,
       "note": "2026-12-11 Umeda 数据看板新卡：近 12 周工作记录状态事件的趋势柱与停滞清单；数据来自 umeda_work_records 事件流，非 modifiedAt 快照。"
+    },
+    {
+      "id": "umeda-work-timeline",
+      "status": "proposed",
+      "en": "Timeline",
+      "translations": {
+        "zh-CN": "时间轴",
+        "zh-TW": "時間軸",
+        "ja": "タイムライン",
+        "ko": "타임라인",
+        "fr": "Chronologie",
+        "es": "Cronología",
+        "de": "Zeitleiste",
+        "pt-PT": "Cronologia",
+        "pt-BR": "Cronologia"
+      },
+      "checkCase": false,
+      "note": "2026-12-13 Umeda 工作管理的第二种展示方式：按日历轴画每条待办／项目／目标的实际进展（创建到最近一次进展为条，每次进展记录为点）。工作管理模型没有计划开始／截止日期，所以它不是计划排期图；不与数据看板的「工作脉动」混用。"
     }
   ]
 }

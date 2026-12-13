@@ -475,10 +475,32 @@ const mobile = await (async () => {
   const mods = await compileModules([
     ['apps/mobile/src/i18n/locale.ts', 'mob-locale.mjs'],
     [LAYOUT_TS, 'mob-layout.mjs'],
-    [TOKENS_TS, 'mob-tokens.mjs'],
+    ['packages/maker-shared/src/generated/appearanceSchemes.ts', 'mob-appearance-schemes.mjs'],
+    [
+      'packages/maker-shared/src/appearanceScheme.ts',
+      'mob-appearance-scheme.mjs',
+      (code) => code.replace(
+        /from ["']\.\/generated\/appearanceSchemes\.js["']/g,
+        'from "./mob-appearance-schemes.mjs"',
+      ),
+    ],
+    [
+      'apps/mobile/src/theme/appearance.ts',
+      'mob-appearance.mjs',
+      (code) => code.replace(
+        /from ["']@cindy\/maker-shared\/appearance-scheme["']/g,
+        'from "./mob-appearance-scheme.mjs"',
+      ),
+    ],
+    [
+      TOKENS_TS,
+      'mob-tokens.mjs',
+      (code) => code.replace(/from ["']\.\/appearance["']/g, 'from "./mob-appearance.mjs"'),
+    ],
     [METHOD_TS, 'mob-method.mjs'],
     [CNPHONE_TS, 'mob-cnphone.mjs'],
     [KB_TS, 'mob-kb.mjs'],
+    ['packages/maker-shared/src/branding.ts', 'mob-branding.mjs'],
     [
       MESSAGES_TS,
       'mob-messages.mjs',
@@ -487,6 +509,7 @@ const mobile = await (async () => {
       (code) =>
         code
           .replace(/from ["']@\/i18n\/locale["']/g, 'from "./mob-locale.mjs"')
+          .replace(/from ["']@cindy\/maker-shared\/branding["']/g, 'from "./mob-branding.mjs"')
           .replace(
             /import\s*\{\s*getLocales\s*\}\s*from\s*['"]expo-localization['"];?/,
             'const getLocales = () => [{ languageTag: "zh-CN" }];',

@@ -2,27 +2,18 @@
  * LanguageSection — Settings 页"显示语言"区块。
  *
  * 语言选项使用单个下拉菜单，避免未来增加语言后设置卡片被横向选项撑开。
- * 文言（及以后其它古典版本）在菜单里只占一项；选中后同一张卡片下方多出一行，
- * 选择字形（简体 / 繁體）与 AI 作答的输出风格。
  */
 
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown } from 'lucide-react';
-import type { ClassicalReplyStyleId } from '@cindy/maker-shared/classical-reply';
-import { classicalStyleOptions, languageSettings } from './LanguageSection.settings-search';
+import { languageSettings } from './LanguageSection.settings-search';
 import { SelectParts as Select } from '@/components/ui/select';
 import { SettingsCard, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';
 
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/hooks/useLocale';
 import type { LocalePreference } from '@/i18n';
-import { isClassicalLocale, type ClassicalLocale } from '../../../shared/locale';
-
-/** The menu's single entry for the classical editions. */
-const CLASSICAL_OPTION = 'classical';
-type LanguageOption = LocalePreference | typeof CLASSICAL_OPTION;
-
-// 「跟随系统」优先,英语作为第一个显式语言,其余语言按支持列表顺序排列;古典版本合为一项放最后。
+// 「跟随系统」优先,英语作为第一个显式语言,其余语言按支持列表顺序排列。
 
 const TRIGGER_CLASS = cn(
   'flex h-9 max-w-full shrink-0 items-center justify-between gap-3 rounded-full border px-3.5 text-13 outline-none transition-colors',
@@ -102,18 +93,7 @@ function PillSelect<T extends string>({
 
 export function LanguageSection() {
   const { t } = useTranslation();
-  const { locale, effectiveLocale, setLocale, classicalStyle, setClassicalStyle } = useLocale();
-  const classical = isClassicalLocale(locale) ? locale : null;
-
-  const chooseLanguage = (option: LanguageOption) => {
-    if (option !== CLASSICAL_OPTION) {
-      setLocale(option);
-      return;
-    }
-    if (classical) return;
-    // First switch keeps the script the user already reads.
-    setLocale(effectiveLocale === 'zh-TW' ? 'zh-Hant-x-lzh' : 'zh-Hans-x-lzh');
-  };
+  const { locale, setLocale } = useLocale();
 
   return (
     <SettingsSection title={t(languageSettings.language.sectionKey)}>
@@ -123,53 +103,20 @@ export function LanguageSection() {
           title={t(languageSettings.language.titleKey)}
           hint={t(languageSettings.language.descriptionKey)}
           trailing={
-            <PillSelect<LanguageOption>
+            <PillSelect<LocalePreference>
               data-setting-id={languageSettings.language.id}
-              value={classical ? CLASSICAL_OPTION : locale}
+              value={locale}
               options={languageSettings.language.options.map((option) => ({
                 value: option.value,
                 label: t(option.labelKey),
               }))}
-              onChange={chooseLanguage}
+              onChange={setLocale}
               ariaLabel={t('settings.language.ariaLabel')}
               className="w-[320px]"
             />
           }
         />
 
-        {classical ? (
-          <SettingsRow
-            id={languageSettings.classical.targetId}
-            title={t(languageSettings.classical.titleKey)}
-            hint={t(languageSettings.classical.descriptionKey)}
-            trailing={
-              <div className="flex w-[320px] max-w-full shrink-0 flex-row gap-2">
-                <PillSelect<ClassicalLocale>
-                  data-setting-id={languageSettings.classical.id}
-                  value={classical}
-                  options={languageSettings.classical.options.map((script) => ({
-                    value: script.value,
-                    label: t(script.labelKey),
-                  }))}
-                  onChange={setLocale}
-                  ariaLabel={t('settings.language.classical.scriptAriaLabel')}
-                  className="w-[112px]"
-                />
-                <PillSelect<ClassicalReplyStyleId>
-                  data-setting-id={languageSettings.classical.id}
-                  value={classicalStyle}
-                  options={classicalStyleOptions.map((style) => ({
-                    value: style.value,
-                    label: t(style.labelKey),
-                  }))}
-                  onChange={setClassicalStyle}
-                  ariaLabel={t('settings.language.classical.styleAriaLabel')}
-                  className="min-w-0 flex-1"
-                />
-              </div>
-            }
-          />
-        ) : null}
       </SettingsCard>
     </SettingsSection>
   );

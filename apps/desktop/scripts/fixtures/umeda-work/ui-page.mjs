@@ -15,10 +15,24 @@ export default {
     empty: { about: 'Title-only creation without a forced goal/project hierarchy' },
     long: { about: 'Long task titles wrap without hiding actions' },
     imported: { about: 'Imported Markdown, hidden metadata, record details and related-object navigation' },
+    timeline: { about: 'Actual-progress timeline: grouped to-dos, status bars, record dots and range switching' },
   },
   async ready(page) { await page.getByRole('button', { name: /./ }).first().waitFor(); },
   async check(page, ui) {
     const label = key => ui.t(`umedaWork.${key}`);
+    if (ui.case === 'timeline') {
+      await page.getByRole('radio', { name: await label('timeline.title'), exact: true }).click();
+      await page.getByRole('button', { name: /Read a chapter/ }).waitFor();
+      assert.equal(await page.getByRole('button', { name: /Set up the reading list/ }).count(), 0);
+      await ui.capture('timeline');
+      await page.getByRole('radio', { name: await label('timeline.range.all'), exact: true }).click();
+      await page.getByRole('button', { name: /Set up the reading list/ }).waitFor();
+      await ui.capture('timeline-all');
+      await page.getByRole('button', { name: /Read a chapter/ }).click();
+      await page.getByRole('heading', { name: 'Read a chapter' }).waitFor();
+      await ui.capture('timeline-detail');
+      return;
+    }
     if (ui.case === 'conflict') {
       await page.getByText('Offline progress update', { exact: true }).click();
       await page.getByText('Local draft', { exact: true }).waitFor();

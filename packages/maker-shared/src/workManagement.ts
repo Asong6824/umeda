@@ -31,6 +31,7 @@ export type WorkManagementRequest =
   | { operation: 'list'; kind?: WorkItemKind; query?: string; project_id?: string; goal_id?: string; after?: string; limit?: number }
   | { operation: 'get'; id: string; before_record?: number }
   | { operation: 'activity'; since: number; until?: number; limit?: number }
+  | { operation: 'timeline'; since: number; until?: number; limit?: number }
   | { operation: 'record'; request_id: string }
   | { operation: 'create'; request_id: string; kind: WorkItemKind; title: string; description?: string; project_ids?: string[]; goal_ids?: string[] }
   | { operation: 'update'; request_id: string; summary: string; changes: WorkItemChange[]; verification?: WorkVerification[] };
@@ -96,6 +97,34 @@ export interface WorkActivitySummary {
   /** doing/blocked items, least recently updated first; capped. */
   stagnation: WorkActivityStagnantItem[];
 }
+/** One row per business item inside the window, plus the projects and goals it links to for context. */
+export interface WorkTimelineItem {
+  id: string;
+  kind: WorkItemKind;
+  title: string;
+  status: WorkItemStatus;
+  revision: number;
+  progress: WorkProgress | null;
+  project_ids: string[];
+  goal_ids: string[];
+  created_at: number;
+  updated_at: number;
+}
+/** One small row per progress record that touched an item, never the record body or its before/after blobs. */
+export interface WorkTimelineEvent {
+  sequence: number;
+  created_at: number;
+  actor: WorkActivityActor;
+  item_ids: string[];
+}
+export interface WorkTimeline {
+  /** Oldest first; cut by limit and by a response byte budget. */
+  items: WorkTimelineItem[];
+  /** Newest first; cut by a record cap and by a response byte budget. */
+  events: WorkTimelineEvent[];
+  /** true when any cap dropped items or records; the view must say older work is not covered. */
+  truncated: boolean;
+}
 export interface WorkManagementResponse {
   ok?: boolean;
   errorCode?: string;
@@ -104,6 +133,7 @@ export interface WorkManagementResponse {
   item?: WorkItem;
   records?: WorkRecordSummary[];
   activity?: WorkActivitySummary;
+  timeline?: WorkTimeline;
   record?: WorkProgressRecord;
   next_after?: string | null;
   next_before_record?: number | null;

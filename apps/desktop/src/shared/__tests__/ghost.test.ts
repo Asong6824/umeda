@@ -577,9 +577,8 @@ describe('ghost · 清单校验', () => {
     expect(ghostLocalePathFor(parsed.manifest, 'ja')).toBe('locales/ja.json');
     expect(ghostLocalePathFor(parsed.manifest, 'zh-CN')).toBe('locales/en.json');
     expect(ghostLocalePathFor(parsed.manifest, 'zh-TW')).toBe('locales/zh-TW.json');
-    expect(ghostLocalePathFor(parsed.manifest, 'zh-Hant-x-lzh')).toBe('locales/zh-TW.json');
-    // No simplified Chinese resource: its classical edition still falls back to English.
-    expect(ghostLocalePathFor(parsed.manifest, 'zh-Hans-x-lzh')).toBe('locales/en.json');
+    expect(ghostLocalePathFor(parsed.manifest, 'zh-Hant-x-removed')).toBe('locales/en.json');
+    expect(ghostLocalePathFor(parsed.manifest, 'zh-Hans-x-removed')).toBe('locales/en.json');
     expect(ghostLocalePathFor(parsed.manifest, 'fr')).toBe('locales/fr.json');
     expect(ghostLocalePathFor(parsed.manifest, 'fr-FR')).toBe('locales/en.json');
     expect(withGhostResolvedLocale(parsed.manifest, 'ko').resolvedLocale).toBe('ko');
@@ -587,14 +586,13 @@ describe('ghost · 清单校验', () => {
     expect(withGhostResolvedLocale(parsed.manifest, 'fr-FR').resolvedLocale).toBe('en');
   });
 
-  // PR #8210: both plugin context transports must resolve classical UI locales to authored resources.
-  // Unit: the production context builder preserves the legacy field while exposing a modern uiLocale.
+  // The production context builder preserves the legacy protocol field while exposing the exact UI locale.
   it.each([
-    ['zh-Hant-x-lzh', 'zh-TW'],
-    ['zh-Hans-x-lzh', 'zh-CN'],
-    ['fr', 'fr'],
-  ] as const)('maps plugin context %s to %s without changing the legacy locale', (locale, uiLocale) => {
-    expect(ghostAppContextLanguages(locale)).toEqual({ locale: 'en', uiLocale });
+    ['zh-TW', 'en', 'zh-TW'],
+    ['zh-CN', 'zh-CN', 'zh-CN'],
+    ['fr', 'en', 'fr'],
+  ] as const)('maps plugin context %s without changing its legacy locale', (locale, legacyLocale, uiLocale) => {
+    expect(ghostAppContextLanguages(locale)).toEqual({ locale: legacyLocale, uiLocale });
   });
 
   it('app-context locale 保持插件协议旧四语，新增宿主语言固定回退英文', () => {

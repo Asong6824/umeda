@@ -15,8 +15,6 @@ import frCommon from "./locales/fr";
 import deCommon from "./locales/de";
 import ptPTCommon from "./locales/pt-PT";
 import ptBRCommon from "./locales/pt-BR";
-import lzhCommon from "./locales/zh-Hant-x-lzh";
-import lzhHansCommon from "./locales/zh-Hans-x-lzh";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from "@cindy/maker-shared/branding";
@@ -45,8 +43,6 @@ const resources = {
   "de": { common: deCommon },
   "pt-PT": { common: ptPTCommon },
   "pt-BR": { common: ptBRCommon },
-  "zh-Hant-x-lzh": { common: lzhCommon },
-  "zh-Hans-x-lzh": { common: lzhHansCommon },
   en: { common: enCommon },
   "zh-CN": { common: zhCNCommon },
   "zh-TW": { common: zhTWCommon },
@@ -59,12 +55,7 @@ void i18n.use(initReactI18next).init({
   resources: appDisplayResources(resources),
   lng: detectSystemLocale(),
   // 缺 key 回退英文。
-  // 文言版缺 key 先落其现代底本(繁體 / 简体),再落英文。
-  fallbackLng: {
-    "zh-Hant-x-lzh": ["zh-TW", DEFAULT_LOCALE],
-    "zh-Hans-x-lzh": ["zh-CN", DEFAULT_LOCALE],
-    default: [DEFAULT_LOCALE],
-  },
+  fallbackLng: [DEFAULT_LOCALE],
   defaultNS: "common",
   ns: ["common"],
   interpolation: {

@@ -149,6 +149,46 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       }
       return { activity: { records, truncated, stagnation }, scope: 'application', sync_status: 'local_saved' };
     }
+    if (request.operation === 'timeline') {
+      object(request, ['operation', 'since', 'until', 'limit']);
+      const since = integer(request.since, 0);
+      const until = request.until === undefined ? now : integer(request.until, 1);
+      if (until < since) fail('WORK_INVALID_INPUT');
+      const limit = request.limit === undefined ? 300 : integer(request.limit, 1);
+      if (limit > 500) fail('WORK_INVALID_INPUT');
+      // Open work stays visible from any start date; finished work only while it was touched inside the window.
+      const activeRows = db.prepare("SELECT data FROM umeda_work_items WHERE created_at<=? AND (updated_at>=? OR status NOT IN ('done','cancelled')) ORDER BY created_at, id LIMIT ?").all(until, since, limit + 1) as { data: string }[];
+      let truncated = activeRows.length > limit;
+      const items: Record<string, unknown>[] = [], included = new Set<string>(), parents = new Set<string>();
+      const push = (v: WorkItem): boolean => {
+        const entry = { id: v.id, kind: v.kind, title: v.title, status: v.status, revision: v.revision, progress: v.progress, project_ids: v.project_ids, goal_ids: v.goal_ids, created_at: v.created_at, updated_at: v.updated_at };
+        if (items.length && byteLength(JSON.stringify([...items, entry])) > 64 * 1024) return false;
+        items.push(entry); included.add(v.id);
+        return true;
+      };
+      for (const row of activeRows.slice(0, limit)) {
+        const v = JSON.parse(row.data) as WorkItem;
+        if (!push(v)) { truncated = true; break; }
+        for (const parentId of [...v.project_ids, ...v.goal_ids]) if (parents.size < 500) parents.add(parentId);
+      }
+      // A finished project or goal can sit outside the window while its open work does not; the view still needs its title.
+      const contextIds = [...parents].filter(parentId => !included.has(parentId));
+      if (contextIds.length) {
+        const contextRows = db.prepare(`SELECT data FROM umeda_work_items WHERE id IN (${contextIds.map(() => '?').join(',')}) ORDER BY created_at, id`).all(...contextIds) as { data: string }[];
+        for (const row of contextRows) { if (!push(JSON.parse(row.data) as WorkItem)) { truncated = true; break; } }
+      }
+      const eventRows = db.prepare('SELECT r.sequence,r.created_at,COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c ON c.request_id=r.request_id WHERE r.created_at>=? AND r.created_at<=? ORDER BY r.sequence DESC LIMIT 1001').all(since, until) as { sequence: number; created_at: number; data: string }[];
+      if (eventRows.length > 1000) truncated = true;
+      const events: Record<string, unknown>[] = [];
+      for (const row of eventRows.slice(0, 1000)) {
+        const r = JSON.parse(row.data) as { actor?: { kind?: string }; item_ids?: unknown };
+        const entry = { sequence: row.sequence, created_at: row.created_at, actor: r.actor?.kind === 'user' ? 'user' : 'agent',
+          item_ids: Array.isArray(r.item_ids) ? r.item_ids.filter((value): value is string => typeof value === 'string' && value.length <= 128).slice(0, 60) : [] };
+        if (events.length && byteLength(JSON.stringify([...events, entry])) > 48 * 1024) { truncated = true; break; }
+        events.push(entry);
+      }
+      return { timeline: { items, events, truncated }, scope: 'application', sync_status: 'local_saved' };
+    }
     if (request.operation === 'record') {
       object(request, ['operation', 'request_id']);
       const row = db.prepare('SELECT COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c USING(request_id) WHERE r.request_id=?').get(id(request.request_id)) as { data: string } | undefined;

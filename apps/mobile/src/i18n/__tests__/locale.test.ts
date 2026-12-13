@@ -16,11 +16,9 @@ describe("mobile locale resolution", () => {
     expect(resolveSystemLocale("zh-Hant")).toBe("zh-TW");
   });
 
-  // The phone stamps each turn with this value; a classical edition folding into
-  // zh-TW / zh-CN would silently drop the classical reply style on the computer.
-  it("keeps a chosen classical edition instead of folding it into modern Chinese", () => {
-    expect(resolveSystemLocale("zh-Hant-x-lzh")).toBe("zh-Hant-x-lzh");
-    expect(resolveSystemLocale("zh-Hans-x-lzh")).toBe("zh-Hans-x-lzh");
+  it("folds unsupported private-use Chinese tags into the matching modern catalog", () => {
+    expect(resolveSystemLocale("zh-Hant-x-removed")).toBe("zh-TW");
+    expect(resolveSystemLocale("zh-Hans-x-removed")).toBe("zh-CN");
   });
 
   // #8142: keep mobile OS selection aligned with Desktop, including Portuguese regions.

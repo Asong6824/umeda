@@ -15,8 +15,7 @@ const UPDATE_COPY = {
 
 globalThis.updaterCopy = function updaterCopy(language = 'en') {
   const locale = globalThis.updaterLocale(language);
-  const base = locale === 'zh-Hant-x-lzh' ? 'zh-TW' : locale === 'zh-Hans-x-lzh' ? 'zh-CN' : locale;
-  return { locale, ...Object.fromEntries(UPDATE_FIELDS.map((key, i) => [key, UPDATE_COPY[base][i]])) };
+  return { locale, ...Object.fromEntries(UPDATE_FIELDS.map((key, i) => [key, UPDATE_COPY[locale][i]])) };
 };
 
 globalThis.updaterMessage = function updaterMessage(copy, payload) {

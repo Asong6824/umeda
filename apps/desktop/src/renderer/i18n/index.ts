@@ -78,21 +78,11 @@ const LOCALE_LOADERS: Record<LazyLocale, Record<Namespace, () => Promise<JsonMod
     common: () => import('./locales/pt-BR/common.json'),
     aiRename: () => import('./locales/pt-BR/aiRename.json'),
   },
-  'zh-Hant-x-lzh': {
-    common: () => import('./locales/zh-Hant-x-lzh/common.json'),
-    aiRename: () => import('./locales/zh-Hant-x-lzh/aiRename.json'),
-  },
-  'zh-Hans-x-lzh': {
-    common: () => import('./locales/zh-Hans-x-lzh/common.json'),
-    aiRename: () => import('./locales/zh-Hans-x-lzh/aiRename.json'),
-  },
 };
 
 // 凭证写入逃生口必须在全部语言里共用同一条安全命令；集中覆盖防止某个 locale 又退回
 // “手动设置环境变量”的危险指引。对应跨 locale 契约由 devOAuthWritePolicy.test 锁住。
 const DEV_WRITE_BLOCKED: Partial<Record<SupportedLocale, string>> = {
-  'zh-Hant-x-lzh': '開發之境，例以唯讀共用此機之 ChatGPT 登入，不得發起登入，亦不得改寫憑證。欲試 OAuth，唯執行：pnpm restart:desktop:remote -- --isolated-auth --isolated。指令碼驗明獨立沙箱後，自會開放寫入，毋須手設環境變數。',
-  'zh-Hans-x-lzh': '开发之境，例以只读共用此机之 ChatGPT 登录，不得发起登录，亦不得改写凭证。欲试 OAuth，唯执行：pnpm restart:desktop:remote -- --isolated-auth --isolated。脚本验明独立沙箱后，自会开放写入，毋须手设环境变量。',
   en: 'Development builds use this computer’s ChatGPT sign-in read-only by default and cannot start OAuth or change its credentials. To test OAuth, run: pnpm restart:desktop:remote -- --isolated-auth --isolated. The restart script enables writes only after verifying the sandbox.',
   'zh-CN': '开发环境默认只读共享本机 ChatGPT 登录，不能发起登录或改写凭证。测试 OAuth 只能运行：pnpm restart:desktop:remote -- --isolated-auth --isolated。脚本验证独立沙箱后会自动开放写入，无需手动设置环境变量。',
   'zh-TW': '開發環境預設以唯讀方式共用本機 ChatGPT 登入，不能發起登入或改寫憑證。測試 OAuth 只能執行：pnpm restart:desktop:remote -- --isolated-auth --isolated。指令碼驗證獨立沙箱後會自動開放寫入，無需手動設定環境變數。',
@@ -153,12 +143,7 @@ const initialized = i18n
     // 翻译资源热更新会重新执行本模块，不能把用户已选语言重置为默认英文。
     lng: getEffectiveLocale(),
     // 缺 key 回退英文。
-    // 文言版缺 key 先落其现代底本（繁體 / 简体），再落英文。
-    fallbackLng: {
-      'zh-Hant-x-lzh': ['zh-TW', DEFAULT_LOCALE],
-      'zh-Hans-x-lzh': ['zh-CN', DEFAULT_LOCALE],
-      default: [DEFAULT_LOCALE],
-    },
+    fallbackLng: [DEFAULT_LOCALE],
     defaultNS: 'common',
     ns: ['common', 'aiRename'],
     interpolation: {

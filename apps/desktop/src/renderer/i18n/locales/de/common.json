@@ -69,6 +69,25 @@
       "blocked": "Blockiert",
       "cancelled": "Abgebrochen"
     },
+    "timeline": {
+      "title": "Zeitleiste",
+      "list": "Liste",
+      "mode": "Anzeigemodus",
+      "rangeLabel": "Zeitraum",
+      "range": {
+        "month": "Letzte 30 Tage",
+        "quarter": "Letzte 90 Tage",
+        "all": "Gesamter Zeitraum"
+      },
+      "description": "Zeigt den tatsächlichen Fortschritt, keinen geplanten Zeitplan.",
+      "legend": "Legende der Zeitleiste",
+      "dotYou": "Offener Punkt: von dir erfasster Fortschritt",
+      "dotAgent": "Gefüllter Punkt: von einem Agent erfasster Fortschritt",
+      "today": "Heute",
+      "ungrouped": "Aufgaben ohne Projekt",
+      "rowLabel": "{{title}}, {{status}}, {{start}} bis {{end}}",
+      "truncated": "Es werden nur die neuesten Einträge angezeigt; ältere Aktivität ist nicht geladen."
+    },
     "relatedTasks": "Verknüpfte Aufgaben",
     "relatedProjects": "Verknüpfte Projekte",
     "noRelatedTasks": "Noch keine verknüpften Aufgaben.",
@@ -2639,30 +2658,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "Schrift und Stil",
-        "hint": "Die KI antwortet im gewählten Stil. Mit „Übliche Antworten“ bleibt die Oberfläche in klassischem Chinesisch und die Antworten folgen deiner Sprache.",
-        "scriptAriaLabel": "Schrift des klassischen Chinesisch",
-        "styleAriaLabel": "Antwortstil der KI",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "Klassische Prosa (Standard)",
-          "tang-poetry": "Tang-Lyrik",
-          "song-ci": "Song-Ci",
-          "yuan-qu": "Yuan-Qu",
-          "chu-ci": "Chuci",
-          "parallel-prose": "Parallelprosa",
-          "pre-qin": "Vor-Qin-Meister",
-          "historian": "Stil des Großen Historikers",
-          "ming-qing-essay": "Ming-Qing-Essays",
-          "plain": "Übliche Antworten"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

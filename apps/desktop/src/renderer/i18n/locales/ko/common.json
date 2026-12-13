@@ -69,6 +69,25 @@
       "blocked": "진행 불가",
       "cancelled": "취소됨"
     },
+    "timeline": {
+      "title": "타임라인",
+      "list": "목록",
+      "mode": "표시 방식",
+      "rangeLabel": "기간",
+      "range": {
+        "month": "최근 30일",
+        "quarter": "최근 90일",
+        "all": "전체"
+      },
+      "description": "실제 진행 상황을 그린 것이며 계획된 일정이 아닙니다.",
+      "legend": "타임라인 범례",
+      "dotYou": "빈 원: 내가 기록한 진행",
+      "dotAgent": "채운 원: Agent가 기록한 진행",
+      "today": "오늘",
+      "ungrouped": "프로젝트에 연결되지 않은 할 일",
+      "rowLabel": "{{title}}, {{status}}, {{start}} ~ {{end}}",
+      "truncated": "최근 기록만 표시하며 그 이전 내용은 불러오지 않았습니다."
+    },
     "relatedTasks": "연결된 할 일",
     "relatedProjects": "연결된 프로젝트",
     "noRelatedTasks": "아직 연결된 할 일이 없습니다.",
@@ -2609,30 +2628,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "간체·번체와 문체",
-        "hint": "AI가 선택한 문체로 답합니다. ‘일반 답변’을 고르면 화면은 문언문 그대로 두고 답변은 사용자의 언어를 따릅니다.",
-        "scriptAriaLabel": "문언문 간체·번체",
-        "styleAriaLabel": "AI 답변 문체",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "문언문(기본)",
-          "tang-poetry": "당시",
-          "song-ci": "송사",
-          "yuan-qu": "원곡",
-          "chu-ci": "초사",
-          "parallel-prose": "변문",
-          "pre-qin": "선진 제자",
-          "historian": "사기 문체",
-          "ming-qing-essay": "명청 소품",
-          "plain": "일반 답변"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

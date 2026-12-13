@@ -12,7 +12,7 @@ import { SettingsView } from '../SettingsView';
 import type { useVoiceInputModelSelection } from '@/hooks/useVoiceInputModelSelection';
 import type { VoiceSpeakerFilterStatus } from '../../../../shared/voiceSpeakerFilter';
 import { getAgentIslandSoundSettings, setAgentIslandEnabled, setAgentIslandSoundSettings } from '@/hooks/useAgentIslandSettings';
-import { LocaleProvider, useLocale } from '@/hooks/useLocale';
+import { LocaleProvider } from '@/hooks/useLocale';
 import { WallpaperSettingsProvider } from '@/hooks/useWallpaperSettings';
 import { DEFAULT_APPEARANCE_SETTINGS, type AppearanceSettings } from '../../../../shared/appearanceSettings';
 import { getDefaultVoiceInputSettings } from '../../../../shared/voiceInputData';
@@ -27,7 +27,6 @@ vi.mock('react-i18next', async (importOriginal) => ({
     'settings.voiceInput.speakerFilter.strictness.label': 'Voice match strictness',
     'settings.agentIsland.skins.whitesnow.name': 'Apple Girl',
     'settings.agentIsland.soundOptions.startup-chime': 'Startup chime',
-    'settings.language.classical.label': 'Classical script and style',
     'settings.appearance.wallpaper.motionDynamic': 'Dynamic wallpaper',
     'settings.advanced.title': 'Advanced',
     'settings.advanced.description': 'Agent, Git, Pi and experimental settings',
@@ -141,20 +140,9 @@ function renderSettings(entry: string) {
             <Route path="/" element={<p>Home</p>} />
           </Routes>
           <LocationProbe />
-          <LocaleControls />
         </MemoryRouter>
       </WallpaperSettingsProvider>
     </LocaleProvider>,
-  );
-}
-
-function LocaleControls() {
-  const { setLocale } = useLocale();
-  return (
-    <>
-      <button onClick={() => setLocale('zh-Hans-x-lzh')}>Use classical locale</button>
-      <button onClick={() => setLocale('en')}>Use English locale</button>
-    </>
   );
 }
 
@@ -325,20 +313,6 @@ describe('SettingsView Escape', () => {
       act(() => publish({ ...DEFAULT_APPEARANCE_SETTINGS, wallpaperVisibility: 0, wallpaperId, customWallpaperUrl }));
       expect(screen.queryAllByRole('option')).toHaveLength(visible ? 1 : 0);
     }
-  });
-  // Unit wiring regression (#8481): use the real locale provider/setter so search
-  // follows the same live preference as LanguageSection without remounting settings.
-  it('updates classical search results after changing the display language', async () => {
-    await act(async () => { renderSettings('/settings'); });
-    fireEvent.change(screen.getByRole('combobox', { name: 'settings.search.ariaLabel' }), {
-      target: { value: 'Classical script and style' },
-    });
-    const result = () => screen.queryByRole('option', { name: /^Classical script and style/ });
-    expect(result()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Use classical locale' }));
-    expect(result()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Use English locale' }));
-    expect(result()).toBeNull();
   });
   // Unit regression (#8481): the real preference setter must update search before
   // opening Agent Island, without a native side effect just from searching.

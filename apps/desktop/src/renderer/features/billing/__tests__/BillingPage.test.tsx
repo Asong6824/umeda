@@ -19,13 +19,10 @@ import es from '../../../i18n/locales/es/common.json';
 import fr from '../../../i18n/locales/fr/common.json';
 import ptBR from '../../../i18n/locales/pt-BR/common.json';
 import ptPT from '../../../i18n/locales/pt-PT/common.json';
-import zhHansLzh from '../../../i18n/locales/zh-Hans-x-lzh/common.json';
-import zhHantLzh from '../../../i18n/locales/zh-Hant-x-lzh/common.json';
 
 const invoiceLocales = { en, ja, ko, 'zh-CN': zhCN, 'zh-TW': zhTW };
 const billingLocales = {
   ...invoiceLocales, de, es, fr, 'pt-BR': ptBR, 'pt-PT': ptPT,
-  'zh-Hans-x-lzh': zhHansLzh, 'zh-Hant-x-lzh': zhHantLzh,
 };
 // The page formats period ends in the machine's local time zone. Build the instants that
 // tests read back as a calendar date from local noon, so the date holds in every zone.

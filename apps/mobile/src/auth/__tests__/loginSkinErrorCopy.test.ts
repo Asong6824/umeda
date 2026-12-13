@@ -21,7 +21,6 @@ import {
   type LoginLocale,
 } from "@/auth/loginMessages";
 import { LOGIN_SCENARIO_ERROR_CODES } from "@cindy/auth-client/fixtures";
-import { setManualLocaleOverride } from "@/i18n/appLanguage";
 
 /** locale → 代表性系统 languageTag(catalog 解析规则全路径过一遍)。 */
 const LOCALE_TAGS: Record<LoginLocale, string> = {
@@ -35,17 +34,12 @@ const LOCALE_TAGS: Record<LoginLocale, string> = {
   de: "de-AT",
   "pt-PT": "pt-PT",
   "pt-BR": "pt-BR",
-  // 文言只能手动选择:系统 tag 解析到 zh-TW / zh-CN,由 selectLocale 走手动 override。
-  "zh-Hant-x-lzh": "zh-Hant-TW",
-  "zh-Hans-x-lzh": "zh-Hans-CN",
 };
 const LOCALES = Object.keys(LOCALE_TAGS) as LoginLocale[];
-const MANUAL_ONLY_LOCALES: readonly LoginLocale[] = ["zh-Hant-x-lzh", "zh-Hans-x-lzh"];
 
-/** 切换生效语言:常规 locale 走系统 tag,仅手动可选的 locale 走 override。 */
+/** 切换生效语言:每个受支持 locale 都走代表性系统 tag。 */
 function selectLocale(locale: LoginLocale) {
   mockLanguageTag.current = LOCALE_TAGS[locale];
-  setManualLocaleOverride(MANUAL_ONLY_LOCALES.includes(locale) ? locale : null);
 }
 
 /** 逐 locale 断言 authErrorText 命中 catalog verbatim(且非空、码间不串词)。 */

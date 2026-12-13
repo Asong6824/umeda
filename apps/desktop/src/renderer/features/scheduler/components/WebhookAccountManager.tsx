@@ -140,7 +140,7 @@ function AccountManager({ onChanged, allowOpenSchedule = true }: Props) {
                       <p className="break-words text-14 font-medium text-[var(--text-primary)]">{name(endpoint)}</p>
                       <p className="text-12 leading-relaxed text-[var(--text-secondary)]">
                         {endpoint.status === 'suspended' ? t(`${K}.suspended`) + ' · ' : ''}
-                        {endpoint.lastReceivedAt ? t(`${K}.lastReceived`, { time: new Date(endpoint.lastReceivedAt).toLocaleString(i18n.resolvedLanguage?.includes('x-lzh') ? 'zh' : i18n.resolvedLanguage) }) : t(`${K}.neverReceived`)}
+                        {endpoint.lastReceivedAt ? t(`${K}.lastReceived`, { time: new Date(endpoint.lastReceivedAt).toLocaleString(i18n.resolvedLanguage) }) : t(`${K}.neverReceived`)}
                       </p>
                     </div>
                     {pending !== endpoint.id && <div className="flex shrink-0 gap-1">

@@ -69,6 +69,25 @@
       "blocked": "Blocked",
       "cancelled": "Cancelled"
     },
+    "timeline": {
+      "title": "Timeline",
+      "list": "List",
+      "mode": "Display mode",
+      "rangeLabel": "Time range",
+      "range": {
+        "month": "Last 30 days",
+        "quarter": "Last 90 days",
+        "all": "All time"
+      },
+      "description": "Shows what actually progressed, not a planned schedule.",
+      "legend": "Timeline legend",
+      "dotYou": "Hollow dot: progress you recorded",
+      "dotAgent": "Solid dot: progress recorded by an Agent",
+      "today": "Today",
+      "ungrouped": "To-dos without a project",
+      "rowLabel": "{{title}}, {{status}}, {{start}} to {{end}}",
+      "truncated": "Only the most recent records are shown; older activity is not loaded."
+    },
     "relatedTasks": "Linked to-dos",
     "relatedProjects": "Linked projects",
     "noRelatedTasks": "No linked to-dos yet.",
@@ -2639,30 +2658,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "Script and style",
-        "hint": "AI replies in the chosen style. “Usual replies” keeps the Classical Chinese interface while replies follow your language.",
-        "scriptAriaLabel": "Classical Chinese script",
-        "styleAriaLabel": "AI reply style",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "Classical prose (default)",
-          "tang-poetry": "Tang poetry",
-          "song-ci": "Song ci",
-          "yuan-qu": "Yuan qu",
-          "chu-ci": "Chu ci",
-          "parallel-prose": "Parallel prose",
-          "pre-qin": "Pre-Qin masters",
-          "historian": "Grand Historian style",
-          "ming-qing-essay": "Ming–Qing essays",
-          "plain": "Usual replies"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

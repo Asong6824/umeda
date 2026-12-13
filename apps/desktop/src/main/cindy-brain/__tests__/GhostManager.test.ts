@@ -3279,22 +3279,6 @@ describe('GhostManager · install', () => {
       },
     });
 
-    // PR #8210: approved manifest snapshots must select the modern Chinese resource
-    // for classical UI editions; app-context mapping alone does not cover this path.
-    for (const [requested, name, description, toolDescription] of [
-      ['zh-Hant-x-lzh', '繁體名稱', '繁體說明', '繁體工具'],
-      ['zh-Hans-x-lzh', '中文名称', '中文说明', '中文工具'],
-    ]) {
-      hostLocale = requested;
-      expect(manager.list()[0].manifest).toMatchObject({
-        name, description, resolvedLocale: requested,
-        tools: [{ name: 'do_thing', description: toolDescription }],
-      });
-      expect(await manager.inspect(cindy)).toMatchObject({
-        manifest: { name, description, tools: [{ name: 'do_thing', description: toolDescription }] },
-        canonicalManifest: { name: 'Base name', description: 'Base description' },
-      });
-    }
     hostLocale = 'ja';
     expect(manager.list()[0].manifest).toMatchObject({
       name: 'English name',

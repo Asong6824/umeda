@@ -471,22 +471,6 @@
             "locator": "newChat.createAgent.quickStarts.explore",
             "hash": "f8d285531bb9c402e94754d5affb1a10bd38dfc115298ac782eab382bcd77808"
           }
-        },
-        "zh-Hant-x-lzh": {
-          "value": "探幽燭微，通曉程式碼之理",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hant-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.explore",
-            "hash": "7b937ce63f3026b384dbb9f8e9316fca3639a891c379e51b31d353d1e0b0ffbf"
-          }
-        },
-        "zh-Hans-x-lzh": {
-          "value": "探幽烛微，通晓代码之理",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hans-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.explore",
-            "hash": "80ac523f1f14b66091ef266c9082f9c5fcfa46c19a83d4395dcf50019dd2637f"
-          }
         }
       }
     },
@@ -586,22 +570,6 @@
             "source": "../../../apps/desktop/src/renderer/i18n/locales/pt-BR/common.json",
             "locator": "newChat.createAgent.quickStarts.build",
             "hash": "f8d285531bb9c402e94754d5affb1a10bd38dfc115298ac782eab382bcd77808"
-          }
-        },
-        "zh-Hant-x-lzh": {
-          "value": "平地起高樓：新功能、應用、器具",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hant-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.build",
-            "hash": "7b937ce63f3026b384dbb9f8e9316fca3639a891c379e51b31d353d1e0b0ffbf"
-          }
-        },
-        "zh-Hans-x-lzh": {
-          "value": "平地起高楼：新功能、应用、器具",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hans-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.build",
-            "hash": "80ac523f1f14b66091ef266c9082f9c5fcfa46c19a83d4395dcf50019dd2637f"
           }
         }
       }
@@ -703,22 +671,6 @@
             "locator": "newChat.createAgent.quickStarts.review",
             "hash": "f8d285531bb9c402e94754d5affb1a10bd38dfc115298ac782eab382bcd77808"
           }
-        },
-        "zh-Hant-x-lzh": {
-          "value": "明察秋毫：審程式碼，獻修改之策",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hant-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.review",
-            "hash": "7b937ce63f3026b384dbb9f8e9316fca3639a891c379e51b31d353d1e0b0ffbf"
-          }
-        },
-        "zh-Hans-x-lzh": {
-          "value": "明察秋毫：审代码，献修改之策",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hans-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.review",
-            "hash": "80ac523f1f14b66091ef266c9082f9c5fcfa46c19a83d4395dcf50019dd2637f"
-          }
         }
       }
     },
@@ -818,22 +770,6 @@
             "source": "../../../apps/desktop/src/renderer/i18n/locales/pt-BR/common.json",
             "locator": "newChat.createAgent.quickStarts.fix",
             "hash": "f8d285531bb9c402e94754d5affb1a10bd38dfc115298ac782eab382bcd77808"
-          }
-        },
-        "zh-Hant-x-lzh": {
-          "value": "妙手回春，修疵救敗",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hant-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.fix",
-            "hash": "7b937ce63f3026b384dbb9f8e9316fca3639a891c379e51b31d353d1e0b0ffbf"
-          }
-        },
-        "zh-Hans-x-lzh": {
-          "value": "妙手回春，修疵救败",
-          "provenance": {
-            "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hans-x-lzh/common.json",
-            "locator": "newChat.createAgent.quickStarts.fix",
-            "hash": "80ac523f1f14b66091ef266c9082f9c5fcfa46c19a83d4395dcf50019dd2637f"
           }
         }
       }
@@ -1136,22 +1072,6 @@
           "locator": "newChat.createAgent.quickStart",
           "hash": "f8d285531bb9c402e94754d5affb1a10bd38dfc115298ac782eab382bcd77808"
         }
-      },
-      "zh-Hant-x-lzh": {
-        "value": "揚帆速啟",
-        "provenance": {
-          "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hant-x-lzh/common.json",
-          "locator": "newChat.createAgent.quickStart",
-          "hash": "7b937ce63f3026b384dbb9f8e9316fca3639a891c379e51b31d353d1e0b0ffbf"
-        }
-      },
-      "zh-Hans-x-lzh": {
-        "value": "扬帆速启",
-        "provenance": {
-          "source": "../../../apps/desktop/src/renderer/i18n/locales/zh-Hans-x-lzh/common.json",
-          "locator": "newChat.createAgent.quickStart",
-          "hash": "80ac523f1f14b66091ef266c9082f9c5fcfa46c19a83d4395dcf50019dd2637f"
-        }
       }
     }
   },
@@ -1159,7 +1079,7 @@
     {
       "value": "zh-CN",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[0]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1167,7 +1087,7 @@
     {
       "value": "zh-TW",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[1]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1175,7 +1095,7 @@
     {
       "value": "en",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[2]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1183,7 +1103,7 @@
     {
       "value": "ja",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[3]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1191,7 +1111,7 @@
     {
       "value": "ko",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[4]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1199,7 +1119,7 @@
     {
       "value": "es",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[5]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1207,7 +1127,7 @@
     {
       "value": "fr",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[6]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1215,7 +1135,7 @@
     {
       "value": "de",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[7]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1223,7 +1143,7 @@
     {
       "value": "pt-PT",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[8]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
@@ -1231,24 +1151,8 @@
     {
       "value": "pt-BR",
       "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
+        "hash": "351aaaa28e364a88526d4e2788f9afc75dc073f776ef429194ffd8365ecfc198",
         "locator": "SUPPORTED_LOCALES[9]",
-        "source": "../../../apps/desktop/src/shared/locale.ts"
-      }
-    },
-    {
-      "value": "zh-Hant-x-lzh",
-      "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
-        "locator": "SUPPORTED_LOCALES[10]",
-        "source": "../../../apps/desktop/src/shared/locale.ts"
-      }
-    },
-    {
-      "value": "zh-Hans-x-lzh",
-      "provenance": {
-        "hash": "4fdab9d79466d01f3876806e1f0fed4e36670d0c5ced911d72cbba5917c3854b",
-        "locator": "SUPPORTED_LOCALES[11]",
         "source": "../../../apps/desktop/src/shared/locale.ts"
       }
     }

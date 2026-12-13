@@ -683,7 +683,6 @@
     'syncDesktopCcPrefs': () => undefined,
     'syncNewMakerDraft': () => undefined,
     'syncProviderModelMemory': () => undefined,
-    'setClassicalReplyStyle': () => undefined,
     'setApplicationMenuLocale': () => undefined,
     'localDb.sessions.create': (args) => rpc('/sessions/create', args?.[0] ?? {}),
     'localDb.sessions.update': (args) => rpc('/sessions/update', { sessionId: args?.[0], patch: args?.[1] ?? {} }),

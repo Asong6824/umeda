@@ -16,6 +16,7 @@ import { requestWork, sameWorkOwner, useWorkAvailability, useWorkOwner } from '.
 import { WorkItemForm } from './WorkItemForm';
 import { WorkMarkdown } from './WorkMarkdown';
 import { WorkRecordDetails } from './WorkRecordDetails';
+import { WorkTimeline } from './WorkTimeline';
 
 const KINDS: WorkItemKind[] = ['task', 'project', 'goal'];
 const emptyCatalog = (): Record<WorkItemKind, WorkItemSummary[]> => ({ task: [], project: [], goal: [] });
@@ -34,6 +35,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
   const [activeRecord, setActiveRecord] = useState<string | null>(null);
   const detailPane = useRef<HTMLElement>(null), workScroll = useRef<HTMLDivElement>(null);
   const [showCompleted, setShowCompleted] = useState(false), [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<'list' | 'timeline'>('list');
   const locks = useRef(new Set<string>()), currentOwner = useRef(owner), pages = useRef<Record<WorkItemKind, number>>({ task: 1, project: 1, goal: 1 });
   const alive = useRef(true);
   const detailIdentity = useRef('');
@@ -157,6 +159,8 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     {available && <WorkSyncPanel version={version} />}
     {availability === null ? <div className="flex justify-center p-8"><Spinner /></div> : !available ? <div className="p-6 text-sm text-[var(--text-secondary)]">{t('umedaWork.unavailable')}</div> : <>
       <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-default)] px-6 py-3">
+        <SegmentedControl value={view} onValueChange={setView} aria-label={t('umedaWork.timeline.mode')}
+          options={[{ value: 'list', label: t('umedaWork.timeline.list') }, { value: 'timeline', label: t('umedaWork.timeline.title') }]} />
         <SegmentedControl value={kind} onValueChange={selectKind} aria-label={t('umedaWork.views')}
           options={KINDS.map(value => ({ value, label: t(`umedaWork.tabs.${value}`) }))} />
         <div className="ml-auto w-full sm:w-64"><Input value={query} onChange={setQuery} maxLength={200} ariaLabel={t('umedaWork.search')} placeholder={t('umedaWork.search')} /></div>
@@ -164,6 +168,8 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
       {error && <div role="alert" className="flex items-center justify-between gap-2 px-6 py-3 text-sm text-[var(--error-fg)]">{error}<Button variant="secondary" onClick={refresh}><RefreshCw size={14} />{t('umedaWork.retry')}</Button></div>}
       <div ref={workScroll} className={cn('grid min-h-0 flex-1 grid-cols-1 overflow-y-auto', selectedId && 'xl:grid-cols-[minmax(260px,1fr)_minmax(360px,1.5fr)]')}>
         <div className={cn('min-w-0 p-4 xl:overflow-y-auto', selectedId && 'hidden xl:block')}>
+          {view === 'timeline' ? <WorkTimeline kind={kind} query={deferredQuery} version={version} selectedId={selectedId}
+            onSelect={id => { if (selectedId !== id) { setItem(null); setSelectedId(id); } }} /> : <>
           {kind === 'task' && finished > 0 && <label className="mb-3 flex min-h-8 cursor-pointer items-center gap-2 px-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" className="accent-[var(--text-primary)]" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)} />{t('umedaWork.showCompleted', { count: finished })}</label>}
           {loading && catalog[kind].length === 0 ? <div className="flex justify-center p-8"><Spinner /></div> : displayed.length === 0 ? <div className="py-16 text-center">
             <p className="text-base font-medium">{t(query.trim() ? 'umedaWork.noResults' : 'umedaWork.empty', { kind: t(`umedaWork.kind.${kind}`) })}</p>
@@ -179,6 +185,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
             </button>
           </li>)}</ul>}
           {next[kind] && <div className="mt-4 flex justify-center"><Button variant="secondary" loading={loading} onClick={() => { pages.current[kind]++; refresh(); }}>{t('umedaWork.more')}</Button></div>}
+          </>}
         </div>
         {selectedId && <aside ref={detailPane} className="min-w-0 border-t border-[var(--border-default)] p-6 xl:overflow-y-auto xl:border-t-0 xl:border-l" aria-label={t('umedaWork.details')}>
           <div className="mb-5 flex items-center justify-between gap-2"><Button variant="secondary" onClick={() => { setSelectedId(null); setItem(null); }}><ArrowLeft size={14} />{t('umedaWork.back')}</Button>

@@ -21,8 +21,7 @@ import {
   isAutoRecoveringRemoteError,
 } from "@/device-link/remoteStatus";
 import { i18n } from "@/i18n";
-import { isClassicalLocale, resolveSystemLocale } from '@/i18n/locale';
-import { currentClassicalStyle } from '@/i18n/classicalStyleStore';
+import { resolveSystemLocale } from '@/i18n/locale';
 import { isDeviceProvidersVisibilityNotReadyError } from '@/device-link/deviceProvidersCache';
 import {
   createDurableOutboxDelivery,
@@ -195,8 +194,7 @@ export function MobileOutboxBridge() {
         if (!canRun(r) || hidden(r)) throw new DeviceLinkError('NOT_CONNECTED', 'Shortcut delivery paused');
         const opened = Date.now();
         const uiLanguage = resolveSystemLocale(i18n.resolvedLanguage || i18n.language);
-        const input: UmedaShortcutStartInput = { text: r.item.text, uiLanguage,
-          ...(isClassicalLocale(uiLanguage) ? { classicalStyle: currentClassicalStyle() } : {}) };
+        const input: UmedaShortcutStartInput = { text: r.item.text, uiLanguage };
         const receipt = await invokeOwned(r)<UmedaShortcutStartReceipt>(r.deviceId, UMEDA_SHORTCUT_START_CHANNEL,
           [r.item.sessionId, input]);
         if (receipt?.state !== 'accepted' || receipt.sessionId !== r.item.sessionId || receipt.clientId !== r.item.clientId) {

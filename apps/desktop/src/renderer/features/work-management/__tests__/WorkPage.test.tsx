@@ -108,6 +108,37 @@ describe('work management UI', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ operation: 'update', summary: 'First milestone completed', changes: [{ id: 'goal', expected_revision: 1, progress: { percent: 40, basis: 'First milestone completed' } }] }));
   });
 
+  // Value: the timeline is the only view that reads the bounded `timeline` projection and puts
+  // it on a calendar axis; the DB test covers the host window, not what the user sees. Existing
+  // UI tests only exercise the list. Minimal failures: finished work outside the range leaking
+  // onto the axis, a to-do losing its project header, a row that does not open the detail pane,
+  // or "All time" not widening the request. Tier: unit; real React and the real timeline model,
+  // isolated host API.
+  it('draws the timeline from the host projection, groups to-dos by project and opens a row', async () => {
+    const day = 86_400_000, now = Date.now();
+    items.push({ ...row('old-task', 'task', 'Fix return'), status: 'done', project_ids: ['project'], created_at: now - 200 * day, updated_at: now - 150 * day });
+    const original = execute.getMockImplementation()!;
+    execute.mockImplementation((request: WorkManagementRequest, owner: WorkOwnerStamp) => {
+      // The host returns its whole projection here; the view decides what belongs on the axis.
+      if (request.operation === 'timeline') return Promise.resolve({ ok: true, timeline: {
+        items: items.map(({ id, kind, title, status, revision, progress, project_ids, goal_ids, created_at, updated_at }) => ({ id, kind, title, status, revision, progress, project_ids, goal_ids, created_at, updated_at })),
+        events: [{ sequence: 1, created_at: now - 2 * day, actor: 'agent' as const, item_ids: ['task'] }], truncated: false } });
+      return original(request, owner);
+    });
+    mount(); await screen.findByText('Read a chapter');
+    fireEvent.click(screen.getByRole('radio', { name: 'Timeline' }));
+    const timeline = await screen.findByRole('region', { name: 'Timeline' });
+    expect(within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / })).toBeTruthy();
+    expect(within(timeline).getByRole('button', { name: /^Reader, In progress, / })).toBeTruthy();
+    expect(within(timeline).queryByRole('button', { name: /^Fix return/ })).toBeNull();
+    expect(execute).toHaveBeenCalledWith({ operation: 'timeline', since: expect.any(Number) }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
+    fireEvent.click(within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / }));
+    expect(await screen.findByRole('heading', { name: 'Read a chapter' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'All time' }));
+    expect(await within(timeline).findByRole('button', { name: /^Fix return, Completed, / })).toBeTruthy();
+    expect(execute).toHaveBeenCalledWith({ operation: 'timeline', since: 0 }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
+  });
+
   it('blocks duplicate submits and retries the identical command after a lost acknowledgement', async () => {
     const save = vi.fn().mockRejectedValueOnce(new Error('ack lost')).mockResolvedValueOnce({ ok: true, items: [row('created', 'task', 'One thing')] });
     const close = vi.fn();

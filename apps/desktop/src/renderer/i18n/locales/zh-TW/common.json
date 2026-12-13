@@ -69,6 +69,25 @@
       "blocked": "受阻",
       "cancelled": "已取消"
     },
+    "timeline": {
+      "title": "時間軸",
+      "list": "列表",
+      "mode": "顯示方式",
+      "rangeLabel": "時間範圍",
+      "range": {
+        "month": "近 30 天",
+        "quarter": "近 90 天",
+        "all": "全部"
+      },
+      "description": "依實際進展繪製，不是計畫排期。",
+      "legend": "時間軸圖例",
+      "dotYou": "空心圓點：你記錄的進展",
+      "dotAgent": "實心圓點：Agent 記錄的進展",
+      "today": "今天",
+      "ungrouped": "未關聯專案的待辦",
+      "rowLabel": "{{title}}，{{status}}，{{start}} 至 {{end}}",
+      "truncated": "只顯示最近一部分紀錄，更早的內容沒有載入。"
+    },
     "relatedTasks": "關聯待辦",
     "relatedProjects": "關聯專案",
     "noRelatedTasks": "還沒有關聯的待辦。",
@@ -2609,30 +2628,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "簡繁與文風",
-        "hint": "AI 依所選文風作答；選「照常作答」時介面仍為文言，回答隨你的語言",
-        "scriptAriaLabel": "文言簡繁",
-        "styleAriaLabel": "AI 作答文風",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "文言（預設）",
-          "tang-poetry": "唐詩",
-          "song-ci": "宋詞",
-          "yuan-qu": "元曲",
-          "chu-ci": "楚辭",
-          "parallel-prose": "駢文",
-          "pre-qin": "先秦諸子",
-          "historian": "史傳",
-          "ming-qing-essay": "明清小品",
-          "plain": "照常作答"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

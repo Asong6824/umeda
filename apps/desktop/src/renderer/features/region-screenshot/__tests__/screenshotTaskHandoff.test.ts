@@ -150,11 +150,11 @@ describe('screenshot draft restoration', () => {
     expect(takeComposerSubmitRequest(NEW_MAKER_DRAFT_KEY)?.attachmentUrl).toBe('image:language');
     await i18n.changeLanguage('en');
   });
-  // The expanded UI catalogue includes Portuguese variants and classical editions.
-  // The actual handoff must keep a valid target; classical UI uses its modern base.
+  // The expanded UI catalogue includes Portuguese variants. Unsupported private-use
+  // Chinese tags still hand off to the matching modern catalog.
   it.each([
     ['pt-BR', 'pt-BR'], ['pt-PT', 'pt-PT'], ['de', 'de'],
-    ['zh-Hans-x-lzh', 'zh-CN'], ['zh-Hant-x-lzh', 'zh-TW'],
+    ['zh-Hans-x-removed', 'zh-CN'], ['zh-Hant-x-removed', 'zh-TW'],
   ] as const)('resolves the screenshot target for UI %s', async (locale, expected) => {
     expect(resolveScreenshotTranslationLanguage('ui', locale)).toBe(expected);
     await i18n.changeLanguage(locale);

@@ -69,6 +69,25 @@
       "blocked": "Bloqué",
       "cancelled": "Annulé"
     },
+    "timeline": {
+      "title": "Chronologie",
+      "list": "Liste",
+      "mode": "Mode d'affichage",
+      "rangeLabel": "Période",
+      "range": {
+        "month": "30 derniers jours",
+        "quarter": "90 derniers jours",
+        "all": "Tout"
+      },
+      "description": "Montre la progression réelle, pas un planning prévu.",
+      "legend": "Légende de la chronologie",
+      "dotYou": "Point creux : progression que vous avez enregistrée",
+      "dotAgent": "Point plein : progression enregistrée par un Agent",
+      "today": "Aujourd'hui",
+      "ungrouped": "À faire sans projet",
+      "rowLabel": "{{title}}, {{status}}, du {{start}} au {{end}}",
+      "truncated": "Seuls les enregistrements les plus récents sont affichés ; l'activité antérieure n'est pas chargée."
+    },
     "relatedTasks": "À faire associés",
     "relatedProjects": "Projets associés",
     "noRelatedTasks": "Aucun élément à faire associé.",
@@ -2677,30 +2696,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "Écriture et style",
-        "hint": "L’IA répond dans le style choisi. Avec « Réponses habituelles », l’interface reste en chinois classique et les réponses suivent votre langue.",
-        "scriptAriaLabel": "Écriture du chinois classique",
-        "styleAriaLabel": "Style de réponse de l’IA",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "Prose classique (par défaut)",
-          "tang-poetry": "Poésie Tang",
-          "song-ci": "Ci des Song",
-          "yuan-qu": "Qu des Yuan",
-          "chu-ci": "Chuci",
-          "parallel-prose": "Prose parallèle",
-          "pre-qin": "Maîtres pré-Qin",
-          "historian": "Style du Grand Historien",
-          "ming-qing-essay": "Essais Ming–Qing",
-          "plain": "Réponses habituelles"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

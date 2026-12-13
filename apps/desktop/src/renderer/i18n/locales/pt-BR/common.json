@@ -69,6 +69,25 @@
       "blocked": "Bloqueado",
       "cancelled": "Cancelado"
     },
+    "timeline": {
+      "title": "Cronologia",
+      "list": "Lista",
+      "mode": "Modo de exibição",
+      "rangeLabel": "Período",
+      "range": {
+        "month": "Últimos 30 dias",
+        "quarter": "Últimos 90 dias",
+        "all": "Tudo"
+      },
+      "description": "Mostra o progresso real, não um cronograma planejado.",
+      "legend": "Legenda da cronologia",
+      "dotYou": "Ponto vazado: progresso que você registrou",
+      "dotAgent": "Ponto cheio: progresso registrado por um Agent",
+      "today": "Hoje",
+      "ungrouped": "Afazeres sem projeto",
+      "rowLabel": "{{title}}, {{status}}, de {{start}} a {{end}}",
+      "truncated": "Somente os registros mais recentes são exibidos; a atividade anterior não foi carregada."
+    },
     "relatedTasks": "Afazeres vinculados",
     "relatedProjects": "Projetos vinculados",
     "noRelatedTasks": "Ainda não há afazeres vinculados.",
@@ -2677,30 +2696,7 @@
         "fr": "Français",
         "de": "Deutsch",
         "pt-PT": "Português (Portugal)",
-        "pt-BR": "Português (Brasil)",
-        "classical": "文言"
-      },
-      "classical": {
-        "label": "Escrita e estilo",
-        "hint": "A IA responde no estilo escolhido. Com “Respostas habituais”, a interface continua em chinês clássico e as respostas seguem seu idioma.",
-        "scriptAriaLabel": "Escrita do chinês clássico",
-        "styleAriaLabel": "Estilo de resposta da IA",
-        "script": {
-          "hans": "简体",
-          "hant": "繁體"
-        },
-        "styles": {
-          "prose": "Prosa clássica (padrão)",
-          "tang-poetry": "Poesia Tang",
-          "song-ci": "Ci dos Song",
-          "yuan-qu": "Qu dos Yuan",
-          "chu-ci": "Chuci",
-          "parallel-prose": "Prosa paralela",
-          "pre-qin": "Mestres pré-Qin",
-          "historian": "Estilo do Grande Historiador",
-          "ming-qing-essay": "Ensaios Ming–Qing",
-          "plain": "Respostas habituais"
-        }
+        "pt-BR": "Português (Brasil)"
       }
     },
     "userProfile": {

@@ -7,7 +7,6 @@ export const UMEDA_SHORTCUT_TEXT_MAX_BYTES = 60 * 1024;
 export interface UmedaShortcutStartInput {
   text: string;
   uiLanguage?: string;
-  classicalStyle?: string;
 }
 
 export interface UmedaShortcutStartReceipt {

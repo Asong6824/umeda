@@ -18,8 +18,6 @@ import zhCNCommon from "@/i18n/locales/zh-CN";
 import jaCommon from "@/i18n/locales/ja";
 import koCommon from "@/i18n/locales/ko";
 import zhTWCommon from "@/i18n/locales/zh-TW";
-import lzhHantCommon from "@/i18n/locales/zh-Hant-x-lzh";
-import lzhHansCommon from "@/i18n/locales/zh-Hans-x-lzh";
 import { SUPPORTED_LOCALES } from "@/i18n/locale";
 import i18n from "@/i18n";
 import { loginText } from "@/auth/loginMessages";
@@ -35,8 +33,6 @@ const CATALOGS: Record<string, unknown> = {
   ja: jaCommon,
   ko: koCommon,
   "zh-TW": zhTWCommon,
-  "zh-Hant-x-lzh": lzhHantCommon,
-  "zh-Hans-x-lzh": lzhHansCommon,
 };
 
 /** 展平嵌套 catalog 为 dot-path → 叶子字符串。遇到非 string 叶子直接失败。 */

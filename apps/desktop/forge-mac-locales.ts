@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import permissionCopy from './resources/mac-permission-locales.json';
-import { modernLocaleOf, resolveSystemLocale } from './src/shared/locale';
+import { resolveSystemLocale } from './src/shared/locale';
 
 /** Run before signing. Keep Electron's own locale resources and plist keys intact. */
 export function stageMacPermissionLocales(resourcesPath: string): void {
@@ -23,7 +23,7 @@ export function stageMacPermissionLocales(resourcesPath: string): void {
       for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
         if (!entry.isDirectory() || !/^(?:zh|en|ja|ko|es|fr|de|pt)(?:[-_][\w-]+)?\.lproj$/.test(entry.name)) continue;
         const tag = entry.name.slice(0, -'.lproj'.length);
-        const resolved = modernLocaleOf(resolveSystemLocale(tag));
+        const resolved = resolveSystemLocale(tag);
         const key = resolved === 'zh-CN' ? 'zh-Hans' : resolved === 'zh-TW' ? 'zh-Hant' : resolved;
         copies.set(tag, permissionCopy[key as keyof typeof permissionCopy]);
       }

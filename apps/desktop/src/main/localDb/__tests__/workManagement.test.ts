@@ -4,7 +4,7 @@ import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { WorkActivitySummary, WorkItem, WorkManagementRequest } from '@cindy/maker-shared/work-management';
+import type { WorkActivitySummary, WorkItem, WorkManagementActor, WorkManagementRequest, WorkTimeline } from '@cindy/maker-shared/work-management';
 import { createBetterSqliteDatabase } from '../betterSqliteFactory';
 import { runWorkManagementTransaction } from '../worker/opHandlers/workManagementTx';
 import { runWorkReplica } from '@cindy/maker-shared/work-replication';
@@ -21,7 +21,7 @@ describe('Umeda shared business progress', () => {
   let db: Database.Database, directory: string, counter: number;
   const actor = { session_id: 'codex', epoch: 0, agent_kind: 'codex' };
   const open = () => createBetterSqliteDatabase(path.join(directory, 'work.db'));
-  const run = (request: WorkManagementRequest, source = actor) => tx(db, { name: 'umedaWork.execute', args: {
+  const run = (request: WorkManagementRequest, source: WorkManagementActor = actor) => tx(db, { name: 'umedaWork.execute', args: {
     request, actor: source, created_id: `item-${++counter}`, now: counter,
   } }) as Record<string, unknown>;
   const create = (kind: 'goal' | 'project' | 'task', title: string, refs = {}) =>
@@ -98,6 +98,38 @@ describe('Umeda shared business progress', () => {
     expect(() => run({ operation: 'activity', since: 10, until: 9 })).toThrow('WORK_INVALID_INPUT');
     expect(() => run({ operation: 'activity', since: 1, limit: 1001 })).toThrow('WORK_INVALID_INPUT');
     expect(() => run({ operation: 'activity', since: 1, kind: 'task' } as WorkManagementRequest)).toThrow('WORK_INVALID_INPUT');
+  });
+
+  // Test value: the work timeline draws its bars from this bounded projection, so window
+  // membership, linked parent context and event rows must come from real record rows.
+  // Existing tests cover list/get/activity but never the item window or parent context.
+  // Minimal failures: finished work outside the window leaking in; open work created before
+  // the window disappearing; a project finished before the window losing its title for grouped
+  // to-dos; a journal record losing its project link; an oversized limit accepted.
+  // Tier: db (real SQLite via production tx).
+  it('projects the timeline window with open work, parent context and record events', () => {
+    const goal = create('goal', 'Better reading'), project = create('project', 'Reader', { goal_ids: [goal.id] });
+    const open = create('task', 'Read a chapter', { project_ids: [project.id] }), finished = create('task', 'Fix return', { project_ids: [project.id] });
+    run({ operation: 'update', request_id: 'delivery', summary: 'Fixed return', changes: [{ id: finished.id, expected_revision: 1, status: 'done' }] });
+    run({ operation: 'update', request_id: 'close-project', summary: 'Reader wrapped', changes: [{ id: project.id, expected_revision: 1, status: 'done' }] });
+    run({ operation: 'update', request_id: 'resume', summary: 'Chapter started', changes: [{ id: open.id, expected_revision: 1, status: 'doing' }] }, { kind: 'user' });
+    const windowed = run({ operation: 'timeline', since: 7, until: 7 }).timeline as WorkTimeline;
+    expect(windowed.items.map(value => value.id)).toEqual([goal.id, open.id, project.id]);
+    expect(windowed.items.find(value => value.id === open.id)).toMatchObject({ status: 'doing', project_ids: [project.id], created_at: 3, updated_at: 7 });
+    expect(windowed.items.find(value => value.id === project.id)).toMatchObject({ status: 'done', created_at: 2, updated_at: 6 });
+    expect(windowed.events).toEqual([{ sequence: expect.any(Number), created_at: 7, actor: 'user', item_ids: [goal.id, open.id, project.id].sort() }]);
+    expect(windowed.truncated).toBe(false);
+    const everything = run({ operation: 'timeline', since: 0 }).timeline as WorkTimeline;
+    expect(everything.items.map(value => value.id)).toEqual([goal.id, project.id, open.id, finished.id]);
+    expect(everything.events).toHaveLength(7);
+    expect(everything.events[0]).toMatchObject({ created_at: 7, actor: 'user' });
+    expect(everything.events.at(-1)).toMatchObject({ created_at: 1, actor: 'agent', item_ids: [goal.id] });
+    const capped = run({ operation: 'timeline', since: 0, limit: 1 }).timeline as WorkTimeline;
+    expect(capped.items.map(value => value.id)).toEqual([goal.id]);
+    expect(capped.truncated).toBe(true);
+    expect(() => run({ operation: 'timeline', since: 10, until: 9 })).toThrow('WORK_INVALID_INPUT');
+    expect(() => run({ operation: 'timeline', since: 0, limit: 501 })).toThrow('WORK_INVALID_INPUT');
+    expect(() => run({ operation: 'timeline', since: 0, kind: 'task' } as WorkManagementRequest)).toThrow('WORK_INVALID_INPUT');
   });
 
   it('rolls back the entire request on a stale version or invalid relationship', () => {

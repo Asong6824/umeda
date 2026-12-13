@@ -261,9 +261,11 @@ try {
   const code = esbuild.transformSync(mSkinSrc, { loader: 'ts', format: 'esm' }).code;
   writeFileSync(join(tmp, 'loginSkinLayout.mjs'), code);
   writeFileSync(join(tmp, 'locale.mjs'), esbuild.transformSync(readFileSync(R('apps/mobile/src/i18n/locale.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code);
+  writeFileSync(join(tmp, 'branding.mjs'), esbuild.transformSync(readFileSync(R('packages/maker-shared/src/branding.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code);
   const messagesCode = esbuild
     .transformSync(mMsgsSrc, { loader: 'ts', format: 'esm' })
     .code.replace(/from ["']@\/i18n\/locale["']/g, 'from "./locale.mjs"')
+    .replace(/from ["']@cindy\/maker-shared\/branding["']/g, 'from "./branding.mjs"')
     .replace(
       /import\s*\{\s*getLocales\s*\}\s*from\s*['"]expo-localization['"];?/,
       'const getLocales = () => [{ languageTag: "zh-CN" }];',
