@@ -23,9 +23,12 @@ import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../cindy
 import { fixture } from '../../../../../../packages/kos-workbench/scripts/fixture';
 import { createKosLibrary, type KosLibraryDeps } from '../host';
 import { LibraryClient } from '../../../../../../packages/kos-workbench/src/library/client';
+import { LibraryService } from '@cindy/kos-workbench/library/service';
+import { dispatchLibrary } from '@cindy/kos-workbench/library/rpc';
 import { readManagedVaultPart, managedVaultRoot } from '../../vault-sync/managed';
 import { executeBookshelfRequest } from '../bookshelf';
 import { startWebClipperSocket } from '../web-clipper';
+import { runLegacyWorkRetirement } from '../retire-legacy-work';
 
 const BASE = 'https://relay.invalid';
 const sha = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -207,5 +210,36 @@ describe('native KOS library host', () => {
     native.stop();
 
     await expect(createKosLibrary(deps(path.join(tmp, 'native'), { baseUrl: 'https://other.invalid' }))).rejects.toThrow('KOS_LIBRARY_RELAY_MISMATCH');
+  });
+});
+
+/**
+ * 测试价值
+ * - 生产入口与可观察结果：runLegacyWorkRetirement（Desktop 一次性旧工作文档退役）。plan 不删除任何
+ *   文档；apply 退役后写出回退清单；rollback 按清单把正文恢复回原路径。
+ * - 规则依据：docs/product-rules/kos-convergence.md 2026-12-13（可退役、可回退、不改正文）与
+ *   docs/dev-rules/protocol-compatibility.md（删除是墓碑，版本历史可恢复）。
+ * - 现有覆盖缺口：kos-workbench 覆盖了服务层退役门槛，没有覆盖 main 侧清单与回退编排。
+ * - 最小失败输入：一个已导入的任务文档，依次 plan / apply / rollback。Tier：unit（内存中转）。
+ */
+describe('legacy work retirement runner', () => {
+  it('plans without deleting, records a rollback manifest and restores every entry', async () => {
+    const data = fixture(); await data.initialize();
+    const document = '---\ntype: task\n---\n# 任务：示例\n\n正文。\n';
+    await data.seed('32_任务/示例.md', document);
+    const service = new LibraryService(data.host); await service.initialize();
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kos-retire-')), manifestFile = path.join(directory, 'legacy-work-retirement.json');
+    const items = [{ id: 'w1', kind: 'task', title: '示例', description: '# 任务：示例\n\n正文。\n\n---\nKOS 导入来源：32_任务/示例.md\n' }];
+    const host = { call: (input: unknown) => dispatchLibrary(service, input), service };
+    try {
+      expect(await runLegacyWorkRetirement({ host, mode: 'plan', readItems: async () => items, manifestFile })).toMatchObject({ planned: 1, retired: 0 });
+      expect(service.files('notes').map(file => file.path)).toEqual(['32_任务/示例.md']);
+      expect(fs.existsSync(manifestFile)).toBe(false);
+      expect(await runLegacyWorkRetirement({ host, mode: 'apply', readItems: async () => items, manifestFile })).toMatchObject({ retired: 1, failed: 0 });
+      expect(service.files('notes')).toEqual([]);
+      expect(JSON.parse(fs.readFileSync(manifestFile, 'utf8')).entries).toHaveLength(1);
+      expect(await runLegacyWorkRetirement({ host, mode: 'rollback', readItems: async () => items, manifestFile })).toMatchObject({ restored: 1, failed: 0 });
+      expect(await service.readText('notes', service.files('notes')[0])).toBe(document);
+    } finally { service.dispose(); fs.rmSync(directory, { recursive: true, force: true }); }
   });
 });

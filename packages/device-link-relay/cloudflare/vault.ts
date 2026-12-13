@@ -19,6 +19,15 @@ export interface VaultBucket {
     key: string,
     options?: { range: { offset: number; length: number } },
   ): Promise<{ body: ReadableStream<Uint8Array> } | null>;
+  /** R2 `list`, narrowed to the fields the usage scan reads. */
+  list(options: { prefix: string; limit: number; cursor?: string }): Promise<{
+    objects: Array<{ key: string; size: number; uploaded?: Date | number }>;
+    truncated: boolean;
+    cursor?: string;
+  }>;
+  /** R2 `delete`, batched by the caller. The content-addressed objects are immutable, so a
+   * release is the only thing that ever removes one. */
+  delete(keys: string[]): Promise<unknown>;
 }
 type IndexSummary = Pick<VaultSummary, 'frontmatter' | 'excerpt' | 'indexError'>;
 type IndexedFile = VaultFile & { summary?: IndexSummary };
@@ -45,6 +54,23 @@ function publicFile(file: VaultFile, id: string): VaultFile {
   return { path, revision, hash, size, modifiedAt, deleted, documentId: documentId(id, file), ...(file.aliases ? { aliases: file.aliases } : {}), ...(file.movedTo ? { movedTo: file.movedTo } : {}) };
 }
 const ROOT = 'vault-v1:';
+/** Usage is a billing-shaped read: a short cache keeps repeated card opens off object storage. */
+const USAGE_TTL_MS = 300_000;
+const USAGE_PAGE_LIMIT = 1000;
+const USAGE_PAGE_BUDGET = 200;
+/** Content release is irreversible, so every reference is read before anything is removed. */
+const PURGE_RECORD_PAGE = 512;
+const PURGE_RECORD_PAGES = 400;
+const PURGE_OBJECT_PAGES = USAGE_PAGE_BUDGET;
+/** R2 accepts at most 1000 keys per delete. */
+const PURGE_DELETE_BATCH = 1000;
+/** A blob is written before its record commits, so a just-uploaded object may have no record
+ * yet. Recent objects are never released, whatever the metadata says. */
+const PURGE_GRACE_MS = 15 * 60_000;
+const PURGE_KEEP_DAYS_MAX = 3650;
+const PURGE_OBJECT_KEY = /^vault-v1\/[a-zA-Z0-9_-]{1,80}\/([a-f0-9]{64})$/;
+/** Paths per vault, counting deletion markers. The only hard limit the vault enforces. */
+const VAULT_FILE_LIMIT = 10_000;
 const json = (data: unknown) =>
   Response.json(data, {
     headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
@@ -59,6 +85,7 @@ export class CloudVault {
   private serial: Promise<unknown> = Promise.resolve();
   private indexes = new Map<string, FileIndex>();
   private summaries = new Map<string, Promise<IndexedFile>>();
+  private usageCache = new Map<string, { at: number; value: Record<string, number | boolean> }>();
   private transferBytes = 0;
   private transfers: Array<{ bytes: number; start(): void }> = [];
   private waiters = new Map<string, Set<() => void>>();
@@ -115,6 +142,10 @@ export class CloudVault {
   private versionKey(id: string, file: VaultFile) {
     return `${ROOT}versions:${id}:${documentId(id, file)}:${String(file.revision).padStart(16, '0')}`;
   }
+  /** One key per released revision: the authoritative history records are never rewritten. */
+  private purgedKey(id: string, revision: number) {
+    return `${ROOT}purged:${id}:${revision}`;
+  }
   /** Bounded copy-forward index. Historical bytes/records are never rewritten or removed. */
   private async indexHistory(id: string): Promise<{ done: boolean; after: string }> {
     const key = `${ROOT}history-index:${id}`;
@@ -150,6 +181,8 @@ export class CloudVault {
     );
   }
   private notify(id: string, revision: number) {
+    // Any accepted write can change both the live manifest and the stored object set.
+    this.usageCache.delete(id);
     for (const listener of this.waiters.get(id) ?? []) listener();
     try {
       this.changed(id, revision);
@@ -159,6 +192,143 @@ export class CloudVault {
   }
   handle(request: Request): Promise<Response> {
     return this.route(request);
+  }
+  /**
+   * Read-only footprint. Live numbers come from the metadata index; stored objects are
+   * counted from object storage itself, because superseded versions and the content of
+   * deleted documents are never removed there. Cached briefly and dropped on every write.
+   */
+  private async usage(id: string): Promise<Response> {
+    const cached = this.usageCache.get(id);
+    if (cached && Date.now() - cached.at < USAGE_TTL_MS) return json(cached.value);
+    const live = await this.metadata(async () => {
+      const { byPath, ordered } = await this.index(id);
+      let liveFiles = 0, liveBytes = 0, tombstones = 0;
+      const objects = new Map<string, number>();
+      for (const file of byPath.values()) {
+        if (file.deleted) { tombstones += 1; continue; }
+        liveFiles += 1;
+        liveBytes += file.size;
+        if (file.hash) objects.set(file.hash, file.size);
+      }
+      let liveObjectBytes = 0;
+      for (const size of objects.values()) liveObjectBytes += size;
+      return {
+        revision: ordered.at(-1)?.revision ?? 0,
+        liveFiles, liveBytes, liveObjects: objects.size, liveObjectBytes, tombstones,
+      };
+    });
+    let blobObjects = 0, blobBytes = 0, cursor: string | undefined, pages = 0, complete = true;
+    do {
+      const page = await this.bucket.list({ prefix: `vault-v1/${id}/`, limit: USAGE_PAGE_LIMIT, ...(cursor ? { cursor } : {}) });
+      for (const object of page.objects) {
+        if (!Number.isSafeInteger(object.size) || object.size < 0) throw new RelayError('STATE_INVALID', 'invalid object size');
+        blobObjects += 1;
+        blobBytes += object.size;
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+      if (cursor && ++pages >= USAGE_PAGE_BUDGET) { complete = false; break; }
+    } while (cursor);
+    const value = { ...live, blobObjects, blobBytes, fileLimit: VAULT_FILE_LIMIT, complete, scannedAt: Date.now() };
+    this.usageCache.set(id, { at: Date.now(), value });
+    return json(value);
+  }
+  /**
+   * Manual content release. Metadata, history records and deletion markers all stay; only
+   * content-addressed objects nothing retained still references are removed, so the freed
+   * bytes are exactly what the usage card reports as history and deleted content.
+   *
+   * The caller chooses the scopes and the retention window; this route never decides on a
+   * timer. A scan that cannot read every reference refuses instead of guessing, and an
+   * object uploaded inside the grace window is always kept, because a concurrent upload
+   * writes its blob before its record commits.
+   */
+  private async purge(id: string, request: Request): Promise<Response> {
+    const body = await readJson(request);
+    const { dryRun, deletedDocuments, historyVersions } = body;
+    if (body.keepDays !== undefined && body.keepDays !== null && typeof body.keepDays !== 'number')
+      throw new RelayError('BAD_REQUEST', 'invalid purge request');
+    const keepDays = typeof body.keepDays === 'number' ? body.keepDays : null;
+    if (
+      typeof dryRun !== 'boolean' || typeof deletedDocuments !== 'boolean' || typeof historyVersions !== 'boolean'
+      || (!deletedDocuments && !historyVersions)
+      || (keepDays !== null && (!Number.isSafeInteger(keepDays) || keepDays < 0 || keepDays > PURGE_KEEP_DAYS_MAX))
+    ) throw new RelayError('BAD_REQUEST', 'invalid purge request');
+    const now = Date.now(), cutoff = keepDays === null ? null : now - keepDays * 86_400_000;
+    const result = await this.metadata(async () => {
+      const readAll = async (prefix: string): Promise<Map<string, IndexedFile>> => {
+        const all = new Map<string, IndexedFile>();
+        let after: string | undefined, pages = 0;
+        for (;;) {
+          const page = await this.storage.list<IndexedFile>({ prefix, ...(after ? { startAfter: after } : {}), limit: PURGE_RECORD_PAGE });
+          for (const [key, file] of page) all.set(key, file);
+          if (page.size < PURGE_RECORD_PAGE) return all;
+          after = [...page.keys()].at(-1);
+          // A reference this scan never reached could still be live content.
+          if (++pages >= PURGE_RECORD_PAGES) throw new RelayError('CONFLICT', 'purge scan incomplete');
+        }
+      };
+      const current = await readAll(`${ROOT}file:${id}:`);
+      const history = await readAll(`${ROOT}history:${id}:`);
+      const documents = new Map<string, { live: boolean; deletedAt: number }>();
+      for (const file of current.values()) {
+        const document = documentId(id, file);
+        const state = documents.get(document) ?? { live: false, deletedAt: 0 };
+        if (file.deleted) state.deletedAt = Math.max(state.deletedAt, file.modifiedAt);
+        else state.live = true;
+        documents.set(document, state);
+      }
+      // Current content is never released, whatever the caller selected.
+      const kept = new Set<string>();
+      for (const file of current.values()) if (!file.deleted && file.hash) kept.add(file.hash);
+      const retired: IndexedFile[] = [];
+      let revision = 0;
+      for (const record of history.values()) {
+        revision = Math.max(revision, record.revision);
+        if (!record.hash) continue;
+        const state = documents.get(documentId(id, record));
+        if (!state) { kept.add(record.hash); continue; }
+        // A deleted document is released by when it was deleted; the superseded versions of
+        // a live document by when each version was written.
+        const inScope = state.live ? historyVersions : deletedDocuments;
+        const at = state.live ? record.modifiedAt : state.deletedAt;
+        if (inScope && (cutoff === null || at <= cutoff)) retired.push(record);
+        else kept.add(record.hash);
+      }
+      const doomed: string[] = [], doomedHashes = new Set<string>();
+      let bytes = 0, retained = 0, undated = 0, cursor: string | undefined, pages = 0, complete = true;
+      do {
+        const page = await this.bucket.list({ prefix: `vault-v1/${id}/`, limit: USAGE_PAGE_LIMIT, ...(cursor ? { cursor } : {}) });
+        for (const object of page.objects) {
+          const match = PURGE_OBJECT_KEY.exec(object.key);
+          // A key this vault never wrote is not ours to remove.
+          if (!match) continue;
+          if (!Number.isSafeInteger(object.size) || object.size < 0) throw new RelayError('STATE_INVALID', 'invalid object size');
+          if (kept.has(match[1])) continue;
+          const uploaded = object.uploaded instanceof Date ? object.uploaded.getTime() : typeof object.uploaded === 'number' ? object.uploaded : NaN;
+          if (!Number.isFinite(uploaded)) { retained += 1; undated += 1; continue; }
+          if (now - uploaded < PURGE_GRACE_MS) { retained += 1; continue; }
+          doomed.push(object.key);
+          doomedHashes.add(match[1]);
+          bytes += object.size;
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+        if (cursor && ++pages >= PURGE_OBJECT_PAGES) { complete = false; break; }
+      } while (cursor);
+      const purgedRevisions = retired.filter((record) => doomedHashes.has(record.hash!)).map((record) => record.revision);
+      if (!dryRun && doomed.length) {
+        // Markers first: a failure between the two steps leaves content unreachable rather
+        // than a record that claims restorable content, and a repeated release finishes it.
+        for (let at = 0; at < purgedRevisions.length; at += 128)
+          await Promise.all(purgedRevisions.slice(at, at + 128).map((value) => this.storage.put(this.purgedKey(id, value), 1)));
+        for (let at = 0; at < doomed.length; at += PURGE_DELETE_BATCH)
+          await this.bucket.delete(doomed.slice(at, at + PURGE_DELETE_BATCH));
+        this.usageCache.delete(id);
+      }
+      // Counts only: a released key or path never leaves this route.
+      return { dryRun, objects: doomed.length, bytes, records: purgedRevisions.length, kept: retained, undated, complete, revision, scannedAt: now };
+    });
+    return json(result);
   }
   private async summarized(id: string, file: IndexedFile): Promise<IndexedFile> {
     if (file.deleted || !/\.md$/i.test(file.path) || file.summary) return file;
@@ -323,6 +493,7 @@ export class CloudVault {
           const current = await this.storage.get<IndexedFile>(this.fileKey(id, selected));
           const historical = await this.storage.get<IndexedFile>(`${ROOT}history:${id}:${selectedRevision}`);
           if (!current || !historical || historical.deleted || documentId(id, historical) !== documentId(id, current)) throw new RelayError('NOT_FOUND', 'version not found');
+          if (await this.storage.get(this.purgedKey(id, Number(selectedRevision)))) throw new RelayError('NOT_FOUND', 'version content purged');
           return historical;
         });
         const object = await this.bucket.get(`vault-v1/${id}/${file.hash}`);
@@ -335,7 +506,9 @@ export class CloudVault {
         const indexed = await this.indexHistory(id);
         const prefix = `${ROOT}versions:${id}:${documentId(id, current)}:`;
         const files = [...(await this.storage.list<IndexedFile>({ prefix, end: prefix + String(after).padStart(16, '0'), reverse: true, limit: 51 })).values()];
-        return json({ files: files.slice(0, 50).map(file => publicFile(file, id)), more: files.length > 50, indexing: !indexed.done, indexCursor: indexed.after });
+        const page = files.slice(0, 50);
+        const purged = await Promise.all(page.map(file => this.storage.get(this.purgedKey(id, file.revision))));
+        return json({ files: page.map((file, at) => ({ ...publicFile(file, id), ...(purged[at] ? { purged: true } : {}) })), more: files.length > 50, indexing: !indexed.done, indexCursor: indexed.after });
       });
     }
     if ((action === 'move' || action === 'restore') && request.method === 'PUT') {
@@ -347,8 +520,12 @@ export class CloudVault {
       const transaction = this.storage.transaction?.bind(this.storage);
       if (!transaction) throw new RelayError('NOT_SUPPORTED', 'atomic storage unavailable');
       if (action === 'restore') {
-        const version = await this.metadata(() => this.storage.get<IndexedFile>(`${ROOT}history:${id}:${body.revision}`));
-        if (!version || version.deleted) throw new RelayError('NOT_FOUND', 'version not found');
+        const version = await this.metadata(async () => {
+          const record = await this.storage.get<IndexedFile>(`${ROOT}history:${id}:${body.revision}`);
+          if (!record || record.deleted) throw new RelayError('NOT_FOUND', 'version not found');
+          if (await this.storage.get(this.purgedKey(id, Number(body.revision)))) throw new RelayError('NOT_FOUND', 'version content purged');
+          return record;
+        });
         const content = await this.bucket.get(`vault-v1/${id}/${version.hash}`);
         if (!content) throw new RelayError('NOT_FOUND', 'version content unavailable');
         await content.body.cancel();
@@ -373,7 +550,7 @@ export class CloudVault {
           if (current.deleted) throw new RelayError('NOT_FOUND', 'file not found');
           const target = await storage.get<IndexedFile>(this.fileKey(id, body.to as string));
           if (target && !target.deleted) throw new RelayError('CONFLICT', 'target exists');
-          if (!target && pathCount >= 10000) throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
+          if (!target && pathCount >= VAULT_FILE_LIMIT) throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
           const stable = documentId(id, current);
           changes = [await commit({ ...current, documentId: stable, hash: null, size: 0, deleted: true, movedTo: body.to as string }),
             await commit({ ...current, documentId: stable, path: body.to as string, aliases: [...new Set([...(current.aliases ?? []), current.path])].filter(path => path !== body.to) })];
@@ -407,6 +584,8 @@ export class CloudVault {
         throw new RelayError('BAD_REQUEST', 'invalid page budget');
       return this.page(id, after, action === 'index', action === 'index' ? budget : null);
     }
+    if (action === 'usage' && request.method === 'GET') return this.usage(id);
+    if (action === 'purge' && request.method === 'POST') return this.purge(id, request);
     if (action !== 'file' && action !== 'stat')
       throw new RelayError('NOT_FOUND', 'vault route not found');
     const path = url.searchParams.get('path');
@@ -501,7 +680,7 @@ export class CloudVault {
         if ((previous?.revision ?? 0) !== base) throw new RelayError('CONFLICT', 'file changed');
         if (
           !previous &&
-          (await this.metadata(async () => (await this.index(id)).byPath.size)) >= 10000
+          (await this.metadata(async () => (await this.index(id)).byPath.size)) >= VAULT_FILE_LIMIT
         )
           throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
         await this.bucket.put(`vault-v1/${id}/${hash}`, bytes);
@@ -523,7 +702,7 @@ export class CloudVault {
         if ((current?.revision ?? 0) !== base) throw new RelayError('CONFLICT', 'file changed');
         if (!current) {
           if (!writing) throw new RelayError('NOT_FOUND', 'file not found');
-          if ((await this.index(id)).byPath.size >= 10000)
+          if ((await this.index(id)).byPath.size >= VAULT_FILE_LIMIT)
             throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
         }
         const seqKey = `${ROOT}seq:${id}`,

@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import type { VaultSummary, VaultFile } from '@cindy/device-link';
-import { filesFromSnapshot, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type StorageReport, type BookTextPart } from './model';
+import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@cindy/device-link';
+import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
@@ -65,6 +65,8 @@ export class LibraryClient implements LibraryModel {
   async cancelMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('cancelMove', { vaultId, id })); }
   async retryMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('retryMove', { vaultId, id })); }
   async storageReport() { await this.ready(); return this.command<StorageReport | null>('storageReport'); }
+  async cloudUsage(vaultId?: string) { await this.ready(); return this.command<CloudUsageEntry[]>('cloudUsage', vaultId ? { vaultId } : {}); }
+  async purgeCloud(vaultId: string, request: VaultPurgeRequest) { await this.ready(); return this.command<VaultPurgeResult>('purgeCloud', { vaultId, request }); }
   async indexBookPart(vaultId: string, file: VaultSummary, position: number, part: BookTextPart) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('indexBookPart', { vaultId, file, position, part })); }
   async completeBookIndex(vaultId: string, file: VaultSummary, count: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('completeBookIndex', { vaultId, file, count })); }
   async move(vaultId: string, path: string, to: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('move', { vaultId, path, to, baseRevision })); }

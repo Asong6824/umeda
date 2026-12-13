@@ -1,7 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isVaultPath, type VaultSummary } from '@cindy/device-link';
 import type { LibraryModel, StorageReport } from '../library/model';
+import { displayTitle } from '../documents';
+import { isSystemPath } from '../library/paths';
 import { t, tf } from '../messages';
+import { formatBytes } from './formatBytes';
 import { useModalDialog } from './useModalDialog';
 
 export function DeleteWhiteboard({ name, deleteBoard, onClose }: { name: string; deleteBoard(): Promise<void>; onClose(): void }) {
@@ -44,30 +47,55 @@ export function DeleteWhiteboard({ name, deleteBoard, onClose }: { name: string;
   </dialog>;
 }
 
+/** Folders that already hold owner content, so a destination is chosen instead of typed as a raw path. */
+function foldersOf(files: VaultSummary[], current: string) {
+  const folders = new Set<string>(current ? [current] : []);
+  for (const file of files) {
+    if (file.deleted || isSystemPath(file.path)) continue;
+    const parts = file.path.split('/').slice(0, -1);
+    for (let depth = 1; depth <= parts.length; depth++) folders.add(parts.slice(0, depth).join('/'));
+  }
+  return [...folders].sort((a, b) => a.localeCompare(b));
+}
+
 export function MoveDocument({ store, vaultId, file, onClose }: { store: LibraryModel; vaultId: string; file: VaultSummary; onClose(): void }) {
-  const [path, setPath] = useState(file.path), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const current = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
+  const original = file.path.slice(file.path.lastIndexOf('/') + 1), extension = /\.[^.]+$/.exec(original)?.[0] ?? '';
+  const folders = useMemo(() => foldersOf(store.files(vaultId), current), [store, vaultId, current]);
+  const [folder, setFolder] = useState(current), [name, setName] = useState(original), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const saving = useRef(false), input = useRef<HTMLInputElement>(null);
   const close = async () => { if (!saving.current) onClose(); };
   const dialog = useModalDialog(close);
+  // A rename never silently changes the format: a name typed without an extension keeps the original one.
+  const destination = () => {
+    const trimmed = name.trim();
+    const base = extension && !/\.[^./]+$/.test(trimmed) ? trimmed + extension : trimmed;
+    return folder ? `${folder}/${base}` : base;
+  };
   const submit = async () => {
     if (saving.current) return;
-    if (!isVaultPath(path) || path === file.path) { setError(t('moveInvalidPath')); input.current?.focus(); return; }
+    const to = destination();
+    if (name.includes('/') || !isVaultPath(to) || to === file.path) { setError(t('moveInvalidPath')); input.current?.focus(); return; }
     saving.current = true; setBusy(true); setError('');
-    try { await store.move(vaultId, file.path, path, file.revision); onClose(); }
+    try { await store.move(vaultId, file.path, to, file.revision); onClose(); }
     catch (error) { setError((error as { status?: number }).status === 409 ? t('moveChanged') : t('moveFailed')); }
     finally { saving.current = false; setBusy(false); }
   };
   return <div className="modal-backdrop modal-scrim"><section ref={dialog} className="composer modal library-tool" role="dialog" aria-modal="true" aria-labelledby="move-heading">
-    <h2 id="move-heading">{t('moveDocument')}</h2><p>{file.path}</p>
+    <h2 id="move-heading">{t('moveDocument')}</h2><p>{displayTitle(file)}</p>
     <form onSubmit={event => { event.preventDefault(); void submit(); }} aria-busy={busy}>
-      <label htmlFor="move-path">{t('destinationPath')}</label><input ref={input} id="move-path" value={path} disabled={busy} onChange={event => setPath(event.target.value)} aria-invalid={!!error} aria-describedby="move-help move-error" />
+      <label htmlFor="move-folder">{t('destinationFolder')}</label>
+      <select id="move-folder" value={folder} disabled={busy} onChange={event => setFolder(event.target.value)}>
+        <option value="">{t('moveRootFolder')}</option>
+        {folders.map(item => <option key={item} value={item}>{item}</option>)}
+      </select>
+      <label htmlFor="move-name">{t('destinationName')}</label><input ref={input} id="move-name" value={name} disabled={busy} onChange={event => setName(event.target.value)} aria-invalid={!!error} aria-describedby="move-help move-error" />
       <p id="move-help">{t('moveHint')}</p><p id="move-error" role="alert">{error}</p>
       <footer><button type="button" disabled={busy} onClick={() => void close()}>{t('close')}</button><button className="primary" disabled={busy} type="submit">{busy ? t('processing') : t('moveDocument')}</button></footer>
     </form>
   </section></div>;
 }
 
-const size = (bytes: number) => `${(bytes / (1024 * 1024)).toLocaleString(undefined, { maximumFractionDigits: 2 })} MiB`;
 export function LibrarySpace({ store, onClose }: { store: LibraryModel; onClose(): void }) {
   const [report, setReport] = useState<StorageReport | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(true), [retry, setRetry] = useState(0);
   const dialog = useModalDialog(async () => onClose());
@@ -79,7 +107,7 @@ export function LibrarySpace({ store, onClose }: { store: LibraryModel; onClose(
   return <div className="modal-backdrop modal-scrim"><section ref={dialog} className="composer modal library-tool" role="dialog" aria-modal="true" aria-labelledby="space-heading">
     <h2 id="space-heading">{t('storageSpace')}</h2><p>{t('storageScope')}</p>
     {busy && <p role="status">{t('processing')}</p>}{error && <p role="alert">{error}</p>}
-    {report && <dl>{(['cacheBytes', 'pinnedBytes', 'pendingBytes', 'cacheOnlyBytes'] as const).map(key => <div key={key}><dt>{t(key)}</dt><dd>{size(report[key])}</dd></div>)}</dl>}
+    {report && <dl>{(['cacheBytes', 'pinnedBytes', 'pendingBytes', 'cacheOnlyBytes'] as const).map(key => <div key={key}><dt>{t(key)}</dt><dd>{formatBytes(report[key])}</dd></div>)}</dl>}
     {!busy && !report && !error && <p>{t('storageUnavailable')}</p>}<p>{t('storageRetention')}</p>
     <footer><button disabled={busy} onClick={() => setRetry(value => value + 1)}>{t('refresh')}</button><button onClick={onClose}>{t('close')}</button></footer>
   </section></div>;

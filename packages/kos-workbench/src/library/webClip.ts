@@ -1,11 +1,12 @@
 import { parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
+import { LEGACY_INBOX_ROOT, MATERIALS_ROOT } from './paths';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 
 export const WEB_CLIP_PREFIX = 'UMEDA_WEB_CLIP_V1\n';
 export const WEB_CLIP_TEXT_LIMIT = 45_000;
-export const WEB_CLIP_INBOX = '10_收件箱/';
-export const WEB_CLIP_STORAGE = 'materials/';
+export const WEB_CLIP_INBOX = LEGACY_INBOX_ROOT;
+export const WEB_CLIP_STORAGE = MATERIALS_ROOT;
 const IMAGE_LIMIT = 12;
 export type WebClipKind = 'link' | 'excerpt' | 'text';
 export const webClipRank: Record<WebClipKind, number> = { link: 0, excerpt: 1, text: 2 };
@@ -165,7 +166,7 @@ export function webClipReference(frontmatter: string): { url: string; kind: WebC
 export function inboxEntry(path: string, meta: Record<string, unknown>, modifiedAt: number) {
   const web = source(meta.source_url), explicit = ['text', 'excerpt', 'link'].includes(String(meta.clip_kind));
   if (!(web && explicit) && !path.startsWith(WEB_CLIP_INBOX)) return null;
-  if (!web && /^10_收件箱\/\d{4}-\d{2}-\d{2}-.*-[\w-]{8}\.md$/i.test(path)) return null;
+  if (!web && new RegExp(`^${LEGACY_INBOX_ROOT}\\d{4}-\\d{2}-\\d{2}-.*-[\\w-]{8}\\.md$`, 'i').test(path)) return null;
   const savedAt = typeof meta.captured_at === 'string' ? Date.parse(meta.captured_at) : NaN;
   return { timestamp: Number.isFinite(savedAt) ? savedAt : modifiedAt, domain: web ? new URL(web.url).hostname : '', kind: web && explicit ? clipKind(meta) : undefined };
 }

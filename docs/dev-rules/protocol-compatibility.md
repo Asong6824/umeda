@@ -81,6 +81,63 @@ KOS 宿主 `library` 桥追加 `search`、`pinOffline`、`cancelOffline`、`diag
 互通入口为 Worker 单测、真实 workerd/R2 `scripts/vault-smoke.ts`、跨端服务／界面测试与
 SQLite 适配器集成 smoke。源码、部署、安装、实机验收状态以 Umeda 交付台账分别记录。
 
+## Umeda Vault 云端占用（2026-12-13，加性只读能力）
+
+个人 Worker 源码版本 `0.3.1-umeda.9`，在 `/api/device-link/relay/info.features` 追加
+`vault-usage-v1`；Node 与签名模式不启用，`GET /api/vaults` 的 `features` 与既有文件、
+增量、条件写接口都不变。旧客户端不发这个请求；中转没有该路由时返回 404，客户端显示
+「当前中转不支持云端占用统计」而不是报错，也不影响任何既有读写。
+
+- `GET /api/vaults/:id/usage`：只读聚合，无参数、无副作用。返回 `revision`、
+  `liveFiles`、`liveBytes`、`liveObjects`、`liveObjectBytes`、`tombstones`、
+  `blobObjects`、`blobBytes`、`fileLimit`、`complete`、`scannedAt`。
+- 口径：`blob*` 是对象存储里真实存在的对象（含被覆盖的历史版本与已删文档的内容），
+  以 R2 `list` 为准；`live*` 是当前清单仍引用的对象（按内容摘要去重）。`complete` 为真时
+  必须 `blobObjects ≥ liveObjects` 且 `blobBytes ≥ liveObjectBytes`，否则客户端判为非法回包。
+- 扫描预算：每页 1000 个对象，最多 200 页；预算用尽时 `complete:false`，`blob*` 只是下界，
+  界面明说「实际占用不低于已显示的数值」。
+- 缓存：按资料库缓存 5 分钟；任何被接受的写入都会丢弃该缓存。客户端不轮询——打开卡片
+  读一次，之后只在用户点刷新时再读。
+- 隐私：只回计数与字节数，不回路径、正文或对象键；日志同理。
+
+删除文档不会减少云端占用：R2 对象从不删除，历史版本与已删文档的内容都保留。本能力本身
+不提供删除入口，也不承诺剩余空间（中转只有 10000 个路径／库、32 MiB／文件、媒体
+8 MiB／对象与 256 MiB／24h，没有字节配额）。手动释放入口见下一节。
+
+自建中转同步维护：这是自建中转独有的 REST 能力，官方与签名 Node relay 不启用；已部署的
+旧版自建中转不会随客户端自动更新，客户端按 404 降级。互通入口为 Worker 单测、真实
+workerd/R2 `scripts/vault-smoke.ts` 与 `pnpm --filter @cindy/device-link-relay run interop`。
+
+## Umeda Vault 手动释放云端内容（2026-12-13，加性写能力）
+
+推翻上一节「本能力不提供任何删除入口」与路线图「制定保留窗口后才能设计回收」的裁决：
+现在提供**纯手动**释放，保留窗口是请求参数而不是定时策略。在
+`/api/device-link/relay/info.features` 追加 `vault-purge-v1`；其余接口、既有回包与
+`GET /api/vaults` 的 `features` 都不变。旧中转没有该路由，POST 返回 404，客户端显示
+「当前中转不支持清理云端内容」，不影响任何既有读写。
+
+- `POST /api/vaults/:id/purge`：JSON `{dryRun, deletedDocuments, historyVersions, keepDays}`。
+  `dryRun` 为真时只预览，不删除也不标记。两个范围必须至少选一个；`keepDays` 为 `null`
+  表示范围内全部，否则是 0–3650 的整数天。返回计数 `{dryRun, objects, bytes, records,
+  kept, undated, complete, revision, scannedAt}`——**不回路径、正文、摘要或对象键**。
+- 口径：只删除「没有任何仍被保留的记录引用」的对象。当前版本的内容永远保留；已删文档
+  按**删除时间**判断保留窗口，存活文档的旧版本按**各版本写入时间**判断。记录、删除标记
+  与历史元数据全部保留，被释放的版本在 `GET /:id/history` 里带 `purged: true`，
+  `PUT /:id/restore` 与 `GET /:id/history?revision=` 返回 404 `version content purged`。
+- 安全边界：引用扫描（当前记录 + 历史记录）分页读完才算数，读不完返回 409
+  `purge scan incomplete`，**不删除任何内容**；对象存储报告的上传时间在 15 分钟宽限期内
+  的对象一律保留（上传先写对象再提交记录，宽限期内的对象可能还没有记录）；没有上传时间
+  的对象计入 `undated`，永不删除。标记先于删除写入：中途失败只会让内容不可达，重试即可
+  完成释放。释放不改清单，因此不递增 revision，只丢弃占用缓存。
+- 客户端：数据看板「云端占用」卡片的「释放空间」打开弹窗，先预览当前选择的精确结果，
+  用户确认后才执行；不做定时、不做后台回收、不轮询。`kos:library` 新增 `purgeCloud`
+  命令，与 `cloudUsage` 走同一窄通道，Desktop 与手机桥共用。
+
+自建中转同步维护：与上一节相同，只在个人 Worker 启用；已部署的旧版自建中转不会随客户端
+自动更新，按 404 降级。互通入口为 Worker 单测（释放语义、宽限期、保留窗口、标记）、
+真实 workerd/R2 `scripts/vault-smoke.ts`（真实 R2 的 `list.uploaded` 与 `delete`）与
+跨端服务测试。
+
 ## Umeda Vault 文件同步（2026-11-20）
 
 仅个人 `UMEDA_AUTH_MODE=none` Worker 配置 `UMEDA_VAULT` R2 binding 后，在

@@ -1097,6 +1097,8 @@ function devEnvEntries(env) {
     ['XDT_UI_MOCK', env.XDT_UI_MOCK],
     // Personal Umeda's local browser receiver is opt-in on each dev launch.
     ['UMEDA_WEB_CLIPPER', env.UMEDA_WEB_CLIPPER === '1' ? '1' : undefined],
+    // 个人 Umeda 的一次性旧工作文档退役（plan / apply / rollback），仅显式设置时生效。
+    ['UMEDA_KOS_RETIRE_WORK', env.UMEDA_KOS_RETIRE_WORK],
     // Cindy Make 测试窗口标记必须穿过 restart → dev-env → Forge，
     // 否则测试进程会退化成普通开发窗口（数据虽隔离，关闭／前台行为却不再是测试版）。
     ['XDT_CINDY_MAKE_TEST', env.XDT_CINDY_MAKE_TEST],

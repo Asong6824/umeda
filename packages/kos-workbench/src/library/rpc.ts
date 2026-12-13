@@ -1,10 +1,11 @@
-import { isVaultId, isVaultPath, type VaultSummary } from '@cindy/device-link';
+import { isVaultId, isVaultPath, type VaultPurgeRequest, type VaultSummary } from '@cindy/device-link';
 import type { LibraryService } from './service';
 import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';
+import type { WorkRetirementItem } from './workRetirement';
 
 export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
-  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex';
+  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'retireWorkDocuments';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
 /** Domain boundary shared by desktop and mobile hosts. No arbitrary method invocation. */
@@ -13,6 +14,22 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   const { command, args = {} } = input as LibraryRequest;
   if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('INVALID_LIBRARY_COMMAND');
   if (command === 'storageReport') return service.storageReport();
+  if (command === 'cloudUsage') {
+    if (args.vaultId !== undefined && !isVaultId(args.vaultId)) throw new Error('INVALID_LIBRARY_ID');
+    return service.cloudUsage(args.vaultId as string | undefined);
+  }
+  if (command === 'purgeCloud') {
+    const request = args.request as Partial<VaultPurgeRequest> | undefined;
+    if (!isVaultId(args.vaultId) || !request || typeof request !== 'object' || Array.isArray(request)
+      || typeof request.dryRun !== 'boolean' || typeof request.deletedDocuments !== 'boolean' || typeof request.historyVersions !== 'boolean'
+      || (!request.deletedDocuments && !request.historyVersions)
+      || (request.keepDays !== null && (!Number.isSafeInteger(request.keepDays) || Number(request.keepDays) < 0 || Number(request.keepDays) > 3650)))
+      throw new Error('INVALID_LIBRARY_OPERATION');
+    return service.purgeCloud(args.vaultId, {
+      dryRun: request.dryRun, deletedDocuments: request.deletedDocuments, historyVersions: request.historyVersions,
+      keepDays: request.keepDays === null ? null : Number(request.keepDays),
+    });
+  }
   if (command === 'diagnostics') return service.diagnostics();
   if (command === 'ready' || command === 'snapshot') { await service.ready(); return service.getSnapshot(); }
   if (command === 'refresh') { await service.ready(); await service.refresh(true); return service.getSnapshot(); }
@@ -34,6 +51,19 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
     await service.savePreference(args.key, args.value); return;
   }
   if (!isVaultId(args.vaultId)) throw new Error('INVALID_LIBRARY_ID');
+  if (command === 'retireWorkDocuments') {
+    const items = args.items;
+    if (!Array.isArray(items) || items.length > 500 || JSON.stringify(items).length > 2 * 1024 * 1024 || (args.apply !== undefined && typeof args.apply !== 'boolean')) {
+      throw new Error('INVALID_LIBRARY_OPERATION');
+    }
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || Array.isArray(item) || typeof item.id !== 'string' || !item.id || item.id.length > 100
+        || !['goal', 'project', 'task'].includes(item.kind as string) || typeof item.title !== 'string' || item.title.length > 500
+        || typeof item.description !== 'string' || item.description.length > 200_000) throw new Error('INVALID_LIBRARY_OPERATION');
+    }
+    const result = await service.retireWorkDocuments(args.vaultId, items as WorkRetirementItem[], args.apply === true);
+    return { result, snapshot: service.getSnapshot() };
+  }
   if (command === 'indexBookPart' || command === 'completeBookIndex') {
     const file = args.file as VaultSummary;
     if (!file || !isVaultPath(file.path)) throw new Error('INVALID_LIBRARY_FILE');

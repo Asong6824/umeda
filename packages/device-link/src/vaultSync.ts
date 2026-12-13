@@ -4,6 +4,8 @@ export const VAULT_INDEX_FEATURE = 'vault-index-v1';
 export const VAULT_BATCH_FEATURE = 'vault-index-batch-v1';
 export const VAULT_NOTIFY_FEATURE = 'vault-notify-v1';
 export const VAULT_LIBRARY_FEATURE = 'vault-library-v1';
+export const VAULT_USAGE_FEATURE = 'vault-usage-v1';
+export const VAULT_PURGE_FEATURE = 'vault-purge-v1';
 export const VAULT_CHANGE_NOTICE = 'umeda:vault-changed';
 export function parseVaultChange(value: unknown): { vaultId: string; revision: number } | null {
   if (!value || typeof value !== 'object') return null; const item = value as { vaultId?: unknown; revision?: unknown };
@@ -23,8 +25,90 @@ export interface VaultFile {
   size: number;
   modifiedAt: number;
   deleted: boolean;
+  /** Present when a manual release removed this revision's content; the record itself stays. */
+  purged?: boolean;
 }
+/** What a manual release may remove. Both scopes are opt-in and no timer ever selects them. */
+export interface VaultPurgeRequest {
+  /** Preview only: nothing is removed and no record is marked. */
+  dryRun: boolean;
+  /** Content of documents that are currently deleted. */
+  deletedDocuments: boolean;
+  /** Superseded versions of documents that still exist. */
+  historyVersions: boolean;
+  /** Days of retention before content becomes releasable; null releases everything in scope. */
+  keepDays: number | null;
+}
+/** Counts only. No path, hash or object key is ever returned by the release route. */
+export interface VaultPurgeResult {
+  dryRun: boolean;
+  /** Objects removed, or that would be removed by a preview. */
+  objects: number;
+  bytes: number;
+  /** History revisions whose content is gone. */
+  records: number;
+  /** Unreferenced objects left in place: uploaded inside the grace window or undated. */
+  kept: number;
+  /** Part of `kept` the storage reported no upload time for; those can never be released. */
+  undated: number;
+  /** False when the object scan stopped at its page budget; the counts are then a lower bound. */
+  complete: boolean;
+  revision: number;
+  scannedAt: number;
+}
+export function parseVaultPurge(value: unknown): VaultPurgeResult {
+  const purge = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  if (typeof purge.dryRun !== 'boolean' || !count(purge.objects) || !count(purge.bytes) || !count(purge.records)
+    || !count(purge.kept) || !count(purge.undated) || (purge.undated as number) > (purge.kept as number)
+    || typeof purge.complete !== 'boolean' || !count(purge.revision) || !count(purge.scannedAt)
+    || (purge.scannedAt as number) < 1) throw new Error('INVALID_VAULT_PURGE');
+  return {
+    dryRun: purge.dryRun, objects: purge.objects as number, bytes: purge.bytes as number, records: purge.records as number,
+    kept: purge.kept as number, undated: purge.undated as number, complete: purge.complete, revision: purge.revision as number, scannedAt: purge.scannedAt as number,
+  };
+}
+
 export interface VaultChanges { files: VaultFile[]; cursor: number; more: boolean }
+/**
+ * Cloud footprint of one vault. `blob*` counts the content-addressed objects that
+ * actually exist in object storage, including superseded versions and the content of
+ * deleted documents; `live*` counts only what the current manifest still references.
+ */
+export interface VaultUsage {
+  revision: number;
+  liveFiles: number;
+  liveBytes: number;
+  liveObjects: number;
+  liveObjectBytes: number;
+  tombstones: number;
+  blobObjects: number;
+  blobBytes: number;
+  /** Paths the vault accepts, counting deletion markers. */
+  fileLimit: number;
+  /** False when the object scan stopped at its page budget; blob* is then a lower bound. */
+  complete: boolean;
+  scannedAt: number;
+}
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+export function parseVaultUsage(value: unknown): VaultUsage {
+  const usage = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  if (!count(usage.revision) || !count(usage.liveFiles) || !count(usage.liveBytes)
+    || !count(usage.liveObjects) || !count(usage.liveObjectBytes) || !count(usage.tombstones)
+    || !count(usage.blobObjects) || !count(usage.blobBytes) || !count(usage.fileLimit) || (usage.fileLimit as number) < 1 || typeof usage.complete !== 'boolean'
+    || !count(usage.scannedAt) || (usage.scannedAt as number) < 1
+    || (usage.liveObjectBytes as number) > (usage.liveBytes as number)
+    || (usage.liveObjects as number) > (usage.liveFiles as number)) throw new Error('INVALID_VAULT_USAGE');
+  // A complete scan can never hold fewer objects than the live manifest references.
+  if (usage.complete && ((usage.blobObjects as number) < (usage.liveObjects as number) || (usage.blobBytes as number) < (usage.liveObjectBytes as number)))
+    throw new Error('INVALID_VAULT_USAGE');
+  return {
+    revision: usage.revision as number, liveFiles: usage.liveFiles as number, liveBytes: usage.liveBytes as number,
+    liveObjects: usage.liveObjects as number, liveObjectBytes: usage.liveObjectBytes as number,
+    tombstones: usage.tombstones as number, blobObjects: usage.blobObjects as number, blobBytes: usage.blobBytes as number,
+    fileLimit: usage.fileLimit as number,
+    complete: usage.complete, scannedAt: usage.scannedAt as number,
+  };
+}
 /** Bounded, raw Markdown summary. Parsing and business rules stay in the workbench. */
 export interface VaultSummary extends VaultFile { frontmatter: string; excerpt: string; indexError?: 'frontmatter-too-large' | 'frontmatter-unclosed' }
 export function isVaultId(value: unknown): value is string {
@@ -74,6 +158,25 @@ export class VaultClient {
         previous = file.revision;
       }
       return page;
+    });
+  }
+  /** Read-only aggregate. Relays without `vault-usage-v1` answer 404. */
+  async usage(id: string): Promise<VaultUsage> {
+    if (!isVaultId(id)) throw new Error('INVALID_VAULT_ID');
+    return this.call(`/${id}/usage`, async response => parseVaultUsage(await response.json()));
+  }
+  /**
+   * Manual content release. Nothing is removed unless `dryRun` is false. Relays without
+   * `vault-purge-v1` answer 404; a relay that cannot read every reference answers 409.
+   */
+  async purge(id: string, request: VaultPurgeRequest): Promise<VaultPurgeResult> {
+    if (!isVaultId(id)) throw new Error('INVALID_VAULT_ID');
+    if (typeof request.dryRun !== 'boolean' || typeof request.deletedDocuments !== 'boolean'
+      || typeof request.historyVersions !== 'boolean' || (!request.deletedDocuments && !request.historyVersions)
+      || (request.keepDays !== null && (!Number.isSafeInteger(request.keepDays) || request.keepDays < 0 || request.keepDays > 3650)))
+      throw new Error('INVALID_VAULT_PURGE_REQUEST');
+    return this.call(`/${id}/purge`, async response => parseVaultPurge(await response.json()), {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
     });
   }
   private filePath(id: string, path: string): string {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel, SearchResults } from '../library/model';
 import { displayTitle } from '../documents';
+import { isSystemPath } from '../library/paths';
 import { t, tf } from '../messages';
 import { Icon } from './Icons';
 import { MoveDocument, LibrarySpace } from './LibraryTools';
@@ -27,14 +28,14 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
   const [moving, setMoving] = useState<VaultSummary | null>(null), [space, setSpace] = useState(false);
   const [placing, setPlacing] = useState<VaultSummary | null>(null);
   const indexing = useRef<AbortController | null>(null), mounted = useRef(true);
-  const [bookJob, setBookJob] = useState<{ path: string; count: number } | null>(null);
+  const [bookJob, setBookJob] = useState<{ title: string; count: number } | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; indexing.current?.abort(); }; }, []);
   useEffect(() => { if (clipNotice) importButton.current?.focus(); }, [clipNotice]);
   const extract = async (file: VaultSummary) => {
     if (indexing.current) return;
     const controller = new AbortController(); indexing.current = controller;
-    setBookJob({ path: file.path, count: 0 }); setError('');
-    try { await indexBook(store, vaultId, file, controller.signal, count => { if (mounted.current) setBookJob({ path: file.path, count }); }); }
+    setBookJob({ title: displayTitle(file), count: 0 }); setError('');
+    try { await indexBook(store, vaultId, file, controller.signal, count => { if (mounted.current) setBookJob({ title: displayTitle(file), count }); }); }
     catch { if (mounted.current && !controller.signal.aborted) setError(t('indexBookError')); }
     finally { indexing.current = null; if (mounted.current) setBookJob(null); }
   };
@@ -52,7 +53,7 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
     entry: card.inbox, tags: card.tags })), [cards]);
   const trash = snapshot.catalog.trash?.[vaultId];
   const filtered = useMemo(() => {
-    const input = filter === 'deleted' ? (trash ?? []).filter(file => !file.path.startsWith('90_系统/')).map(file => ({ file, title: displayTitle(file), kind: undefined, entry: null, tags: [] })) : rows;
+    const input = filter === 'deleted' ? (trash ?? []).filter(file => !isSystemPath(file.path)).map(file => ({ file, title: displayTitle(file), kind: undefined, entry: null, tags: [] })) : rows;
     const keyword = query.trim().toLowerCase();
     return input.filter(row => (!inbox || row.entry) && (filter === 'all' || filter === 'deleted' || row.kind === filter)
       && (!keyword || snippets.has(row.file.path) || [row.title, row.entry?.domain, row.file.excerpt, ...row.tags].some(value => value?.toLowerCase().includes(keyword))))
@@ -102,9 +103,9 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
     {!inbox && <details className="card-library-tools"><summary>{t('offlineReady')} {ready} / {jobs.length}</summary><div className="library-offline-toolbar"><p>{result && `${t('searchCoverage')} ${result.covered} / ${result.total}`}<small>{t('searchCoverageHint')}</small></p>
       <button disabled={busy || !vaultId} onClick={() => void act(() => store.pinOffline(vaultId))}>{t('downloadDocuments')}</button></div></details>}
     {error && <p className="error-notice" role="alert">{error}</p>}
-    {bookJob && <div className="library-operation"><p role="status">{t('indexingBook')} · {bookJob.count}<small>{bookJob.path}</small></p><button onClick={() => indexing.current?.abort()}>{t('stopIndexing')}</button></div>}
+    {bookJob && <div className="library-operation"><p role="status">{t('indexingBook')} · {bookJob.count}<small>{bookJob.title}</small></p><button onClick={() => indexing.current?.abort()}>{t('stopIndexing')}</button></div>}
     {(snapshot.moves ?? []).filter(move => move.vaultId === vaultId).map(move => <div className="library-operation" key={move.id}>
-      <p role="status">{move.status === 'conflict' ? t('moveConflict') : t('movePending')}<small>{move.from} → {move.to}</small></p>
+      <p role="status">{move.status === 'conflict' ? t('moveConflict') : t('movePending')}<small>{displayTitle(move.file)} → {move.to.slice(move.to.lastIndexOf('/') + 1)}</small></p>
       {move.status === 'conflict' && <button disabled={busy} onClick={() => void act(() => store.retryMove(vaultId, move.id))}>{t('retryMove')}</button>}
       <button disabled={busy} onClick={() => void act(() => store.cancelMove(vaultId, move.id))}>{t('cancelMove')}</button>
     </div>)}

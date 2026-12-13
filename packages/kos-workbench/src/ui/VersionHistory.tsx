@@ -30,7 +30,8 @@ export function VersionHistory({ store, vaultId, file, onRestored }: { store: Wo
   useEffect(() => {
     let alive = true;
     setText('');
-    if (selected && !selected.deleted && canPreview)
+    // A released revision keeps its record; the cloud no longer holds its content.
+    if (selected && !selected.deleted && !selected.purged && canPreview)
       void store.readVersion(vaultId, selected).then(value => { if (alive) setText(value); }).catch(() => { if (alive) setError(t('readError')); });
     return () => { alive = false; };
   }, [store, vaultId, selected, canPreview]);
@@ -45,12 +46,12 @@ export function VersionHistory({ store, vaultId, file, onRestored }: { store: Wo
     <p>{t('restoreHint')}</p>
     {error && <p role="alert">{error}<button onClick={() => setRetry(value => value + 1)}>{t('retry')}</button></p>}
     {versions.map(version => <button key={version.revision} aria-pressed={selected?.revision === version.revision} onClick={() => { setError(''); setSelected(version); }}>
-      <span>{new Date(version.modifiedAt).toLocaleString()}</span><small> · {version.revision}{version.deleted ? ` · ${t('deletedVersion')}` : ''}</small>
+      <span>{new Date(version.modifiedAt).toLocaleString()}</span><small> · {version.revision}{version.deleted ? ` · ${t('deletedVersion')}` : ''}{version.purged ? ` · ${t('versionPurged')}` : ''}</small>
     </button>)}
     {busy && <p role="status">{t('processing')}</p>}{more && <button disabled={busy} onClick={() => setBefore(versions.at(-1)?.revision)}>{t('loadMore')}</button>}
     {selected && !selected.deleted && <>
-      {canPreview ? <label>{t('versionPreview')}<textarea readOnly value={text} rows={10} /></label> : <p>{t('versionPreviewUnavailable')}</p>}
-      <button className="primary" disabled={busy || selected.revision === file.revision} onClick={() => void restore()}>{t('restoreVersion')}</button>
+      {selected.purged ? <p>{t('versionPurgedHint')}</p> : canPreview ? <label>{t('versionPreview')}<textarea readOnly value={text} rows={10} /></label> : <p>{t('versionPreviewUnavailable')}</p>}
+      <button className="primary" disabled={busy || selected.purged || selected.revision === file.revision} onClick={() => void restore()}>{t('restoreVersion')}</button>
     </>}
   </section>;
 }

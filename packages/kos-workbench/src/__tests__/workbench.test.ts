@@ -1155,4 +1155,90 @@ describe('portable KOS workbench', () => {
     expect(out).toContain('@keyframes pulse { 0% { opacity: 0; } 50% { opacity: 1; } }');
     expect(out).toContain('.kos-native .lamp { animation: pulse 1s; }');
   });
+  // Unit: a release must reach the cloud through the real command boundary, preview before it
+  // removes anything, refuse an empty scope, and leave the released revisions readable as
+  // purged. Relay tests cover the route; nothing covered the command or the history the user sees.
+  it('previews a cloud release through the library command and marks the versions it removed', async () => {
+    const data = fixture(); await data.initialize();
+    let clock = Date.now();
+    const frozen = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    try {
+      const service = new LibraryService(data.host); await service.initialize();
+      const client = new LibraryClient({ async call<T>(_operation: string, input?: unknown) {
+        return await dispatchLibrary(service, input) as T;
+      } }, listener => service.subscribe(() => listener(service.getSnapshot())));
+      await client.ready();
+      const first = await data.seed('note.md', '# one');
+      const second = await data.seed('note.md', '# two', first.revision);
+      await data.callHttp(`/api/vaults/notes/file?path=${encodeURIComponent('note.md')}`, 'DELETE', undefined, { 'x-vault-base-revision': String(second.revision) });
+      await client.refresh();
+      // The grace window protects objects uploaded moments ago, whatever the metadata says.
+      clock += 20 * 60_000;
+      const scope = { deletedDocuments: true, historyVersions: true, keepDays: 0 };
+      expect(await client.purgeCloud('notes', { ...scope, dryRun: true })).toMatchObject({ dryRun: true, objects: 2, records: 2 });
+      expect(data.blobs.size).toBe(2);
+      expect(await client.purgeCloud('notes', { ...scope, dryRun: false })).toMatchObject({ dryRun: false, objects: 2, records: 2 });
+      expect(data.blobs.size).toBe(0);
+      const history = await client.history('notes', 'note.md');
+      expect(history.files.filter(file => file.purged).map(file => file.revision).sort()).toEqual([first.revision, second.revision]);
+      await expect(dispatchLibrary(service, { command: 'purgeCloud', args: { vaultId: 'notes', request: { dryRun: false, deletedDocuments: false, historyVersions: false, keepDays: 0 } } }))
+        .rejects.toThrow('INVALID_LIBRARY_OPERATION');
+      client.dispose(); service.dispose();
+    } finally { frozen.mockRestore(); }
+  });
+});
+
+/**
+ * Production: dispatchLibrary → LibraryService.retireWorkDocuments against the real relay vault.
+ * Gap: nothing covered retiring owner content; the gate is the only protection against deleting
+ * a document the application-level work service does not hold.
+ * Rule: kos-convergence 2026-12-13 (legacy work documents may be retired, never rewritten) and
+ * protocol-compatibility (a delete is a tombstone, so history stays restorable).
+ * Minimal inputs: one imported task, one project note without a work item, one item whose body
+ * drifted after import. Tier: unit with the in-memory relay.
+ */
+describe('legacy work retirement', () => {
+  const retire = (service: LibraryService, items: unknown[], apply: boolean) => dispatchLibrary(service, { command: 'retireWorkDocuments', args: { vaultId: 'notes', items, apply } }) as Promise<{
+    result: { plan: { retire: Array<{ path: string; revision: number }>; keep: Array<{ path: string; reason: string }> }; retired: Array<{ path: string; revision: number; tombstoneRevision: number }>; failed: unknown[] };
+  }>;
+  it('retires only documents the work service holds verbatim and keeps them restorable', async () => {
+    const data = fixture(); await data.initialize();
+    const task = '---\ntype: task\ntitle: "示例"\n---\n# 任务：示例\n\n正文。\n';
+    await data.seed('32_任务/示例.md', task);
+    await data.seed('31_项目/示例项目/示例项目.md', '---\ntype: project\n---\n# 项目\n\n项目正文。\n');
+    await data.seed('31_项目/示例项目/笔记.md', '# 笔记\n\n项目下的笔记。\n');
+    await data.seed('cards/保留.md', '# 保留\n');
+    const service = new LibraryService(data.host); await service.initialize();
+    const items = [
+      { id: 'w1', kind: 'task', title: '示例', description: '\n# 任务：示例\n\n正文。\n\n---\nKOS 导入来源：32_任务/示例.md\n' },
+      { id: 'w2', kind: 'project', title: '示例项目', description: '# 项目\n\n项目正文。\n\n---\nKOS 导入来源：31_项目/示例项目/示例项目.md\n' },
+    ];
+    const paths = () => service.files('notes').map(file => file.path).sort();
+    const planned = (await retire(service, items, false)).result;
+    expect(planned.plan.retire.map(entry => entry.path).sort()).toEqual(['31_项目/示例项目/示例项目.md', '32_任务/示例.md']);
+    expect(planned.plan.keep).toEqual([{ path: '31_项目/示例项目/笔记.md', reason: 'not_work_object' }]);
+    expect(planned.retired).toEqual([]);
+    expect(paths()).toEqual(['31_项目/示例项目/示例项目.md', '31_项目/示例项目/笔记.md', '32_任务/示例.md', 'cards/保留.md']);
+    // The destructive primitive itself stays scoped to legacy work documents.
+    await expect(service.deleteDocument('notes', 'cards/保留.md', service.files('notes').find(file => file.path === 'cards/保留.md')!.revision)).rejects.toThrow('INVALID_LIBRARY_PATH');
+    const applied = (await retire(service, items, true)).result;
+    expect(applied.failed).toEqual([]);
+    expect(applied.retired.map(entry => entry.path).sort()).toEqual(['31_项目/示例项目/示例项目.md', '32_任务/示例.md']);
+    expect(paths()).toEqual(['31_项目/示例项目/笔记.md', 'cards/保留.md']);
+    const entry = applied.retired.find(item => item.path === '32_任务/示例.md')!;
+    await dispatchLibrary(service, { command: 'restore', args: { vaultId: 'notes', path: entry.path, revision: entry.revision, baseRevision: entry.tombstoneRevision } });
+    expect(await service.readText('notes', service.files('notes').find(file => file.path === entry.path)!)).toBe(task);
+    service.dispose();
+  });
+  it('keeps a document whose work item no longer holds its body', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('32_任务/漂移.md', '---\ntype: task\n---\n# 任务：漂移\n\n导入之后在库里改过的正文。\n');
+    const service = new LibraryService(data.host); await service.initialize();
+    const result = (await retire(service, [{ id: 'w1', kind: 'task', title: '漂移', description: '# 任务：漂移\n\n导入时的旧正文。\n\n---\nKOS 导入来源：32_任务/漂移.md\n' }], true)).result;
+    expect(result.plan.retire).toEqual([]);
+    expect(result.plan.keep).toEqual([{ path: '32_任务/漂移.md', reason: 'body_not_preserved' }]);
+    expect(result.retired).toEqual([]);
+    expect(service.files('notes').map(file => file.path)).toEqual(['32_任务/漂移.md']);
+    service.dispose();
+  });
 });

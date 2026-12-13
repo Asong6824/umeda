@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES } from '@cindy/device-link';
 import type { KnowledgeCallback, KnowledgeRequest } from '@cindy/mcps';
 import { InvalidCardMetadataError, stampAgentCard } from '@cindy/kos-workbench/cards/provenance';
+import { isSystemPath } from '@cindy/kos-workbench/library/paths';
 import { VaultFolder } from './disk';
 import { managedVaultRoot, vaultReplicaRoot } from './managed';
 import type { VaultConfiguration, VaultSyncConfiguration } from './service';
@@ -17,6 +18,9 @@ function assertCurrent(access: Access) {
 }
 function checkPath(relative: string) {
   if (!isVaultPath(relative)) throw new KnowledgeError('INVALID_KNOWLEDGE_PATH');
+  // Reading records, review snapshots and bookshelf classification are Umeda's own state.
+  // An Agent that can list or overwrite them can silently break review integrity.
+  if (isSystemPath(relative)) throw new KnowledgeError('KNOWLEDGE_SYSTEM_PATH');
 }
 function decode(bytes: Uint8Array) {
   try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
@@ -82,6 +86,7 @@ export function createKnowledgeTools(getAccess: () => Access | null): KnowledgeC
         : nativeCode === 'ENOENT' ? 'KNOWLEDGE_NOT_FOUND' : 'KNOWLEDGE_UNAVAILABLE';
       return { ok: false, errorCode: code, ...(writeStarted && !conflict ? { outcome: 'unknown' } : {}),
         hint: error instanceof InvalidCardMetadataError ? '卡片属性格式有误，原内容未改动。请修复 Markdown 顶部的 YAML 后再保存。'
+          : error instanceof KnowledgeError && error.message === 'KNOWLEDGE_SYSTEM_PATH' ? '系统文件由 Umeda 维护，不对 Agent 开放读写。请只操作用户内容。'
           : conflict ? '内容已变化或创建目标已存在；先重读正文，再决定如何合并。'
           : writeStarted ? '写入结果未确认，先读取并核对哈希，禁止自动重复写入。' : '仅查询当前宿主托管的本机副本；检查资料库是否已初始化、路径、格式与同步状态。' };
     }
@@ -91,7 +96,8 @@ export function createKnowledgeTools(getAccess: () => Access | null): KnowledgeC
 async function documents(access: Access, vault: VaultConfiguration, disk: VaultFolder, request: Extract<KnowledgeRequest, { operation: 'documents' }>) {
   if (request.path_prefix) checkPath(request.path_prefix.replace(/\/$/, ''));
   if (request.after_path) checkPath(request.after_path);
-  const paths = (await disk.listPaths()).filter(relative => (!request.path_prefix || relative.startsWith(request.path_prefix))
+  const paths = (await disk.listPaths()).filter(relative => !isSystemPath(relative)
+    && (!request.path_prefix || relative.startsWith(request.path_prefix))
     && (!request.after_path || relative > request.after_path));
   const matches: Array<Record<string, unknown>> = [], skipped: Array<{ path: string; reason: string }> = [];
   const query = request.query?.trim().toLowerCase(), limit = Math.min(request.limit ?? 40, 100);

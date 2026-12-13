@@ -1,6 +1,7 @@
 import { isMap, parseDocument } from 'yaml';
 import { parseKosObject } from './core/parse';
 import type { KosObject } from './core/model';
+import { isSystemPath } from './library/paths';
 import type { VaultSummary } from '@cindy/device-link';
 
 export const EDIT_MAX_BYTES = 240 * 1024;
@@ -37,7 +38,7 @@ export function summaryFromText(file: VaultSummary, text: string): VaultSummary 
 export function indexedObjects(files: VaultSummary[]): { objects: KosObject[]; issues: Array<{ path: string; message: string }> } {
   const objects: KosObject[] = [], issues: Array<{ path: string; message: string }> = [];
   for (const file of files) {
-    if (file.deleted || !file.path.endsWith('.md') || file.path.startsWith('90_系统/')) continue;
+    if (file.deleted || !file.path.endsWith('.md') || isSystemPath(file.path)) continue;
     try {
       if (file.indexError) throw new Error(file.indexError === 'frontmatter-too-large' ? '文档属性超出看板索引范围，请打开原文查看。' : '未找到完整的文档属性，请打开原文检查。');
       const metadata = parseMetadata(file.frontmatter), object = parseKosObject(metadata, file.path);

@@ -17,6 +17,7 @@ import { setLocale } from '../messages';
 import { DocumentReader } from '../ui/DocumentReader';
 import { KnowledgeApp } from '../ui/KnowledgeApp';
 import { BookshelfApp } from '../ui/BookshelfApp';
+import { MoveDocument } from '../ui/LibraryTools';
 
 const reader = vi.hoisted(() => ({ mount: vi.fn() }));
 vi.mock('../reader/load', () => ({ loadReaders: async () => ({
@@ -75,6 +76,32 @@ const openBoardActions = async (title: string) => {
   expect(trigger, `${title} 的白板操作`).not.toBeNull();
   await act(async () => trigger!.click());
 };
+
+/** Unit: production MoveDocument dialog.
+ * Rule: KOS 收敛 2026-12-13 — owners choose a folder and a name; the physical path and the
+ * system area stay invisible. Gap: workbench.test.ts covers move persistence and aliases,
+ * not what the dialog exposes or submits. Minimal failure: the dialog renders the raw path,
+ * offers 90_系统/ as a destination, or drops the extension when renaming.
+ */
+it('moves by folder and name without exposing paths or the system area', async () => {
+  const document = file('读书/旧名.md', '---\ntitle: 旧名\n---\n正文');
+  files = [document, file('cards/a.md'), file('90_系统/umeda/reviews/s.md')];
+  const move = vi.fn(async () => {});
+  (store as unknown as { move: unknown }).move = move;
+  await act(async () => root.render(createElement(MoveDocument, { store, vaultId: 'notes', file: document, onClose: vi.fn() })));
+  expect(container.textContent).not.toContain('读书/旧名.md');
+  expect(container.textContent).not.toContain('90_系统');
+  const options = [...container.querySelectorAll<HTMLOptionElement>('select option')].map(option => option.value);
+  expect(options).toContain('读书');
+  expect(options.some(option => option.startsWith('90_系统'))).toBe(false);
+  const input = container.querySelector<HTMLInputElement>('#move-name')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '新名');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(move).toHaveBeenCalledWith('notes', '读书/旧名.md', '读书/新名.md', 1);
+});
 
 /** Unit / DESIGN §1: plain summaries and bounded tag disclosure must not alter source/search.
  * Existing tests only covered loading/review recovery. Minimal failures: a Markdown link,

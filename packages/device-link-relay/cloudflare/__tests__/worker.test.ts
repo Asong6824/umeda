@@ -77,8 +77,9 @@ const P = '/api/device-link';
 describe('personal vault files', () => {
   function vault(hooks: { get?: () => Promise<void>; put?: () => Promise<void> } = {}) {
     const blobs = new Map<string, Uint8Array>();
+    const uploadedAt = new Map<string, number>();
     const h = setup({
-      async put(key, value) { await hooks.put?.(); blobs.set(key, value.slice()); },
+      async put(key, value) { await hooks.put?.(); blobs.set(key, value.slice()); uploadedAt.set(key, Date.now()); },
       async get(key, options) {
         await hooks.get?.();
         if (options?.range.length === 0) throw new Error('R2 rejects a zero-length range');
@@ -86,6 +87,16 @@ describe('personal vault files', () => {
         const bytes = options && raw ? raw.slice(options.range.offset, options.range.offset + options.range.length) : raw;
         return bytes ? { body: new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } }) } : null;
       },
+      async list({ prefix, limit, cursor }) {
+        const keys = [...blobs.keys()].filter(key => key.startsWith(prefix) && (!cursor || key > cursor)).sort();
+        const page = keys.slice(0, limit);
+        return {
+          objects: page.map(key => ({ key, size: blobs.get(key)!.length, uploaded: uploadedAt.get(key) ?? Date.now() })),
+          truncated: keys.length > page.length,
+          ...(keys.length > page.length ? { cursor: page.at(-1) } : {}),
+        };
+      },
+      async delete(keys: string[]) { for (const key of keys) { blobs.delete(key); uploadedAt.delete(key); } },
     });
     h.restore(true);
     const client = new VaultClient('https://relay.invalid', ((input, init) => { const request = new Request(String(input), init); if (init?.body instanceof Uint8Array) request.headers.set('content-length', String(init.body.byteLength)); return h.raw(request); }) as typeof fetch);
@@ -138,6 +149,92 @@ describe('personal vault files', () => {
     // Both contenders may stage immutable bytes concurrently; only the CAS winner is published.
     expect(h.blobs.size).toBe(3);
     expect((await h.client.changes('notes')).files).toHaveLength(1);
+  });
+  // Unit: the usage aggregate must separate the live manifest from objects that only
+  // superseded versions and deleted documents still reference. No existing case reads
+  // object storage, so a relay that reported live bytes as the cloud total would pass.
+  it('reports live content separately from retained history and deleted documents', async () => {
+    const h = vault(), shared = new TextEncoder().encode('# shared');
+    await h.client.register({ id: 'notes', name: 'Notes' });
+    await h.client.write('notes', 'a.md', shared, 0);
+    await h.client.write('notes', 'b.md', shared, 0);
+    const first = await h.client.write('notes', 'c.md', new TextEncoder().encode('# first'), 0);
+    const second = await h.client.write('notes', 'c.md', new TextEncoder().encode('# second'), first.revision);
+    await h.client.remove('notes', 'c.md', second.revision);
+    const usage = await h.client.usage('notes');
+    expect(usage).toMatchObject({
+      liveFiles: 2, liveBytes: shared.length * 2, liveObjects: 1, liveObjectBytes: shared.length,
+      tombstones: 1, blobObjects: 3, blobBytes: shared.length + 7 + 8, complete: true,
+    });
+    // A write invalidates the cached scan instead of serving a stale footprint.
+    await h.client.write('notes', 'd.md', new TextEncoder().encode('# fourth'), 0);
+    expect((await h.client.usage('notes')).blobObjects).toBe(4);
+  });
+  // Unit: a release is irreversible, so it must remove exactly the content nothing retained
+  // still references, keep current content, never touch an object it cannot date, and leave
+  // the released revisions readable as purged instead of silently restorable. No existing
+  // case removes an object: a relay that deleted live bytes would pass every other test.
+  it('releases only content nothing retained still references and marks what it removed', async () => {
+    const h = vault(); await h.client.register({ id: 'notes', name: 'Notes' });
+    let clock = Date.now();
+    const frozen = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    try {
+      const shared = new TextEncoder().encode('# shared');
+      await h.client.write('notes', 'a.md', shared, 0);
+      const first = await h.client.write('notes', 'c.md', new TextEncoder().encode('# first'), 0);
+      const second = await h.client.write('notes', 'c.md', new TextEncoder().encode('# second'), first.revision);
+      const removed = await h.client.remove('notes', 'c.md', second.revision);
+      const scope = { deletedDocuments: true, historyVersions: true, keepDays: 0 };
+      // An upload writes its blob before its record commits, so a just-written object has no
+      // record to protect it and must stay whatever the metadata says.
+      expect(await h.client.purge('notes', { ...scope, dryRun: true })).toMatchObject({ objects: 0, bytes: 0, records: 0, kept: 2 });
+      clock += 20 * 60_000;
+      expect(await h.client.purge('notes', { ...scope, dryRun: true })).toMatchObject({ dryRun: true, objects: 2, bytes: 15, records: 2, kept: 0, complete: true });
+      expect(h.blobs.size).toBe(3);
+      expect(await h.client.purge('notes', { ...scope, dryRun: false })).toMatchObject({ dryRun: false, objects: 2, bytes: 15, records: 2 });
+      expect(h.blobs.size).toBe(1);
+      expect((await h.client.usage('notes')).blobBytes).toBe(shared.length);
+      const history = await (await h.call('/api/vaults/notes/history?path=c.md')).json() as any;
+      expect(history.files.filter((file: any) => file.purged).map((file: any) => file.revision).sort()).toEqual([first.revision, second.revision]);
+      expect((await h.call(`/api/vaults/notes/history?path=c.md&revision=${first.revision}`)).status).toBe(404);
+      expect((await h.call('/api/vaults/notes/restore', 'PUT', { path: 'c.md', revision: first.revision, baseRevision: removed.revision })).status).toBe(404);
+      const live = (await h.client.changes('notes')).files.find(file => file.path === 'a.md')!;
+      expect(await h.client.read('notes', live)).toEqual(shared);
+    } finally { frozen.mockRestore(); }
+  });
+  // Unit: the retention window is what keeps a release from taking content a user still
+  // expects. A superseded version inside the window stays restorable, and a document deleted
+  // inside the window keeps its content even when that content is old.
+  it('keeps content inside the retention window, by version and by deletion time', async () => {
+    const h = vault(); await h.client.register({ id: 'notes', name: 'Notes' });
+    let clock = Date.now();
+    const frozen = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    try {
+      const first = await h.client.write('notes', 'a.md', new TextEncoder().encode('# one'), 0);
+      clock += 40 * 86_400_000;
+      const second = await h.client.write('notes', 'a.md', new TextEncoder().encode('# two'), first.revision);
+      clock += 86_400_000;
+      const third = await h.client.write('notes', 'a.md', new TextEncoder().encode('# three'), second.revision);
+      const gone = await h.client.write('notes', 'b.md', new TextEncoder().encode('# old'), 0);
+      clock += 86_400_000;
+      const tombstone = await h.client.remove('notes', 'b.md', gone.revision);
+      clock += 20 * 60_000;
+      const scope = { deletedDocuments: true, historyVersions: true, keepDays: 30 };
+      const preview = await h.client.purge('notes', { ...scope, dryRun: true });
+      // Only the version older than the window goes; b.md was deleted yesterday.
+      expect(preview).toMatchObject({ objects: 1, bytes: 5, records: 1 });
+      await h.client.purge('notes', { ...scope, dryRun: false });
+      expect((await h.call(`/api/vaults/notes/history?path=a.md&revision=${first.revision}`)).status).toBe(404);
+      const kept = await h.call(`/api/vaults/notes/history?path=a.md&revision=${second.revision}`);
+      expect(await kept.text()).toBe('# two');
+      const restored = await h.call('/api/vaults/notes/restore', 'PUT', { path: 'a.md', revision: second.revision, baseRevision: third.revision });
+      expect(restored.status).toBe(200);
+      // A deleted document becomes releasable once the window passes, not before.
+      clock += 30 * 86_400_000;
+      expect(await h.client.purge('notes', { ...scope, dryRun: true })).toMatchObject({ objects: 2, bytes: 12, records: 2 });
+      await h.client.purge('notes', { ...scope, dryRun: false });
+      expect((await h.call('/api/vaults/notes/restore', 'PUT', { path: 'b.md', revision: gone.revision, baseRevision: tombstone.revision })).status).toBe(404);
+    } finally { frozen.mockRestore(); }
   });
   // Unit: bounded metadata and binary transport used by the plugin text-only HTTP port.
   // Minimal failures: legacy metadata without summary, and the second 256KiB binary range.

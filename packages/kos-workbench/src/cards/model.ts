@@ -3,6 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary } from '@cindy/device-link';
 import { isVaultPath } from '@cindy/device-link';
 import { displayTitle, parseMetadata, splitMarkdown } from '../documents';
+import { isSystemPath } from '../library/paths';
 import { inboxEntry } from '../library/webClip';
 
 export interface CardRef { id: string; path: string }
@@ -36,7 +37,7 @@ export function resolveCard(ref: CardRef, files: VaultSummary[]): VaultSummary |
   return aliases.length === 1 ? aliases[0] : undefined;
 }
 export function cardsFromFiles(files: VaultSummary[]): Card[] {
-  return files.filter(file => !file.deleted && !file.path.startsWith('90_系统/') && !isWhiteboard(file))
+  return files.filter(file => !file.deleted && !isSystemPath(file.path) && !isWhiteboard(file))
     .filter(file => !['goal', 'project', 'task', 'dashboard', 'daily_plan'].includes(String(metadataOf(file).type)))
     .map(file => {
       const meta = metadataOf(file);

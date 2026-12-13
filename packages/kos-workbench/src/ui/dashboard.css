@@ -12,13 +12,14 @@
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 16px; width: 100%; max-width: 1432px; margin-inline: auto; }
 @container dashboard (min-width: 680px) {
   .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-pulse,.dashboard-heatmap,.dashboard-system { grid-column: 1 / -1; }
+  .dashboard-pulse,.dashboard-heatmap,.dashboard-system,.dashboard-cloud { grid-column: 1 / -1; }
 }
 @container dashboard (min-width: 1000px) {
   .dashboard-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .dashboard-schedule,.dashboard-progress,.dashboard-goals,.dashboard-action,.dashboard-input,.dashboard-knowledge { grid-column: span 2; }
   .dashboard-today,.dashboard-pulse,.dashboard-heatmap { grid-column: span 4; }
   .dashboard-review,.dashboard-system { grid-column: span 3; }
+  .dashboard-cloud { grid-column: 1 / -1; }
 }
 /* design: intrinsic-geometry — the requested original KOS Bento content outline;
    not a new shape for application controls (docs/kos-dashboard-native-port.md). */
@@ -135,4 +136,25 @@ html[data-theme="dark"] .dashboard-update-picker input { color-scheme: dark; }
 .dashboard-service-status > div { flex: 1 1 140px; }
 .dashboard-service-status h3 { margin: 0 0 4px; }
 .dashboard-service-status p { margin: 4px 0; }
+/* design: intrinsic-geometry — a tick dial whose ticks are percentages of stored bytes;
+   colors are existing semantic mixes, so both themes follow the host appearance. */
+.dashboard-cloud-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.dashboard-cloud-dial { display: block; flex: 1 1 240px; width: 100%; max-width: 260px; margin-inline: auto; }
+.dashboard-cloud-tick { stroke-width: 1; animation: dashboard-cloud-in .32s cubic-bezier(.2,.8,.2,1) both; }
+.dashboard-cloud-tick.live { stroke: var(--w-text); }
+.dashboard-cloud-tick.retained { stroke: color-mix(in srgb, var(--w-text) 34%, var(--w-surface)); }
+.dashboard-cloud-dot { fill: var(--w-line-strong); }
+.dashboard-cloud-total { font: 700 20px/1 var(--font-dots); font-synthesis: none; font-variant-numeric: tabular-nums; fill: var(--w-text); }
+.dashboard-cloud-caption { font: 400 9px/1 var(--font-text); fill: var(--w-text-2); letter-spacing: .04em; }
+.dashboard-cloud-legend { flex: 1 1 240px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dashboard-cloud-legend li { display: flex; align-items: baseline; gap: 8px; }
+.dashboard-cloud-legend span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--w-text-2); font: 400 13px/1.5 var(--font-text); }
+.dashboard-cloud-legend strong { font: 500 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.dashboard-cloud-legend small { color: var(--w-text-2); font: 400 12px/1.5 var(--font-text); }
+.dashboard-cloud-key { flex: 0 0 8px; height: 8px; }
+.dashboard-cloud-key.live { background: var(--w-text); }
+.dashboard-cloud-key.retained { background: color-mix(in srgb, var(--w-text) 34%, var(--w-surface)); }
+.dashboard-cloud-files { border-top: 1px solid var(--w-line); padding-top: 6px; }
+@keyframes dashboard-cloud-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dashboard-cloud-tick { animation: none; } }
 :root[data-platform="mobile"] .dashboard-shell .dashboard-rows > button { min-height: 44px; }

@@ -10,6 +10,7 @@ import { throwIpcError } from '../utils/ipcValidate';
 import { createLogger } from '../logger';
 import { onQuit } from '../lifecycle';
 import { createKosLibrary, KosLibraryError, type KosLibrary } from './host';
+import { startLegacyWorkRetirement } from './retire-legacy-work-host';
 import { readManagedVaultPart } from '../vault-sync/managed';
 import { clipperAddress } from '../../../extensions/umeda-web-clipper/native/socket-address.mjs';
 import { startWebClipperSocket } from './web-clipper';
@@ -25,6 +26,7 @@ let starting: Promise<KosLibrary> | null = null;
 let current: KosLibrary | null = null;
 let sql: LibrarySqlService | null = null;
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let retirementStarted = false;
 
 function relay(): string | null {
   const route = activeSelfHostedRelay();
@@ -70,6 +72,9 @@ export function getKosLibrary(): Promise<KosLibrary> {
     current = created;
     created.service.subscribe(broadcast);
     if (created.meta.migratedFrom) log.info('kos library copied from plugin', { at: created.meta.migratedFrom.at });
+    // The relay route is only active once the library can start, so the one-shot retirement
+    // runs here instead of at IPC registration.
+    if (!retirementStarted && process.env.UMEDA_KOS_RETIRE_WORK) { retirementStarted = true; startLegacyWorkRetirement(created); }
     return created;
   }).finally(() => { starting = null; });
 }

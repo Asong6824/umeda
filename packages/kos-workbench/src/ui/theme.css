@@ -469,6 +469,16 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .board-delete-dialog footer { justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
 .board-delete-dialog .board-delete-confirm:not(:disabled) { background: var(--w-strong); border-color: transparent; color: var(--w-on-strong); }
 .board-delete-dialog .board-delete-confirm:not(:disabled):hover { background: color-mix(in srgb, var(--w-strong) 90%, var(--w-on-strong)); }
+.cloud-purge-dialog { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100% - 32px)); color: var(--w-text); }
+.cloud-purge-dialog::backdrop { background: var(--w-scrim); }
+.cloud-purge-dialog h2 { margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
+.cloud-purge-dialog p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--w-text-2); }
+.cloud-purge-dialog p[role] { margin-block-start: 12px; }
+.cloud-purge-dialog label { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-block-start: 12px; color: var(--w-text); font-size: 14px; line-height: 1.5; }
+.cloud-purge-dialog label select { margin-inline-start: auto; }
+.cloud-purge-dialog footer { justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
+.cloud-purge-dialog .cloud-purge-confirm:not(:disabled) { background: var(--w-strong); border-color: transparent; color: var(--w-on-strong); }
+.cloud-purge-dialog .cloud-purge-confirm:not(:disabled):hover { background: color-mix(in srgb, var(--w-strong) 90%, var(--w-on-strong)); }
 .toast { position: fixed; z-index: 200; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 10px 18px; background: var(--w-strong); color: var(--w-on-strong); border-radius: 99px; box-shadow: var(--w-shadow); width: max-content; max-width: calc(100% - 32px); font-size: 13px; text-align: center; }
 .document-overlay { position: fixed; inset: 0; z-index: 60; background: var(--w-bg); }
 .document-reader { height: 100dvh; display: flex; flex-direction: column; container: reader / inline-size; }
@@ -588,6 +598,8 @@ progress::-webkit-progress-value { background: var(--w-text); }
   .modal::before { content: ''; width: 36px; height: 4px; align-self: center; margin: -8px auto 12px; border-radius: 999px; background: var(--w-line-strong); }
   .board-delete-dialog { width: min(400px, calc(100% - 32px)); border-radius: 16px; padding: 20px; }
   .board-delete-dialog::before { content: none; }
+  .cloud-purge-dialog { width: min(440px, calc(100% - 32px)); border-radius: 16px; padding: 20px; }
+  .cloud-purge-dialog::before { content: none; }
 }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } }
 

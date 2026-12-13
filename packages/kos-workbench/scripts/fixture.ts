@@ -3,7 +3,7 @@ import type { ObjectStorage } from '../../device-link-relay/cloudflare/runtime';
 import type { WorkbenchHost } from '../src/host';
 
 export function fixture() {
-  const values = new Map<string, unknown>(), blobs = new Map<string, Uint8Array>(), local = new Map<string, string>();
+  const values = new Map<string, unknown>(), blobs = new Map<string, Uint8Array>(), local = new Map<string, string>(), uploadedAt = new Map<string, number>();
   const storage: ObjectStorage = {
     async get<T>(key: string) { return structuredClone(values.get(key)) as T | undefined; },
     async put(key, value) { values.set(key, structuredClone(value)); },
@@ -21,12 +21,18 @@ export function fixture() {
     async getAlarm() { return null; }, async setAlarm() {}, async deleteAlarm() {},
   };
   const cloud = new CloudVault(storage, {
-    async put(key, value) { blobs.set(key, value.slice()); },
+    async put(key, value) { blobs.set(key, value.slice()); uploadedAt.set(key, Date.now()); },
     async get(key, options) {
       const raw = blobs.get(key); if (!raw) return null;
       const bytes = options ? raw.slice(options.range.offset, options.range.offset + options.range.length) : raw.slice();
       return { body: new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } }) };
     },
+    async list({ prefix, limit, cursor }) {
+      const keys = [...blobs.keys()].filter(key => key.startsWith(prefix) && (!cursor || key > cursor)).sort();
+      const page = keys.slice(0, limit);
+      return { objects: page.map(key => ({ key, size: blobs.get(key)!.length, uploaded: uploadedAt.get(key) ?? Date.now() })), truncated: keys.length > page.length, ...(keys.length > page.length ? { cursor: page.at(-1) } : {}) };
+    },
+    async delete(keys: string[]) { for (const key of keys) { blobs.delete(key); uploadedAt.delete(key); } },
   });
   let offline = false;
   const callHttp = async (path: string, method = 'GET', body?: string, headers?: Record<string, string>) => {

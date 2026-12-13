@@ -1,12 +1,13 @@
 import { parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
+import { CARDS_ROOT, isSystemPath } from '../library/paths';
 
 export class InvalidCardMetadataError extends Error {
   constructor() { super('INVALID_CARD_METADATA'); }
 }
 /** Host-authored provenance for the new card format. Legacy documents remain byte-compatible. */
 export function stampAgentCard(path: string, text: string, previous?: string): string {
-  if (!/\.md$/i.test(path) || path.startsWith('90_系统/')) return text;
+  if (!/\.md$/i.test(path) || isSystemPath(path)) return text;
   let incoming: Record<string, unknown>, old: Record<string, unknown> = {};
   try { old = previous === undefined ? {} : parseMetadata(splitMarkdown(previous).frontmatter); }
   catch { /* A valid replacement can repair malformed historical metadata. */ }
@@ -15,12 +16,12 @@ export function stampAgentCard(path: string, text: string, previous?: string): s
   } catch {
     // Never lose an existing card ID or silently bypass review because an Agent
     // submitted malformed YAML. Legacy non-card writes keep their original behavior.
-    if (old.type === 'card' || path.startsWith('cards/')) throw new InvalidCardMetadataError();
+    if (old.type === 'card' || path.startsWith(CARDS_ROOT)) throw new InvalidCardMetadataError();
     return text;
   }
   if (incoming.type === 'whiteboard' || old.type === 'whiteboard') return text;
   const existingCard = old.type === 'card';
-  if (!existingCard && incoming.type !== 'card' && !(previous === undefined && path.startsWith('cards/'))) return text;
+  if (!existingCard && incoming.type !== 'card' && !(previous === undefined && path.startsWith(CARDS_ROOT))) return text;
   const sameBody = previous !== undefined && splitMarkdown(previous).body === splitMarkdown(text).body;
   return patchMarkdown(text, {
     type: 'card',

@@ -36,6 +36,14 @@ async function setup() {
   const cloud = new CloudVault(storage, {
     async put(key, bytes) { blobs.set(key, bytes.slice()); },
     async get(key) { const bytes = blobs.get(key); return bytes ? { body: new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }) } : null; },
+    // The usage route counts stored objects; this fake keeps every object, so one page is the whole set.
+    async list({ prefix }) {
+      return {
+        objects: [...blobs].filter(([key]) => key.startsWith(prefix)).map(([key, bytes]) => ({ key, size: bytes.byteLength })),
+        truncated: false,
+      };
+    },
+    async delete(keys: string[]) { for (const key of keys) blobs.delete(key); },
   });
   const client = new VaultClient('https://relay.invalid', (async (input, init) => {
     try { return await cloud.handle(new Request(String(input), init)); }
@@ -52,6 +60,27 @@ async function setup() {
 }
 
 describe('Vault replicas', () => {
+  // Unit: production knowledge callback over the managed mirror.
+  // Rule: KOS 收敛 2026-12-13 — Umeda system files are neither Agent-visible nor Agent-writable.
+  // Gap: the cases below cover conflicts, pagination and route isolation, not the system area.
+  // Minimal failure: an Agent lists, reads or overwrites a review snapshot under 90_系统/.
+  it('keeps Umeda system files out of Agent listing, reading and writing', async () => {
+    const h = await setup(), baseUrl = 'https://relay.invalid', userData = path.join(h.root, 'profile');
+    const directory = managedVaultRoot(userData, baseUrl, 'notes'), snapshot = '90_系统/umeda/reviews/snapshot.md';
+    await fs.mkdir(path.join(directory, '90_系统/umeda/reviews'), { recursive: true });
+    await fs.mkdir(path.join(directory, 'cards'), { recursive: true });
+    await fs.writeFile(path.join(userData, 'vault-sync.json'), JSON.stringify({ version: 1, vaults: [{ id: 'notes', name: 'Notes', managed: true, directory }] }));
+    await fs.writeFile(path.join(directory, 'cards/a.md'), '# owner card');
+    await fs.writeFile(path.join(directory, snapshot), 'accepted body');
+    const execute = createKnowledgeTools(() => ({ userData, baseUrl, isCurrent: () => true }));
+    const context = { sessionId: 'current', agentKind: 'codex' as const, workingDir: '/unrelated-code' };
+    expect((await execute(context, { operation: 'documents', vault_id: 'notes' })).documents).toEqual([{ path: 'cards/a.md', format: 'text' }]);
+    expect((await execute(context, { operation: 'documents', vault_id: 'notes', query: 'accepted' })).documents).toEqual([]);
+    expect(await execute(context, { operation: 'read', vault_id: 'notes', path: snapshot })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+    expect(await execute(context, { operation: 'write', vault_id: 'notes', path: snapshot, expected_hash: null, text: 'overwrite' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+    expect(await fs.readFile(path.join(directory, snapshot), 'utf8')).toBe('accepted body');
+  });
+
   // Unit: production knowledge callback + disk + existing sync + real CloudVault handler.
   // Rule: Umeda resource architecture / local-storage; existing replica tests do not exercise
   // Agent access, conditional creation, source hashes, chunk reads or route isolation.

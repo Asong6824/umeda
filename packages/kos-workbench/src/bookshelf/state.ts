@@ -1,7 +1,8 @@
 import { isVaultPath } from '@cindy/device-link';
 import { EDIT_MAX_BYTES } from '../documents';
+import { BOOKSHELF_PATH } from '../library/paths';
 
-export const BOOKSHELF_PATH = '90_系统/umeda/bookshelf.json';
+export { BOOKSHELF_PATH };
 export interface ShelfTab { id: string; name: string; updatedAt: number; deleted: boolean }
 export interface ShelfMembership { tabId: string; path: string; documentId?: string; included: boolean; updatedAt: number }
 export interface ShelfState { version: 1; tabs: ShelfTab[]; memberships: ShelfMembership[]; [key: string]: unknown }

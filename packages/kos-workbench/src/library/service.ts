@@ -3,19 +3,25 @@ import { bytesToHex } from '@noble/hashes/utils';
 import {
   isVaultId,
   isVaultPath,
+  parseVaultPurge,
+  parseVaultUsage,
   type VaultInfo,
+  type VaultPurgeRequest,
+  type VaultPurgeResult,
   type VaultSummary,
   type VaultFile,
 } from '@cindy/device-link';
 import { EDIT_MAX_BYTES, summaryFromText, localDay, parseMetadata } from '../documents';
 import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
+import { LEGACY_INBOX_ROOT, READING_ROOT, isLegacyWorkPath, isSystemPath } from './paths';
+import { planWorkRetirement, type WorkRetirementEntry, type WorkRetirementItem, type WorkRetirementPlan } from './workRetirement';
 import { mergeReadingStates } from '../reader/state';
 import { isWhiteboard } from '../cards/model';
 import { bookshelfBooks } from '../bookshelf/model';
 import { BOOKSHELF_PATH, emptyShelf, parseShelf, newer, tabName, validTabId, membershipKey, mergeShelfStates, type ShelfState, type ShelfEdit, type BookshelfClassification } from '../bookshelf/state';
 
-import { filesFromSnapshot, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults } from './model';
+import { filesFromSnapshot, type CloudUsageEntry, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults } from './model';
 import { encodeText, fromBase64 } from './encoding';
 export { encodeText, fromBase64 } from './encoding';
 export type { WorkbenchSnapshot } from './model';
@@ -589,8 +595,7 @@ export class LibraryService {
           { 'x-vault-base-revision': String(base), 'content-type': 'text/plain; charset=utf-8' },
         );
       try {
-        const reading =
-          edit.path.startsWith('90_系统/umeda/reading/') && edit.path.endsWith('.json');
+        const reading = edit.path.startsWith(READING_ROOT) && edit.path.endsWith('.json');
         const shelf = edit.path === BOOKSHELF_PATH, structured = reading || shelf;
         let file: VaultFile | undefined,
           conflicted = false,
@@ -770,7 +775,7 @@ export class LibraryService {
   private async searchNow(vaultId: string, query: string): Promise<SearchResults> {
     await this.ready();
     if (!isVaultId(vaultId) || typeof query !== 'string' || query.length > 200) throw new Error('INVALID_LIBRARY_SEARCH');
-    const term = query.trim().toLowerCase(), files = this.files(vaultId).filter(f => !f.path.startsWith('90_系统/umeda/'));
+    const term = query.trim().toLowerCase(), files = this.files(vaultId).filter(f => !isSystemPath(f.path));
     const books = files.filter(file => /\.(pdf|epub)$/i.test(file.path));
     // Board layouts are coordinates and IDs, not searchable prose.
     const eligible = files.filter(f => textFile(f.path) && !/\.canvas$/i.test(f.path) && f.size <= EDIT_MAX_BYTES);
@@ -821,7 +826,7 @@ export class LibraryService {
   async pinOffline(vaultId: string, path?: string): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || (path !== undefined && !isVaultPath(path))) throw new Error('INVALID_LIBRARY_PATH');
-    const files = this.files(vaultId).filter(file => !file.deleted && !file.path.startsWith('90_系统/umeda/') && (path ? file.path === path : textFile(file.path) && file.size <= EDIT_MAX_BYTES));
+    const files = this.files(vaultId).filter(file => !file.deleted && !isSystemPath(file.path) && (path ? file.path === path : textFile(file.path) && file.size <= EDIT_MAX_BYTES));
     if (path && !files.length) throw new Error('LIBRARY_FILE_UNAVAILABLE');
     if (files.some(file => file.size > 32 * 1024 * 1024 || (textFile(file.path) && file.size > EDIT_MAX_BYTES))) throw new Error('LIBRARY_OFFLINE_SIZE_LIMIT');
     await this.mutate(async () => {
@@ -899,6 +904,76 @@ export class LibraryService {
   }
   async restore(vaultId: string, path: string, revision: number, baseRevision: number): Promise<void> {
     await this.changeDocument('restore', vaultId, path, { revision, baseRevision });
+  }
+  /**
+   * The only way owner content leaves the vault: a legacy work document, deleted through the
+   * relay tombstone so version history and the trash keep it restorable.
+   */
+  async deleteDocument(vaultId: string, path: string, baseRevision: number): Promise<void> {
+    await this.ready();
+    if (!isVaultId(vaultId) || !isVaultPath(path) || !Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('INVALID_LIBRARY_VERSION');
+    if (!isLegacyWorkPath(path) || isSystemPath(path) || !/\.md$/i.test(path)) throw new Error('INVALID_LIBRARY_PATH');
+    const key = vaultId + '/' + path;
+    const file = await this.mutate(async () => {
+      if (!this.snapshot.catalog.capabilities?.includes('vault-library-v1')) throw new Error('LIBRARY_TRASH_UNAVAILABLE');
+      const current = this.files(vaultId).find(file => file.path === path && !file.deleted);
+      if (!current || current.revision !== baseRevision) throw Object.assign(new Error('DOCUMENT_CHANGED'), { status: 409 });
+      if (this.deleting.has(key) || this.snapshot.pending.some(edit => edit.vaultId === vaultId && edit.path === path)
+        || this.snapshot.moves?.some(move => move.vaultId === vaultId && (move.from === path || move.to === path))) {
+        throw Object.assign(new Error('DOCUMENT_SYNC_REQUIRED'), { status: 423 });
+      }
+      this.deleting.add(key);
+      return current;
+    });
+    try {
+      const deleted = await this.http<VaultFile>(
+        `/api/vaults/${vaultId}/file?path=${encodeURIComponent(path)}`,
+        'DELETE', undefined, { 'x-vault-base-revision': String(baseRevision) },
+      );
+      if (!deleted || deleted.path !== path || deleted.movedTo || (file.documentId && file.documentId !== deleted.documentId)) {
+        throw Object.assign(new Error('DOCUMENT_CHANGED'), { status: 409 });
+      }
+      if (deleted.deleted !== true || deleted.hash !== null || deleted.size !== 0 || !Number.isSafeInteger(deleted.revision) || deleted.revision <= baseRevision) {
+        throw new Error('INVALID_LIBRARY_RECEIPT');
+      }
+      // Let any index read started before the delete receipt finish before applying it.
+      await this.refreshPromise;
+      await this.acceptFiles(vaultId, [deleted]);
+    } finally { this.deleting.delete(key); }
+  }
+  /**
+   * Retires legacy work documents the application-level work service already holds. Planning
+   * only reads; applying deletes one document at a time and reports the tombstone revision
+   * that `restore` needs to bring the content back.
+   */
+  async retireWorkDocuments(vaultId: string, items: WorkRetirementItem[], apply: boolean): Promise<{
+    plan: WorkRetirementPlan;
+    retired: Array<WorkRetirementEntry & { tombstoneRevision: number }>;
+    failed: Array<{ path: string; error: string }>;
+  }> {
+    await this.ready();
+    if (!isVaultId(vaultId)) throw new Error('INVALID_LIBRARY_ID');
+    const blocked = [
+      ...this.snapshot.pending.filter(edit => edit.vaultId === vaultId).map(edit => edit.path),
+      ...(this.snapshot.moves ?? []).filter(move => move.vaultId === vaultId).flatMap(move => [move.from, move.to]),
+    ];
+    const plan = await planWorkRetirement({ files: this.files(vaultId), items, pendingPaths: blocked, readText: file => this.readText(vaultId, file) });
+    const retired: Array<WorkRetirementEntry & { tombstoneRevision: number }> = [], failed: Array<{ path: string; error: string }> = [];
+    if (!apply) return { plan, retired, failed };
+    for (const entry of plan.retire) {
+      const current = this.files(vaultId).find(file => file.path === entry.path && !file.deleted);
+      if (!current || current.revision !== entry.revision || (entry.documentId && current.documentId !== entry.documentId)) {
+        failed.push({ path: entry.path, error: 'DOCUMENT_CHANGED' });
+        continue;
+      }
+      try {
+        await this.deleteDocument(vaultId, entry.path, entry.revision);
+        const tombstone = this.snapshot.catalog.trash?.[vaultId]?.find(file => file.path === entry.path);
+        if (!tombstone || !Number.isSafeInteger(tombstone.revision)) throw new Error('INVALID_LIBRARY_RECEIPT');
+        retired.push({ ...entry, tombstoneRevision: tombstone.revision });
+      } catch (error) { failed.push({ path: entry.path, error: error instanceof Error ? error.message : 'RETIRE_FAILED' }); }
+    }
+    return { plan, retired, failed };
   }
   async deleteWhiteboard(vaultId: string, path: string, baseRevision: number): Promise<void> {
     await this.ready();
@@ -1028,6 +1103,34 @@ export class LibraryService {
     }
     return this.host.call('storageReport', { namespace: this.namespace, pinnedKeys: keys });
   }
+  /**
+   * Cloud footprint per vault. Read-only and on demand: the caller decides when to ask,
+   * so opening a card never turns into a background poll. A relay without the usage
+   * route answers 404, which is reported as an unsupported relay instead of an error.
+   */
+  async cloudUsage(vaultId?: string): Promise<CloudUsageEntry[]> {
+    await this.ready();
+    const vaults = this.snapshot.catalog.vaults.filter(vault => vaultId === undefined || vault.id === vaultId);
+    if (vaultId !== undefined && !vaults.length) throw new Error('INVALID_LIBRARY_ID');
+    return Promise.all(vaults.map(async vault => {
+      try {
+        return { id: vault.id, name: vault.name, usage: parseVaultUsage(await this.http<unknown>(`/api/vaults/${vault.id}/usage`)) };
+      } catch (error) {
+        if ((error as { status?: number })?.status === 404) return { id: vault.id, name: vault.name, usage: null };
+        throw error;
+      }
+    }));
+  }
+  /**
+   * Manual cloud content release. The caller picks the scopes and the retention window and
+   * confirms after a preview; nothing here runs on a timer. A relay without
+   * `vault-purge-v1` answers 404 and a relay that cannot read every reference answers 409.
+   */
+  async purgeCloud(vaultId: string, request: VaultPurgeRequest): Promise<VaultPurgeResult> {
+    await this.ready();
+    if (!isVaultId(vaultId) || !this.snapshot.catalog.vaults.some(vault => vault.id === vaultId)) throw new Error('INVALID_LIBRARY_ID');
+    return parseVaultPurge(await this.http<unknown>(`/api/vaults/${vaultId}/purge`, 'POST', JSON.stringify(request), { 'content-type': 'application/json' }));
+  }
   private async changeDocument(action: string, vaultId: string, path: string, extra: Record<string, unknown>) {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path)) throw new Error('INVALID_LIBRARY_PATH');
@@ -1068,7 +1171,7 @@ export class LibraryService {
         .trim()
         .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
         .slice(0, 120) || '随手记';
-    const path = `10_收件箱/${localDay()}-${safe}-${uniqueId().slice(-8)}.md`;
+    const path = `${LEGACY_INBOX_ROOT}${localDay()}-${safe}-${uniqueId().slice(-8)}.md`;
     await this.saveText(vaultId, path, `# ${title.trim() || '随手记'}\n\n${body}\n`, 0);
     return path;
   }

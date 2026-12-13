@@ -44,5 +44,30 @@ try {
   assert.deepEqual(await client.read('smoke', moved), bytes);
   const old = await fetch(`${relay.localUrl}/api/vaults/smoke/history?path=${encodeURIComponent(moved.path)}&revision=${first.revision}`);
   assert.equal(await old.text(), new TextDecoder().decode(bytes));
+  // Real R2 listing: retained history and deleted documents must not be reported as live content.
+  const usage = await client.usage('smoke');
+  let live = 0;
+  for (let after = 0; ;) {
+    const page = await client.changes('smoke', after);
+    live += page.files.filter(file => !file.deleted).length;
+    after = page.cursor;
+    if (!page.more) break;
+  }
+  assert.equal(usage.liveFiles, live);
+  assert.ok(usage.tombstones >= 1);
+  assert.ok(usage.blobObjects >= usage.liveObjects && usage.blobBytes >= usage.liveObjectBytes);
+  assert.equal(usage.complete, true);
+  // Real R2 listing through the release route: everything here was uploaded moments ago, so
+  // the grace window must hold every unreferenced object and a preview must free nothing.
+  const purge = await fetch(`${relay.localUrl}/api/vaults/smoke/purge`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ dryRun: true, deletedDocuments: true, historyVersions: true, keepDays: 0 }) });
+  assert.equal(purge.status, 200, await purge.clone().text());
+  const preview = await purge.json() as any;
+  assert.equal(preview.dryRun, true); assert.equal(preview.objects, 0); assert.equal(preview.bytes, 0);
+  assert.ok(preview.kept >= usage.blobObjects - usage.liveObjects);
+  // R2 reports an upload time for every object; without one nothing could ever be released.
+  assert.equal(preview.undated, 0);
+  assert.equal(preview.complete, true);
+  assert.equal((await fetch(`${relay.localUrl}/api/vaults/smoke/purge`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dryRun: true }) })).status, 400);
   console.log('Vault workerd/R2 integration passed: legacy files, batch/notify/ranges, stable identity, transactional move, historical bytes and CAS restore.');
 } finally { await relay.close(); }

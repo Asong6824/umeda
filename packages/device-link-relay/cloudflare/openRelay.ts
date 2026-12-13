@@ -11,7 +11,7 @@ import { DurableSocket } from './socket';
 import { readJson } from './requestJson';
 import { DurableCommands } from './commands';
 import { CloudVault, type VaultBucket } from './vault';
-import { VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_CHANGE_NOTICE, VAULT_SYNC_PATH } from '@cindy/device-link';
+import { VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE, VAULT_CHANGE_NOTICE, VAULT_SYNC_PATH } from '@cindy/device-link';
 import { UMEDA_COMMAND_FEATURE, UMEDA_COMMAND_NOTICE, UMEDA_COMMAND_PATH, type UmedaCommandSettlement } from '@cindy/device-link';
 import type { EdgeSocket, ObjectContext } from './runtime';
 
@@ -109,14 +109,14 @@ export class OpenRelay {
       }
       return new Response(null, { status: 204 });
     }
-    const version = `${RELAY_VERSION}-umeda.8`;
+    const version = `${RELAY_VERSION}-umeda.10`;
     if (method === 'GET' && ['/', '/health'].includes(route)) return json({
       service: 'umeda-relay', version, initialized: true, protocolVersion: PROTOCOL_VERSION, authMode: 'none',
     });
     if (route.startsWith(`${P}/relay/blob/`)) return this.media.handle(request);
     if (method === 'GET' && route === `${P}/relay/info`) return json({
       relayId: this.state.relayId, name: this.state.name, protocolVersion: PROTOCOL_VERSION,
-      relayVersion: version, authMode: 'none', features: [UMEDA_COMMAND_FEATURE, ...(this.workSync ? [WORK_SYNC_FEATURE] : []), ...(this.vault ? [VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE] : [])],
+      relayVersion: version, authMode: 'none', features: [UMEDA_COMMAND_FEATURE, ...(this.workSync ? [WORK_SYNC_FEATURE] : []), ...(this.vault ? [VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE] : [])],
     });
     if (route === VAULT_SYNC_PATH || route.startsWith(`${VAULT_SYNC_PATH}/`)) {
       if (!this.vault) throw new RelayError('NOT_SUPPORTED', 'vault storage not configured');

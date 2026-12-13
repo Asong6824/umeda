@@ -1,4 +1,4 @@
-import type { VaultInfo, VaultSummary } from '@cindy/device-link';
+import type { VaultInfo, VaultSummary, VaultUsage } from '@cindy/device-link';
 import type { LibraryService } from './service';
 import { summaryFromText } from '../documents';
 import { encodeText } from './encoding';
@@ -31,6 +31,8 @@ export interface PendingMove {
   attempted?: boolean;
 }
 export interface StorageReport { cacheBytes: number; pendingBytes: number; pinnedBytes: number; cacheOnlyBytes: number; objects: number }
+/** One vault's cloud footprint. `usage` is null when the relay has no `vault-usage-v1`. */
+export interface CloudUsageEntry { id: string; name: string; usage: VaultUsage | null }
 export interface BookTextPart { text: string; location: string; label: string }
 export interface BookIndex { parts: Array<{ location: string; label: string }>; complete: boolean; bytes: number }
 export interface BookIndexSummary { count: number; complete: boolean; bytes: number }
@@ -51,7 +53,7 @@ export interface WorkbenchSnapshot {
 export interface OfflineFile { vaultId: string; path: string; documentId?: string; hash?: string; status: 'pending' | 'ready' | 'error' }
 export interface SearchResults { hits: Array<{ file: VaultSummary; snippet: string; location?: string; label?: string }>; covered: number; total: number; more: boolean }
 
-export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'pinOffline' | 'cancelOffline'>;
+export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'pinOffline' | 'cancelOffline'>;
 
 export function filesFromSnapshot(snapshot: WorkbenchSnapshot, vaultId: string): VaultSummary[] {
     const files = new Map(

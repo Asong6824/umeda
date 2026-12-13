@@ -1,6 +1,7 @@
 import type { VaultSummary } from '@cindy/device-link';
 import { displayTitle, EDIT_MAX_BYTES, parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
+import { REVIEWS_ROOT, isSystemPath } from '../library/paths';
 import type { LibraryModel } from '../library/model';
 import { encodeText } from '../library/encoding';
 import { t } from '../messages';
@@ -76,7 +77,7 @@ export class CardRepository {
   async backlinks(target: VaultSummary) {
     const files = this.library.files(this.vaultId), found = await this.library.search(this.vaultId, linkSearchTerm(target).slice(0, 200));
     const candidates: Array<{ file: VaultSummary; text: string }> = [];
-    for (const hit of found.hits.filter(hit => /\.md$/i.test(hit.file.path) && hit.file.path !== target.path && !hit.file.path.startsWith('90_系统/')).slice(0, 60)) {
+    for (const hit of found.hits.filter(hit => /\.md$/i.test(hit.file.path) && hit.file.path !== target.path && !isSystemPath(hit.file.path)).slice(0, 60)) {
       try { candidates.push({ file: hit.file, text: await this.readCurrentText(hit.file) }); } catch { /* Unreadable now; coverage stays honest below. */ }
     }
     return { links: backlinksFrom(target, candidates, files), covered: found.covered, total: found.total, more: found.more || found.hits.length > 60 };
@@ -156,7 +157,7 @@ export class CardRepository {
   }
   async review(file: VaultSummary, text: string) {
     const digest = contentDigest(text);
-    const snapshotPath = `90_系统/umeda/reviews/${contentDigest(cardRef(file).id)}-${digest}.md`;
+    const snapshotPath = `${REVIEWS_ROOT}${contentDigest(cardRef(file).id)}-${digest}.md`;
     const existing = this.library.files(this.vaultId).find(item => item.path === snapshotPath && !item.deleted);
     if (existing) {
       if (contentDigest(await this.readCurrentText(existing)) !== digest) throw new Error('REVIEW_SNAPSHOT_MISMATCH');
@@ -170,7 +171,7 @@ export class CardRepository {
   }
   async reviewBase(text: string) {
     const meta = parseMetadata(splitMarkdown(text).frontmatter);
-    if (typeof meta.kos_reviewed_body !== 'string' || !meta.kos_reviewed_body.startsWith('90_系统/umeda/reviews/')) return null;
+    if (typeof meta.kos_reviewed_body !== 'string' || !meta.kos_reviewed_body.startsWith(REVIEWS_ROOT)) return null;
     const file = this.library.files(this.vaultId).find(item => item.path === meta.kos_reviewed_body && !item.deleted);
     if (!file) throw new Error('REVIEW_SNAPSHOT_UNAVAILABLE');
     const accepted = await this.readCurrentText(file);

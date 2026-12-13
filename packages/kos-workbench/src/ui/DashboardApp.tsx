@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary, VaultUsage } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
 import { displayTitle, localDay } from '../documents';
 import { dashboardActivityWeeks, dashboardKnowledge, dashboardWorkRows, WORK_KINDS, type DashboardWorkActivity, type DashboardWorkItem, type DashboardWorkKind } from '../dashboard/model';
 import { dashboardCopy, dashboardDateLocale } from '../dashboard/copy';
 import { emptyWorkPages, type DashboardSync, type DashboardWorkSource } from '../dashboard/work';
-import type { DashboardCardId } from '../core/bento-layout';
 import { yearProgressSnapshot } from '../core/metrics';
-import { DashboardGrid } from './DashboardGrid';
+import { DashboardGrid, type DashboardGridCardId } from './DashboardGrid';
+import { DashboardCloudUsage } from './DashboardCloudUsage';
 import { DashboardHeatmap } from './DashboardHeatmap';
 import { KnowledgeApp, type KnowledgeView } from './KnowledgeApp';
 import { DocumentReader } from './DocumentReader';
@@ -23,6 +23,10 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   const [pages, setPages] = useState(emptyWorkPages);
   const [version, setVersion] = useState(0), [loading, setLoading] = useState(true), [workError, setWorkError] = useState(false), [sync, setSync] = useState<DashboardSync | null>(null), [syncError, setSyncError] = useState(false);
   const [activity, setActivity] = useState<DashboardWorkActivity | null>(null), [activityError, setActivityError] = useState(false);
+  // Cloud usage is a billing-shaped read: asked for when the card is on screen and when the
+  // reader asks again, never on a timer and never because work items changed.
+  const [cloud, setCloud] = useState<{ vaultId: string; usage: VaultUsage | null | undefined; loading: boolean; failed: boolean } | null>(null);
+  const [cloudVersion, setCloudVersion] = useState(0);
   const reload = useCallback(() => setVersion(v => v + 1), []);
   useEffect(() => { void store.initialize().catch(() => setNotice(copy.failed)); }, [store]);
   useEffect(() => { if (!snapshot.catalog.vaults.some(vault => vault.id === vaultId)) setVaultId(snapshot.catalog.vaults[0]?.id ?? ''); }, [snapshot.catalog.vaults, vaultId]);
@@ -47,6 +51,15 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
     return () => { current = false; };
   }, [work, version, view]);
   const openWork = (id?: string) => { void work.open(id).catch(() => setNotice(copy.failed)); };
+  useEffect(() => {
+    if (view || !vaultId) return;
+    let current = true;
+    setCloud(previous => ({ vaultId, usage: previous?.vaultId === vaultId ? previous.usage : undefined, loading: true, failed: false }));
+    void store.cloudUsage(vaultId).then(entries => {
+      if (current) setCloud({ vaultId, usage: entries.find(entry => entry.id === vaultId)?.usage ?? null, loading: false, failed: false });
+    }).catch(() => { if (current) setCloud({ vaultId, usage: null, loading: false, failed: true }); });
+    return () => { current = false; };
+  }, [store, vaultId, cloudVersion, view]);
   const workList = (kind: DashboardWorkKind, rows: DashboardWorkItem[], limit = 3, showAll = true) => <>
     {workError ? <p className="dashboard-empty" role="alert">{copy.failed}</p> : !rows.length ? <p className="dashboard-empty">{loading ? copy.loading : pages[kind].next_after && showAll ? copy.partial : copy.empty}</p> : <div className={`dashboard-rows dashboard-work-rows dashboard-work-${kind}`}>{rows.slice(0, limit).map(item => <button key={item.id} onClick={() => openWork(item.id)}>
       <span className="dashboard-row-heading"><span className="dashboard-row-title">{item.title}</span><span className={`dashboard-state ${item.status}`}>{copy[item.status]}</span></span>
@@ -58,7 +71,7 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   const time = yearProgressSnapshot(now), tasks = dashboardWorkRows(pages.task.items);
   const clock = now.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const currentSlot = now.getHours() * 2 + Math.floor(now.getMinutes() / 30);
-  const render = (id: DashboardCardId) => {
+  const render = (id: DashboardGridCardId) => {
     switch (id) {
       case 'schedule': return <><time className="dashboard-clock" dateTime={now.toISOString()} aria-label={clock}><span aria-hidden="true">{clock.slice(0,5)}</span><span className="dashboard-seconds" aria-hidden="true">{clock.slice(-2)}</span></time><p className="dashboard-date">{new Intl.DateTimeFormat(dashboardDateLocale(locale), { dateStyle: 'full' }).format(now)}</p><div className="dashboard-day-scale" aria-hidden="true"><span>00:00</span><span>12:00</span><span>24:00</span></div><div className="dashboard-day-rail" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} className={index === currentSlot ? 'current' : index < currentSlot ? 'past' : undefined} />)}</div><div className="dashboard-active-work">{workList('task', tasks.active, 1, false)}</div></>;
       case 'goals': return workList('goal', dashboardWorkRows(pages.goal.items).unfinished, 2);
@@ -125,6 +138,8 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
           </> : <p>{syncError ? copy.failed : copy.loading}</p>}</div>
         </div>;
       }
+      case 'cloud': return <DashboardCloudUsage store={store} vaultId={vaultId} usage={cloud?.vaultId === vaultId ? cloud.usage : undefined} loading={!cloud || cloud.vaultId !== vaultId || cloud.loading}
+        failed={!!cloud && cloud.vaultId === vaultId && cloud.failed} locale={locale} onRefresh={() => setCloudVersion(version => version + 1)} />;
     }
   };
   return <div className="dashboard-shell">

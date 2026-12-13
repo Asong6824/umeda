@@ -10,6 +10,7 @@ import { storageManagementCardSettings } from './StorageManagementCard.settings-
  *      composerDraftStore 全部草稿附件 URL 随参带给 main——草稿图是合法的
  *      零引用 blob,main 读不到 renderer 内存,不带就会被当垃圾清掉;
  *   4. 体检(对账):只报不删,异常计数展示,全量清单在 main 日志里。
+ *   5. 云端占用(CloudUsageSection):只读,进入分区读一次 + 手动刷新,不轮询。
  *
  * 无瞬态 loading(规则 7):扫描/体检/清理都是本地毫秒级操作,按钮文案与
  * 已显示的结果区块在操作期间保持不动,结果到达才一次性刷新——中间态文案
@@ -39,6 +40,7 @@ import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { DefaultOverrideControls } from './DefaultOverrideControls';
 import { DialogueDirectorySection } from './DialogueDirectorySection';
 import { ProjectsRootSection } from './ProjectsRootSection';
+import { CloudUsageSection } from './CloudUsageSection';
 import {
   DB_SLIMMING_ARCHIVE_AGE_OPTIONS,
   DB_SLIMMING_DEFAULT_ARCHIVE_AGE,
@@ -355,6 +357,8 @@ export function StorageManagementCard() {
           </div>
         </div>
       </SettingsSection>
+
+      <CloudUsageSection />
 
       <SettingsSection
         title={t(storageManagementCardSettings.aboutStorageMediaSectionTitle.titleKey)}

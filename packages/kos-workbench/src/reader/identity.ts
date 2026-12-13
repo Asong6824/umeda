@@ -3,6 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryService } from '../library/service';
 import { encodeText } from '../library/encoding';
+import { READING_ROOT } from '../library/paths';
 import { mergeReadingStates, type ReadingState } from './state';
 
 export function readerIdentity(vaultId: string, file: VaultSummary) {
@@ -11,10 +12,10 @@ export function readerIdentity(vaultId: string, file: VaultSummary) {
   return {
     draftKey: `draft:${vaultId}:${identity}`,
     recordKey: `reading:${vaultId}:${identity}`,
-    readingPath: `90_系统/umeda/reading/${bytesToHex(sha256(encodeText(identity)))}.json`,
+    readingPath: `${READING_ROOT}${bytesToHex(sha256(encodeText(identity)))}.json`,
     legacyDraftKeys: paths.map(path => `draft:${vaultId}:${path}`),
     legacyRecordKeys: paths.map(path => `reading:${vaultId}:${path}`),
-    legacyReadingPaths: paths.map(path => `90_系统/umeda/reading/${bytesToHex(sha256(encodeText(path)))}.json`),
+    legacyReadingPaths: paths.map(path => `${READING_ROOT}${bytesToHex(sha256(encodeText(path)))}.json`),
   };
 }
 

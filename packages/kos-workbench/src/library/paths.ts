@@ -1,0 +1,27 @@
+/**
+ * Physical storage layout owned by Umeda. These are implementation paths: the owner and
+ * Agents never see them. The translation layer presents titles and logical places instead,
+ * so renaming a root here must not change any user-visible or Agent-visible behaviour.
+ */
+export const SYSTEM_ROOT = '90_系统/';
+export const UMEDA_SYSTEM_ROOT = '90_系统/umeda/';
+export const READING_ROOT = `${UMEDA_SYSTEM_ROOT}reading/`;
+export const REVIEWS_ROOT = `${UMEDA_SYSTEM_ROOT}reviews/`;
+export const BOOKSHELF_PATH = `${UMEDA_SYSTEM_ROOT}bookshelf.json`;
+export const CARDS_ROOT = 'cards/';
+export const WHITEBOARDS_ROOT = 'whiteboards/';
+export const MATERIALS_ROOT = 'materials/';
+/** Legacy quick-capture root. New captures are cards; this only stays readable. */
+export const LEGACY_INBOX_ROOT = '10_收件箱/';
+/**
+ * Legacy goal / project / task roots. Umeda's work service owns those objects now, so a
+ * document here is only a leftover copy: it may be retired once the service holds it.
+ */
+export const LEGACY_WORK_ROOTS = ['30_目标/', '31_项目/', '32_任务/', '26_目标/', '30_项目/', '31_任务/'] as const;
+
+/**
+ * System data is never user content. Reading records, review snapshots and bookshelf
+ * classification stay out of lists, search, trash, links and Agent tools.
+ */
+export const isSystemPath = (path: string) => path.startsWith(SYSTEM_ROOT);
+export const isLegacyWorkPath = (path: string) => LEGACY_WORK_ROOTS.some(root => path.startsWith(root));
