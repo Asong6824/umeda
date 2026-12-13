@@ -188,6 +188,7 @@ import { deviceLinkApiFetch, officialDeviceLinkApiBase, resolveDeviceLinkApiBase
 import { activeSelfHostedRelay } from './selfHostedRelayRouting.js';
 import { createDesktopUmedaInbox } from './umedaCommands';
 import { createDesktopVaultSync } from '../vault-sync/runtime';
+import { setVaultSyncWaker } from '../vault-sync/wake';
 import { wakeKosLibrary } from '../kos-library/ipc';
 import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@cindy/device-link';
 
@@ -1238,6 +1239,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
   umedaInbox = createDesktopUmedaInbox(() => !!client && client.getStatus() === 'online'
     && !linkTornDown && (!arbiter || arbiter.isOwner()) && readDeviceLinkSettings().remoteControlEnabled);
   vaultSync = createDesktopVaultSync(() => !linkTornDown && (!arbiter || arbiter.isOwner()));
+  setVaultSyncWaker(() => vaultSync?.wake());
   vaultSync.wake();
   const workSync = startWorkSync(() => !linkTornDown && (!arbiter || arbiter.isOwner()));
   onQuit('work-sync', () => workSync.stop());
@@ -1470,6 +1472,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     umedaInbox = null;
     vaultSync?.stop();
     vaultSync = null;
+  setVaultSyncWaker(null);
     authRealmReconnectGeneration += 1;
     unsubscribeAuthState?.();
     unsubscribeAuthState = null;

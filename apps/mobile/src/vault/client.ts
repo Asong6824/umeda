@@ -9,6 +9,8 @@ import { vaultStorageScope } from './scope';
 
 export interface VaultCatalog { vaults: VaultInfo[]; files: Record<string, VaultFile[]>; cursors?: Record<string, number>; updatedAt: number }
 const digest = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
+/** Inline text preview ceiling; anything larger is read from its URI instead of the JS heap. */
+const TEXT_PREVIEW_BYTES = 512 * 1024;
 
 /** A route-scoped offline reader. No Agent or Mac connection is required. */
 export function createMobileVaultReader() {
@@ -16,7 +18,7 @@ export function createMobileVaultReader() {
   if (!route || route.authMode !== 'none') throw new Error('VAULT_ROUTE_UNAVAILABLE');
   const scope = vaultStorageScope(owner.accountKey, route);
   const key = `umeda.vault.catalog.v1.${scope}`;
-  const client = new VaultClient(route.baseUrl);
+  const client = new VaultClient(route.baseUrl, undefined, digest);
   const guard = () => {
     const active = getActiveSelfHostedRelay();
     if (!isMobileAuthOwnerCurrent(owner) || active?.baseUrl !== route.baseUrl || active.relayId !== route.relayId) throw new Error('VAULT_ROUTE_CHANGED');
@@ -56,22 +58,39 @@ export function createMobileVaultReader() {
       guard(); await AsyncStorage.setItem(key, JSON.stringify(catalog)); guard();
       return catalog;
     },
-    async read(id: string, entry: VaultFile): Promise<{ bytes: Uint8Array; uri: string }> {
+    /**
+     * Streams one revision to the app's document directory and verifies it natively, so a
+     * 200 MB book never lands in the JS heap. Bytes are only materialized for the small
+     * text files the viewer previews inline; everything else is used through its URI.
+     */
+    async read(id: string, entry: VaultFile): Promise<{ bytes?: Uint8Array; uri: string }> {
       guard();
       if (!/^[a-f0-9]{64}$/.test(entry.hash ?? '')) throw new Error('INVALID_VAULT_HASH');
       const directory = new Directory(Paths.document, 'umeda-vault', scope);
       directory.create({ intermediates: true, idempotent: true });
       const extension = /\.([a-z0-9]{1,10})$/i.exec(entry.path)?.[1] ?? 'bin';
       const file = new File(directory, `${entry.hash}.${extension}`);
+      const preview = async (source: File) => (entry.size <= TEXT_PREVIEW_BYTES && /\.(md|txt|json|ya?ml|csv)$/i.test(entry.path)
+        ? { bytes: await source.bytes() } : {});
       if (file.exists) {
-        const bytes = await file.bytes(); guard();
-        if (digest(bytes) === entry.hash) return { bytes, uri: file.uri };
+        if (file.size === entry.size && await file.digest('SHA-256') === entry.hash) {
+          guard();
+          return { uri: file.uri, ...(await preview(file)) };
+        }
         file.delete();
       }
-      const bytes = await client.read(id, entry); guard();
-      if (digest(bytes) !== entry.hash) throw new Error('VAULT_HASH_MISMATCH');
-      file.write(bytes); guard();
-      return { bytes, uri: file.uri };
+      const temporary = new File(directory, `${entry.hash}.${extension}.part`);
+      try {
+        await File.downloadFileAsync(client.fileUrl(id, entry.path, entry.revision), temporary, { idempotent: true });
+        guard();
+        if (temporary.size !== entry.size || await temporary.digest('SHA-256') !== entry.hash) throw new Error('VAULT_HASH_MISMATCH');
+        await temporary.move(file, { overwrite: true });
+      } catch (error) {
+        if (temporary.exists) temporary.delete();
+        throw error;
+      }
+      guard();
+      return { uri: file.uri, ...(await preview(file)) };
     },
   };
 }

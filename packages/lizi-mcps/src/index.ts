@@ -33,6 +33,7 @@ export * from './lizi_xdtHelperMcpServer.js';
 export * from './lizi_xdtHelperToolRegistry.js';
 export type { KnowledgeRequest, KnowledgeCallback } from './xdt-helper/knowledge.js';
 export type { BookshelfRequest, BookshelfCallback } from './xdt-helper/bookshelf.js';
+export type { ZlibraryRequest, ZlibraryCallback } from './xdt-helper/zlibrary.js';
 export type { WorkRecordRequest, WorkRecordsCallback } from './xdt-helper/work_records.js';
 export type { WorkManagementCallback } from './xdt-helper/work_management.js';
 export * from './xdt-helper/index.js';

@@ -11,6 +11,8 @@ import { BookCategoryEditor } from './BookCategoryEditor';
 import { Icon } from './Icons';
 import { BOOKSHELF_PATH, type BookshelfClassification, type ShelfEdit } from '../bookshelf/state';
 import { uniqueId } from '../library/ports';
+import { BookFinder, type BookFinderCall, type DownloadedBook } from './BookFinder';
+import type { CardAiReceipt } from '../cards/actions';
 
 type Reading = Awaited<ReturnType<typeof bookshelfReading>>;
 type OpenBook = { vaultId: string; file: VaultSummary; location?: string };
@@ -28,6 +30,11 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
   const categoryInput = useRef<HTMLInputElement>(null), categoryOpener = useRef<HTMLElement | null>(null), categoryGeneration = useRef(0);
   const [limit, setLimit] = useState(18), [opened, setOpened] = useState<OpenBook[]>([]), [notice, setNotice] = useState('');
   const [initError, setInitError] = useState(false);
+  const [finder, setFinder] = useState(false);
+  const finderOpener = useRef<HTMLButtonElement | null>(null);
+  // 只有桌面宿主实现了 Z-Library；手机端没有这个入口，书籍仍随资料库同步过来。
+  const findBooks = (typeof window !== 'undefined' && window.__UMEDA_BOOT__?.platform === 'desktop'
+    ? (request => store.host.call<Record<string, unknown>>('zlibrary', request)) : null) as BookFinderCall | null;
   const focusBook = useRef(''), shell = useRef<HTMLDivElement>(null);
   const lastOpened = opened.at(-1);
   useEffect(() => { let alive = true; void store.initialize().catch(() => { if (alive) setInitError(true); }); return () => { alive = false; }; }, [store]);
@@ -92,10 +99,25 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
     try { await flushBeforeLeave(); await store.host.call('navigateHome'); }
     catch { setNotice(t('saveError')); }
   };
+  // 找书是独立界面：入口仍在书架，返回时把焦点交还给入口按钮。
+  const closeFinder = () => { setFinder(false); finderOpener.current?.focus(); };
+  const openImported = (result: DownloadedBook) => {
+    const book = books.find(item => item.file.hash === result.hash);
+    if (!book) { setNotice(t('zlibOpenMissing')); return; }
+    setFinder(false);
+    setOpened([{ vaultId: book.vaultId, file: book.file }]);
+  };
+  // 只填普通任务草稿：引擎、模型与执行位置由主人在任务页选择后发送。
+  const askFinderAgent = async (prompt: string) => {
+    await flushBeforeLeave();
+    const receipt = await store.host.call<CardAiReceipt>('cardAi', { requestId: uniqueId(), title: t('zlibAgentTaskTitle'), prompt });
+    setNotice(t(receipt.disposition === 'draft' ? 'aiDraftReady' : 'aiSubmitted'));
+  };
   return <div ref={shell} className={`bookshelf-shell${lastOpened ? ' bookshelf-reading' : ''}`}>
-    <div className="bookshelf-browser" hidden={!!lastOpened}>
+    <div className="bookshelf-browser" hidden={!!lastOpened || finder}>
       <header className="bookshelf-header"><div><h1>{t('bookshelf')}</h1><p>{tf('bookshelfCount', { n: books.length })} · {t('bookshelfHint')}</p></div>
         <div className="bookshelf-header-actions"><span role="status">{snapshot.loading ? t('syncing') : snapshot.offline ? t('offline') : snapshot.pending.length ? `${snapshot.pending.length} ${t('pending')}` : t('synced')}</span>
+          {findBooks && <button ref={finderOpener} onClick={() => setFinder(true)}><Icon name="search" />{t('zlibFind')}</button>}
           <button onClick={() => void refresh()}><Icon name="refresh" />{t('refresh')}</button>
           <button className="bookshelf-exit" onClick={() => void leave()}><Icon name="back" />{t('back')}</button></div>
       </header>
@@ -146,6 +168,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
         </>}
       </div>
     </div>
+    {finder && findBooks && <BookFinder call={findBooks} close={closeFinder} downloaded={async () => { await refresh(); }} open={openImported} askAgent={askFinderAgent} />}
     {classifying && classification && books.some(book => book.id === classifying) && <BookCategoryEditor key={classifying} bookId={classifying} title={books.find(book => book.id === classifying)!.title} opener={classifyOpener.current} classification={classification}
       edit={async edit => (await editCategory(edit, true))!} readAgain={async () => { categoryGeneration.current++; await store.refresh(); const value = await store.readBookshelf(); setClassification(value); setCategoryError(value.unavailableVaultIds.length ? t('shelfCategoryReadError') : ''); return value; }} close={closeClassification} />}
     {lastOpened && <div className="bookshelf-reader"><DocumentReader key={`${lastOpened.vaultId}:${lastOpened.file.path}:${lastOpened.location ?? ''}`} embedded store={store} vaultId={lastOpened.vaultId} file={lastOpened.file} files={store.files(lastOpened.vaultId)} startEditing={false} initialLocation={lastOpened.location} onClose={close} onOpen={openRelated} notice={setNotice} /></div>}

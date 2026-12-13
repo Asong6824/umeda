@@ -6,13 +6,20 @@ export const VAULT_NOTIFY_FEATURE = 'vault-notify-v1';
 export const VAULT_LIBRARY_FEATURE = 'vault-library-v1';
 export const VAULT_USAGE_FEATURE = 'vault-usage-v1';
 export const VAULT_PURGE_FEATURE = 'vault-purge-v1';
+/** Uploads above the single-request ceiling travel as content-addressed parts. */
+export const VAULT_CHUNKED_FEATURE = 'vault-chunked-v1';
 export const VAULT_CHANGE_NOTICE = 'umeda:vault-changed';
 export function parseVaultChange(value: unknown): { vaultId: string; revision: number } | null {
   if (!value || typeof value !== 'object') return null; const item = value as { vaultId?: unknown; revision?: unknown };
   return isVaultId(item.vaultId) && typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision > 0 ? { vaultId: item.vaultId, revision: item.revision } : null;
 }
 export const VAULT_SYNC_PATH = '/api/vaults';
-export const VAULT_FILE_MAX_BYTES = 32 * 1024 * 1024;
+/** Largest file a library holds. Above the single-request ceiling it travels as parts. */
+export const VAULT_FILE_MAX_BYTES = 200 * 1024 * 1024;
+/** What one HTTP request may carry, and all a relay or client without chunked upload knows. */
+export const VAULT_LEGACY_FILE_MAX_BYTES = 32 * 1024 * 1024;
+/** One immutable content-addressed part. Small enough for a free Worker's memory. */
+export const VAULT_CHUNK_BYTES = 8 * 1024 * 1024;
 export interface VaultInfo { id: string; name: string }
 export interface VaultFile {
   /** Stable across app-managed moves; absent on legacy relays. */
@@ -97,7 +104,9 @@ export function parseVaultUsage(value: unknown): VaultUsage {
     || !count(usage.blobObjects) || !count(usage.blobBytes) || !count(usage.fileLimit) || (usage.fileLimit as number) < 1 || typeof usage.complete !== 'boolean'
     || !count(usage.scannedAt) || (usage.scannedAt as number) < 1
     || (usage.liveObjectBytes as number) > (usage.liveBytes as number)
-    || (usage.liveObjects as number) > (usage.liveFiles as number)) throw new Error('INVALID_VAULT_USAGE');
+    // A large file is several objects, so objects may exceed files; every object still
+    // holds at least one byte.
+    || (usage.liveObjects as number) > (usage.liveBytes as number)) throw new Error('INVALID_VAULT_USAGE');
   // A complete scan can never hold fewer objects than the live manifest references.
   if (usage.complete && ((usage.blobObjects as number) < (usage.liveObjects as number) || (usage.blobBytes as number) < (usage.liveObjectBytes as number)))
     throw new Error('INVALID_VAULT_USAGE');
@@ -126,7 +135,12 @@ export class VaultSyncError extends Error {
   constructor(readonly status: number) { super(`VAULT_SYNC_HTTP_${status}`); }
 }
 export class VaultClient {
-  constructor(readonly baseUrl: string, private readonly request: typeof fetch = fetch) {}
+  constructor(
+    readonly baseUrl: string,
+    private readonly request: typeof fetch = fetch,
+    /** Required only for uploads above the single-request ceiling. */
+    private readonly digest?: (bytes: Uint8Array) => string,
+  ) {}
   private async call<T>(path: string, consume: (response: Response) => Promise<T>, init?: RequestInit, transferBytes = 0): Promise<T> {
     const controller = new AbortController();
     // Large attachments need a transfer budget; metadata still uses the short fixed budget.
@@ -144,9 +158,11 @@ export class VaultClient {
     if (!isVaultId(info.id)) throw new Error('INVALID_VAULT_ID');
     await this.call(`/${info.id}`, async response => { await response.arrayBuffer(); }, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: info.name }) });
   }
-  async changes(id: string, after = 0): Promise<VaultChanges> {
+  /** `maxBytes` states how large a record this caller can hold; a relay that predates
+   * chunked uploads simply never reports anything larger. */
+  async changes(id: string, after = 0, maxBytes = VAULT_FILE_MAX_BYTES): Promise<VaultChanges> {
     if (!isVaultId(id)) throw new Error('INVALID_VAULT_ID');
-    return this.call(`/${id}/changes?after=${after}`, async response => {
+    return this.call(`/${id}/changes?after=${after}&max_bytes=${maxBytes}`, async response => {
       const page = await response.json() as VaultChanges;
       if (!page || !Array.isArray(page.files) || page.files.length > 200 || typeof page.more !== 'boolean'
         || !Number.isSafeInteger(page.cursor) || page.cursor < after || (page.more && page.cursor === after)) throw new Error('INVALID_VAULT_MANIFEST');
@@ -161,9 +177,9 @@ export class VaultClient {
     });
   }
   /** Read-only aggregate. Relays without `vault-usage-v1` answer 404. */
-  async usage(id: string): Promise<VaultUsage> {
+  async usage(id: string, maxBytes = VAULT_FILE_MAX_BYTES): Promise<VaultUsage> {
     if (!isVaultId(id)) throw new Error('INVALID_VAULT_ID');
-    return this.call(`/${id}/usage`, async response => parseVaultUsage(await response.json()));
+    return this.call(`/${id}/usage?max_bytes=${maxBytes}`, async response => parseVaultUsage(await response.json()));
   }
   /**
    * Manual content release. Nothing is removed unless `dryRun` is false. Relays without
@@ -183,6 +199,12 @@ export class VaultClient {
     if (!isVaultId(id) || !isVaultPath(path)) throw new Error('INVALID_VAULT_PATH');
     return `/${id}/file?path=${encodeURIComponent(path)}`;
   }
+  /** Absolute URL of one revision's content, for a client that streams it natively
+   * instead of holding the whole body in memory. */
+  fileUrl(id: string, path: string, revision: number): string {
+    if (!isVaultId(id) || !isVaultPath(path) || !Number.isSafeInteger(revision) || revision < 1) throw new Error('INVALID_VAULT_PATH');
+    return `${this.baseUrl.replace(/\/$/, '')}${VAULT_SYNC_PATH}${this.filePath(id, path)}&revision=${revision}`;
+  }
   async read(id: string, file: VaultFile): Promise<Uint8Array> {
     return this.call(`${this.filePath(id, file.path)}&revision=${file.revision}`, async response => {
       if (Number(response.headers.get('content-length')) > VAULT_FILE_MAX_BYTES) throw new Error('VAULT_FILE_TOO_LARGE');
@@ -193,8 +215,35 @@ export class VaultClient {
   }
   async write(id: string, path: string, bytes: Uint8Array, baseRevision: number): Promise<VaultFile> {
     if (bytes.length > VAULT_FILE_MAX_BYTES) throw new Error('VAULT_FILE_TOO_LARGE');
+    if (bytes.length > VAULT_LEGACY_FILE_MAX_BYTES) return this.writeChunked(id, path, bytes, baseRevision);
     return this.call(this.filePath(id, path), response => response.json(), { method: 'PUT',
       headers: { 'x-vault-base-revision': String(baseRevision) }, body: bytes as unknown as BodyInit }, bytes.length);
+  }
+  /**
+   * Large uploads: each part is stored under its own hash, then one commit records them.
+   * A relay without the routes answers 404, which surfaces as a clear upgrade error
+   * instead of a silent retry of a body it could never accept.
+   */
+  private async writeChunked(id: string, path: string, bytes: Uint8Array, baseRevision: number): Promise<VaultFile> {
+    if (!this.digest) throw new Error('VAULT_CHUNKED_DIGEST_UNAVAILABLE');
+    const parts: Array<{ hash: string; size: number }> = [];
+    for (let offset = 0; offset < bytes.length; offset += VAULT_CHUNK_BYTES) {
+      const part = bytes.subarray(offset, Math.min(offset + VAULT_CHUNK_BYTES, bytes.length));
+      const hash = this.digest(part);
+      try {
+        await this.call(`/${id}/part?hash=${hash}`, async response => { await response.arrayBuffer(); },
+          { method: 'PUT', body: part as unknown as BodyInit }, part.length);
+      } catch (error) {
+        if (error instanceof VaultSyncError && error.status === 404) throw new Error('VAULT_RELAY_CHUNKED_UNSUPPORTED');
+        throw error;
+      }
+      parts.push({ hash, size: part.length });
+    }
+    return this.call(`/${id}/chunk?path=${encodeURIComponent(path)}`, response => response.json(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-vault-base-revision': String(baseRevision) },
+      body: JSON.stringify({ hash: this.digest(bytes), size: bytes.length, parts }),
+    });
   }
   async remove(id: string, path: string, baseRevision: number): Promise<VaultFile> {
     return this.call(this.filePath(id, path), response => response.json(), { method: 'DELETE',

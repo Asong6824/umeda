@@ -33,6 +33,7 @@ export function fixture() {
       return { objects: page.map(key => ({ key, size: blobs.get(key)!.length, uploaded: uploadedAt.get(key) ?? Date.now() })), truncated: keys.length > page.length, ...(keys.length > page.length ? { cursor: page.at(-1) } : {}) };
     },
     async delete(keys: string[]) { for (const key of keys) { blobs.delete(key); uploadedAt.delete(key); } },
+    async head(key: string) { const bytes = blobs.get(key); return bytes ? { size: bytes.length } : null; },
   });
   let offline = false;
   const callHttp = async (path: string, method = 'GET', body?: string, headers?: Record<string, string>) => {

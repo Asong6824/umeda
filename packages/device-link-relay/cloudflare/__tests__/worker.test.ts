@@ -4,7 +4,7 @@
  * Minimal failures: stolen public bootstrap with a changed credential hash; eviction while a
  * join awaits approval; a revoked socket delivering a queued frame. Tier: unit, no real waits.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 // The builtin is provided by workerd; these tests exercise the portable ports.
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
@@ -14,7 +14,7 @@ import { createDeviceCredential, hashSecret } from '../../src/credentials';
 import { UmedaRelay } from '../worker';
 import type { EdgeSocket, ObjectContext, ObjectStorage, RelayEnvironment, SocketAttachment } from '../runtime';
 import type { VaultBucket } from '../vault';
-import { VaultClient, VaultSyncError } from '@cindy/device-link';
+import { VaultClient, VaultSyncError, VAULT_CHUNK_BYTES, VAULT_LEGACY_FILE_MAX_BYTES } from '@cindy/device-link';
 
 class MemoryStorage implements ObjectStorage {
   readonly values = new Map<string, unknown>();
@@ -97,6 +97,7 @@ describe('personal vault files', () => {
         };
       },
       async delete(keys: string[]) { for (const key of keys) { blobs.delete(key); uploadedAt.delete(key); } },
+      async head(key: string) { const raw = blobs.get(key); return raw ? { size: raw.length } : null; },
     });
     h.restore(true);
     const client = new VaultClient('https://relay.invalid', ((input, init) => { const request = new Request(String(input), init); if (init?.body instanceof Uint8Array) request.headers.set('content-length', String(init.body.byteLength)); return h.raw(request); }) as typeof fetch);
@@ -525,6 +526,82 @@ describe('Workers relay public contract', () => {
     expect((await h.raw(new Request(ticket.putUrl, { method: 'PUT', body: 'again' }))).status).toBe(409);
     const second = await (await h.call(`${P}/media/presign-put`, 'POST', { size: 9 * 1024 * 1024, ext: 'bin', contentType: 'application/octet-stream' }, h.owner.credential)).json() as any;
     expect(second.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+});
+
+/**
+ * Value: the >32 MiB path has no other coverage — parts are content-addressed, one commit
+ * records them in order, readers stream them back, and a caller that states a smaller
+ * ceiling (a client that predates chunked upload) is never told about the record.
+ * Minimal failure: a relay that stores parts but records them out of order, or one that
+ * leaks a large record into a manifest an old client would reject outright.
+ * Tier: unit, in-memory ports, no real waits.
+ */
+describe('chunked vault uploads', () => {
+  const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+  function chunkedVault() {
+    const blobs = new Map<string, Uint8Array>();
+    const h = setup({
+      async put(key, value) { blobs.set(key, value.slice()); },
+      async get(key, options) {
+        const raw = blobs.get(key);
+        const bytes = options && raw ? raw.slice(options.range.offset, options.range.offset + options.range.length) : raw;
+        return bytes ? { body: new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } }) } : null;
+      },
+      async list({ prefix, limit, cursor }) {
+        const keys = [...blobs.keys()].filter(key => key.startsWith(prefix) && (!cursor || key > cursor)).sort();
+        const page = keys.slice(0, limit);
+        return {
+          objects: page.map(key => ({ key, size: blobs.get(key)!.length, uploaded: Date.now() })),
+          truncated: keys.length > page.length,
+          ...(keys.length > page.length ? { cursor: page.at(-1) } : {}),
+        };
+      },
+      async delete(keys: string[]) { for (const key of keys) blobs.delete(key); },
+      async head(key: string) { const raw = blobs.get(key); return raw ? { size: raw.length } : null; },
+    });
+    h.restore(true);
+    const client = new VaultClient('https://relay.invalid', ((input, init) => {
+      const request = new Request(String(input), init);
+      if (init?.body instanceof Uint8Array) request.headers.set('content-length', String(init.body.byteLength));
+      return h.raw(request);
+    }) as typeof fetch, digest);
+    return { ...h, client, blobs };
+  }
+
+  it('stores a file above the single-request ceiling and hides it from callers that cannot hold it', async () => {
+    const h = chunkedVault();
+    await h.client.register({ id: 'notes', name: 'Notes' });
+    const size = VAULT_LEGACY_FILE_MAX_BYTES + 1, bytes = new Uint8Array(size);
+    for (let at = 0; at < size; at += 4096) bytes[at] = at % 251;
+    const record = await h.client.write('notes', 'book.pdf', bytes, 0);
+    expect(record.size).toBe(size);
+    expect(record.hash).toBe(digest(bytes));
+    // The parts really are separate objects; nothing was ever one body this large.
+    expect([...h.blobs.keys()].filter(key => key.startsWith('vault-v1/notes/')).length).toBe(Math.ceil(size / VAULT_CHUNK_BYTES));
+    const read = await h.client.read('notes', record);
+    expect(read.length).toBe(size);
+    expect(digest(read)).toBe(record.hash);
+    // A caller that predates chunked upload sends no ceiling and must see nothing it could reject.
+    const legacy = await (await h.call('/api/vaults/notes/changes?after=0')).json() as { files: unknown[] };
+    expect(legacy.files).toEqual([]);
+    expect((await h.client.changes('notes', 0, VAULT_LEGACY_FILE_MAX_BYTES)).files).toEqual([]);
+    const modern = await h.client.changes('notes', 0);
+    expect(modern.files.map(file => file.path)).toEqual(['book.pdf']);
+    // Ranges cross part boundaries.
+    const ranged = await (await h.call(`/api/vaults/notes/file?path=book.pdf&revision=${record.revision}&encoding=base64&offset=${VAULT_CHUNK_BYTES - 2}`)).json() as { data: string };
+    expect(new Uint8Array(Buffer.from(ranged.data, 'base64'))).toEqual(bytes.subarray(VAULT_CHUNK_BYTES - 2, VAULT_CHUNK_BYTES - 2 + 256 * 1024));
+  });
+
+  it('refuses a chunked commit whose parts are missing or mis-sized', async () => {
+    const h = chunkedVault();
+    await h.client.register({ id: 'notes', name: 'Notes' });
+    const part = new TextEncoder().encode('part');
+    expect((await h.raw(new Request(`https://relay.invalid/api/vaults/notes/part?hash=${digest(part)}`, { method: 'PUT', body: part, headers: { 'content-length': String(part.length) } }))).status).toBe(200);
+    const commit = (body: unknown) => h.call('/api/vaults/notes/chunk?path=book.pdf', 'POST', body, undefined, { 'x-vault-base-revision': '0' });
+    expect((await commit({ hash: digest(part), size: part.length, parts: [{ hash: digest(part), size: part.length + 1 }] })).status).toBe(400);
+    expect((await commit({ hash: digest(part), size: part.length, parts: [{ hash: 'a'.repeat(64), size: part.length }] })).status).toBe(409);
+    expect((await commit({ hash: digest(part), size: part.length, parts: [{ hash: digest(part), size: part.length }] })).status).toBe(200);
   });
 });
 

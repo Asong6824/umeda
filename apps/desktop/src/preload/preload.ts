@@ -1166,6 +1166,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => { ipcRenderer.removeListener('kos:state', receive); };
     },
   },
+  zlibrary: {
+    call: (request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; hint: string }> => ipcRenderer.invoke('zlibrary:request', request),
+  },
   appPreferenceControl: {
     onSettingsChanged(listener) {
       const receive = (_event: Electron.IpcRendererEvent, value: Parameters<typeof listener>[0]) => listener(value);

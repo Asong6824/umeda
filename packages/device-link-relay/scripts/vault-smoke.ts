@@ -1,11 +1,12 @@
 /** Integration: real workerd, R2 binding and the production HTTP client; no personal content. */
 import assert from 'node:assert/strict';
-import { VaultClient } from '@cindy/device-link';
+import { createHash } from 'node:crypto';
+import { VaultClient, VAULT_LEGACY_FILE_MAX_BYTES } from '@cindy/device-link';
 import { startCloudflareRelay } from './cloudflare-runtime';
 
 const relay = await startCloudflareRelay(undefined, undefined, true);
 try {
-  const client = new VaultClient(relay.localUrl);
+  const client = new VaultClient(relay.localUrl, undefined, bytes => createHash('sha256').update(bytes).digest('hex'));
   await client.register({ id: 'smoke', name: 'Smoke' });
   const changed = fetch(`${relay.localUrl}/api/vaults/smoke/watch?after=0`).then(response => response.json());
   const bytes = new TextEncoder().encode('# Vault\n来自离线设备的记录');
@@ -69,5 +70,15 @@ try {
   assert.equal(preview.undated, 0);
   assert.equal(preview.complete, true);
   assert.equal((await fetch(`${relay.localUrl}/api/vaults/smoke/purge`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dryRun: true }) })).status, 400);
+  // Real R2 parts above the single-request ceiling: upload, read back, and hide from a
+  // caller that states the old ceiling.
+  const large = Uint8Array.from({ length: VAULT_LEGACY_FILE_MAX_BYTES + 1 }, (_, index) => index % 251);
+  const chunked = await client.write('smoke', 'big.pdf', large, 0);
+  assert.equal(chunked.size, large.length);
+  assert.deepEqual(await client.read('smoke', chunked), large);
+  assert.equal((await client.changes('smoke', chunked.revision - 1, VAULT_LEGACY_FILE_MAX_BYTES)).files.some(file => file.path === 'big.pdf'), false);
+  assert.equal((await client.changes('smoke', chunked.revision - 1)).files.some(file => file.path === 'big.pdf'), true);
+  const spanned = await (await fetch(`${relay.localUrl}/api/vaults/smoke/file?path=big.pdf&revision=${chunked.revision}&encoding=base64&offset=${8 * 1024 * 1024 - 2}`)).json() as { data: string };
+  assert.deepEqual(new Uint8Array(Buffer.from(spanned.data, 'base64')), large.subarray(8 * 1024 * 1024 - 2, 8 * 1024 * 1024 - 2 + 256 * 1024));
   console.log('Vault workerd/R2 integration passed: legacy files, batch/notify/ranges, stable identity, transactional move, historical bytes and CAS restore.');
 } finally { await relay.close(); }

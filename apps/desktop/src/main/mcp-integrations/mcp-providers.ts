@@ -29,6 +29,7 @@ import { createTaskWorktreeHost } from './createTaskWorktree.js';
 import { sessionImportCallbacks } from '../session-import/agentTools.js';
 import { createKnowledgeTools } from '../vault-sync/knowledge.js';
 import { executeBookshelfRequest } from '../kos-library/bookshelf.js';
+import { executeZlibraryRequest } from '../zlibrary/host.js';
 import { getKosLibrary } from '../kos-library/ipc.js';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting.js';
 import { executeWorkRecords } from '../work-records/host.js';
@@ -1051,6 +1052,11 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       bookshelf: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
         await assertCurrent();
         const result = await executeBookshelfRequest((await getKosLibrary()).service, request);
+        await assertCurrent(); return result;
+      }),
+      zlibrary: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
+        await assertCurrent();
+        const result = await executeZlibraryRequest(request);
         await assertCurrent(); return result;
       }),
       workRecordsAvailable: () => activeSelfHostedRelay()?.authMode === 'none',

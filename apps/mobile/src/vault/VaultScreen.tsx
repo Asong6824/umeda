@@ -59,7 +59,7 @@ export default function VaultScreen() {
     try {
       const result = await reader.read(vaultId, entry);
       if (operation.current !== token) return;
-      const text = result.bytes.length <= 512 * 1024 && /\.(md|txt|json|ya?ml|csv)$/i.test(entry.path)
+      const text = result.bytes && result.bytes.length <= 512 * 1024 && /\.(md|txt|json|ya?ml|csv)$/i.test(entry.path)
         ? new TextDecoder().decode(result.bytes) : undefined;
       setDocument({ title: entry.path, text, markdown: /\.md$/i.test(entry.path), uri: result.uri });
     } catch { if (operation.current === token) setError(true); }

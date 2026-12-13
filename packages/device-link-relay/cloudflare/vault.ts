@@ -3,7 +3,9 @@ import { Buffer } from 'node:buffer';
 import {
   isVaultId,
   isVaultPath,
+  VAULT_CHUNK_BYTES,
   VAULT_FILE_MAX_BYTES,
+  VAULT_LEGACY_FILE_MAX_BYTES,
   type VaultFile,
   type VaultInfo,
   type VaultSummary,
@@ -28,9 +30,16 @@ export interface VaultBucket {
   /** R2 `delete`, batched by the caller. The content-addressed objects are immutable, so a
    * release is the only thing that ever removes one. */
   delete(keys: string[]): Promise<unknown>;
+  /** R2 `head`, narrowed to the size a chunked commit verifies before recording it. */
+  head(key: string): Promise<{ size: number } | null>;
 }
 type IndexSummary = Pick<VaultSummary, 'frontmatter' | 'excerpt' | 'indexError'>;
-type IndexedFile = VaultFile & { summary?: IndexSummary };
+/** Content-addressed objects a record is made of: one object, or ordered parts above the
+ * single-request ceiling. Parts are immutable objects too, so release treats them alike. */
+type ContentPart = { hash: string; size: number };
+type IndexedFile = VaultFile & { summary?: IndexSummary; parts?: ContentPart[] };
+const contentParts = (file: IndexedFile): ContentPart[] =>
+  file.parts?.length ? file.parts : file.hash ? [{ hash: file.hash, size: file.size }] : [];
 function summary(bytes: Uint8Array): IndexSummary {
   const text = new TextDecoder().decode(bytes.subarray(0, 20 * 1024));
   const match = /^(?:\uFEFF)?---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/.exec(text);
@@ -75,6 +84,15 @@ const json = (data: unknown) =>
   Response.json(data, {
     headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
   });
+/** A caller states how large a file it can hold; without the parameter it is the
+ * pre-chunked ceiling, so a client that predates chunked uploads still sees a manifest
+ * it can validate. */
+const requestedMaxBytes = (url: URL): number => {
+  const value = url.searchParams.has('max_bytes') ? Number(url.searchParams.get('max_bytes')) : VAULT_LEGACY_FILE_MAX_BYTES;
+  if (!Number.isSafeInteger(value) || value < 1 || value > VAULT_FILE_MAX_BYTES)
+    throw new RelayError('BAD_REQUEST', 'invalid max bytes');
+  return value;
+};
 
 interface FileIndex {
   byPath: Map<string, IndexedFile>;
@@ -198,7 +216,7 @@ export class CloudVault {
    * counted from object storage itself, because superseded versions and the content of
    * deleted documents are never removed there. Cached briefly and dropped on every write.
    */
-  private async usage(id: string): Promise<Response> {
+  private async usage(id: string, maxBytes: number): Promise<Response> {
     const cached = this.usageCache.get(id);
     if (cached && Date.now() - cached.at < USAGE_TTL_MS) return json(cached.value);
     const live = await this.metadata(async () => {
@@ -206,10 +224,13 @@ export class CloudVault {
       let liveFiles = 0, liveBytes = 0, tombstones = 0;
       const objects = new Map<string, number>();
       for (const file of byPath.values()) {
+        // A client that cannot hold a file is never told about it, so its own arithmetic
+        // (one live object per live file at most) keeps holding.
+        if (file.size > maxBytes) continue;
         if (file.deleted) { tombstones += 1; continue; }
         liveFiles += 1;
         liveBytes += file.size;
-        if (file.hash) objects.set(file.hash, file.size);
+        for (const part of contentParts(file)) objects.set(part.hash, part.size);
       }
       let liveObjectBytes = 0;
       for (const size of objects.values()) liveObjectBytes += size;
@@ -280,20 +301,20 @@ export class CloudVault {
       }
       // Current content is never released, whatever the caller selected.
       const kept = new Set<string>();
-      for (const file of current.values()) if (!file.deleted && file.hash) kept.add(file.hash);
+      for (const file of current.values()) if (!file.deleted) for (const part of contentParts(file)) kept.add(part.hash);
       const retired: IndexedFile[] = [];
       let revision = 0;
       for (const record of history.values()) {
         revision = Math.max(revision, record.revision);
         if (!record.hash) continue;
         const state = documents.get(documentId(id, record));
-        if (!state) { kept.add(record.hash); continue; }
+        if (!state) { for (const part of contentParts(record)) kept.add(part.hash); continue; }
         // A deleted document is released by when it was deleted; the superseded versions of
         // a live document by when each version was written.
         const inScope = state.live ? historyVersions : deletedDocuments;
         const at = state.live ? record.modifiedAt : state.deletedAt;
         if (inScope && (cutoff === null || at <= cutoff)) retired.push(record);
-        else kept.add(record.hash);
+        else for (const part of contentParts(record)) kept.add(part.hash);
       }
       const doomed: string[] = [], doomedHashes = new Set<string>();
       let bytes = 0, retained = 0, undated = 0, cursor: string | undefined, pages = 0, complete = true;
@@ -315,7 +336,8 @@ export class CloudVault {
         cursor = page.truncated ? page.cursor : undefined;
         if (cursor && ++pages >= PURGE_OBJECT_PAGES) { complete = false; break; }
       } while (cursor);
-      const purgedRevisions = retired.filter((record) => doomedHashes.has(record.hash!)).map((record) => record.revision);
+      // A version counts as released only once every object it is made of is gone.
+      const purgedRevisions = retired.filter((record) => contentParts(record).every((part) => doomedHashes.has(part.hash))).map((record) => record.revision);
       if (!dryRun && doomed.length) {
         // Markers first: a failure between the two steps leaves content unreachable rather
         // than a record that claims restorable content, and a repeated release finishes it.
@@ -360,14 +382,115 @@ export class CloudVault {
     this.summaries.set(key, work);
     return work;
   }
+  /** The single metadata commit behind every accepted write, deletion and chunked upload. */
+  private async commit(
+    id: string,
+    path: string,
+    base: number,
+    content: { hash: string | null; size: number; parts?: ContentPart[]; prepared?: IndexSummary },
+    writing: boolean,
+  ): Promise<Response> {
+    const fileKey = this.fileKey(id, path);
+    try {
+      const file = await this.metadata(async () => {
+        const current = await this.storage.get<IndexedFile>(fileKey);
+        if (
+          (writing && current && !current.deleted && current.hash === content.hash) ||
+          (!writing && current?.deleted)
+        ) {
+          if (current) this.remember(id, current);
+          return current!;
+        }
+        if ((current?.revision ?? 0) !== base) throw new RelayError('CONFLICT', 'file changed');
+        if (!current) {
+          if (!writing) throw new RelayError('NOT_FOUND', 'file not found');
+          if ((await this.index(id)).byPath.size >= VAULT_FILE_LIMIT)
+            throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
+        }
+        const seqKey = `${ROOT}seq:${id}`,
+          revision = ((await this.storage.get<number>(seqKey)) ?? 0) + 1;
+        await this.storage.put(seqKey, revision);
+        const file: IndexedFile = {
+          documentId: current && !current.movedTo ? documentId(id, current) : randomUUID(),
+          ...(current?.aliases && !current.movedTo ? { aliases: current.aliases } : {}),
+          path,
+          revision,
+          hash: content.hash,
+          size: content.size,
+          deleted: !writing,
+          modifiedAt: Date.now(),
+          ...(content.parts ? { parts: content.parts } : {}),
+          ...(content.prepared ? { summary: content.prepared } : {}),
+        };
+        await this.storage.put(`${ROOT}history:${id}:${revision}`, file);
+        await this.storage.put(this.versionKey(id, file), file);
+        await this.storage.put(fileKey, file);
+        this.remember(id, file);
+        return file;
+      });
+      this.notify(id, file.revision);
+      return json(publicFile(file, id));
+    } catch (error) {
+      this.indexes.delete(id);
+      for (const listener of this.waiters.get(id) ?? []) listener();
+      throw error;
+    }
+  }
+  /** Content of one record as a single stream, pulling one object at a time so a large
+   * book never lands in a Worker's memory. */
+  private contentStream(id: string, file: IndexedFile): ReadableStream<Uint8Array> {
+    const keys = contentParts(file).map((part) => `vault-v1/${id}/${part.hash}`);
+    let index = 0;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    return new ReadableStream<Uint8Array>({
+      pull: async (controller) => {
+        try {
+          for (;;) {
+            if (!reader) {
+              if (index >= keys.length) { controller.close(); return; }
+              const object = await this.bucket.get(keys[index++]);
+              if (!object) throw new RelayError('STATE_INVALID', 'file content missing');
+              reader = object.body.getReader();
+            }
+            const chunk = await reader.read();
+            if (chunk.done) { reader.releaseLock(); reader = null; continue; }
+            controller.enqueue(chunk.value);
+            return;
+          }
+        } catch (error) { controller.error(error); }
+      },
+      cancel: async (reason) => { await reader?.cancel(reason).catch(() => undefined); },
+    });
+  }
+  /** A byte range across however many objects a record is made of. */
+  private async rangeBytes(id: string, file: IndexedFile, offset: number, length: number): Promise<Uint8Array> {
+    const chunks: Uint8Array[] = [];
+    let within = offset, remaining = length;
+    for (const part of contentParts(file)) {
+      if (!remaining) break;
+      if (within >= part.size) { within -= part.size; continue; }
+      const take = Math.min(remaining, part.size - within);
+      const object = await this.bucket.get(`vault-v1/${id}/${part.hash}`, { range: { offset: within, length: take } });
+      if (!object) throw new RelayError('STATE_INVALID', 'file content missing');
+      chunks.push(new Uint8Array(await new Response(object.body).arrayBuffer()));
+      remaining -= take;
+      within = 0;
+    }
+    if (remaining) throw new RelayError('STATE_INVALID', 'file content missing');
+    return Buffer.concat(chunks);
+  }
   private async page(
     id: string,
     after: number,
     indexed: boolean,
     budget: number | null,
+    maxBytes: number,
   ): Promise<Response> {
     const candidates = await this.metadata(async () => {
-      const { ordered } = await this.index(id);
+      const { ordered: all } = await this.index(id);
+      // Records a caller cannot hold are invisible to it; their deletion markers (size 0)
+      // still arrive, so an old client never resurrects a file it cannot see.
+      const ordered = all.filter((file) => file.size <= maxBytes);
       let low = 0,
         high = ordered.length;
       while (low < high) {
@@ -496,9 +619,10 @@ export class CloudVault {
           if (await this.storage.get(this.purgedKey(id, Number(selectedRevision)))) throw new RelayError('NOT_FOUND', 'version content purged');
           return historical;
         });
-        const object = await this.bucket.get(`vault-v1/${id}/${file.hash}`);
-        if (!object) throw new RelayError('NOT_FOUND', 'version content unavailable');
-        return new Response(object.body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+        const [first] = contentParts(file);
+        if (!first || !(await this.bucket.head(`vault-v1/${id}/${first.hash}`)))
+          throw new RelayError('NOT_FOUND', 'version content unavailable');
+        return new Response(this.contentStream(id, file), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
       }
       return this.metadata(async () => {
         const current = await this.storage.get<IndexedFile>(this.fileKey(id, selected));
@@ -526,9 +650,9 @@ export class CloudVault {
           if (await this.storage.get(this.purgedKey(id, Number(body.revision)))) throw new RelayError('NOT_FOUND', 'version content purged');
           return record;
         });
-        const content = await this.bucket.get(`vault-v1/${id}/${version.hash}`);
-        if (!content) throw new RelayError('NOT_FOUND', 'version content unavailable');
-        await content.body.cancel();
+        const [first] = contentParts(version);
+        if (!first || !(await this.bucket.head(`vault-v1/${id}/${first.hash}`)))
+          throw new RelayError('NOT_FOUND', 'version content unavailable');
       }
       const files = await this.metadata(async () => {
         const pathCount = (await this.index(id)).byPath.size;
@@ -582,10 +706,86 @@ export class CloudVault {
         : null;
       if (budget !== null && (!Number.isSafeInteger(budget) || budget < 131072 || budget > 1048576))
         throw new RelayError('BAD_REQUEST', 'invalid page budget');
-      return this.page(id, after, action === 'index', action === 'index' ? budget : null);
+      return this.page(id, after, action === 'index', action === 'index' ? budget : null, requestedMaxBytes(url));
     }
-    if (action === 'usage' && request.method === 'GET') return this.usage(id);
+    if (action === 'usage' && request.method === 'GET') return this.usage(id, requestedMaxBytes(url));
     if (action === 'purge' && request.method === 'POST') return this.purge(id, request);
+    if (action === 'part' && request.method === 'PUT') {
+      const hash = url.searchParams.get('hash') ?? '';
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw new RelayError('BAD_REQUEST', 'invalid part hash');
+      const declared = Number(request.headers.get('content-length') ?? VAULT_CHUNK_BYTES);
+      if (!Number.isSafeInteger(declared) || declared < 0 || declared > VAULT_CHUNK_BYTES)
+        throw new RelayError('PAYLOAD_TOO_LARGE', 'vault part too large');
+      const release = await this.reserve(Math.max(131072, declared) * 2, request.signal);
+      try {
+        const reader = request.body?.getReader(),
+          chunks: Uint8Array[] = [];
+        let size = 0;
+        if (reader)
+          try {
+            while (true) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              size += chunk.value.length;
+              if (size > declared || size > VAULT_CHUNK_BYTES) {
+                await reader.cancel();
+                throw new RelayError('PAYLOAD_TOO_LARGE', 'vault part too large');
+              }
+              chunks.push(chunk.value);
+            }
+          } finally {
+            reader.releaseLock();
+          }
+        const bytes = Buffer.concat(chunks);
+        // The part is stored under its own hash, so a mismatch can never land under a key
+        // that claims different content.
+        if (createHash('sha256').update(bytes).digest('hex') !== hash)
+          throw new RelayError('BAD_REQUEST', 'part hash mismatch');
+        await this.bucket.put(`vault-v1/${id}/${hash}`, bytes);
+        return json({ hash, size: bytes.length });
+      } finally {
+        release();
+      }
+    }
+    if (action === 'chunk' && request.method === 'POST') {
+      const path = url.searchParams.get('path');
+      if (!isVaultPath(path)) throw new RelayError('BAD_REQUEST', 'invalid vault path');
+      const base = Number(request.headers.get('x-vault-base-revision'));
+      if (!request.headers.has('x-vault-base-revision') || !Number.isSafeInteger(base) || base < 0)
+        throw new RelayError('BAD_REQUEST', 'base revision required');
+      const body = await readJson(request);
+      const parts: ContentPart[] = Array.isArray(body.parts) ? body.parts : [];
+      const hash = typeof body.hash === 'string' ? body.hash : '',
+        size = Number(body.size);
+      if (
+        !/^[a-f0-9]{64}$/.test(hash) || !Number.isSafeInteger(size) || size < 1 || size > VAULT_FILE_MAX_BYTES
+        || !parts.length || parts.length > Math.ceil(VAULT_FILE_MAX_BYTES / VAULT_CHUNK_BYTES)
+        || parts.some((part) => !part || !/^[a-f0-9]{64}$/.test(part.hash)
+          || !Number.isSafeInteger(part.size) || part.size < 1 || part.size > VAULT_CHUNK_BYTES)
+        || parts.reduce((total, part) => total + part.size, 0) !== size
+      ) throw new RelayError('BAD_REQUEST', 'invalid chunked content');
+      const fileKey = this.fileKey(id, path);
+      const previous = await this.metadata(() => this.storage.get<IndexedFile>(fileKey));
+      if (previous && !previous.deleted && previous.hash === hash) {
+        this.notify(id, previous.revision);
+        return json(publicFile(previous, id));
+      }
+      if ((previous?.revision ?? 0) !== base) throw new RelayError('CONFLICT', 'file changed');
+      if (
+        !previous &&
+        (await this.metadata(async () => (await this.index(id)).byPath.size)) >= VAULT_FILE_LIMIT
+      ) throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
+      // Every part is already an immutable content-addressed object. A missing or resized
+      // part is refused before anything is recorded; an abandoned upload leaves only
+      // unreferenced objects, which the existing release route already reclaims.
+      for (const part of parts) {
+        const stored = await this.bucket.head(`vault-v1/${id}/${part.hash}`);
+        // The client uploaded these parts moments ago; a missing one means it must upload
+        // again, which is a conflict to resolve rather than a relay fault.
+        if (!stored || stored.size !== part.size) throw new RelayError('CONFLICT', 'part missing');
+      }
+      return this.commit(id, path, base, { hash, size, parts }, true);
+    }
     if (action !== 'file' && action !== 'stat')
       throw new RelayError('NOT_FOUND', 'vault route not found');
     const path = url.searchParams.get('path');
@@ -606,13 +806,7 @@ export class CloudVault {
           length = Math.min(256 * 1024, current.size - offset);
         if (!Number.isSafeInteger(offset) || offset < 0 || offset > current.size)
           throw new RelayError('BAD_REQUEST', 'invalid offset');
-        const object = length
-          ? await this.bucket.get(`vault-v1/${id}/${current.hash}`, { range: { offset, length } })
-          : null;
-        if (length && !object) throw new RelayError('STATE_INVALID', 'file content missing');
-        const bytes = object
-          ? Buffer.from(await new Response(object.body).arrayBuffer())
-          : Buffer.alloc(0);
+        const bytes = length ? Buffer.from(await this.rangeBytes(id, current, offset, length)) : Buffer.alloc(0);
         return json({
           data: bytes.subarray(0, length).toString('base64'),
           offset,
@@ -620,9 +814,7 @@ export class CloudVault {
           size: current.size,
         });
       }
-      const object = await this.bucket.get(`vault-v1/${id}/${current.hash}`);
-      if (!object) throw new RelayError('STATE_INVALID', 'file content missing');
-      return new Response(object.body, {
+      return new Response(this.contentStream(id, current), {
         headers: {
           'content-type':
             encoding === 'text' && /\.(md|txt|json|ya?ml|csv)$/i.test(path)
@@ -645,8 +837,10 @@ export class CloudVault {
       size = 0,
       prepared: IndexSummary | undefined;
     if (writing) {
-      const declared = Number(request.headers.get('content-length') ?? VAULT_FILE_MAX_BYTES);
-      if (!Number.isSafeInteger(declared) || declared < 0 || declared > VAULT_FILE_MAX_BYTES)
+      // One request still carries the whole body, so it keeps the pre-chunked ceiling;
+      // anything larger arrives through `part` + `chunk`.
+      const declared = Number(request.headers.get('content-length') ?? VAULT_LEGACY_FILE_MAX_BYTES);
+      if (!Number.isSafeInteger(declared) || declared < 0 || declared > VAULT_LEGACY_FILE_MAX_BYTES)
         throw new RelayError('PAYLOAD_TOO_LARGE', 'vault file too large');
       const release = await this.reserve(Math.max(131072, declared) * 2, request.signal);
       try {
@@ -658,7 +852,7 @@ export class CloudVault {
               const chunk = await reader.read();
               if (chunk.done) break;
               size += chunk.value.length;
-              if (size > declared || size > VAULT_FILE_MAX_BYTES) {
+              if (size > declared || size > VAULT_LEGACY_FILE_MAX_BYTES) {
                 await reader.cancel();
                 throw new RelayError('PAYLOAD_TOO_LARGE', 'vault file too large');
               }
@@ -689,48 +883,6 @@ export class CloudVault {
         release();
       }
     }
-    try {
-      const file = await this.metadata(async () => {
-        const current = await this.storage.get<IndexedFile>(fileKey);
-        if (
-          (writing && current && !current.deleted && current.hash === hash) ||
-          (!writing && current?.deleted)
-        ) {
-          if (current) this.remember(id, current);
-          return current!;
-        }
-        if ((current?.revision ?? 0) !== base) throw new RelayError('CONFLICT', 'file changed');
-        if (!current) {
-          if (!writing) throw new RelayError('NOT_FOUND', 'file not found');
-          if ((await this.index(id)).byPath.size >= VAULT_FILE_LIMIT)
-            throw new RelayError('QUOTA_EXCEEDED', 'vault file count exceeded');
-        }
-        const seqKey = `${ROOT}seq:${id}`,
-          revision = ((await this.storage.get<number>(seqKey)) ?? 0) + 1;
-        await this.storage.put(seqKey, revision);
-        const file: IndexedFile = {
-          documentId: current && !current.movedTo ? documentId(id, current) : randomUUID(),
-          ...(current?.aliases && !current.movedTo ? { aliases: current.aliases } : {}),
-          path,
-          revision,
-          hash,
-          size,
-          deleted: !writing,
-          modifiedAt: Date.now(),
-          ...(prepared ? { summary: prepared } : {}),
-        };
-        await this.storage.put(`${ROOT}history:${id}:${revision}`, file);
-        await this.storage.put(this.versionKey(id, file), file);
-        await this.storage.put(fileKey, file);
-        this.remember(id, file);
-        return file;
-      });
-      this.notify(id, file.revision);
-      return json(publicFile(file, id));
-    } catch (error) {
-      this.indexes.delete(id);
-      for (const listener of this.waiters.get(id) ?? []) listener();
-      throw error;
-    }
+    return this.commit(id, path, base, { hash, size, ...(prepared ? { prepared } : {}) }, writing);
   }
 }

@@ -1,7 +1,7 @@
 .bookshelf-shell { display: flex; position: relative; flex-direction: column; min-width: 0; min-height: 0; height: 100%; width: 100%; background: var(--w-bg); color: var(--w-text); font: 400 15px/1.5 var(--font-text); }
 .bookshelf-browser { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .bookshelf-browser[hidden] { display: none; }
-.bookshelf-browser button,.bookshelf-browser select { font: inherit; color: var(--w-text); background: transparent; border: 1px solid var(--w-line); border-radius: 9999px; min-height: 36px; padding: 6px 12px; cursor: pointer; }
+.bookshelf-browser button,.bookshelf-browser select,.finder-screen button,.finder-screen select { font: inherit; color: var(--w-text); background: transparent; border: 1px solid var(--w-line); border-radius: 9999px; min-height: 36px; padding: 6px 12px; cursor: pointer; }
 .bookshelf-shell button:hover { background: var(--w-hover); }
 .bookshelf-shell button:disabled { color: var(--w-faint); cursor: default; }
 .bookshelf-shell button:focus-visible,.bookshelf-shell select:focus-visible,.bookshelf-search:focus-within { box-shadow: 0 0 0 2px var(--w-text); }
@@ -29,6 +29,65 @@
 .bookshelf-category-form input:focus-visible { box-shadow: 0 0 0 2px var(--w-text); }
 .bookshelf-category-form p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--w-text-2); }
 .bookshelf-category-error { display: flex; align-items: center; gap: 12px; padding: 0 28px 16px; font-size: 13px; color: var(--w-text-2); }
+.finder-screen { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.finder-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.finder-heading h1 { margin: 0; }
+.finder-heading p { margin: 2px 0 0; font-size: 13px; color: var(--w-text-2); }
+.finder-back { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+/* 基础胶囊规则是 `.finder-screen button`（0,1,1），主按钮与已入库态必须写得比它更具体才生效。 */
+.finder-screen .finder-primary { background: var(--w-strong); color: var(--w-on-strong); border-color: var(--w-strong); }
+.finder-screen .finder-primary:disabled { background: transparent; color: var(--w-faint); border-color: var(--w-line); }
+.bookshelf-shell .finder-primary:hover:not(:disabled) { background: var(--w-text-2); border-color: var(--w-text-2); }
+.finder-toolbar .finder-search { max-width: 760px; min-height: 48px; padding: 0 16px; }
+.finder-toolbar .finder-search input { min-height: 46px; font-size: 16px; }
+/* 与搜索框同排的按钮跟着放大到 44px（锁定草图的比例），36px 夹在 48px 搜索框旁明显不齐。 */
+.finder-toolbar button { min-height: 44px; padding: 8px 16px; }
+.finder-agent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; padding: 0 28px 12px; font-size: 13px; color: var(--w-text-2); }
+.bookshelf-shell .finder-link { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--w-text); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.bookshelf-shell .finder-link:hover { background: transparent; color: var(--w-text-2); }
+.finder-agent-form { display: flex; flex-direction: column; gap: 8px; max-width: 760px; margin: 0; padding: 0 28px 16px; }
+.finder-agent-form textarea { font: inherit; color: var(--w-text); background: var(--w-surface); border: 1px solid var(--w-line); border-radius: 12px; padding: 10px 12px; resize: vertical; caret-color: var(--caret-accent, var(--w-text)); }
+.finder-agent-form textarea:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--w-text); }
+.finder-agent-form>div { display: flex; gap: 8px; }
+.finder-notice,.finder-error,.finder-status { margin: 0; padding: 0 28px 12px; font-size: 13px; color: var(--w-text-2); }
+.finder-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--w-text); }
+.finder-status { padding: 16px 28px; }
+/* 整页只有这一个滚动区：诊断随内容一起滚，不开嵌套滚动条。 */
+.finder-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--w-line-strong) var(--w-bg); }
+.finder-body .finder-diagnostics { margin: 16px 28px 0; }
+.finder-scroll .finder-diagnostics { margin: 0 0 20px; }
+.finder-diagnostics { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--w-line); border-radius: 12px; background: var(--w-surface); }
+.finder-diagnostics>header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.finder-diagnostics h2 { margin: 0; font: 500 15px/1.5 var(--font-text); }
+.finder-diagnostics p { margin: 4px 0 0; max-width: 60ch; font-size: 13px; color: var(--w-text-2); }
+.finder-diagnostics-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 镜像按状态读：圆点与右侧状态字承担语义，域名只是名字，不靠整行变灰表达失败。 */
+.finder-diagnostics .finder-mirror-summary { margin: 0; color: var(--w-text-2); font-variant-numeric: tabular-nums; }
+.finder-mirrors { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 10px 28px; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--w-line); list-style: none; }
+.finder-mirrors li { display: grid; grid-template-columns: 8px minmax(0,1fr) auto; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.finder-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--w-success); }
+.finder-unreachable .finder-dot { background: var(--w-clay); }
+.finder-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--w-text); }
+.finder-unreachable .finder-host { color: var(--w-text-2); }
+.finder-current { margin-left: 6px; padding: 1px 8px; border: 1px solid var(--w-line); border-radius: 9999px; background: var(--w-hover); color: var(--w-text-2); font-size: 11px; }
+.finder-latency { color: var(--w-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.finder-unreachable .finder-latency { color: var(--w-clay); }
+.finder-login { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 480px; padding: 24px 28px; }
+.finder-login label { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 13px; }
+.finder-login input { min-height: 36px; padding: 6px 12px; font: inherit; color: var(--w-text); background: var(--w-surface); border: 1px solid var(--w-line); border-radius: 9999px; caret-color: var(--caret-accent, var(--w-text)); }
+.finder-login input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--w-text); }
+.finder-login p { margin: 0; font-size: 12px; color: var(--w-text-2); }
+.finder-login .finder-status,.finder-login .finder-error { padding: 0; }
+.finder-blocked { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--w-clay-line); border-radius: 12px; background: var(--w-clay-soft); }
+.finder-blocked strong { font: 500 14px/1.5 var(--font-text); }
+.finder-blocked p { margin: 0; font-size: 13px; color: var(--w-text-2); }
+.finder-book-action { padding-top: 10px; }
+.finder-book-action button { width: 100%; }
+.finder-screen .finder-owned { border-color: var(--w-line); color: var(--w-text-2); background: var(--w-hover); }
+.finder-skeleton-lines { display: flex; flex-direction: column; gap: 8px; padding: 12px 2px 0; }
+.finder-skeleton-lines i { display: block; height: 10px; border-radius: 5px; background: var(--w-hover); }
+.finder-skeleton-lines i:first-child { height: 14px; width: 80%; }
+.finder-skeleton-lines i:last-child { width: 55%; }
 .bookshelf-book-categories { margin-top: auto; padding-top: 8px; }
 .bookshelf-book-categories>button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .bookshelf-category-layer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--w-text); font: inherit; }
@@ -104,6 +163,8 @@
 :root[data-platform="mobile"] .bookshelf-shell { height: 100dvh; }
 :root[data-platform="mobile"] .bookshelf-browser button,
 :root[data-platform="mobile"] .bookshelf-browser select,
+:root[data-platform="mobile"] .finder-screen button,
+:root[data-platform="mobile"] .finder-screen select,
 :root[data-platform="mobile"] .bookshelf-search input,
 :root[data-platform="mobile"] .bookshelf-category-form input,
 :root[data-platform="mobile"] .bookshelf-category-editor button,
@@ -114,11 +175,16 @@
   .bookshelf-toolbar { padding: 12px 16px; }
   .bookshelf-category-bar { padding: 0 16px 12px; }
   .bookshelf-category-form,.bookshelf-category-error { padding: 0 16px 12px; }
-  .bookshelf-browser button,.bookshelf-browser select,.bookshelf-search input,.bookshelf-category-form input,.bookshelf-category-editor button,.bookshelf-category-editor input:not([type="checkbox"]),.bookshelf-category-options label { min-width: 44px; min-height: 44px; }
+  .bookshelf-browser button,.bookshelf-browser select,.finder-screen button,.finder-screen select,.bookshelf-search input,.bookshelf-category-form input,.bookshelf-category-editor button,.bookshelf-category-editor input:not([type="checkbox"]),.bookshelf-category-options label { min-width: 44px; min-height: 44px; }
   .bookshelf-category-layer::backdrop { background: var(--w-scrim); }
   .bookshelf-category-editor { max-height: min(620px,calc(var(--category-viewport-height,100dvh) - 16px)); }
   .bookshelf-category-editor>footer { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
   .bookshelf-search { flex-basis: 100%; max-width: none; }
   .bookshelf-scroll { padding: 8px 16px 24px; }
   .bookshelf-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 14px; }
+  .finder-agent,.finder-agent-form,.finder-notice,.finder-error,.finder-status { padding-inline: 16px; }
+  .finder-body .finder-diagnostics { margin-inline: 16px; }
+  .finder-login { padding: 16px; }
+  .finder-heading { align-items: flex-start; }
+  .finder-toolbar .finder-search,.finder-toolbar .finder-search input { min-height: 44px; }
 }

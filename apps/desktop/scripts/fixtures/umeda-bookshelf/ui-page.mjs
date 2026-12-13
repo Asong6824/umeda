@@ -29,7 +29,8 @@ async function assertBookAlignment(page) {
       const row = Math.round(book.getBoundingClientRect().top);
       const top = selector => book.querySelector(selector).getBoundingClientRect().top;
       (result[row] ??= []).push({ author: top('.bookshelf-book-copy>span'), format: top('.bookshelf-book-meta'),
-        vault: book.querySelectorAll('.bookshelf-book-meta')[1].getBoundingClientRect().top,
+        // 格式与资料库名现在同处一行 `.bookshelf-book-meta`，第二个 span 才是资料库名。
+        vault: book.querySelectorAll('.bookshelf-book-meta span')[1].getBoundingClientRect().top,
         action: top('.bookshelf-book-categories>button') });
     }
     return Object.values(result);

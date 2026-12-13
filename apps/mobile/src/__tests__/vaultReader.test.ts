@@ -29,9 +29,18 @@ vi.mock('expo-file-system', () => ({
     uri: string;
     constructor(parent: { uri: string }, name: string) { this.uri = `${parent.uri}/${name}`; }
     get exists() { return memory.files.has(this.uri); }
+    get size() { return memory.files.get(this.uri)?.length ?? 0; }
     async bytes() { return memory.files.get(this.uri)!.slice(); }
+    async digest() { return bytesToHex(sha256(memory.files.get(this.uri)!)); }
     write(bytes: Uint8Array) { memory.files.set(this.uri, bytes.slice()); }
     delete() { memory.files.delete(this.uri); }
+    async move(destination: { uri: string }) { memory.files.set(destination.uri, memory.files.get(this.uri)!); memory.files.delete(this.uri); }
+    static async downloadFileAsync(url: string, destination: { uri: string }) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`UnableToDownload ${response.status}`);
+      memory.files.set(destination.uri, new Uint8Array(await response.arrayBuffer()));
+      return destination;
+    }
   },
 }));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ getActiveSelfHostedRelay: () => memory.route }));
@@ -109,6 +118,26 @@ describe('mobile Vault offline reader', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { memory.route = null; return new Response(bytes); }));
     await expect(createMobileVaultReader().read('notes', entry)).rejects.toThrow('VAULT_ROUTE_CHANGED');
     expect(memory.files.size).toBe(0);
+  });
+  // Unit: a book above the inline-preview ceiling must stream to disk and never enter the JS heap;
+  // prior tests only covered small Markdown that the viewer decodes inline.
+  // Minimal input: one 600 KiB PDF revision declared with the 200 MiB ceiling.
+  it('streams a large document to disk without materializing its bytes', async () => {
+    const book = new Uint8Array(600 * 1024).fill(7);
+    const bookEntry = { path: 'books/manual.pdf', revision: 1, hash: bytesToHex(sha256(book)), size: book.length, deleted: false, modifiedAt: 1 };
+    const seen: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      seen.push(url);
+      return url.endsWith('/api/vaults') ? Response.json({ vaults: [{ id: 'notes', name: 'Notes' }] })
+        : url.includes('/changes') ? Response.json({ files: [bookEntry], cursor: 1, more: false }) : new Response(book);
+    }));
+    const reader = createMobileVaultReader();
+    await reader.refresh();
+    const result = await reader.read('notes', bookEntry);
+    expect(result.bytes).toBeUndefined();
+    expect(result.uri.endsWith('.pdf')).toBe(true);
+    expect(seen.some(url => url.includes('max_bytes=209715200'))).toBe(true);
+    expect([...memory.files.keys()].filter(uri => uri.endsWith('.part'))).toEqual([]);
   });
   // Unit: socket hints may arrive after the view changed owner/relay. They must not enter a new scope.
   it('delivers only current-owner, current-route Vault hints and detaches listeners', () => {

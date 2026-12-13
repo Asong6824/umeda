@@ -65,6 +65,16 @@ function createHost(navigateHome: () => void, openNewTask: () => void, owner: Wo
           || !(await window.electronAPI.openExternal(url.href)).success) throw new Error('无法打开此链接。');
         return undefined as T;
       }
+      if (operation === 'zlibrary') {
+        const reply = await window.electronAPI.zlibrary.call(payload);
+        if (!reply.ok) {
+          // 界面要按错误码分流（连不上／登录失效／额度用完），不能只看提示文字。
+          const failure = new Error(reply.hint) as Error & { code?: string };
+          failure.code = reply.error;
+          throw failure;
+        }
+        return reply.result as T;
+      }
       if (operation === 'cardAi') return submitKosCardAi(payload, openNewTask) as T;
       if (operation === 'navigateHome') { navigateHome(); return undefined as T; }
       throw new Error('UNSUPPORTED_KOS_OPERATION');

@@ -44,6 +44,7 @@ async function setup() {
       };
     },
     async delete(keys: string[]) { for (const key of keys) blobs.delete(key); },
+    async head(key: string) { const bytes = blobs.get(key); return bytes ? { size: bytes.byteLength } : null; },
   });
   const client = new VaultClient('https://relay.invalid', (async (input, init) => {
     try { return await cloud.handle(new Request(String(input), init)); }

@@ -138,6 +138,48 @@ workerd/R2 `scripts/vault-smoke.ts` 与 `pnpm --filter @cindy/device-link-relay 
 真实 workerd/R2 `scripts/vault-smoke.ts`（真实 R2 的 `list.uploaded` 与 `delete`）与
 跨端服务测试。
 
+## Umeda Vault 大文件分块上传（2026-12-13，加性写能力）
+
+个人 `UMEDA_AUTH_MODE=none` Worker 在 `relay/info.features` 追加声明 `vault-chunked-v1`；
+路由是加性的，旧客户端与旧中转都继续工作。
+
+**为什么需要**：Cloudflare 免费版单次请求体上限 100 MB、Worker 内存 128 MB，32 MiB 以上
+的整包上传既发不出去也放不进内存；桌面与手机也都不该为一本 200 MB 的书把整份内容
+读进内存两次。
+
+**协议**（`packages/device-link/src/vaultSync.ts` 与 `cloudflare/vault.ts`）：
+
+- 常量：`VAULT_FILE_MAX_BYTES = 200 MiB`（单文件上限）、`VAULT_LEGACY_FILE_MAX_BYTES =
+  32 MiB`（单次请求上限，也是旧客户端唯一知道的上限）、`VAULT_CHUNK_BYTES = 8 MiB`。
+- 上传：`PUT /api/vaults/:id/part?hash=<sha256>` 逐块写入，relay 重新计算摘要，
+  不符即拒（400），对象按内容寻址存为 `vault-v1/<id>/<hash>`；全部成功后
+  `POST /api/vaults/:id/chunk?path=<relative>` 带 `x-vault-base-revision` 与
+  `{hash,size,parts:[{hash,size}]}` 提交，relay 逐块 `head` 核对存在与大小后走与
+  单包写入同一条元数据提交（去重、409 冲突、文件数上限、历史版本都一致）。
+- 读取：`GET /:id/file` 对分块记录按顺序逐个对象流式拼接，只占一个对象的空间；
+  `encoding=base64` 的范围读取可跨块边界。
+- 可见性：`changes`／`usage` 接受 `max_bytes`；不带参数时按 32 MiB 过滤，
+  旧客户端因此看不到它无法校验的大文件记录，删除标记（size 0）照常送达，不会复活文件。
+- 清理：分块与整包都是内容寻址的不可变对象，`purge` 按记录引用的全部对象判断，
+  只有一块都不剩的版本才算已释放；放弃的上传只留下无引用对象，由既有释放路由回收。
+
+**兼容矩阵**：新客户端 + 新中转＝200 MiB；新客户端 + 旧中转＝32 MiB，超出时
+`part` 路由 404，客户端报 `VAULT_RELAY_CHUNKED_UNSUPPORTED` 而不是把整包重发一遍；
+旧客户端 + 新中转＝仍只见 ≤32 MiB 的记录，单包写入上限保持 32 MiB。
+`liveObjects` 不再要求 ≤ `liveFiles`（一个大文件是多个对象），只保留「对象字节不超过
+文件字节」的约束。
+
+**中转需要重新部署**（`wrangler deploy`）才会出现 `part`／`chunk` 路由；只升级客户端
+时行为与今天一致。手机端同样声明 200 MiB：它不再整份读入内存，而是用
+`VaultClient.fileUrl()` 拼出该版本的绝对地址，交给原生下载器直接流式落盘，核对大小与
+原生 SHA-256 后再原子改名，失败时删除 `.part` 临时文件；只有 512 KiB 以内的文本类文档
+才把字节读进 JS 堆做内联预览，其余一律只交出本地 URI。`fileUrl` 只是客户端的地址拼接，
+不新增任何路由或线上格式，旧中转照常可用。
+
+**互通证据**：`cloudflare/__tests__/worker.test.ts` 的 `chunked vault uploads`
+（33 MiB 走客户端分块写入、读回摘要一致、旧式无参 `changes` 看不到该记录、范围读取跨块、
+缺块与错尺寸提交被拒）；其余既有 Vault 用例保持不变。
+
 ## Umeda Vault 文件同步（2026-11-20）
 
 仅个人 `UMEDA_AUTH_MODE=none` Worker 配置 `UMEDA_VAULT` R2 binding 后，在
@@ -151,6 +193,9 @@ GET 列出资料库，PUT `/:id` 登记名称，GET `/:id/changes?after=<cursor>
 GET 必带 `revision`，版本变化返回 409，调用方重新拉元数据；读取后还需核对长度和 SHA-256。
 增量分页每页 200 项，单文件最多 32 MiB，每个资料库最多 10000 个含删除记录的路径。
 超限拒绝，不静默省略文件。相对路径拒绝越界、隐藏段、备份目录及常见密钥/数据库扩展名。
+
+自 2026-12-13 起单文件上限为 200 MiB，单次请求仍只承载 32 MiB，见
+[Umeda Vault 大文件分块上传](#umeda-vault-大文件分块上传2026-12-13加性写能力)。
 
 R2 先保存按内容摘要寻址的不可变字节，DO 再发布文件版本与历史元数据；序号先持久化，
 崩溃可留空号但不复用版本。旧版本字节和删除记录暂不回收。读取不把文档当 HTML 执行。

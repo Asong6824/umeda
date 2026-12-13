@@ -1166,6 +1166,9 @@ interface ElectronAPI {
     call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;
     onState(listener: (snapshot: unknown) => void): () => void;
   };
+  zlibrary: {
+    call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; hint: string }>;
+  };
   performanceTrace: import('../shared/performanceTrace').PerformanceTraceAPI;
   localAgent: import('../shared/localAgent').LocalAgentSettingsApi;
   botMarket: import('../shared/botMarket').BotMarketApi;

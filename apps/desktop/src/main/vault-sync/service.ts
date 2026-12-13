@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { VaultClient, emptyVaultReplica, isVaultId, isVaultReplicaState, syncVault, type VaultReplicaState } from '@cindy/device-link';
@@ -17,11 +18,11 @@ export async function syncConfiguredVaults(
   const configFile = path.join(userData, 'vault-sync.json');
   let config: VaultSyncConfiguration;
   try { config = JSON.parse(await fs.readFile(configFile, 'utf8')); }
-  catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; config = await bootstrapManagedVaults(userData, baseUrl, new VaultClient(baseUrl)); }
+  catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; config = await bootstrapManagedVaults(userData, baseUrl, new VaultClient(baseUrl, undefined, digest)); }
   if (config.version !== 1 || !Array.isArray(config.vaults) || config.vaults.some(vault => !vault || !isVaultId(vault.id) || typeof vault.directory !== 'string' || !path.isAbsolute(vault.directory) || typeof vault.name !== 'string')) throw new Error('INVALID_VAULT_CONFIG');
   if (config.vaults.some(vault => !vault.managed)) config = await migrateManagedVaults(userData, baseUrl, current);
   configure(config.vaults);
-  const client = new VaultClient(baseUrl);
+  const client = new VaultClient(baseUrl, undefined, digest);
   for (const vault of config.vaults) {
     if (!current()) return;
     if (!isVaultId(vault.id) || !path.isAbsolute(vault.directory) || typeof vault.name !== 'string') throw new Error('INVALID_VAULT_CONFIG');
@@ -70,3 +71,5 @@ export function createVaultSyncLoop(run: (current: () => boolean) => Promise<voi
   };
   return { wake, stop() { stopped = true; if (timer) clearTimeout(timer); } };
 }
+/** Chunked uploads above the single-request ceiling hash each part locally. */
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
