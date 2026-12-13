@@ -25,6 +25,16 @@ it('loads shared work management only on explicit calls and preserves atomic upd
       const overview = parsePayload(await client.callTool({ name: 'list_tools', arguments: {} }));
       expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'work' })]));
       await client.callTool({ name: 'list_tools', arguments: { category: 'work' } });
+      // Test value: 2026-12-13 a real Umeda task asked "帮我新建一个项目：umeda迭代" and the
+      // agent only found the local-directory project entry, then ran mkdir. Work management was
+      // registered but invisible to that search because it had no catalog entry or Chinese alias.
+      // Minimal failing input: the same natural-language query. Discovery must list both meanings
+      // of 项目 without loading business data (story 8). Tier: unit, real MCP wire.
+      const search = parsePayload(await client.callTool({ name: 'list_tools', arguments: { query: '帮我新建一个项目：umeda迭代' } }));
+      expect((search.items as Array<{ key: string }>).map(item => item.key)).toEqual(expect.arrayContaining(['projects.management', 'work.management']));
+      const workControl = parsePayload(await client.callTool({ name: 'list_tools', arguments: { key: 'work.management' } })).control as { availability: string; operations: Array<{ name: string }> };
+      expect(workControl.availability).toBe('available');
+      expect(workControl.operations.map(op => op.name)).toEqual(expect.arrayContaining(['create_work_item', 'list_work_items', 'update_work_progress']));
       expect(workManagement).not.toHaveBeenCalled();
       expect(await call('list_work_items', { query: 'Reader' })).toMatchObject({ ok: true });
       expect(workManagement).toHaveBeenLastCalledWith(expect.objectContaining({ sessionId: 'execution', agentKind }), { operation: 'list', query: 'Reader' });
@@ -38,6 +48,10 @@ it('loads shared work management only on explicit calls and preserves atomic upd
       expect(await call('update_work_progress', { ...update, changes: [{ id: 'task-1', status: 'done' }] })).toMatchObject({ errorCode: 'INVALID_ARGS' });
       expect(await call('update_work_progress', { ...update, changes: [{ id: 'goal-1', expected_revision: 1, progress: { percent: 30 } }] })).toMatchObject({ errorCode: 'INVALID_ARGS' });
       expect(await call('create_work_item', { request_id: 'new-task', kind: 'task', title: 'Read' })).toMatchObject({ ok: true });
+      expect(await call('create_work_item', { request_id: 'new-project', kind: 'project', title: 'umeda迭代' })).toMatchObject({ ok: true });
+      expect(workManagement).toHaveBeenLastCalledWith(expect.objectContaining({ agentKind }), { operation: 'create', request_id: 'new-project', kind: 'project', title: 'umeda迭代' });
+      expect(await call('create_work_item', { request_id: 'new-goal', kind: 'goal', title: 'H2 探索性学习' })).toMatchObject({ ok: true });
+      expect(workManagement).toHaveBeenLastCalledWith(expect.objectContaining({ agentKind }), { operation: 'create', request_id: 'new-goal', kind: 'goal', title: 'H2 探索性学习' });
       expect(await call('get_work_progress_record', { request_id: 'completion-1' })).toMatchObject({ ok: true });
       expect(await call('get_work_sync_status')).toMatchObject({ ok: true });
       expect(workManagement).toHaveBeenLastCalledWith(expect.objectContaining({ agentKind }), { operation: 'sync_status' });
@@ -47,7 +61,7 @@ it('loads shared work management only on explicit calls and preserves atomic upd
       expect(await call('resolve_work_sync_conflict', { request_id: 'completion-1', choice: 'invented' })).toMatchObject({ errorCode: 'INVALID_ARGS' });
       restricted = true;
       expect(await call('list_work_items')).toMatchObject({ errorCode: 'CAPABILITY_NOT_AVAILABLE' });
-      expect(workManagement).toHaveBeenCalledTimes(8);
+      expect(workManagement).toHaveBeenCalledTimes(10);
     } finally { await client.close(); await server.close(); }
   }
 });
@@ -1774,7 +1788,7 @@ it('keeps the control directory compact and reports gaps and invalid continuatio
   const read = async (args = {}) => parsePayload(await client.callTool({ name: 'call_tool', arguments: { name: 'get_capabilities', args: { scope: 'control', ...args } } }));
   try {
     const root = await read();
-    expect((root.domains as unknown[]).length).toBe(14);
+    expect((root.domains as unknown[]).length).toBe(15);
     expect(JSON.stringify(root).length).toBeLessThan(2500);
     expect(await read({ key: 'mobile.preferences' })).toMatchObject({ control: { availability: 'not_exposed', operations: [] } });
     expect(await read({ key: 'teammates.profile' })).toMatchObject({ control: { availability: 'unavailable_in_context', operations: [] } });
