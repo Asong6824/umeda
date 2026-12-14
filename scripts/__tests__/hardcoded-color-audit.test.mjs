@@ -114,6 +114,9 @@ test('old approved Toast, hljs, composer and asset values are narrow, not file b
     ['components/ui/toast/Toast.tsx', "export const VARIANT_MAP = { info: { color: '#417CCE' } };", 'block'],
     ['styles/globals.css', '[data-theme="cindy-dark"] .hljs-section { color: #2573ec; }', 'allowed'],
     ['styles/globals.css', '.new-control { color: #2573ec; }', 'block'],
+    // 2026-12-14 注册的语法高亮色板例外同样绑定选择器:换选择器即违规。
+    ['styles/globals.css', '.new-control { color: #ff7b72; }', 'block'],
+    ['styles/globals.css', "[data-theme='solarized-light'] .new-control { color: #859900; }", 'block'],
     // The composer fallback exemption expired on 2026-09-17 (“集成收口删”) and was not renewed.
     ['components/new-chat/ChatInput.tsx', "'var(--composer-pill-bg, #FCFCFC)'", 'block'],
     ['components/new-chat/ChatInput.tsx', "'var(--composer-pill-bg, #123abc)'", 'block'],
@@ -133,7 +136,11 @@ test('old approved Toast, hljs, composer and asset values are narrow, not file b
   assert.deepEqual(objectPathAt(anonymous, anonymous.indexOf('"#fff"')), []);
   const css = fs.readFileSync(path.join(root,renderer,'styles/globals.css'),'utf8');
   const approvedSelectors = inspect(renderer+'styles/globals.css',css).filter(f=>f.rule==='bare-color' && f.disposition==='allowed');
-  assert.deepEqual(approvedSelectors.map(f=>f.value),['#2573ec','#c9d1d9']);
+  // 2026-12-14: GitHub / Solarized 语法高亮色板登记为窄例外(值 + 属性 + 选择器)。
+  // 批准集合必须与登记值完全一致——换选择器仍 block(见上面的 .new-control 用例),
+  // 所以这不是整文件放行。
+  const registered = exemptions.filter(e => e.glob === renderer + 'styles/globals.css').flatMap(e => e.matches.map(m => m.value));
+  assert.deepEqual([...new Set(approvedSelectors.map(f => f.value))].sort(), [...new Set(registered)].sort());
   for (const file of ['components/ui/toast/Toast.tsx', 'components/settings/AgentIslandSection.tsx', 'components/settings/WorkLouderCodexKeyboardLayout.tsx']) {
     const source = fs.readFileSync(path.join(root, renderer + file), 'utf8');
     const hits = inspect(renderer + file, source).filter(f => f.rule === 'bare-color');

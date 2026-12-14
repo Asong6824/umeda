@@ -326,7 +326,7 @@ export function MorphPopover({
       panel.style.borderRadius = `${startRadius ?? rect.height / 2}px`;
       panel.style.backgroundColor = startBg;
       panel.style.borderColor = startBorderColor;
-      panel.style.boxShadow = '0 0 0 rgba(0,0,0,0)';
+      panel.style.boxShadow = '0 0 0 transparent';
     },
     [align, side, startBg, startBorderColor, startRadius],
   );

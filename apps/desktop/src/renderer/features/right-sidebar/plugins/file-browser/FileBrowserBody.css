@@ -154,7 +154,7 @@
   font-variation-settings: normal !important;
   /* 整块灰底:对齐 chat MarkdownRenderer / Codex 的 msg-code-block-bg 颜色 token。
      左右 padding 让代码内容跟"card 边缘"有呼吸感。 */
-  background-color: var(--msg-code-block-bg, rgba(127, 127, 127, 0.08)) !important;
+  background-color: var(--msg-code-block-bg) !important;
   padding-left: 12px !important;
   padding-right: 12px !important;
 }

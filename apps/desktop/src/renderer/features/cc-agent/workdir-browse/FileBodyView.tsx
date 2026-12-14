@@ -1199,8 +1199,7 @@ function EditingChip({
               'dark:border-amber-700/60 dark:bg-amber-950/80 dark:text-amber-200',
             )
           : cn(
-              'border-[var(--cmd-palette-border)] bg-white/85 text-[var(--settings-section-desc)]',
-              'dark:bg-[#1f1f1e]/85',
+              'border-[var(--cmd-palette-border)] bg-[color-mix(in_srgb,var(--surface)_85%,transparent)] text-[var(--settings-section-desc)]',
             ),
       )}
     >
@@ -1211,7 +1210,7 @@ function EditingChip({
           aria-hidden
           className={cn(
             'inline-block size-1.5 rounded-full',
-            showAmber ? 'bg-amber-500 animate-pulse' : 'bg-[#22863a] animate-pulse',
+            showAmber ? 'bg-amber-500 animate-pulse' : 'bg-[var(--status-success)] animate-pulse',
           )}
         />
       )}

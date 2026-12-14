@@ -217,11 +217,11 @@ export function SshKeySetupDialog({ hostId, hostInline, open, onOpenChange, onKe
           {/* Header */}
           <div
             className="flex items-center justify-between px-5 py-4"
-            style={{ borderBottom: '1px solid var(--border-default, #d4d4d4)' }}
+            style={{ borderBottom: '1px solid var(--border-default)' }}
           >
             <Dialog.Title
               className="text-15 font-medium"
-              style={{ color: 'var(--text-primary, #262626)' }}
+              style={{ color: 'var(--text-primary)' }}
             >
               {t('settings.remote.keys.title')}
             </Dialog.Title>
@@ -229,8 +229,8 @@ export function SshKeySetupDialog({ hostId, hostInline, open, onOpenChange, onKe
               <button
                 type="button"
                 aria-label={t('settings.remote.keys.close')}
-                className="flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-chip,#f5f5f5)]"
-                style={{ color: 'var(--text-secondary, #737373)' }}
+                className="flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-chip)]"
+                style={{ color: 'var(--text-secondary)' }}
               >
                 <X size={16} />
               </button>
@@ -272,7 +272,7 @@ export function SshKeySetupDialog({ hostId, hostInline, open, onOpenChange, onKe
           {/* Footer */}
           <div
             className="flex justify-end gap-2 px-5 py-3"
-            style={{ borderTop: '1px solid var(--border-default, #d4d4d4)' }}
+            style={{ borderTop: '1px solid var(--border-default)' }}
           >
             <Dialog.Close asChild>
               <Button variant="secondary" size="md" compact type="button"
@@ -335,7 +335,7 @@ function KeyList({
       <div className="flex items-center justify-between">
         <p
           className="text-13 font-medium"
-          style={{ color: 'var(--settings-section-sublabel, #737373)' }}
+          style={{ color: 'var(--settings-section-sublabel)' }}
         >
           {t('settings.remote.keys.pickOrGenerate')}
         </p>
@@ -404,7 +404,7 @@ function KeyList({
                     <span
                       className="text-11 leading-none rounded px-1.5 py-0.5 inline-flex items-center"
                       style={{
-                        backgroundColor: 'var(--surface-chip, #f5f5f5)',
+                        backgroundColor: 'var(--surface-chip)',
                         color: 'var(--settings-integration-subtitle)',
                       }}
                     >
@@ -414,7 +414,7 @@ function KeyList({
                       <span
                         className="text-11 leading-none rounded px-1.5 py-0.5 inline-flex items-center gap-1"
                         style={{
-                          backgroundColor: 'var(--surface-chip, #f5f5f5)',
+                          backgroundColor: 'var(--surface-chip)',
                           color: 'var(--settings-section-title)',
                         }}
                       >
@@ -425,8 +425,8 @@ function KeyList({
                       <span
                         className="text-11 leading-none rounded px-1.5 py-0.5 inline-flex items-center gap-1"
                         style={{
-                          backgroundColor: 'var(--surface-chip, #f5f5f5)',
-                          color: 'var(--settings-integration-warning, #b45309)',
+                          backgroundColor: 'var(--surface-chip)',
+                          color: 'var(--settings-integration-warning)',
                         }}
                         title={t('settings.remote.keys.notInAgentTip')}
                       >
@@ -500,7 +500,7 @@ function GenerateForm({ generating, onSubmit, onCancel }: GenerateFormProps) {
     <div
       className="mt-3 flex flex-col gap-3 rounded-lg p-3"
       style={{
-        backgroundColor: 'var(--surface-chip, #f5f5f5)',
+        backgroundColor: 'var(--surface-chip)',
         border: '1px solid var(--settings-theme-card-border)',
       }}
     >
@@ -569,7 +569,7 @@ function GenerateForm({ generating, onSubmit, onCancel }: GenerateFormProps) {
             errorText={mismatch ? t('settings.remote.keys.passMismatch') : null}
           />
           {tooShort && (
-            <span className="text-11" style={{ color: 'var(--settings-integration-warning, #b45309)' }}>
+            <span className="text-11" style={{ color: 'var(--settings-integration-warning)' }}>
               {t('settings.remote.keys.passTooShort')}
             </span>
           )}
@@ -646,15 +646,15 @@ function UnlockDialog({ privateKeyPath, onClose, onSubmit }: UnlockDialogProps) 
           className="modal-panel fixed left-1/2 top-1/2 z-[60] w-[420px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden"
         >
           <div className="flex items-center justify-between px-5 py-3"
-               style={{ borderBottom: '1px solid var(--border-default, #d4d4d4)' }}>
+               style={{ borderBottom: '1px solid var(--border-default)' }}>
             <Dialog.Title className="text-14 font-medium"
-                          style={{ color: 'var(--text-primary, #262626)' }}>
+                          style={{ color: 'var(--text-primary)' }}>
               {t('settings.remote.keys.unlockTitle', { name: fileName })}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button type="button" aria-label={t('settings.remote.keys.close')}
-                      className="flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-chip,#f5f5f5)]"
-                      style={{ color: 'var(--text-secondary, #737373)' }}>
+                      className="flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-chip)]"
+                      style={{ color: 'var(--text-secondary)' }}>
                 <X size={14} />
               </button>
             </Dialog.Close>
@@ -683,7 +683,7 @@ function UnlockDialog({ privateKeyPath, onClose, onSubmit }: UnlockDialogProps) 
             </p>
           </div>
           <div className="flex justify-end gap-2 px-5 py-3"
-               style={{ borderTop: '1px solid var(--border-default, #d4d4d4)' }}>
+               style={{ borderTop: '1px solid var(--border-default)' }}>
             <Dialog.Close asChild>
               <Button variant="secondary" size="sm" compact type="button">
                 <span className="relative top-px">{t('settings.remote.add.cancel')}</span>
@@ -738,7 +738,7 @@ function PasswordInput({
       <div
         className="flex items-center rounded-md border"
         style={{ borderColor: errorText
-          ? 'var(--settings-integration-warning, #b45309)'
+          ? 'var(--settings-integration-warning)'
           : 'var(--settings-theme-card-border)' }}
       >
         <input
@@ -773,7 +773,7 @@ function PasswordInput({
         </button>
       </div>
       {errorText && (
-        <span className="text-11" style={{ color: 'var(--settings-integration-warning, #b45309)' }}>
+        <span className="text-11" style={{ color: 'var(--settings-integration-warning)' }}>
           {errorText}
         </span>
       )}
@@ -814,7 +814,7 @@ function InstallGuide({ hasTarget, pubkeyContent, installCmd }: InstallGuideProp
     <div className="mt-5 flex flex-col gap-3">
       <p
         className="text-13 font-medium"
-        style={{ color: 'var(--settings-section-sublabel, #737373)' }}
+        style={{ color: 'var(--settings-section-sublabel)' }}
       >
         {hasTarget
           ? t('settings.remote.keys.installTitle')
@@ -853,7 +853,7 @@ function InstallGuide({ hasTarget, pubkeyContent, installCmd }: InstallGuideProp
       {hasTarget && (
         <div className="flex items-start gap-2 rounded-lg p-3 text-12 leading-relaxed"
              style={{
-               backgroundColor: 'var(--surface-chip, #f5f5f5)',
+               backgroundColor: 'var(--surface-chip)',
                color: 'var(--settings-integration-subtitle)',
              }}>
           <Server size={14} className="mt-0.5 shrink-0" />
@@ -898,9 +898,9 @@ function CodeBlock({
       <pre
         className="max-h-32 overflow-auto rounded-md border p-2.5 text-11 leading-relaxed whitespace-pre-wrap break-all"
         style={{
-          backgroundColor: 'var(--settings-input-bg, #faf9f5)',
-          borderColor: 'var(--settings-input-border, #d7d7d4)',
-          color: 'var(--settings-input-text, #262626)',
+          backgroundColor: 'var(--settings-input-bg)',
+          borderColor: 'var(--settings-input-border)',
+          color: 'var(--settings-input-text)',
           fontFamily: 'var(--app-font-code, var(--app-font-code-default))',
           margin: 0,
         }}
@@ -1003,21 +1003,21 @@ function AgentTroubleDialog({ state, onClose }: AgentTroubleDialogProps) {
         >
           <div
             className="flex items-center justify-between px-5 py-3"
-            style={{ borderBottom: '1px solid var(--border-default, #d4d4d4)' }}
+            style={{ borderBottom: '1px solid var(--border-default)' }}
           >
             <Dialog.Title
               className="text-14 font-medium flex items-center gap-2"
-              style={{ color: 'var(--text-primary, #262626)' }}
+              style={{ color: 'var(--text-primary)' }}
             >
-              <AlertTriangle size={14} style={{ color: 'var(--settings-integration-warning, #b45309)' }} />
+              <AlertTriangle size={14} style={{ color: 'var(--settings-integration-warning)' }} />
               {t('settings.remote.keys.agentTrouble.title')}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label={t('settings.remote.keys.close')}
-                className="flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-chip,#f5f5f5)]"
-                style={{ color: 'var(--text-secondary, #737373)' }}
+                className="flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-chip)]"
+                style={{ color: 'var(--text-secondary)' }}
               >
                 <X size={14} />
               </button>
@@ -1079,7 +1079,7 @@ function AgentTroubleDialog({ state, onClose }: AgentTroubleDialogProps) {
             <div
               className="rounded-lg p-3 text-12 leading-relaxed flex flex-col gap-1"
               style={{
-                backgroundColor: 'var(--surface-chip, #f5f5f5)',
+                backgroundColor: 'var(--surface-chip)',
                 color: 'var(--settings-integration-subtitle)',
               }}
             >
@@ -1092,7 +1092,7 @@ function AgentTroubleDialog({ state, onClose }: AgentTroubleDialogProps) {
 
           <div
             className="flex justify-end gap-2 px-5 py-3"
-            style={{ borderTop: '1px solid var(--border-default, #d4d4d4)' }}
+            style={{ borderTop: '1px solid var(--border-default)' }}
           >
             <Dialog.Close asChild>
               <Button variant="secondary" size="sm" compact type="button">

@@ -643,9 +643,9 @@ function AgentInstallRow({
         <pre
           className="max-h-32 overflow-auto rounded-md border p-2 text-11 leading-tight"
           style={{
-            backgroundColor: 'var(--settings-input-bg, #faf9f5)',
-            borderColor: 'var(--settings-input-border, #d7d7d4)',
-            color: 'var(--settings-input-text, #262626)',
+            backgroundColor: 'var(--settings-input-bg)',
+            borderColor: 'var(--settings-input-border)',
+            color: 'var(--settings-input-text)',
             fontFamily: 'var(--app-font-code, var(--app-font-code-default))',
             margin: 0,
           }}
@@ -784,9 +784,9 @@ function QuickTestResult({ result }: { result: RemoteAgentOneShotResult }) {
       <pre
         className="max-h-64 overflow-auto rounded-md border p-2 text-12 leading-snug whitespace-pre-wrap"
         style={{
-          backgroundColor: 'var(--settings-input-bg, #faf9f5)',
-          borderColor: 'var(--settings-input-border, #d7d7d4)',
-          color: 'var(--settings-input-text, #262626)',
+          backgroundColor: 'var(--settings-input-bg)',
+          borderColor: 'var(--settings-input-border)',
+          color: 'var(--settings-input-text)',
           fontFamily: 'var(--app-font-code, var(--app-font-code-default))',
           margin: 0,
         }}
@@ -804,8 +804,8 @@ function QuickTestResult({ result }: { result: RemoteAgentOneShotResult }) {
           <pre
             className="mt-1 max-h-32 overflow-auto rounded-md border p-2 text-11 whitespace-pre-wrap"
             style={{
-              backgroundColor: 'var(--settings-input-bg, #faf9f5)',
-              borderColor: 'var(--settings-input-border, #d7d7d4)',
+              backgroundColor: 'var(--settings-input-bg)',
+              borderColor: 'var(--settings-input-border)',
               color: 'var(--error-fg)',
               fontFamily: 'var(--app-font-code, var(--app-font-code-default))',
               margin: 0,

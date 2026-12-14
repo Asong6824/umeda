@@ -1427,11 +1427,11 @@ body.resizing-pane [data-ghost-webview] {
 }
 .dark .hljs-addition {
   color: #aff5b4;
-  background-color: #033a16;
+  background-color: var(--diff-add-bg);
 }
 .dark .hljs-deletion {
   color: #ffdcd7;
-  background-color: #67060c;
+  background-color: var(--diff-del-bg);
 }
 
 /* Diff full-row fill (2026-04-21) — highlight.js wraps each `+`/`-` line in

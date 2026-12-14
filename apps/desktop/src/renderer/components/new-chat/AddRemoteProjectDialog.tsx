@@ -414,7 +414,7 @@ export function AddRemoteProjectDialog({
           {/* Header */}
           <div
             className="flex shrink-0 flex-col gap-1 px-5 py-4"
-            style={{ borderBottom: '1px solid var(--border-default, #d4d4d4)' }}
+            style={{ borderBottom: '1px solid var(--border-default)' }}
           >
             <div className="flex items-center justify-between">
               <Dialog.Title
@@ -428,7 +428,7 @@ export function AddRemoteProjectDialog({
                   type="button"
                   disabled={busy}
                   aria-label={t('newChat.addRemoteProject.cancel')}
-                  className="flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
+                  className="flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   <X size={16} />

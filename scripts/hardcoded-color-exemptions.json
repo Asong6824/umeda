@@ -50,32 +50,6 @@
   "basis": "Existing approval above; DS-7 narrows it to the named colour role and exact approved values, no new palette approval."
  },
  {
-  "glob": "apps/desktop/src/renderer/components/new-chat/*.tsx",
-  "reason": "composer-pill fallback var(--composer-pill-*,hex)(lead 裁决 a+fallback,token 已注册 b5d7310,集成收口删)",
-  "owner": "E3-fix",
-  "matches": [
-   {
-    "value": "#3C3F43",
-    "before": "var\\(--composer-pill-icon,\\s*"
-   },
-   {
-    "value": "#D9D9D9",
-    "before": "var\\(--composer-pill-icon,\\s*"
-   },
-   {
-    "value": "#FCFCFC",
-    "before": "var\\(--composer-pill-bg,\\s*"
-   },
-   {
-    "value": "#393838",
-    "before": "var\\(--composer-pill-bg,\\s*"
-   }
-  ],
-  "reviewDate": "2026-09-17",
-  "maintenanceOwner": "kirozeng / DS-7 executor",
-  "basis": "Existing approval above; DS-7 narrows it to the named colour role and exact approved values, no new palette approval."
- },
- {
   "glob": "apps/desktop/src/renderer/components/settings/AgentIslandSection.tsx",
   "reason": "灵动岛 mascot 预览的角色素材固有色(眼色):与原生 SpriteMascotConfig 一一对应的素材参数,不是界面语义色;改用 token 会与原生渲染脱钩",
   "owner": "agent-island",
@@ -295,5 +269,447 @@
     "object": "SCREENSHOT_OVERLAY"
    }
   ]
+},
+{
+  "glob": "apps/desktop/src/renderer/styles/globals.css",
+  "reason": "第三方语法高亮色板（highlight.js GitHub / Solarized 官方值）：对比度按整套色阶设计，token 化等于重做语法主题；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#c9d1d9",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs"
+   },
+   {
+    "value": "#ff7b72",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-doctag, .dark .hljs-keyword, .dark .hljs-meta .hljs-keyword, .dark .hljs-template-tag, .dark .hljs-template-variable, .dark .hljs-type, .dark .hljs-variable.language_"
+   },
+   {
+    "value": "#d2a8ff",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-title, .dark .hljs-title.class_, .dark .hljs-title.class_.inherited__, .dark .hljs-title.function_"
+   },
+   {
+    "value": "#79c0ff",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-attr, .dark .hljs-attribute, .dark .hljs-literal, .dark .hljs-meta, .dark .hljs-number, .dark .hljs-operator, .dark .hljs-variable, .dark .hljs-selector-attr, .dark .hljs-selector-class, .dark .hljs-selector-id"
+   },
+   {
+    "value": "#a5d6ff",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-regexp, .dark .hljs-string, .dark .hljs-meta .hljs-string"
+   },
+   {
+    "value": "#ffa657",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-built_in, .dark .hljs-symbol"
+   },
+   {
+    "value": "#8b949e",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-comment, .dark .hljs-code, .dark .hljs-formula"
+   },
+   {
+    "value": "#7ee787",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-name, .dark .hljs-quote, .dark .hljs-selector-tag, .dark .hljs-selector-pseudo"
+   },
+   {
+    "value": "#c9d1d9",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-subst"
+   },
+   {
+    "value": "#1f6feb",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-section"
+   },
+   {
+    "value": "#f2cc60",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-bullet"
+   },
+   {
+    "value": "#c9d1d9",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-emphasis"
+   },
+   {
+    "value": "#c9d1d9",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-strong"
+   },
+   {
+    "value": "#aff5b4",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-addition"
+   },
+   {
+    "value": "#ffdcd7",
+    "before": "color:\\s*",
+    "selector": ".dark .hljs-deletion"
+   },
+   {
+    "value": "#586e75",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs"
+   },
+   {
+    "value": "#839496",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-comment"
+   },
+   {
+    "value": "#657b83",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-tag"
+   },
+   {
+    "value": "#586e75",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-subst, [data-theme=\"solarized-light\"] .hljs-punctuation, [data-theme=\"solarized-light\"] .hljs-operator"
+   },
+   {
+    "value": "#cb4b16",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-bullet, [data-theme=\"solarized-light\"] .hljs-symbol, [data-theme=\"solarized-light\"] .hljs-number, [data-theme=\"solarized-light\"] .hljs-link, [data-theme=\"solarized-light\"] .hljs-attr, [data-theme=\"solarized-light\"] .hljs-variable.constant_, [data-theme=\"solarized-light\"] .hljs-literal"
+   },
+   {
+    "value": "#b58900",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-title, [data-theme=\"solarized-light\"] .hljs-class .hljs-title, [data-theme=\"solarized-light\"] .hljs-title.class_"
+   },
+   {
+    "value": "#b58900",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-strong"
+   },
+   {
+    "value": "#859900",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-code, [data-theme=\"solarized-light\"] .hljs-title.class_.inherited__, [data-theme=\"solarized-light\"] .hljs-string"
+   },
+   {
+    "value": "#2aa198",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-built_in, [data-theme=\"solarized-light\"] .hljs-doctag, [data-theme=\"solarized-light\"] .hljs-quote, [data-theme=\"solarized-light\"] .hljs-keyword.hljs-atrule, [data-theme=\"solarized-light\"] .hljs-regexp"
+   },
+   {
+    "value": "#268bd2",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-function .hljs-title, [data-theme=\"solarized-light\"] .hljs-attribute, [data-theme=\"solarized-light\"] .ruby .hljs-property, [data-theme=\"solarized-light\"] .hljs-title.function_, [data-theme=\"solarized-light\"] .hljs-section"
+   },
+   {
+    "value": "#6c71c4",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-type, [data-theme=\"solarized-light\"] .hljs-template-tag, [data-theme=\"solarized-light\"] .diff .hljs-meta, [data-theme=\"solarized-light\"] .hljs-keyword"
+   },
+   {
+    "value": "#6c71c4",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-emphasis"
+   },
+   {
+    "value": "#d33682",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-meta, [data-theme=\"solarized-light\"] .hljs-meta .hljs-keyword, [data-theme=\"solarized-light\"] .hljs-meta .hljs-string"
+   },
+   {
+    "value": "#859900",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-addition"
+   },
+   {
+    "value": "rgba(133, 153, 0, 0.12)",
+    "before": "background-color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-addition"
+   },
+   {
+    "value": "#dc322f",
+    "before": "color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-deletion"
+   },
+   {
+    "value": "rgba(220, 50, 47, 0.12)",
+    "before": "background-color:\\s*",
+    "selector": "[data-theme=\"solarized-light\"] .hljs-deletion"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/markdown/codemirrorGithubTheme.ts",
+  "reason": "第三方 CodeMirror GitHub 语法主题官方色板；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#24292e",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#6a737d",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#d73a49",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#005cc5",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#032f62",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#e36209",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#6f42c1",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#22863a",
+    "before": "'\\s*",
+    "object": "githubLightColors"
+   },
+   {
+    "value": "#c9d1d9",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#8b949e",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#ff7b72",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#79c0ff",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#a5d6ff",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#ffa657",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#d2a8ff",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   },
+   {
+    "value": "#7ee787",
+    "before": "'\\s*",
+    "object": "githubDarkColors"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/features/right-sidebar/plugins/terminal/lib/xtermPool.ts",
+  "reason": "xterm 自绘终端运行期调色板（治理合同 §3.4 运行时派生值不迁）；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#1c1c1c",
+    "before": "'\\s*",
+    "object": "DEFAULT_OPTIONS.theme"
+   },
+   {
+    "value": "#e6e6e6",
+    "before": "'\\s*",
+    "object": "DEFAULT_OPTIONS.theme"
+   },
+   {
+    "value": "#e6e6e6",
+    "before": "'\\s*",
+    "object": "DEFAULT_OPTIONS.theme"
+   },
+   {
+    "value": "#1c1c1c",
+    "before": "'\\s*",
+    "object": "DEFAULT_OPTIONS.theme"
+   },
+   {
+    "value": "#3a4a5a",
+    "before": "'\\s*",
+    "object": "DEFAULT_OPTIONS.theme"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/features/right-sidebar/plugins/terminal/TerminalTabBody.tsx",
+  "reason": "终端面板固定深色底，与 xterm 调色板同源；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#1c1c1c",
+    "before": "bg-\\[\\s*"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/icons/ClaudeMark.tsx",
+  "reason": "第三方品牌资产固有色（Anthropic 品牌橙），不随用户主题变化；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#d97757",
+    "before": "'\\s*",
+    "object": "fill"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/icons/CodexMark.tsx",
+  "reason": "第三方品牌资产固有色（OpenAI 品牌渐变），不随用户主题变化；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#b1a7ff",
+    "before": "stopColor=\"\\s*"
+   },
+   {
+    "value": "#7a9dff",
+    "before": "stopColor=\"\\s*"
+   },
+   {
+    "value": "#3941ff",
+    "before": "stopColor=\"\\s*"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/title-bar/WindowControls.tsx",
+  "reason": "Windows 平台语义色（关闭按钮 hover 红）与关闭中遮罩；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#E81123",
+    "before": "'hover:bg-\\[\\s*",
+    "object": "visible"
+   },
+   {
+    "value": "#E81123",
+    "before": "'hover:bg-\\[\\s*",
+    "object": "className"
+   },
+   {
+    "value": "rgba(0, 0, 0, 0.2)",
+    "before": "'\\s*",
+    "object": "style"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/branding/ThemeBrandLockup.tsx",
+  "reason": "DESIGN §6 已登记的 ThemeBrandLockup 图标阴影例外，仅登记字面值；2026-12-14 用户裁决。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "rgba(0, 0, 0, 0.15)",
+    "before": "3\\.65px\\s*",
+    "object": "style"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/chat/GhostToolCard.tsx",
+  "reason": "DESIGN §7 已登记的 GhostTool shimmer 渐变例外，仅登记字面值；2026-12-14 用户裁决。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "rgba(127,127,127,0)",
+    "before": "'linear-gradient\\(100deg,\\s*",
+    "object": "style"
+   },
+   {
+    "value": "rgba(160,160,160,0.16)",
+    "before": "0%,\\s*",
+    "object": "style"
+   },
+   {
+    "value": "rgba(127,127,127,0)",
+    "before": "50%,\\s*",
+    "object": "style"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/components/chat/ModelLightbox.tsx",
+  "reason": "压在第三方 3D viewer 上的加载提示文字，背景不可控；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "rgba(255,255,255,0.85)",
+    "before": "'\\s*",
+    "object": "style"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/features/cc-agent/workdir-browse/DrawioPreview.tsx",
+  "reason": "drawio 第三方库的高亮配置色；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#0000ff",
+    "before": "'\\s*"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
+ },
+ {
+  "glob": "apps/desktop/src/renderer/lib/rasterizeToImage.ts",
+  "reason": "canvas 光栅化默认底色（运行期默认）；2026-12-14 用户裁决登记为正式例外。",
+  "owner": "用户裁决 2026-12-14",
+  "matches": [
+   {
+    "value": "#ffffff",
+    "before": "'\\s*"
+   }
+  ],
+  "reviewDate": "2027-06-30",
+  "basis": "2026-12-14 用户裁决：第三方色板 / 品牌资产 / 平台语义 / 运行期画布登记为正式例外，不 token 化。"
  }
 ]

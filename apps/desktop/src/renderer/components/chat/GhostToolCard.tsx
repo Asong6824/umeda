@@ -119,13 +119,14 @@ function formatAudioClock(seconds: number): string {
 }
 
 /** 播放器行注入模板(1:1 ChatAudioCard 播放器行:28px 圆钮 + 11px 时间 +
- *  4px 进度条 + 10px 圆点;token 同源,fallback 取默认亮色主题实际值)。 */
+ *  4px 进度条 + 10px 圆点;token 同源,fallback 链落到白名单内的基础 token
+ *  ——iframe 内主题变量注入失败时仍跟主机主题,不退化成写死的亮色值)。 */
 function buildAudioRowHtml(durationLabel: string): string {
   const timeStyle =
-    'flex-shrink:0;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--msg-tool-card-chevron,#525252)';
+    'flex-shrink:0;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--msg-tool-card-chevron,var(--text-secondary-mid))';
   return (
     '<div data-x-row style="display:flex;align-items:center;gap:12px;user-select:none">' +
-    '<button type="button" data-x-play aria-label="" style="display:flex;width:28px;height:28px;flex:0 0 auto;align-items:center;justify-content:center;border-radius:9999px;border:0;padding:0;cursor:pointer;background:var(--msg-tool-card-text,#262626);color:var(--msg-tool-card-bg,#ffffff)">' +
+    '<button type="button" data-x-play aria-label="" style="display:flex;width:28px;height:28px;flex:0 0 auto;align-items:center;justify-content:center;border-radius:9999px;border:0;padding:0;cursor:pointer;background:var(--msg-tool-card-text,var(--text-primary));color:var(--msg-tool-card-bg,var(--surface))">' +
     AUDIO_PLAY_SVG +
     '</button>' +
     `<span data-x-cur style="${timeStyle}">0:00</span>` +
