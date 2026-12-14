@@ -117,13 +117,13 @@ describe('Umeda shared business progress', () => {
     expect(windowed.items.map(value => value.id)).toEqual([goal.id, open.id, project.id]);
     expect(windowed.items.find(value => value.id === open.id)).toMatchObject({ status: 'doing', project_ids: [project.id], created_at: 3, updated_at: 7 });
     expect(windowed.items.find(value => value.id === project.id)).toMatchObject({ status: 'done', created_at: 2, updated_at: 6 });
-    expect(windowed.events).toEqual([{ sequence: expect.any(Number), created_at: 7, actor: 'user', item_ids: [goal.id, open.id, project.id].sort() }]);
+    expect(windowed.events).toEqual([{ sequence: expect.any(Number), created_at: 7, actor: 'user', item_ids: [goal.id, open.id, project.id].sort(), summary: 'Chapter started' }]);
     expect(windowed.truncated).toBe(false);
     const everything = run({ operation: 'timeline', since: 0 }).timeline as WorkTimeline;
     expect(everything.items.map(value => value.id)).toEqual([goal.id, project.id, open.id, finished.id]);
     expect(everything.events).toHaveLength(7);
-    expect(everything.events[0]).toMatchObject({ created_at: 7, actor: 'user' });
-    expect(everything.events.at(-1)).toMatchObject({ created_at: 1, actor: 'agent', item_ids: [goal.id] });
+    expect(everything.events[0]).toMatchObject({ created_at: 7, actor: 'user', summary: 'Chapter started' });
+    expect(everything.events.at(-1)).toMatchObject({ created_at: 1, actor: 'agent', agent_kind: 'codex', item_ids: [goal.id], summary: 'Created: Better reading' });
     const capped = run({ operation: 'timeline', since: 0, limit: 1 }).timeline as WorkTimeline;
     expect(capped.items.map(value => value.id)).toEqual([goal.id]);
     expect(capped.truncated).toBe(true);

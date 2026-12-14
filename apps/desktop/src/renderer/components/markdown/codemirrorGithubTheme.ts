@@ -371,6 +371,7 @@ function makeMarkdownEditorTheme(isDark: boolean) {
         display: 'inline-block',
         minWidth: '1.35em',
         color: muted,
+        cursor: 'pointer',
       },
       // ⚠️ doc 模式行内/块级元素的纵向留白必须用 padding,不能用 margin:
       // CodeMirror 的 height map 按 getBoundingClientRect().height 记账,margin

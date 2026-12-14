@@ -26,6 +26,8 @@ DS-11 按2026-09-15用户复核意见修订，Cindy亮暗逐项对照与未验�
 | [`macos-menu-bar-quota.md`](./macos-menu-bar-quota.md) | macOS 菜单栏额度面板（§4） | `DESIGN.md` 专题，规范效力相同 |
 | [`attachment-preview.md`](./attachment-preview.md) | 附件预览的结构与交互 | 专题补充 |
 | [`usage-history-charts.md`](./usage-history-charts.md) | 用量历史图表与日期选择 | 专题补充 |
+| [`work-timeline-status-colors.md`](./work-timeline-status-colors.md) | 工作管理时间轴的状态色、图元登记与实施路径（2026-12-13 所有者裁决方向，色值待目检） | 专题补充 |
+| [`umeda-shared-palette.md`](./umeda-shared-palette.md) | Umeda 与个人网站共享色板：原料层、图形档位、分类色组、状态色 v2 与站点同步清单（2026-12-14 提案，色值待目检） | 专题补充 |
 | [`design-governance.md`](./design-governance.md) | 设计系统治理合同：管道与记账（§1.1）、四种真相边界、Token 层级与现行 §10 三档的映射、兼容红线、工具单选、两级证据合同、PR 风险分类、治理接线纪律、待裁决登记、存量门禁处置表、实施路线图、已知边界（§13） | **治理正本**（管流程；视觉规则仍以 `DESIGN.md` 为准） |
 | [`design-inventory.md`](./design-inventory.md) | Cindy Desktop / Mobile 生产可达 UI 台账：GENERATED 登记事实（稳定 ID / 平台 / 标题 / 入口 / 路由覆盖）+ 人工迁移状态；组件、样式来源与 Token / 裸值统计不入库 | **台账正本**（schema 见 [`design-governance.md`](./design-governance.md) §2.1；生成 `pnpm design:inventory`，校验 `pnpm check:design-inventory`，统计报告 `pnpm design:inventory:report`） |
 | [`desktop-bot-list-status.md`](./desktop-bot-list-status.md) | Desktop 伙伴与群列表状态、未读提示、时间保留和收起头像选中态 | 平台补充（由 DESIGN §15.14 授权） |
@@ -62,6 +64,10 @@ DS-11 按2026-09-15用户复核意见修订，Cindy亮暗逐项对照与未验�
 以上仓内入口即可开始贡献；无需访问个人桌面记录。此阅读路径检查不代替 G2 的独立贡献者试用。
 
 ## 版本记录
+
+- **2026-12-14（Umeda 与个人网站共享色板）**：新增 `umeda-shared-palette.md`，登记共享原料层、图形档位（浅 700／800、深 300／400）、五类分类色组、状态色 v2 与站点同步清单；`work-timeline-status-colors.md` 增加 v2 提案并保留 v1 备查。取值全部是提案，未经所有者实机目检；状态色 v2 同日落地为 `work-status-*` token 与 `WorkTimeline` 接线，其余尚未实施。详见 `design-decision-log.md` 12-14。
+
+- **2026-12-13（时间轴状态色改用低饱和度彩色，纯文档）**：新增 `work-timeline-status-colors.md`，并在 `DESIGN.md` §2 / §5 / §10 登记五个 `--work-status-*` 语义角色与 `work-timeline-bar` / `work-timeline-dot` 两个数据标记成员。色值与形态是提案，未经所有者实机目检；已于 2026-12-14 按 v2 落地（见上一条）。详见 `design-decision-log.md` 12-13。
 
 - **2026-11-04（规范矛盾第二轮清理，纯文档）**：统一 CINDY 色值的决策记录与数值源指向；§9 示例改用 Token；红色白名单收敛到 §15.10；登录禁用态按两端分写；焦点写法明确为 box-shadow；语言范围改为全部支持语言；退役已不存在的群聊进度胶囊登记。不改任何界面数值，详见 `design-decision-log.md` 11-04。
 

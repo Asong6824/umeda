@@ -86,7 +86,61 @@
       "today": "今天",
       "ungrouped": "未关联项目的待办",
       "rowLabel": "{{title}}，{{status}}，{{start}} 至 {{end}}",
-      "truncated": "只显示最近一部分记录，更早的内容没有载入。"
+      "truncated": "只显示最近一部分记录，更早的内容没有载入。",
+      "scaleLabel": "时间轴刻度",
+      "scale": {
+        "day": "日",
+        "week": "周",
+        "month": "月"
+      },
+      "viewModeLabel": "时间轴分组",
+      "viewMode": {
+        "grouped": "按项目",
+        "projects": "仅项目",
+        "status": "按状态"
+      },
+      "sidebarLabel": "日历与筛选",
+      "collapseSidebar": "收起日历栏",
+      "expandSidebar": "展开日历栏",
+      "collapseAll": "全部收起",
+      "expandAll": "全部展开",
+      "collapseProject": "收起 {{title}}",
+      "expandProject": "展开 {{title}}",
+      "todayWithWeekday": "今天 · {{weekday}}",
+      "prevMonth": "上个月",
+      "nextMonth": "下个月",
+      "calendarLabel": "月历导航",
+      "calendarDayLabel": "{{date}}，{{count}} 条进展记录",
+      "weekend": "周末",
+      "calendarHint": "点日期定位",
+      "projectColors": "项目色系",
+      "filterAll": "全部",
+      "filterActive": "仅活跃",
+      "filterStatus": "状态",
+      "filterActor": "记录来源",
+      "actor": {
+        "all": "全部记录",
+        "agent": "Agent",
+        "user": "本人"
+      },
+      "emptyFiltered": "当前筛选条件下没有匹配记录",
+      "emptyFilteredHint": "可以放宽状态、项目或搜索条件查看更多。",
+      "resetFilters": "重置筛选",
+      "trackLabel": "时间轴轨道",
+      "taskCount": "{{count}} 项待办",
+      "hoverYou": "你记录的进展",
+      "hoverAgent": "Agent 记录的进展",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "已记录进展更新",
+      "hoverOpenDetail": "点击查看详情",
+      "hoverStatus": "状态：{{status}}",
+      "hoverDuration": "持续：{{days}} 天",
+      "hoverStart": "始于：{{date}}",
+      "hoverEnd": "止于：{{date}}",
+      "hoverUntilToday": "进行至今天",
+      "hoverRecords": "共 {{count}} 条进展记录",
+      "legendColorNote": "色相区分所属项目，条形轮廓区分当前状态。",
+      "calendarButton": "日历"
     },
     "relatedTasks": "关联待办",
     "relatedProjects": "关联项目",
@@ -105,6 +159,21 @@
       "compare": "比较内容",
       "failed": "暂未完成操作，已保存的内容仍保留。请同步后重试。",
       "paused": "同步暂时暂停，已保存的资料和待发送修改仍保留在本机。"
+    },
+    "resize": {
+      "detail": "调整详情面板宽度",
+      "sidebar": "调整日历栏宽度",
+      "labelColumn": "调整标题列宽度"
+    },
+    "inline": {
+      "descriptionPlaceholder": "添加说明，支持 Markdown 语法…",
+      "saving": "保存中…",
+      "saved": "已保存",
+      "unsaved": "未保存",
+      "updateProgress": "更新完成度",
+      "setProgress": "记录完成度",
+      "manageLinks": "关联",
+      "tooLong": "说明超出字数上限，请精简后再保存。"
     }
   },
   "sharedTaskRecovery": {
@@ -2510,12 +2579,12 @@
         "previewStarting": "请松开鼠标和键盘，3 秒后屏幕会被遮住；按任意键即可锁屏，再解锁试试。",
         "previewUnavailable": "无法遮住屏幕，请重启 Cindy 后再试。",
         "delay": {
-          "label": "离开多久后遮住屏幕",
-          "hint": "键盘鼠标没人碰这么久后盖上遮罩。默认与系统熄屏时间一致。",
           "30": "30 秒",
           "60": "1 分钟",
           "120": "2 分钟",
           "300": "5 分钟",
+          "label": "离开多久后遮住屏幕",
+          "hint": "键盘鼠标没人碰这么久后盖上遮罩。默认与系统熄屏时间一致。",
           "system": "跟随系统"
         }
       }

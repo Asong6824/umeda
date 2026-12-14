@@ -1,0 +1,54 @@
+/* Scoped Obsidian-style live-preview overrides for the Work detail pane editor.
+ * Keeps PlaintextEditor's full-screen file-viewer chrome untouched while letting
+ * the embedded Markdown body flow naturally inside the single-scroll detail pane. */
+.work-md-editor {
+  min-height: 140px;
+}
+
+.work-md-editor .cm-editor {
+  height: auto;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.work-md-editor .cm-scroller {
+  overflow: visible;
+  line-height: 1.65;
+}
+
+.work-md-editor .cm-content {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  min-height: 140px;
+  caret-color: var(--text-primary);
+}
+
+.work-md-editor .cm-line {
+  line-height: 1.65;
+}
+
+.work-md-editor .cm-md-heading-line {
+  color: var(--text-primary);
+  font-weight: 600;
+  padding-top: 0.65em;
+  padding-bottom: 0.15em;
+}
+
+.work-md-editor .cm-md-heading-1 {
+  font-size: 1.25em;
+  line-height: 1.3;
+}
+
+.work-md-editor .cm-md-heading-2 {
+  font-size: 1.125em;
+  line-height: 1.35;
+}
+
+.work-md-editor .cm-md-heading-3,
+.work-md-editor .cm-md-heading-4,
+.work-md-editor .cm-md-heading-5,
+.work-md-editor .cm-md-heading-6 {
+  font-size: 1em;
+  line-height: 1.45;
+}

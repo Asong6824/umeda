@@ -3314,6 +3314,116 @@
           "$type": "color",
           "$value": "{reference.defaults.task-tag-white-check.dark}"
         }
+      },
+      "work-status-todo": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-todo.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-todo.dark}"
+        }
+      },
+      "work-status-doing": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-doing.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-doing.dark}"
+        }
+      },
+      "work-status-done": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-done.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-done.dark}"
+        }
+      },
+      "work-status-blocked": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-blocked.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-blocked.dark}"
+        }
+      },
+      "work-status-cancelled": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-cancelled.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-status-cancelled.dark}"
+        }
+      },
+      "work-project-1": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-1.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-1.dark}"
+        }
+      },
+      "work-project-2": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-2.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-2.dark}"
+        }
+      },
+      "work-project-3": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-3.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-3.dark}"
+        }
+      },
+      "work-project-4": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-4.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-4.dark}"
+        }
+      },
+      "work-project-5": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-5.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-5.dark}"
+        }
+      },
+      "work-project-neutral": {
+        "light": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-neutral.light}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{reference.defaults.work-project-neutral.dark}"
+        }
       }
     }
   }

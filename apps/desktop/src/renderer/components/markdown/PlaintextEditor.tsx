@@ -508,6 +508,22 @@ const markdownMouseSelection = EditorView.domEventHandlers({
     ) {
       return false;
     }
+    const checkboxTarget =
+      event.target instanceof HTMLElement
+        ? event.target.closest('.cm-md-marker-checked, .cm-md-marker-unchecked')
+        : null;
+    if (checkboxTarget && !view.state.readOnly && view.state.facet(EditorView.editable)) {
+      const markerPos = view.posAtDOM(checkboxTarget);
+      const line = view.state.doc.lineAt(markerPos);
+      const match = /^(\s*[-*+]\s+\[)([ xX])(\])/.exec(line.text);
+      if (match) {
+        event.preventDefault();
+        const boxStart = line.from + match[1].length;
+        const nextMark = match[2] === ' ' ? 'x' : ' ';
+        view.dispatch({ changes: { from: boxStart, to: boxStart + 1, insert: nextMark } });
+        return true;
+      }
+    }
     const coordsPos = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
     if (coordsPos == null) return false;
     const storedPos = event.detail >= 2 ? lastPrimaryClickPos.get(view) : undefined;

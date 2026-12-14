@@ -86,7 +86,61 @@
       "today": "Hoy",
       "ungrouped": "Pendientes sin proyecto",
       "rowLabel": "{{title}}, {{status}}, del {{start}} al {{end}}",
-      "truncated": "Solo se muestran los registros más recientes; la actividad anterior no se ha cargado."
+      "truncated": "Solo se muestran los registros más recientes; la actividad anterior no se ha cargado.",
+      "scaleLabel": "Escala de línea de tiempo",
+      "scale": {
+        "day": "Día",
+        "week": "Semana",
+        "month": "Mes"
+      },
+      "viewModeLabel": "Vista de línea de tiempo",
+      "viewMode": {
+        "grouped": "Por proyecto",
+        "projects": "Solo proyectos",
+        "status": "Por estado"
+      },
+      "sidebarLabel": "Calendario y filtros",
+      "collapseSidebar": "Contraer calendario",
+      "expandSidebar": "Mostrar calendario",
+      "collapseAll": "Contraer todo",
+      "expandAll": "Expandir todo",
+      "collapseProject": "Contraer {{title}}",
+      "expandProject": "Expandir {{title}}",
+      "todayWithWeekday": "Hoy · {{weekday}}",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "calendarLabel": "Calendario mensual",
+      "calendarDayLabel": "{{date}}, {{count}} registros",
+      "weekend": "Fin de semana",
+      "calendarHint": "Haz clic en un día para ir",
+      "projectColors": "Colores de proyecto",
+      "filterAll": "Todo",
+      "filterActive": "Activo",
+      "filterStatus": "Estado",
+      "filterActor": "Registrado por",
+      "actor": {
+        "all": "Todos",
+        "agent": "Agent",
+        "user": "Tú"
+      },
+      "emptyFiltered": "No hay elementos con este filtro",
+      "emptyFilteredHint": "Ajusta el estado, proyecto o búsqueda para ver más.",
+      "resetFilters": "Restablecer filtros",
+      "trackLabel": "Pista de línea de tiempo",
+      "taskCount": "{{count}} pendientes",
+      "hoverYou": "Registrado por ti",
+      "hoverAgent": "Registrado por Agent",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "Progreso actualizado",
+      "hoverOpenDetail": "Clic para ver detalles",
+      "hoverStatus": "Estado: {{status}}",
+      "hoverDuration": "Duración: {{days}} d",
+      "hoverStart": "Inicio: {{date}}",
+      "hoverEnd": "Fin: {{date}}",
+      "hoverUntilToday": "En curso hasta hoy",
+      "hoverRecords": "{{count}} registros de progreso",
+      "legendColorNote": "El tono identifica el proyecto; la forma indica el estado.",
+      "calendarButton": "Calendario"
     },
     "relatedTasks": "Pendientes vinculados",
     "relatedProjects": "Proyectos vinculados",
@@ -105,6 +159,21 @@
       "compare": "Compare versions",
       "failed": "Could not complete this operation. Your saved changes are preserved; retry after syncing.",
       "paused": "Sync is paused. Saved data and pending changes remain on this device."
+    },
+    "resize": {
+      "detail": "Ajustar el ancho del panel de detalles",
+      "sidebar": "Ajustar el ancho de la barra lateral del calendario",
+      "labelColumn": "Ajustar el ancho de la columna de títulos"
+    },
+    "inline": {
+      "descriptionPlaceholder": "Añade notas con Markdown…",
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "unsaved": "Sin guardar",
+      "updateProgress": "Actualizar progreso",
+      "setProgress": "Registrar progreso",
+      "manageLinks": "Vincular",
+      "tooLong": "La descripción supera el límite de caracteres."
     }
   },
   "sharedTaskRecovery": {
@@ -2578,12 +2647,12 @@
         "previewStarting": "Suelta el mouse y el teclado. La pantalla se cubrirá en 3 segundos; pulsa cualquier tecla para bloquearla y luego desbloquéala.",
         "previewUnavailable": "No se pudo cubrir la pantalla. Reinicia Cindy e inténtalo de nuevo.",
         "delay": {
-          "label": "Cubrir la pantalla tras",
-          "hint": "Tiempo sin tocar el teclado ni el mouse antes de que aparezca la capa. Por omisión, el mismo que el reposo de la pantalla.",
           "30": "30 s",
           "60": "1 min",
           "120": "2 min",
           "300": "5 min",
+          "label": "Cubrir la pantalla tras",
+          "hint": "Tiempo sin tocar el teclado ni el mouse antes de que aparezca la capa. Por omisión, el mismo que el reposo de la pantalla.",
           "system": "Sistema"
         }
       }

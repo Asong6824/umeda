@@ -181,9 +181,15 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       if (eventRows.length > 1000) truncated = true;
       const events: Record<string, unknown>[] = [];
       for (const row of eventRows.slice(0, 1000)) {
-        const r = JSON.parse(row.data) as { actor?: { kind?: string }; item_ids?: unknown };
-        const entry = { sequence: row.sequence, created_at: row.created_at, actor: r.actor?.kind === 'user' ? 'user' : 'agent',
-          item_ids: Array.isArray(r.item_ids) ? r.item_ids.filter((value): value is string => typeof value === 'string' && value.length <= 128).slice(0, 60) : [] };
+        const r = JSON.parse(row.data) as { actor?: { kind?: string; agent_kind?: unknown }; item_ids?: unknown; summary?: unknown };
+        const actor = r.actor?.kind === 'user' ? 'user' : 'agent';
+        const rawSummary = typeof r.summary === 'string' ? r.summary.replace(/\s+/g, ' ').trim() : '';
+        const summary = rawSummary ? (rawSummary.length > 120 ? `${rawSummary.slice(0, 119)}…` : rawSummary) : undefined;
+        const agentKind = actor === 'agent' && typeof r.actor?.agent_kind === 'string' && r.actor.agent_kind.trim() ? r.actor.agent_kind.trim().slice(0, 48) : undefined;
+        const entry = { sequence: row.sequence, created_at: row.created_at, actor,
+          item_ids: Array.isArray(r.item_ids) ? r.item_ids.filter((value): value is string => typeof value === 'string' && value.length <= 128).slice(0, 60) : [],
+          ...(summary ? { summary } : {}),
+          ...(agentKind ? { agent_kind: agentKind } : {}) };
         if (events.length && byteLength(JSON.stringify([...events, entry])) > 48 * 1024) { truncated = true; break; }
         events.push(entry);
       }

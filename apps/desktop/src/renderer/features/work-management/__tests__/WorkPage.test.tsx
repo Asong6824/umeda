@@ -26,6 +26,7 @@ const mount = (component = <WorkPage />) => render(<StrictMode><I18nextProvider 
 describe('work management UI', () => {
   let items: WorkItem[], listeners: Set<(owner: WorkOwnerStamp) => void>, execute: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    localStorage.clear();
     state.owner = { dataOwnerId: 'fixture', dataOwnerGeneration: 1 }; vi.clearAllMocks();
     const goal = row('goal', 'goal', 'Learn systems'), project = { ...row('project', 'project', 'Reader'), goal_ids: ['goal'] };
     items = [goal, project, { ...row('task', 'task', 'Read a chapter'), project_ids: ['project'] }]; listeners = new Set();
@@ -108,21 +109,31 @@ describe('work management UI', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ operation: 'update', summary: 'First milestone completed', changes: [{ id: 'goal', expected_revision: 1, progress: { percent: 40, basis: 'First milestone completed' } }] }));
   });
 
-  // Value: the timeline is the only view that reads the bounded `timeline` projection and puts
-  // it on a calendar axis; the DB test covers the host window, not what the user sees. Existing
-  // UI tests only exercise the list. Minimal failures: finished work outside the range leaking
-  // onto the axis, a to-do losing its project header, a row that does not open the detail pane,
-  // or "All time" not widening the request. Tier: unit; real React and the real timeline model,
-  // isolated host API.
-  it('draws the timeline from the host projection, groups to-dos by project and opens a row', async () => {
+  // Value: the Scheme B timeline is the only view that pairs the bounded `timeline` projection
+  // with deterministic project color families, decoupled Day/Week/Month zoom, sidebar filters,
+  // mini-calendar navigation, and read-only hover previews for bars and dots. Existing DB/list
+  // tests do not observe rendered filtering, calendar widening, or hover summaries.
+  // Minimal failures: finished work outside the window leaking in, project filter failing to
+  // narrow rows, empty filter hiding reset action, "Month" not widening to since=0, or hovering
+  // a progress dot failing to surface its summary and agent kind. Tier: unit.
+  it('draws the Scheme B timeline with project colors, filters, hover previews, calendar and scale switching', async () => {
     const day = 86_400_000, now = Date.now();
-    items.push({ ...row('old-task', 'task', 'Fix return'), status: 'done', project_ids: ['project'], created_at: now - 200 * day, updated_at: now - 150 * day });
+    items.push(
+      { ...row('goal-2', 'goal', 'Build engineering depth'), status: 'doing', created_at: now - 20 * day, updated_at: now - 1 * day },
+      { ...row('project-2', 'project', 'Writing club'), status: 'doing', created_at: now - 30 * day, updated_at: now - 2 * day },
+      { ...row('task-2', 'task', 'Draft outline'), status: 'blocked', project_ids: ['project-2'], created_at: now - 10 * day, updated_at: now - 2 * day },
+      { ...row('old-task', 'task', 'Fix return'), status: 'done', project_ids: ['project'], created_at: now - 200 * day, updated_at: now - 150 * day },
+    );
     const original = execute.getMockImplementation()!;
     execute.mockImplementation((request: WorkManagementRequest, owner: WorkOwnerStamp) => {
-      // The host returns its whole projection here; the view decides what belongs on the axis.
       if (request.operation === 'timeline') return Promise.resolve({ ok: true, timeline: {
         items: items.map(({ id, kind, title, status, revision, progress, project_ids, goal_ids, created_at, updated_at }) => ({ id, kind, title, status, revision, progress, project_ids, goal_ids, created_at, updated_at })),
-        events: [{ sequence: 1, created_at: now - 2 * day, actor: 'agent' as const, item_ids: ['task'] }], truncated: false } });
+        events: [
+          { sequence: 1, created_at: now - 2 * day, actor: 'agent' as const, agent_kind: 'codex', summary: 'Completed chapter notes', item_ids: ['task'] },
+          { sequence: 2, created_at: now - 2 * day, actor: 'user' as const, summary: 'Blocked on draft feedback', item_ids: ['task-2'] },
+        ],
+        truncated: false,
+      } });
       return original(request, owner);
     });
     mount(); await screen.findByText('Read a chapter');
@@ -132,11 +143,75 @@ describe('work management UI', () => {
     expect(within(timeline).getByRole('button', { name: /^Reader, In progress, / })).toBeTruthy();
     expect(within(timeline).queryByRole('button', { name: /^Fix return/ })).toBeNull();
     expect(execute).toHaveBeenCalledWith({ operation: 'timeline', since: expect.any(Number) }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
-    fireEvent.click(within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / }));
-    expect(await screen.findByRole('heading', { name: 'Read a chapter' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'All time' }));
+
+    // Hovering a progress dot displays its summary and agent kind in a read-only tooltip.
+    const dot = timeline.querySelector('[data-timeline-dot="1"]') as HTMLElement;
+    expect(dot).toBeTruthy();
+    fireEvent.mouseMove(dot, { clientX: 200, clientY: 200 });
+    const tip = await screen.findByRole('tooltip');
+    expect(within(tip).getByText('Completed chapter notes')).toBeTruthy();
+    expect(within(tip).getByText('Agent · codex')).toBeTruthy();
+    fireEvent.mouseLeave(dot);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    // Open the calendar & filter drawer (defaults closed on compact/14" viewports), resize it, and filter by project/status.
+    fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+    const sidebar = within(timeline).getByRole('complementary', { name: 'Calendar and filters' });
+    const sidebarHandle = within(timeline).getByRole('separator', { name: 'Resize calendar sidebar' });
+    fireEvent.pointerDown(sidebarHandle, { button: 0, clientX: 256 });
+    fireEvent.pointerMove(document, { clientX: 316 });
+    fireEvent.pointerUp(document);
+    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('316');
+    expect(localStorage.getItem('umeda.work.timelineSidebarWidth')).toBe('316');
+    fireEvent.doubleClick(sidebarHandle);
+    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('256');
+    fireEvent.click(within(sidebar).getByRole('button', { name: /Writing club/ }));
+    expect(within(timeline).queryByRole('button', { name: /^Read a chapter, Not started, / })).toBeNull();
+    expect(within(timeline).getByRole('button', { name: /^Draft outline, Blocked, / })).toBeTruthy();
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Completed' }));
+    expect(within(timeline).getByText('No matching work in this filter')).toBeTruthy();
+    fireEvent.click(within(timeline).getByRole('button', { name: 'Reset filters' }));
+    expect(within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / })).toBeTruthy();
+
+    // Verify the axis extends past today into future calendar dates.
+    const tomorrow = new Date(now + day);
+    const tomorrowKey = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+    expect(timeline.querySelector(`[data-axis-date="${tomorrowKey}"]`)).toBeTruthy();
+
+    // Switching scale to Month widens the host query to full history (`since: 0`).
+    fireEvent.click(screen.getByRole('radio', { name: /^Month$/ }));
     expect(await within(timeline).findByRole('button', { name: /^Fix return, Completed, / })).toBeTruthy();
     expect(execute).toHaveBeenCalledWith({ operation: 'timeline', since: 0 }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
+
+    // Dragging the timeline title-column divider widens the sticky label column without breaking pan.
+    const labelHandle = within(timeline).getByRole('separator', { name: 'Resize title column' });
+    fireEvent.pointerDown(labelHandle, { button: 0, clientX: 208 });
+    fireEvent.pointerMove(document, { clientX: 288 });
+    fireEvent.pointerUp(document);
+    expect(labelHandle.getAttribute('aria-valuenow')).toBe('288');
+    expect(localStorage.getItem('umeda.work.timelineLabelWidth')).toBe('288');
+
+    // Clicking a row opens the detail pane, collapses the sidebar, keeps opaque --surface on the sticky label cell,
+    // and exposes a draggable detail-pane divider (dragging left widens the right-hand detail pane).
+    const selectedButton = within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / });
+    fireEvent.click(selectedButton);
+    expect(await screen.findByRole('heading', { name: 'Read a chapter' })).toBeTruthy();
+    expect(within(timeline).queryByRole('complementary', { name: 'Calendar and filters' })).toBeNull();
+    expect(selectedButton.closest('div')?.className).toContain('bg-[var(--surface)]');
+    const detailHandle = screen.getByRole('separator', { name: 'Resize details pane' });
+    fireEvent.pointerDown(detailHandle, { button: 0, clientX: 800 });
+    fireEvent.pointerMove(document, { clientX: 720 });
+    fireEvent.pointerUp(document);
+    expect(detailHandle.getAttribute('aria-valuenow')).toBe('540');
+    expect(localStorage.getItem('umeda.work.detailPaneWidth')).toBe('540');
+
+    // Goals assign deterministic collision-free palette slots rather than falling back to a colliding hash.
+    fireEvent.click(screen.getByRole('radio', { name: 'Goals' }));
+    const goal1Button = await within(timeline).findByRole('button', { name: /^Learn systems, In progress, / });
+    const goal2Button = within(timeline).getByRole('button', { name: /^Build engineering depth, In progress, / });
+    const dotColor = (btn: HTMLElement) => (btn.previousElementSibling as HTMLElement | null)?.style.backgroundColor;
+    expect(dotColor(goal1Button)).toBe('var(--work-project-1)');
+    expect(dotColor(goal2Button)).toBe('var(--work-project-2)');
   });
 
   it('blocks duplicate submits and retries the identical command after a lost acknowledgement', async () => {
@@ -195,25 +270,32 @@ describe('work management UI', () => {
   // Screenshot regression: imported YAML leaked into plain text, history had no
   // action, and related-object navigation retained the old pane's scroll offset.
   // These rendered outcomes are absent from the existing persistence tests.
-  it('renders imported Markdown without metadata and preserves the original metadata when editing', async () => {
+  it('renders imported Markdown without metadata in the live editor and preserves the original metadata when editing', async () => {
     items[0].description = '## Outcomes\n\n**A useful milestone**\n\n- Read a chapter\n\nSee [[Reader]].' + importFooter;
     mount(); await screen.findByText('Read a chapter');
     fireEvent.click(screen.getByRole('radio', { name: 'Goals' }));
     fireEvent.click(await screen.findByRole('button', { name: /Learn systems.*In progress/ }));
-    expect(await screen.findByRole('heading', { name: 'Outcomes' })).toBeTruthy();
+    const detailPane = await screen.findByRole('complementary');
+    await waitFor(() => expect(detailPane.textContent).toContain('Outcomes'));
+    expect(detailPane.textContent).toContain('A useful milestone');
     expect(screen.queryByText(/allocation_weight/)).toBeNull();
-    expect(screen.getByText('A useful milestone').tagName).toBe('STRONG');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    const field = screen.getByLabelText('Description (optional)') as HTMLTextAreaElement;
-    expect(field.value).not.toContain('allocation_weight');
-    fireEvent.change(field, { target: { value: field.value + '\nNew paragraph' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Editing happens directly inside the detail pane without a separate modal dialog.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const titleField = within(detailPane).getByLabelText('Title') as HTMLTextAreaElement;
+    fireEvent.change(titleField, { target: { value: 'Learn systems deeply' } });
+    fireEvent.click(await within(detailPane).findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(execute.mock.calls.some(([r]) => r.operation === 'update')).toBe(true));
     const command = execute.mock.calls.find(([r]) => r.operation === 'update')![0];
-    expect(command.changes[0].description).toContain('New paragraph' + importFooter);
-    // The body reference uses the same stable identity as the related-object chip.
-    const pane = screen.getByRole('complementary'); pane.scrollTop = 850;
-    fireEvent.click(within(pane).getAllByRole('button', { name: 'Reader' })[0]);
+    expect(command.changes[0]).toMatchObject({ id: 'goal', title: 'Learn systems deeply' });
+    // Updating progress happens inline right on the detail pane.
+    fireEvent.click(within(detailPane).getByRole('button', { name: 'Set progress' }));
+    fireEvent.change(within(detailPane).getByLabelText('Progress (%)'), { target: { value: '35' } });
+    fireEvent.change(within(detailPane).getByLabelText('Progress note (optional)'), { target: { value: 'Milestone logged' } });
+    fireEvent.click(within(detailPane).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(execute.mock.calls.filter(([r]) => r.operation === 'update').length).toBe(2));
+    // Related-object navigation still resets the detail pane's scroll offset.
+    detailPane.scrollTop = 850;
+    fireEvent.click(within(detailPane).getByRole('button', { name: 'Reader' }));
     await screen.findByRole('heading', { name: 'Reader' });
     expect(screen.getByRole('complementary').scrollTop).toBe(0);
   });

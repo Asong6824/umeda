@@ -86,7 +86,61 @@
       "today": "Hoje",
       "ungrouped": "Afazeres sem projeto",
       "rowLabel": "{{title}}, {{status}}, de {{start}} a {{end}}",
-      "truncated": "Só são mostrados os registos mais recentes; a atividade anterior não foi carregada."
+      "truncated": "Só são mostrados os registos mais recentes; a atividade anterior não foi carregada.",
+      "scaleLabel": "Escala da linha temporal",
+      "scale": {
+        "day": "Dia",
+        "week": "Semana",
+        "month": "Mês"
+      },
+      "viewModeLabel": "Vista da linha temporal",
+      "viewMode": {
+        "grouped": "Por projeto",
+        "projects": "Só projetos",
+        "status": "Por estado"
+      },
+      "sidebarLabel": "Calendário e filtros",
+      "collapseSidebar": "Recolher calendário",
+      "expandSidebar": "Mostrar calendário",
+      "collapseAll": "Recolher tudo",
+      "expandAll": "Expandir tudo",
+      "collapseProject": "Recolher {{title}}",
+      "expandProject": "Expandir {{title}}",
+      "todayWithWeekday": "Hoje · {{weekday}}",
+      "prevMonth": "Mês anterior",
+      "nextMonth": "Mês seguinte",
+      "calendarLabel": "Calendário mensal",
+      "calendarDayLabel": "{{date}}, {{count}} registos",
+      "weekend": "Fim de semana",
+      "calendarHint": "Clique num dia para ir",
+      "projectColors": "Cores de projeto",
+      "filterAll": "Tudo",
+      "filterActive": "Ativo",
+      "filterStatus": "Estado",
+      "filterActor": "Registado por",
+      "actor": {
+        "all": "Todos",
+        "agent": "Agent",
+        "user": "Tu"
+      },
+      "emptyFiltered": "Sem resultados para este filtro",
+      "emptyFilteredHint": "Ajuste o estado, projeto ou pesquisa.",
+      "resetFilters": "Repor filtros",
+      "trackLabel": "Faixa temporal",
+      "taskCount": "{{count}} itens",
+      "hoverYou": "Registado por ti",
+      "hoverAgent": "Registado por Agent",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "Progresso atualizado",
+      "hoverOpenDetail": "Clique para detalhes",
+      "hoverStatus": "Estado: {{status}}",
+      "hoverDuration": "Duração: {{days}} d",
+      "hoverStart": "Início: {{date}}",
+      "hoverEnd": "Fim: {{date}}",
+      "hoverUntilToday": "Em curso até hoje",
+      "hoverRecords": "{{count}} registos de progresso",
+      "legendColorNote": "A tonalidade identifica o projeto; a forma indica o estado.",
+      "calendarButton": "Calendário"
     },
     "relatedTasks": "Afazeres associados",
     "relatedProjects": "Projetos associados",
@@ -105,6 +159,21 @@
       "compare": "Compare versions",
       "failed": "Could not complete this operation. Your saved changes are preserved; retry after syncing.",
       "paused": "Sync is paused. Saved data and pending changes remain on this device."
+    },
+    "resize": {
+      "detail": "Redimensionar o painel de detalhes",
+      "sidebar": "Redimensionar a barra lateral do calendário",
+      "labelColumn": "Redimensionar a coluna de títulos"
+    },
+    "inline": {
+      "descriptionPlaceholder": "Adicione notas em Markdown…",
+      "saving": "A guardar…",
+      "saved": "Guardado",
+      "unsaved": "Não guardado",
+      "updateProgress": "Atualizar progresso",
+      "setProgress": "Definir progresso",
+      "manageLinks": "Associar",
+      "tooLong": "A descrição excede o limite de caracteres."
     }
   },
   "sharedTaskRecovery": {
@@ -2578,12 +2647,12 @@
         "previewStarting": "Largue o rato e o teclado. O ecrã fica tapado dentro de 3 segundos; prima qualquer tecla para o bloquear e, depois, desbloqueie-o.",
         "previewUnavailable": "Não foi possível tapar o ecrã. Reinicie o Cindy e tente novamente.",
         "delay": {
-          "label": "Tapar o ecrã após",
-          "hint": "Tempo sem tocar no teclado nem no rato até a camada aparecer. Por predefinição, igual ao repouso do ecrã.",
           "30": "30 s",
           "60": "1 min",
           "120": "2 min",
           "300": "5 min",
+          "label": "Tapar o ecrã após",
+          "hint": "Tempo sem tocar no teclado nem no rato até a camada aparecer. Por predefinição, igual ao repouso do ecrã.",
           "system": "Sistema"
         }
       }

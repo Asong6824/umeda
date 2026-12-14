@@ -17,4 +17,6 @@
 | 输入框工具栏的容器形变 | [容器形变](container-transform.md) |
 | 应用壁纸 | [壁纸](wallpaper.md) |
 | macOS 菜单栏额度面板 | [菜单栏额度面板](macos-menu-bar-quota.md) |
+| 工作管理时间轴的状态色与图元 | [work-timeline-status-colors.md](work-timeline-status-colors.md) |
+| Umeda 与个人网站共享色板 | [umeda-shared-palette.md](umeda-shared-palette.md) |
 | 设计文档导航、迁移与历史裁决 | [设计系统索引](cindy-design-system.md) |

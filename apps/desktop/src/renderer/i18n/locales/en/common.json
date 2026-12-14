@@ -86,7 +86,61 @@
       "today": "Today",
       "ungrouped": "To-dos without a project",
       "rowLabel": "{{title}}, {{status}}, {{start}} to {{end}}",
-      "truncated": "Only the most recent records are shown; older activity is not loaded."
+      "truncated": "Only the most recent records are shown; older activity is not loaded.",
+      "scaleLabel": "Timeline scale",
+      "scale": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
+      },
+      "viewModeLabel": "Timeline view",
+      "viewMode": {
+        "grouped": "By project",
+        "projects": "Projects only",
+        "status": "By status"
+      },
+      "sidebarLabel": "Calendar and filters",
+      "collapseSidebar": "Hide calendar",
+      "expandSidebar": "Show calendar",
+      "collapseAll": "Collapse all",
+      "expandAll": "Expand all",
+      "collapseProject": "Collapse {{title}}",
+      "expandProject": "Expand {{title}}",
+      "todayWithWeekday": "Today · {{weekday}}",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "calendarLabel": "Monthly calendar",
+      "calendarDayLabel": "{{date}}, {{count}} progress records",
+      "weekend": "Weekend",
+      "calendarHint": "Click a day to jump",
+      "projectColors": "Project colors",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "filterStatus": "Status",
+      "filterActor": "Recorded by",
+      "actor": {
+        "all": "All records",
+        "agent": "Agent",
+        "user": "You"
+      },
+      "emptyFiltered": "No matching work in this filter",
+      "emptyFilteredHint": "Adjust the status, project, or search filter to see more.",
+      "resetFilters": "Reset filters",
+      "trackLabel": "Timeline track",
+      "taskCount": "{{count}} to-dos",
+      "hoverYou": "Recorded by you",
+      "hoverAgent": "Recorded by Agent",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "Progress updated",
+      "hoverOpenDetail": "Click for details",
+      "hoverStatus": "Status: {{status}}",
+      "hoverDuration": "Span: {{days}} d",
+      "hoverStart": "Started: {{date}}",
+      "hoverEnd": "Ended: {{date}}",
+      "hoverUntilToday": "Ongoing to today",
+      "hoverRecords": "{{count}} progress records",
+      "legendColorNote": "Color hue identifies the project family; bar shape identifies status.",
+      "calendarButton": "Calendar"
     },
     "relatedTasks": "Linked to-dos",
     "relatedProjects": "Linked projects",
@@ -105,6 +159,21 @@
       "compare": "Compare versions",
       "failed": "Could not complete this operation. Your saved changes are preserved; retry after syncing.",
       "paused": "Sync is paused. Saved data and pending changes remain on this device."
+    },
+    "resize": {
+      "detail": "Resize details pane",
+      "sidebar": "Resize calendar sidebar",
+      "labelColumn": "Resize title column"
+    },
+    "inline": {
+      "descriptionPlaceholder": "Add notes with Markdown…",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "unsaved": "Unsaved",
+      "updateProgress": "Update progress",
+      "setProgress": "Set progress",
+      "manageLinks": "Link",
+      "tooLong": "Description exceeds the character limit."
     }
   },
   "sharedTaskRecovery": {
@@ -2540,12 +2609,12 @@
         "previewStarting": "Take your hands off the mouse and keyboard. The screen is covered in 3 seconds; press any key to lock it, then unlock.",
         "previewUnavailable": "Couldn't cover the screen. Restart Cindy and try again.",
         "delay": {
-          "label": "Cover the screen after",
-          "hint": "How long the keyboard and mouse stay untouched before the cover goes up. By default, the same as your display sleep time.",
           "30": "30 sec",
           "60": "1 min",
           "120": "2 min",
           "300": "5 min",
+          "label": "Cover the screen after",
+          "hint": "How long the keyboard and mouse stay untouched before the cover goes up. By default, the same as your display sleep time.",
           "system": "System"
         }
       }

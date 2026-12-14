@@ -11,11 +11,13 @@ void mountPage({
     const now = Date.now(), at = (days: number) => now - days * DAY;
     let items: WorkItem[] = ctx.case === 'empty' ? [] : ctx.case === 'timeline' ? [
       { ...item('goal', 'goal', 'Build durable habits'), description: 'Keep learning and turn useful ideas into practice.', progress: { percent: 25, basis: 'First reading milestone completed.' }, created_at: at(84), updated_at: at(3) },
-      { ...item('project', 'project', 'Reading companion'), goal_ids: ['goal'], created_at: at(70), updated_at: at(1) },
+      { ...item('project', 'project', 'Reading companion'), goal_ids: ['goal'], progress: { percent: 55, basis: 'Core reading flow and notes synced.' }, created_at: at(70), updated_at: at(1) },
+      { ...item('project-2', 'project', 'Personal site refresh'), goal_ids: ['goal'], progress: { percent: 70, basis: 'Palette calibrated and deployed.' }, created_at: at(40), updated_at: at(2) },
       { ...item('task', 'task', 'Read a chapter'), project_ids: ['project'], status: 'doing', created_at: at(62), updated_at: at(1) },
       { ...item('task-2', 'task', 'Summarize useful ideas'), project_ids: ['project'], status: 'done', created_at: at(44), updated_at: at(12) },
-      { ...item('task-3', 'task', 'Draft the reading plan'), status: 'todo', created_at: at(21), updated_at: at(21) },
-      { ...item('task-4', 'task', 'Fix the broken bookmark'), status: 'blocked', created_at: at(9), updated_at: at(5) },
+      { ...item('task-3', 'task', 'Draft the reading plan'), project_ids: ['project'], status: 'todo', created_at: at(21), updated_at: at(21) },
+      { ...item('task-4', 'task', 'Fix the broken bookmark'), project_ids: ['project-2'], status: 'blocked', created_at: at(9), updated_at: at(5) },
+      { ...item('task-6', 'task', 'Deploy static build'), project_ids: ['project-2'], status: 'done', created_at: at(12), updated_at: at(12) },
       { ...item('task-5', 'task', 'Order the next book'), status: 'cancelled', created_at: at(6), updated_at: at(2) },
       { ...item('task-old', 'task', 'Set up the reading list'), project_ids: ['project'], status: 'done', created_at: at(200), updated_at: at(150) },
     ] : [
@@ -27,16 +29,16 @@ void mountPage({
     const records = new Map<string, WorkRecordSummary[]>();
     const fullRecords = new Map<string, WorkProgressRecord>();
     const timelineEvents = [
-      { sequence: 1, created_at: at(150), actor: 'user' as const, item_ids: ['goal', 'task-old'] },
-      { sequence: 2, created_at: at(62), actor: 'user' as const, item_ids: ['task'] },
-      { sequence: 3, created_at: at(48), actor: 'agent' as const, item_ids: ['task', 'project'] },
-      { sequence: 4, created_at: at(44), actor: 'user' as const, item_ids: ['task-2'] },
-      { sequence: 5, created_at: at(30), actor: 'agent' as const, item_ids: ['project', 'goal'] },
-      { sequence: 6, created_at: at(12), actor: 'user' as const, item_ids: ['task-2'] },
-      { sequence: 7, created_at: at(9), actor: 'user' as const, item_ids: ['task-4'] },
-      { sequence: 8, created_at: at(5), actor: 'agent' as const, item_ids: ['task-4', 'goal'] },
-      { sequence: 9, created_at: at(2), actor: 'user' as const, item_ids: ['task-5'] },
-      { sequence: 10, created_at: at(1), actor: 'agent' as const, item_ids: ['task', 'project'] },
+      { sequence: 1, created_at: at(150), actor: 'user' as const, summary: 'Prepared initial reading list', item_ids: ['goal', 'task-old'] },
+      { sequence: 2, created_at: at(62), actor: 'user' as const, summary: 'Started first chapter notes', item_ids: ['task'] },
+      { sequence: 3, created_at: at(48), actor: 'agent' as const, agent_kind: 'claude', summary: 'Extracted key references into project journal', item_ids: ['task', 'project'] },
+      { sequence: 4, created_at: at(44), actor: 'user' as const, summary: 'Created summary milestone', item_ids: ['task-2'] },
+      { sequence: 5, created_at: at(30), actor: 'agent' as const, agent_kind: 'codex', summary: 'Updated project progress to 55%', item_ids: ['project', 'goal'] },
+      { sequence: 6, created_at: at(12), actor: 'user' as const, summary: 'Completed idea synthesis and deployed static build', item_ids: ['task-2', 'task-6', 'project-2'] },
+      { sequence: 7, created_at: at(9), actor: 'user' as const, summary: 'Logged bookmark parser issue', item_ids: ['task-4'] },
+      { sequence: 8, created_at: at(5), actor: 'agent' as const, agent_kind: 'codex', summary: 'Blocked waiting for local fixture credentials', item_ids: ['task-4', 'project-2'] },
+      { sequence: 9, created_at: at(2), actor: 'user' as const, summary: 'Cancelled duplicate book order', item_ids: ['task-5'] },
+      { sequence: 10, created_at: at(1), actor: 'agent' as const, agent_kind: 'claude', summary: 'Drafted section comparisons and updated chapter status', item_ids: ['task', 'project'] },
     ];
     if (ctx.case === 'imported') {
       items[0].description = '# Build durable habits\n\n## Outcomes\n\n**A useful milestone**\n\n- Read a chapter\n\n| Item | Result |\n| --- | --- |\n| Reading | Started |\n\nSee [[Reading companion]].\n\n---\nKOS 导入来源：30_目标/Habits.md\n原始状态：active\n以下保留原始元数据；当前业务状态以 Umeda 为准，不自动回写原文档。\n\n```yaml\ntype: goal\nallocation_weight: 20\n```\n';

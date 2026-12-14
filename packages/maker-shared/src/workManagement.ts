@@ -110,12 +110,16 @@ export interface WorkTimelineItem {
   created_at: number;
   updated_at: number;
 }
-/** One small row per progress record that touched an item, never the record body or its before/after blobs. */
+/** One small row per progress record that touched an item, never the full record body or its before/after blobs. */
 export interface WorkTimelineEvent {
   sequence: number;
   created_at: number;
   actor: WorkActivityActor;
   item_ids: string[];
+  /** Bounded one-line summary snippet for hover preview (omitted when absent). */
+  summary?: string;
+  /** Engine identifier when actor is 'agent' (e.g. codex, claude). */
+  agent_kind?: string;
 }
 export interface WorkTimeline {
   /** Oldest first; cut by limit and by a response byte budget. */

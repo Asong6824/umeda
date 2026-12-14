@@ -2219,6 +2219,50 @@
     "task-tag-white-check": {
       "light": "semantic.defaults.task-tag-white-check.light",
       "dark": "semantic.defaults.task-tag-white-check.dark"
+    },
+    "work-status-todo": {
+      "light": "semantic.defaults.work-status-todo.light",
+      "dark": "semantic.defaults.work-status-todo.dark"
+    },
+    "work-status-doing": {
+      "light": "semantic.defaults.work-status-doing.light",
+      "dark": "semantic.defaults.work-status-doing.dark"
+    },
+    "work-status-done": {
+      "light": "semantic.defaults.work-status-done.light",
+      "dark": "semantic.defaults.work-status-done.dark"
+    },
+    "work-status-blocked": {
+      "light": "semantic.defaults.work-status-blocked.light",
+      "dark": "semantic.defaults.work-status-blocked.dark"
+    },
+    "work-status-cancelled": {
+      "light": "semantic.defaults.work-status-cancelled.light",
+      "dark": "semantic.defaults.work-status-cancelled.dark"
+    },
+    "work-project-1": {
+      "light": "semantic.defaults.work-project-1.light",
+      "dark": "semantic.defaults.work-project-1.dark"
+    },
+    "work-project-2": {
+      "light": "semantic.defaults.work-project-2.light",
+      "dark": "semantic.defaults.work-project-2.dark"
+    },
+    "work-project-3": {
+      "light": "semantic.defaults.work-project-3.light",
+      "dark": "semantic.defaults.work-project-3.dark"
+    },
+    "work-project-4": {
+      "light": "semantic.defaults.work-project-4.light",
+      "dark": "semantic.defaults.work-project-4.dark"
+    },
+    "work-project-5": {
+      "light": "semantic.defaults.work-project-5.light",
+      "dark": "semantic.defaults.work-project-5.dark"
+    },
+    "work-project-neutral": {
+      "light": "semantic.defaults.work-project-neutral.light",
+      "dark": "semantic.defaults.work-project-neutral.dark"
     }
   },
   "retained": {

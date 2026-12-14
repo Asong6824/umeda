@@ -86,7 +86,61 @@
       "today": "오늘",
       "ungrouped": "프로젝트에 연결되지 않은 할 일",
       "rowLabel": "{{title}}, {{status}}, {{start}} ~ {{end}}",
-      "truncated": "최근 기록만 표시하며 그 이전 내용은 불러오지 않았습니다."
+      "truncated": "최근 기록만 표시하며 그 이전 내용은 불러오지 않았습니다.",
+      "scaleLabel": "타임라인 단위",
+      "scale": {
+        "day": "일",
+        "week": "주",
+        "month": "월"
+      },
+      "viewModeLabel": "타임라인 보기",
+      "viewMode": {
+        "grouped": "프로젝트별",
+        "projects": "프로젝트만",
+        "status": "상태별"
+      },
+      "sidebarLabel": "캘린더 및 필터",
+      "collapseSidebar": "캘린더 접기",
+      "expandSidebar": "캘린더 펼치기",
+      "collapseAll": "모두 접기",
+      "expandAll": "모두 펼치기",
+      "collapseProject": "{{title}} 접기",
+      "expandProject": "{{title}} 펼치기",
+      "todayWithWeekday": "오늘 · {{weekday}}",
+      "prevMonth": "이전 달",
+      "nextMonth": "다음 달",
+      "calendarLabel": "월간 캘린더",
+      "calendarDayLabel": "{{date}}, 진행 기록 {{count}}건",
+      "weekend": "주말",
+      "calendarHint": "날짜를 눌러 이동",
+      "projectColors": "프로젝트 색상",
+      "filterAll": "전체",
+      "filterActive": "활성",
+      "filterStatus": "상태",
+      "filterActor": "기록자",
+      "actor": {
+        "all": "전체 기록",
+        "agent": "Agent",
+        "user": "본인"
+      },
+      "emptyFiltered": "현재 필터에 맞는 항목이 없습니다",
+      "emptyFilteredHint": "상태, 프로젝트 또는 검색 조건을 조정해 보세요.",
+      "resetFilters": "필터 초기화",
+      "trackLabel": "타임라인 트랙",
+      "taskCount": "{{count}}개",
+      "hoverYou": "본인 기록",
+      "hoverAgent": "Agent 기록",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "진행 업데이트",
+      "hoverOpenDetail": "클릭하여 자세히 보기",
+      "hoverStatus": "상태: {{status}}",
+      "hoverDuration": "기간: {{days}}일",
+      "hoverStart": "시작: {{date}}",
+      "hoverEnd": "종료: {{date}}",
+      "hoverUntilToday": "오늘까지 진행 중",
+      "hoverRecords": "진행 기록 {{count}}건",
+      "legendColorNote": "색상은 프로젝트를, 막대 형태는 상태를 나타냅니다.",
+      "calendarButton": "캘린더"
     },
     "relatedTasks": "연결된 할 일",
     "relatedProjects": "연결된 프로젝트",
@@ -105,6 +159,21 @@
       "compare": "Compare versions",
       "failed": "Could not complete this operation. Your saved changes are preserved; retry after syncing.",
       "paused": "Sync is paused. Saved data and pending changes remain on this device."
+    },
+    "resize": {
+      "detail": "상세 패널 너비 조절",
+      "sidebar": "달력 사이드바 너비 조절",
+      "labelColumn": "제목 열 너비 조절"
+    },
+    "inline": {
+      "descriptionPlaceholder": "Markdown으로 설명 추가…",
+      "saving": "저장 중…",
+      "saved": "저장됨",
+      "unsaved": "저장되지 않음",
+      "updateProgress": "진행률 업데이트",
+      "setProgress": "진행률 기록",
+      "manageLinks": "연결",
+      "tooLong": "설명이 글자 수 제한을 초과했습니다."
     }
   },
   "sharedTaskRecovery": {
@@ -2510,12 +2579,12 @@
         "previewStarting": "마우스와 키보드에서 손을 떼세요. 3초 후 화면이 가려지며, 아무 키나 누르면 잠깁니다. 그다음 잠금을 해제해 보세요.",
         "previewUnavailable": "화면을 가리지 못했습니다. Cindy를 다시 시작한 후 다시 시도하세요.",
         "delay": {
-          "label": "화면을 가리기까지",
-          "hint": "키보드와 마우스를 이 시간 동안 건드리지 않으면 가림 화면이 나타납니다. 기본값은 디스플레이 끄기 시간과 같습니다.",
           "30": "30초",
           "60": "1분",
           "120": "2분",
           "300": "5분",
+          "label": "화면을 가리기까지",
+          "hint": "키보드와 마우스를 이 시간 동안 건드리지 않으면 가림 화면이 나타납니다. 기본값은 디스플레이 끄기 시간과 같습니다.",
           "system": "시스템"
         }
       }

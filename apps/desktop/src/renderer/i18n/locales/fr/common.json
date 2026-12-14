@@ -86,7 +86,61 @@
       "today": "Aujourd'hui",
       "ungrouped": "À faire sans projet",
       "rowLabel": "{{title}}, {{status}}, du {{start}} au {{end}}",
-      "truncated": "Seuls les enregistrements les plus récents sont affichés ; l'activité antérieure n'est pas chargée."
+      "truncated": "Seuls les enregistrements les plus récents sont affichés ; l'activité antérieure n'est pas chargée.",
+      "scaleLabel": "Échelle de la chronologie",
+      "scale": {
+        "day": "Jour",
+        "week": "Semaine",
+        "month": "Mois"
+      },
+      "viewModeLabel": "Vue chronologique",
+      "viewMode": {
+        "grouped": "Par projet",
+        "projects": "Projets seuls",
+        "status": "Par statut"
+      },
+      "sidebarLabel": "Calendrier et filtres",
+      "collapseSidebar": "Réduire le calendrier",
+      "expandSidebar": "Afficher le calendrier",
+      "collapseAll": "Tout réduire",
+      "expandAll": "Tout développer",
+      "collapseProject": "Réduire {{title}}",
+      "expandProject": "Développer {{title}}",
+      "todayWithWeekday": "Aujourd’hui · {{weekday}}",
+      "prevMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "calendarLabel": "Calendrier mensuel",
+      "calendarDayLabel": "{{date}}, {{count}} entrées",
+      "weekend": "Week-end",
+      "calendarHint": "Cliquer un jour pour y aller",
+      "projectColors": "Couleurs de projet",
+      "filterAll": "Tout",
+      "filterActive": "Actif",
+      "filterStatus": "Statut",
+      "filterActor": "Enregistré par",
+      "actor": {
+        "all": "Toutes",
+        "agent": "Agent",
+        "user": "Vous"
+      },
+      "emptyFiltered": "Aucun élément pour ce filtre",
+      "emptyFilteredHint": "Modifiez le statut, le projet ou la recherche.",
+      "resetFilters": "Réinitialiser les filtres",
+      "trackLabel": "Piste chronologique",
+      "taskCount": "{{count}} éléments",
+      "hoverYou": "Enregistré par vous",
+      "hoverAgent": "Enregistré par Agent",
+      "hoverAgentKind": "Agent · {{agent}}",
+      "hoverNoSummary": "Progression mise à jour",
+      "hoverOpenDetail": "Cliquer pour les détails",
+      "hoverStatus": "Statut : {{status}}",
+      "hoverDuration": "Durée : {{days}} j",
+      "hoverStart": "Début : {{date}}",
+      "hoverEnd": "Fin : {{date}}",
+      "hoverUntilToday": "En cours jusqu’à aujourd’hui",
+      "hoverRecords": "{{count}} entrées de progression",
+      "legendColorNote": "La teinte identifie le projet ; la forme indique le statut.",
+      "calendarButton": "Calendrier"
     },
     "relatedTasks": "À faire associés",
     "relatedProjects": "Projets associés",
@@ -105,6 +159,21 @@
       "compare": "Compare versions",
       "failed": "Could not complete this operation. Your saved changes are preserved; retry after syncing.",
       "paused": "Sync is paused. Saved data and pending changes remain on this device."
+    },
+    "resize": {
+      "detail": "Redimensionner le panneau de détails",
+      "sidebar": "Redimensionner la barre latérale du calendrier",
+      "labelColumn": "Redimensionner la colonne des titres"
+    },
+    "inline": {
+      "descriptionPlaceholder": "Ajouter des notes en Markdown…",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "unsaved": "Non enregistré",
+      "updateProgress": "Mettre à jour la progression",
+      "setProgress": "Définir la progression",
+      "manageLinks": "Associer",
+      "tooLong": "La description dépasse la limite de caractères."
     }
   },
   "sharedTaskRecovery": {
@@ -2578,12 +2647,12 @@
         "previewStarting": "Lâchez la souris et le clavier. L'écran est masqué dans 3 secondes ; appuyez sur une touche pour le verrouiller, puis déverrouillez-le.",
         "previewUnavailable": "Impossible de masquer l'écran. Redémarrez Cindy et réessayez.",
         "delay": {
-          "label": "Masquer l'écran après",
-          "hint": "Durée sans toucher le clavier ni la souris avant que le cache n'apparaisse. Par défaut, la même que la mise en veille de l'écran.",
           "30": "30 s",
           "60": "1 min",
           "120": "2 min",
           "300": "5 min",
+          "label": "Masquer l'écran après",
+          "hint": "Durée sans toucher le clavier ni la souris avant que le cache n'apparaisse. Par défaut, la même que la mise en veille de l'écran.",
           "system": "Système"
         }
       }

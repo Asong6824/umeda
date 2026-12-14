@@ -2221,6 +2221,50 @@ const GENERATED_DEFAULTS = {
   "task-tag-white-check": {
     "light": "#525252",
     "dark": "#525252"
+  },
+  "work-status-todo": {
+    "light": "#423c31",
+    "dark": "#aba495"
+  },
+  "work-status-doing": {
+    "light": "#4a6586",
+    "dark": "#9ab2d0"
+  },
+  "work-status-done": {
+    "light": "#3d503d",
+    "dark": "#c4d0c4"
+  },
+  "work-status-blocked": {
+    "light": "#7e5b34",
+    "dark": "#c9a988"
+  },
+  "work-status-cancelled": {
+    "light": "#895059",
+    "dark": "#d4a0a6"
+  },
+  "work-project-1": {
+    "light": "#4a6586",
+    "dark": "#9ab2d0"
+  },
+  "work-project-2": {
+    "light": "#693d2d",
+    "dark": "#e2c5ba"
+  },
+  "work-project-3": {
+    "light": "#5c6947",
+    "dark": "#a9b597"
+  },
+  "work-project-4": {
+    "light": "#33514d",
+    "dark": "#bfd1ce"
+  },
+  "work-project-5": {
+    "light": "#7f536c",
+    "dark": "#caa2b8"
+  },
+  "work-project-neutral": {
+    "light": "#423c31",
+    "dark": "#aba495"
   }
 } as const;
 
@@ -3294,3 +3338,20 @@ registerColor('plugin-identity-team-text', GENERATED_DEFAULTS["plugin-identity-t
 registerColor('plugin-identity-team-bg', GENERATED_DEFAULTS["plugin-identity-team-bg"], 'Plugin provenance identity; owner-approved 2026-11-09');
 registerColor('plugin-identity-custom-text', GENERATED_DEFAULTS["plugin-identity-custom-text"], 'Plugin provenance identity; owner-approved 2026-11-09');
 registerColor('plugin-identity-custom-bg', GENERATED_DEFAULTS["plugin-identity-custom-bg"], 'Plugin provenance identity; owner-approved 2026-11-09');
+
+// Append Umeda work-timeline status roles (2026-12-14) so existing registration order remains stable.
+// Values come from the shared site palette: stone-700 / blue-700 / green-800 / amber-700 / rose-700 and their dark steps.
+registerColor('work-status-todo', GENERATED_DEFAULTS["work-status-todo"], '工作管理时间轴状态条 — 未开始（共享色板 stone-700 / stone-400；描边无填充）');
+registerColor('work-status-doing', GENERATED_DEFAULTS["work-status-doing"], '工作管理时间轴状态条 — 进行中（共享色板 blue-700 / blue-400；实心填充）');
+registerColor('work-status-done', GENERATED_DEFAULTS["work-status-done"], '工作管理时间轴状态条 — 已完成（共享色板 green-800 / green-300；实心填充，对比强于进行中）');
+registerColor('work-status-blocked', GENERATED_DEFAULTS["work-status-blocked"], '工作管理时间轴状态条 — 受阻（共享色板 amber-700 / amber-400；虚线描边）');
+registerColor('work-status-cancelled', GENERATED_DEFAULTS["work-status-cancelled"], '工作管理时间轴状态条 — 已取消（共享色板 rose-700 / rose-400；1px 细线）');
+
+// Append Umeda work-timeline project color family roles (2026-12-14, owner decision).
+// Values come from the shared site palette §3.4 categorical group (blue-700 / orange-800 / lime-700 / teal-800 / pink-700 + stone-700 neutral).
+registerColor('work-project-1', GENERATED_DEFAULTS["work-project-1"], '工作管理时间轴项目色系 1（共享色板 blue-700 / blue-400）');
+registerColor('work-project-2', GENERATED_DEFAULTS["work-project-2"], '工作管理时间轴项目色系 2（共享色板 orange-800 / orange-300）');
+registerColor('work-project-3', GENERATED_DEFAULTS["work-project-3"], '工作管理时间轴项目色系 3（共享色板 lime-700 / lime-400）');
+registerColor('work-project-4', GENERATED_DEFAULTS["work-project-4"], '工作管理时间轴项目色系 4（共享色板 teal-800 / teal-300）');
+registerColor('work-project-5', GENERATED_DEFAULTS["work-project-5"], '工作管理时间轴项目色系 5（共享色板 pink-700 / pink-400）');
+registerColor('work-project-neutral', GENERATED_DEFAULTS["work-project-neutral"], '工作管理时间轴未关联项目中性色（共享色板 stone-700 / stone-400）');

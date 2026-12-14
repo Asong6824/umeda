@@ -199,8 +199,10 @@ describe("DS-8 production source", () => {
       ts.forEachChild(node, visit);
     };
     visit(source);
-    // The approved provenance marks add eight roles; all prior IDs remain governed.
-    expect(new Set(ids).size).toBe(584);
+    // The approved provenance marks add eight roles, the Umeda work-timeline
+    // status roles add five, and the project color family roles add six;
+    // all prior IDs remain governed.
+    expect(new Set(ids).size).toBe(595);
     expect(
       [
         ...Object.keys(bindings.defaults),
