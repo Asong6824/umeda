@@ -55,8 +55,9 @@ export function WorkSyncInlineStatus({ sync }: { sync: WorkSyncController }) {
   const { status, error } = sync;
   if (!status || status.conflicts.length > 0 || status.queued > 0 || status.error || error) return null;
   return (
-    <span className="truncate text-xs text-[var(--text-tertiary)]" aria-live="polite">
-      {status.scope ? t('umedaWork.sync.saved') : t('umedaWork.sync.local')}
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-12 text-[var(--text-secondary)]" aria-live="polite">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-success)]" aria-hidden="true" />
+      <span className="truncate">{status.scope ? t('umedaWork.sync.saved') : t('umedaWork.sync.local')}</span>
     </span>
   );
 }

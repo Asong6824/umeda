@@ -17,11 +17,24 @@ import { CardSummary } from './CardSummary';
 import { TagFilter } from './TagFilter';
 import { DeleteWhiteboard } from './LibraryTools';
 import { WhiteboardEntry } from './WhiteboardEntry';
+import { KnowledgeGraph } from './KnowledgeGraph';
+import { stripWikiBrackets } from './LiveMarkdownEditor';
 
-export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
+export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'graph' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
 type View = KnowledgeView;
 type KindFilter = 'all' | Card['kind'] | 'ai';
-const NAV: Array<[View, string]> = [['journal', 'note'], ['inbox', 'folder'], ['whiteboards', 'board'], ['cardLibrary', 'cards'], ['highlights', 'quote'], ['tagsView', 'tag'], ['reviewQueue', 'review']];
+const PRIMARY_NAV: Array<[View, string, string]> = [
+  ['cardLibrary', 'cards', '卡片与资料'],
+  ['whiteboards', 'board', '白板'],
+  ['graph', 'link', '图谱'],
+  ['journal', 'note', '速记流'],
+];
+const SECONDARY_NAV: Array<[View, string]> = [
+  ['inbox', 'folder'],
+  ['highlights', 'quote'],
+  ['tagsView', 'tag'],
+  ['reviewQueue', 'review'],
+];
 
 const DAY = 86_400_000;
 export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultId = '' }: { store: LibraryModel; initialView?: KnowledgeView; initialVaultId?: string }) {
@@ -36,6 +49,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const [shell, setShell] = useState<HTMLDivElement | null>(null);
   const boardEditor = useRef<{ flush(): Promise<void> }>(null), boardDirectory = useRef<HTMLDivElement>(null), newBoardButton = useRef<HTMLButtonElement>(null);
   const [compose, setCompose] = useState(false), [addFile, setAddFile] = useState<VaultSummary | null>(null);
+  const [shelfOpen, setShelfOpen] = useState(true);
   const [reviewPaths, setReviewPaths] = useState<Set<string>>(new Set()), [reviewLoading, setReviewLoading] = useState(false);
   const [reviewAttempt, setReviewAttempt] = useState(0), [reviewProgress, setReviewProgress] = useState({ checked: 0, total: 0, unread: 0 });
   const reviewCache = useRef(new Map<string, { version: string; pending: boolean }>());
@@ -152,11 +166,58 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     }
   };
   const canManageBoards = snapshot.catalog.capabilities?.includes('vault-library-v1') === true;
-  return <div ref={setShell} className="knowledge-shell" data-view={view} data-reading={selected ? 'true' : undefined}>
-    <aside className="knowledge-sidebar"><header><span className="kos-brand"><strong aria-label="KOS">kos</strong><span className="meta">{t('kosSubtitle')}</span></span>{snapshot.catalog.vaults.length > 1 && <select aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}>{snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}</select>}</header>
-      <nav>{NAV.map(([id, icon]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { setView(id); setTag(''); setQuery(''); }}><Icon name={icon} />{t(id)}{id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}</button>)}</nav>
-      <div ref={boardDirectory} className="whiteboard-directory" hidden={view !== 'whiteboards' && !createBoard}><header><span className="meta">{t('whiteboards')}</span><button ref={newBoardButton} aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} /></button></header>
-        {createBoard && <form onSubmit={event => void saveNewBoard(event)}><input autoFocus aria-label={t('boardTitle')} placeholder={t('boardTitle')} value={boardTitle} maxLength={160} onChange={event => setBoardTitle(event.target.value)} /><button disabled={creating || !boardTitle.trim()}>{t('save')}</button><button type="button" disabled={creating} onClick={() => setCreateBoard(false)}>{t('close')}</button></form>}
+  return <div ref={setShell} className="knowledge-shell knowledge-topbar-layout" data-view={view} data-reading={selected ? 'true' : undefined}>
+    <header className="knowledge-topbar">
+      <div className="knowledge-topbar-left">
+        <span className="kos-brand"><strong aria-label="KOS">知识库</strong></span>
+        <nav className="knowledge-space-tabs" aria-label="知识库核心空间">
+          {PRIMARY_NAV.map(([id, , label]) => (
+            <button key={id} className="knowledge-space-tab" aria-current={view === id ? 'page' : undefined}
+              onClick={() => { setView(id); setTag(''); setQuery(''); }}>
+              {id === 'graph' ? label : t(id)}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <div className="knowledge-topbar-right">
+        <nav className="knowledge-sub-nav" aria-label="知识库快捷过滤">
+          {SECONDARY_NAV.map(([id, icon]) => (
+            <button key={id} className="knowledge-sub-pill" aria-current={view === id ? 'page' : undefined}
+              onClick={() => { setView(id); setTag(''); setQuery(''); }}>
+              <Icon name={icon} width={14} height={14} />
+              <span>{t(id)}</span>
+              {id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}
+            </button>
+          ))}
+        </nav>
+        {snapshot.catalog.vaults.length > 1 && (
+          <select className="knowledge-vault-select" aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}>
+            {snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}
+          </select>
+        )}
+        <div className="status-row knowledge-sync-pill" role="status">
+          <span className={`glyph${snapshot.loading ? ' live' : syncWarn ? ' warn' : ''}`} aria-hidden="true">
+            {[0, 1, 2, 3, 4].map(index => <i key={index} className={snapshot.loading || index < (syncWarn ? 2 : 5) ? 'on' : undefined} />)}
+          </span>
+          <span>{syncLabel}</span>
+          <button onClick={() => void store.refresh().catch(() => setNotice(t('readError')))}>{t('refresh')}</button>
+        </div>
+        {view === 'whiteboards' && (
+          <button className={`knowledge-shelf-toggle${shelfOpen ? ' active' : ''}`} aria-pressed={shelfOpen} onClick={() => setShelfOpen(v => !v)}>
+            {t('cardLibrary')}
+          </button>
+        )}
+        <button className="primary knowledge-new-card-btn" onClick={() => setCompose(true)}>
+          <Icon name="plus" width={15} height={15} />
+          <span>{t('newCard')}</span>
+        </button>
+      </div>
+    </header>
+
+    {/* Compact inline whiteboard switcher strip when on Whiteboards view */}
+    <div ref={boardDirectory} className="whiteboard-directory whiteboard-strip" hidden={view !== 'whiteboards' && !createBoard}>
+      <span className="meta">{t('whiteboards')}</span>
+      <div className="whiteboard-strip-list">
         {boards.map(file => {
           const active = view === 'whiteboards' && file.path === activePath;
           return <WhiteboardEntry key={file.documentId ?? file.path} file={file} active={active} canManage={canManageBoards} portalTarget={shell}
@@ -164,19 +225,28 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
             rename={title => renameBoard(file, title)} remove={() => setBoardToDelete(file)} />;
         })}
       </div>
-      <footer>
-        <div className="status-row" role="status"><span className={`glyph${snapshot.loading ? ' live' : syncWarn ? ' warn' : ''}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(index => <i key={index} className={snapshot.loading || index < (syncWarn ? 2 : 5) ? 'on' : undefined} />)}</span><span>{syncLabel}</span><button onClick={() => void store.refresh().catch(() => setNotice(t('readError')))}>{t('refresh')}</button></div>
-        {pendingHints > 0 && <div className="status-row"><span className="glyph warn" aria-hidden="true"><i className="on" /><i /><i /><i /><i /></span><span>{tf('agentWriting', { n: pendingHints })}</span></div>}
-      </footer>
-    </aside>
+      <button ref={newBoardButton} className="whiteboard-new-btn" aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}>
+        <Icon name="plus" width={15} height={15} />
+        <span>{t('newBoard')}</span>
+      </button>
+      {createBoard && <form className="whiteboard-create-inline" onSubmit={event => void saveNewBoard(event)}>
+        <input autoFocus aria-label={t('boardTitle')} placeholder={t('boardTitle')} value={boardTitle} maxLength={160} onChange={event => setBoardTitle(event.target.value)} />
+        <button className="primary" disabled={creating || !boardTitle.trim()}>{t('save')}</button>
+        <button type="button" disabled={creating} onClick={() => setCreateBoard(false)}>{t('close')}</button>
+      </form>}
+    </div>
+
+    <div className="knowledge-workspace-body">
     <main className="knowledge-main">
       {snapshot.error && <div className="error-notice" role="alert">{snapshot.error}</div>}
       {!snapshot.loading && !snapshot.catalog.vaults.length ? <div className="empty"><h1>{t('noVault')}</h1><p>{t('noVaultHint')}</p></div> : <>
-      {view === 'whiteboards' ? <div className="whiteboard-workspace">
+      {view === 'graph' ? (
+        <KnowledgeGraph files={files} cards={cards} selectedFile={selected} onOpen={open} />
+      ) : view === 'whiteboards' ? <div className="whiteboard-workspace">
         {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
-        <aside className="card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
+        {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
           <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(CARD_KIND_LABEL[value])}</button>)}</div>
-          {shelfCards.length ? <CardList cards={shelfCards} open={open} add={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>
+          {shelfCards.length ? <CardList cards={shelfCards} open={open} add={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>}
       </div> : (view === 'cardLibrary' || view === 'inbox') ? <LibraryFiles key={view + vaultId} store={store} vaultId={vaultId} cards={cards} inbox={view === 'inbox'} onOpen={open} onCreate={() => setCompose(true)} onInbox={() => setView('inbox')} boards={boards} onPlace={(file, board) => { setSelected(null); setBoardPath(board.path); setFocusCard(undefined); setAddFile(file); setView('whiteboards'); }} /> : <section className="knowledge-library"><header><div><h1>{t(view)}</h1>{view === 'journal' && <p className="muted">{t('journalHint')}</p>}</div><button onClick={() => setCompose(true)}>{t('newCard')}</button></header>
         {view === 'journal' && <JournalWidgets cards={cards} pending={pendingHints} review={() => { setView('reviewQueue'); setQuery(''); setTag(''); }} />}
         {(compose || view === 'journal') && <QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); open(file); }} notice={setNotice} />}
@@ -187,13 +257,14 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
         {view === 'reviewQueue' && reviewProgress.unread > 0 && <div className="error-notice" role="alert"><span>{tf('reviewUnread', { n: reviewProgress.unread })}</span><button disabled={reviewLoading} onClick={() => setReviewAttempt(value => value + 1)}>{t('retry')}</button></div>}
         {view === 'highlights' ? <HighlightsView store={store} vaultId={vaultId} open={open} query={query} /> : !visibleCards.length ? (view === 'reviewQueue' && (reviewLoading || reviewProgress.unread > 0) ? null : <p className="empty">{t(view === 'reviewQueue' ? 'reviewEmpty' : query ? 'noSearchResult' : 'empty')}</p>) : <CardList cards={view === 'journal' ? visibleCards.filter(card => card.kind === 'note').sort((a, b) => b.file.modifiedAt - a.file.modifiedAt) : visibleCards} open={open} />}
       </section>}
-      {compose && (view === 'whiteboards' || view === 'cardLibrary') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
+      {compose && (view === 'whiteboards' || view === 'cardLibrary' || view === 'graph') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
     {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
       {!selected.deleted && /\.md$/i.test(selected.path) && <Backlinks key={selected.path} repository={repository} selected={selected} open={open} />}
       {!selected.deleted && <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />}
     </aside>}
+    </div>
     {boardToDelete && <DeleteWhiteboard name={displayTitle(boardToDelete)} deleteBoard={() => deleteBoard(boardToDelete)} onClose={() => setBoardToDelete(null)} />}
     {notice && <div className="toast" role="status">{notice}</div>}
   </div>;
@@ -254,7 +325,7 @@ function Backlinks({ repository, selected, open }: { repository: CardRepository;
     {failed && <p>{t('readError')}</p>}
     {expanded && !state && !failed && <p>{t('processing')}</p>}
     {state && !state.links.length && <p>{t('noBacklinks')}</p>}
-    {state?.links.map(link => <button key={link.file.path} className="backlink" onClick={() => open(link.file)}><strong>{displayTitle(link.file)}</strong><small>{link.snippet}</small></button>)}
+    {state?.links.map(link => <button key={link.file.path} className="backlink" onClick={() => open(link.file)}><strong>{displayTitle(link.file)}</strong><small>{link.snippet.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, p: string, a?: string) => stripWikiBrackets(p, a))}</small></button>)}
     {state && state.covered < state.total && <small>{t('backlinksCoverage').replace('{covered}', String(state.covered)).replace('{total}', String(state.total))}</small>}
   </details>;
 }

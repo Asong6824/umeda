@@ -30,7 +30,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
   const { view } = useLocalSearchParams<{ view?: string }>();
   const initialInbox = !screen && view === 'inbox';
-  const insets = useSafeAreaInsets(), { width } = useAdaptiveWindow();
+  const insets = useSafeAreaInsets(), adaptiveWindow = useAdaptiveWindow(), { width } = adaptiveWindow;
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
   const route = getActiveSelfHostedRelay();
@@ -50,6 +50,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     surface: colors.surface,
     surfaceElevated: colors.surfaceElevated,
     surfaceChip: colors.surfaceChip,
+    sidebarSurface: colors.surfaceTranslucentSidebar,
     border: colors.border,
     textPrimary: colors.textPrimary,
     textSecondary: colors.textSecondary,
@@ -58,10 +59,16 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     cta: colors.cta,
     ctaText: colors.ctaText,
     statusAccent: colors.statusAccent,
-    sidebarSurface: colors.surfaceTranslucentSidebar,
   }), [colors, mode]);
-  const mobileLayout = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
-  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, screen, initialInbox })};true;`;
+  const mobileLayoutTier = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
+  const mobileLayout: 'compact' | 'regular' = (adaptiveWindow.regularWidth ?? width >= 651) && width >= 651 ? 'regular' : 'compact';
+  const themeAndLayoutScript = useMemo(() => {
+    const variables = Object.entries(mobileColors)
+      .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
+      .join(';');
+    return `document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayoutTier)};document.documentElement.dataset.mobileSizeClass=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText+=${JSON.stringify(`;${variables}`)};window.dispatchEvent(new CustomEvent('umeda-layout-change',{detail:{mobileLayout:${JSON.stringify(mobileLayout)},tier:${JSON.stringify(mobileLayoutTier)}}}));true;`;
+  }, [mobileColors, mode, mobileLayout, mobileLayoutTier]);
+  const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, mobileLayout, mobileLayoutTier, screen, initialInbox })};true;`;
   useEffect(() => {
     mounted.current = true;
     const subscription = AppState.addEventListener('change', state => { webview.current?.injectJavaScript(state === 'active' ? "window.dispatchEvent(new Event('umeda-resume'));true;" : "window.dispatchEvent(new Event('umeda-pause'));true;"); });
@@ -69,11 +76,8 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   }, []);
   useEffect(() => { webview.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('umeda-locale-change',{detail:${JSON.stringify(i18n.language)}}));true;`); }, [i18n.language]);
   useEffect(() => {
-    const variables = Object.entries(mobileColors)
-      .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
-      .join(';');
-    webview.current?.injectJavaScript(`document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText+=${JSON.stringify(`;${variables}`)};true;`);
-  }, [mobileColors, mode, mobileLayout]);
+    webview.current?.injectJavaScript(themeAndLayoutScript);
+  }, [themeAndLayoutScript]);
   const valid = () => mounted.current && isMobileAuthOwnerCurrent(owner) && getActiveSelfHostedRelay()?.baseUrl === route?.baseUrl && getActiveSelfHostedRelay()?.relayId === route?.relayId;
   useEffect(() => {
     const library = mobileLibrary();
@@ -191,7 +195,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     <Stack.Screen options={{ gestureEnabled: false }} />
     <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')} onBack={() => requestLeave(goHome)} />
     {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}:${initialInbox}`} ref={webview} source={source} style={styles.webview}
-      onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; }} onError={() => { ready.current = false; }}
+      onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; webview.current?.injectJavaScript(themeAndLayoutScript); }} onError={() => { ready.current = false; }}
       onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}
       injectedJavaScriptBeforeContentLoaded={boot} onMessage={event => { void handle(event); }}
       originWhitelist={['*']} onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('https://umeda-workbench.invalid/')

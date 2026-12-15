@@ -17,7 +17,7 @@ import { needsReview, resolveCard } from '../cards/model';
 import { prepareReadingAiAction, type CardAiReceipt } from '../cards/actions';
 import { ReviewChanges } from './ReviewChanges';
 import { ResourceNoteView } from './ResourceNoteView';
-import { MentionTextarea } from './MentionTextarea';
+import { LiveMarkdownEditor, stripWikiBrackets } from './LiveMarkdownEditor';
 import { findResourceNote } from '../cards/resourceNote';
 import { VersionHistory } from './VersionHistory';
 import { webClipImageResolver, webClipReference } from '../library/webClip';
@@ -29,6 +29,8 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
   const [acceptedText, setAcceptedText] = useState<string | null>(null), [showChanges, setShowChanges] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<{ text: string; baseRevision: number } | null>(null);
   const [text, setText] = useState<string | null>(null), [draft, setDraft] = useState(''), [editing, setEditing] = useState(startEditing), [rawMode, setRawMode] = useState(false);
+  const [propsOpen, setPropsOpen] = useState(() => typeof window === 'undefined' ? true : window.innerWidth >= 680);
+  const [autoSavedAt, setAutoSavedAt] = useState<string>('');
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [busy, setBusy] = useState(false), [draftBase, setDraftBase] = useState(file.revision);
   const [contextAttempt, setContextAttempt] = useState(0), [readerAttempt, setReaderAttempt] = useState(0);
   const [readFailure, setReadFailure] = useState<'context' | 'document' | null>(null), [loadError, setLoadError] = useState('');
@@ -202,12 +204,15 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     if (readFailure === 'context') setContextAttempt(value => value + 1);
     else setReaderAttempt(value => value + 1);
   };
-  const save = async () => {
+  const save = async (keepEditing = false) => {
     setBusy(true); setError('');
     try {
       const next = await new CardRepository(store, vaultId).saveEdit(file, draftBase, draft);
       await store.savePreference(draftKey, null);
-      setText(next); setDraft(next); setEditing(false); notice(t('saved'));
+      setText(next); setDraft(next);
+      setAutoSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
+      if (!keepEditing) setEditing(false);
+      notice(t('saved'));
     } catch (error) { setError(error instanceof Error ? error.message : t('saveError')); } finally { setBusy(false); }
   };
   const addAnnotation = async () => {
@@ -283,7 +288,21 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
       <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
       {clip && <button className="icon-button" aria-label={t('openWebClipSource')} title={t('openWebClipSource')} onClick={() => void store.host.call('openExternal', { url: clip.url }).catch(() => notice(t('readError')))}><Icon name="link" /></button>}
       {readerState.progress !== null && <span className="reader-progress" role="img" aria-label={`${Math.round(readerState.progress * 100)}%`}>{Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.round(readerState.progress! * 10) ? 'on' : undefined} />)}</span>}
-      <div className="reader-actions">{isText && !editing && file.size <= EDIT_MAX_BYTES && <button disabled={opening || text === null || busy} onClick={() => setEditing(true)}><Icon name="edit" />{t('edit')}</button>}{editing && <button className="primary" disabled={busy || loading} onClick={() => void save()}>{t('save')}</button>}{!embedded && <button className="icon-button" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" /></button>}</div>
+      <div className="reader-actions">
+        {isText && file.size <= EDIT_MAX_BYTES && !opening && text !== null && <>
+          <span className="reader-autosave-status" role="status">
+            <i className={`reader-autosave-dot${editing && draft !== text ? ' dirty' : ''}`} aria-hidden="true" />
+            <span>{editing && draft !== text ? t('saveDraft') : autoSavedAt ? `${t('saved')} · ${autoSavedAt}` : t('saved')}</span>
+          </span>
+          <div className="reader-mode-switch" role="tablist" aria-label={t('edit')}>
+            <button role="tab" aria-selected={editing && !rawMode} disabled={busy} onClick={() => { setEditing(true); setRawMode(false); }}>实时预览</button>
+            <button role="tab" aria-selected={editing && rawMode} disabled={busy} onClick={() => { setEditing(true); setRawMode(true); }}>源码</button>
+            <button role="tab" aria-selected={!editing} disabled={busy} onClick={() => { if (editing && draft !== text) void save(false); else setEditing(false); }}>纯阅读</button>
+          </div>
+          {editing && draft !== text && <button className="reader-save-subtle" disabled={busy || loading} onClick={() => void save(true)}>{t('save')}</button>}
+        </>}
+        {!embedded && <button className="icon-button" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" /></button>}
+      </div>
     </header>
     {!editing && pendingDraft && <div className="draft-strip" role="status"><span className="glyph warn" aria-hidden="true"><i className="on" /><i /><i /></span><span>{t('draftFound')}</span>
       <button className="primary" onClick={() => { setDraft(pendingDraft.text); setDraftBase(pendingDraft.baseRevision); setPendingDraft(null); setEditing(true); }}>{t('continueEditing')}</button>
@@ -296,7 +315,93 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     {error && <div className="error-notice" role="alert">{error}</div>}
     {loadError && <div className="error-notice" role="alert">{loadError}<button disabled={opening} onClick={retryRead}>{t('retry')}</button></div>}
     {loading && loadingNotice}
-    {loading ? null : !editing && isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div className="editor"><div className="editor-tabs"><button aria-pressed={!rawMode} onClick={() => setRawMode(false)}>{t('content')}</button><button aria-pressed={rawMode} onClick={() => setRawMode(true)}>{t('rawEditor')}</button><small>{t('saveDraft')}</small></div>{rawMode ? <textarea aria-label={t('rawEditor')} className="source-editor" value={draft} onChange={event => setDraft(event.target.value)} spellCheck={false} /> : <><div className="property-grid">{typeof metadata.type === 'string' && <><label>{t('title')}<input value={String(metadata.title ?? '')} onChange={event => changeProperty('title', event.target.value)} /></label>{!embedded && statuses.length > 0 && <label>{t('status')}<select value={String(metadata.status ?? statuses[0])} onChange={event => changeProperty('status', event.target.value)}>{[...new Set([String(metadata.status ?? statuses[0]), ...statuses])].map(state => <option key={state} value={state}>{stateLabel(state)}</option>)}</select></label>}{!embedded && metadata.type === 'task' && <><label>{t('priority')}<select value={String(metadata.priority ?? 'P2')} onChange={event => changeProperty('priority', event.target.value)}>{['P0', 'P1', 'P2', 'P3'].map(value => <option key={value}>{value}</option>)}</select></label><label>{t('due')}<input type="date" value={String(metadata.due ?? '')} onChange={event => changeProperty('due', event.target.value || null)} /></label><label>{t('schedule')}<input type="date" value={String(metadata.scheduled_for ?? '')} onChange={event => changeProperty('scheduled_for', event.target.value || null)} /></label></>}</>}</div><label className="body-editor-label">{t('content')}<MentionTextarea className="body-editor" files={() => files} value={splitMarkdown(draft).body} onValueChange={value => { const parts = splitMarkdown(draft); setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value); }} /></label></>}</div> : <>
+    {loading ? null : !editing && isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div className="editor editor-obsidian">
+      {rawMode ? <textarea aria-label={t('rawEditor')} className="source-editor" value={draft} onChange={event => setDraft(event.target.value)} spellCheck={false} /> : <div className="obsidian-canvas">
+        <div className="obsidian-page">
+          <input className="obsidian-h1" aria-label={t('title')} value={String(metadata.title ?? displayTitle(file))}
+            onChange={event => changeProperty('title', event.target.value)} />
+          <section className={`obsidian-properties${propsOpen ? ' is-open' : ''}`} aria-label="文档属性">
+            <button type="button" className="obsidian-properties-toggle" aria-expanded={propsOpen} onClick={() => setPropsOpen(v => !v)}>
+              <span className="obsidian-prop-chevron" aria-hidden="true">{propsOpen ? '▾' : '▸'}</span>
+              <span>文档属性</span>
+              {!propsOpen && <span className="obsidian-prop-summary">
+                {typeof metadata.type === 'string' ? ` · ${metadata.type}` : ''}
+                {typeof metadata.status === 'string' ? ` · ${stateLabel(metadata.status)}` : ''}
+                {Array.isArray(metadata.tags) && metadata.tags.length > 0 ? ` · ${metadata.tags.length} 标签` : ''}
+              </span>}
+              <span className="obsidian-prop-en">Properties</span>
+            </button>
+            {propsOpen && <div className="obsidian-prop-rows">
+              {typeof metadata.type === 'string' && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">类型</span>
+                <span className="obsidian-prop-val">{String(metadata.type)}</span>
+              </div>}
+              {!embedded && statuses.length > 0 && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">{t('status')}</span>
+                <div className="obsidian-prop-val">
+                  <select className="obsidian-status-select" value={String(metadata.status ?? statuses[0])} onChange={event => changeProperty('status', event.target.value)}>
+                    {[...new Set([String(metadata.status ?? statuses[0]), ...statuses])].map(state => <option key={state} value={state}>{stateLabel(state)}</option>)}
+                  </select>
+                </div>
+              </div>}
+              {typeof metadata.project === 'string' && metadata.project.trim() && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">所属项目</span>
+                <div className="obsidian-prop-val">
+                  <button type="button" className="kos-wikilink" onClick={() => {
+                    const target = resolveReference(String(metadata.project).replace(/^\[\[|\]\]$/g, ''), file.path, files);
+                    if (target) onOpen(target);
+                  }}>
+                    <span className="kos-wikilink-icon" aria-hidden="true">↗</span>
+                    <span>{stripWikiBrackets(String(metadata.project))}</span>
+                  </button>
+                </div>
+              </div>}
+              {Array.isArray(metadata.tags) && metadata.tags.length > 0 && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">标签</span>
+                <div className="obsidian-prop-val obsidian-prop-tags">
+                  {(metadata.tags as unknown[]).map(tag => <span key={String(tag)} className="obsidian-tag-chip">#{String(tag).replace(/^#/, '')}</span>)}
+                </div>
+              </div>}
+              {typeof metadata.source_url === 'string' && metadata.source_url.trim() && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">来源</span>
+                <div className="obsidian-prop-val">
+                  <button type="button" className="kos-extlink" onClick={() => void store.host.call('openExternal', { url: String(metadata.source_url) }).catch(() => notice(t('readError')))}>{String(metadata.source_url).replace(/^https?:\/\//, '').slice(0, 48)} ↗</button>
+                </div>
+              </div>}
+              {!embedded && metadata.type === 'task' && <>
+                <div className="obsidian-prop-row">
+                  <span className="obsidian-prop-key">{t('priority')}</span>
+                  <div className="obsidian-prop-val"><select className="obsidian-status-select" value={String(metadata.priority ?? 'P2')} onChange={event => changeProperty('priority', event.target.value)}>{['P0', 'P1', 'P2', 'P3'].map(v => <option key={v}>{v}</option>)}</select></div>
+                </div>
+                <div className="obsidian-prop-row">
+                  <span className="obsidian-prop-key">{t('due')}</span>
+                  <div className="obsidian-prop-val"><input className="obsidian-date-input" type="date" value={String(metadata.due ?? '')} onChange={event => changeProperty('due', event.target.value || null)} /></div>
+                </div>
+              </>}
+              {file.modifiedAt > 0 && <div className="obsidian-prop-row">
+                <span className="obsidian-prop-key">更新于</span>
+                <span className="obsidian-prop-val obsidian-prop-mono">{new Date(file.modifiedAt).toISOString().slice(0, 10)}</span>
+              </div>}
+            </div>}
+          </section>
+          <LiveMarkdownEditor
+            value={splitMarkdown(draft).body}
+            files={() => files}
+            disabled={busy}
+            ariaLabel={t('content')}
+            onOpenLink={ref => {
+              const target = resolveReference(ref, file.path, files);
+              if (target) onOpen(target);
+              else if (/^https?:\/\//i.test(ref)) void store.host.call('openExternal', { url: ref });
+            }}
+            onValueChange={value => {
+              const parts = splitMarkdown(draft);
+              setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value);
+            }}
+          />
+        </div>
+      </div>}
+    </div> : <>
       <div className="reader-toolbar"><button aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}>{t('toc')}</button><button aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" />{t('readerSearch')}</button><button aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}>{t('annotations')} · {record.annotations.length}</button>{store.getSnapshot().catalog.capabilities?.includes('vault-library-v1') && <button aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}<span className="toolbar-spacer" /><button aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button><button aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button></div>
       <div className="reader-body">{panel && <aside className="reader-panel">{panel === 'history' && <VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); if (updated) onOpen(updated); }} />}{panel === 'toc' && readerState.toc.map(item => <button key={item.id} style={{ paddingInlineStart: `${12 + item.depth * 12}px` }} onClick={() => void handle.current?.goTo(item.target)}>{item.label}</button>)}{panel === 'search' && <><form onSubmit={event => { event.preventDefault(); void handle.current?.search(query).then(setResults); }}><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('readerSearch')} /><button>{t('search')}</button></form>{results.map(result => <button key={result.id} onClick={() => void handle.current?.goTo(result.location)}>{result.excerpt}</button>)}</>}{panel === 'notes' && <>{!record.annotations.length && <EmptyNote />}{record.annotations.map(annotation => <div className="annotation" key={annotation.id}>
         <button onClick={() => void handle.current?.goTo(isText ? `annotation:${annotation.id}` : annotation.location)}><small>{readingPositionLabel(annotation.positionLabel, annotation.location, annotation.anchor.format === 'pdf' ? annotation.anchor.page : undefined)}</small><blockquote>{annotation.text}</blockquote><p>{annotation.note}</p></button>

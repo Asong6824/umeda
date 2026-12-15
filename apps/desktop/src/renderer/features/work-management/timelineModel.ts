@@ -106,10 +106,13 @@ export function isFinishedWork(status: WorkItemStatus): boolean {
   return status === 'done' || status === 'cancelled';
 }
 
-function buildKindSlotMap(items: readonly WorkTimelineItem[], kind: 'project' | 'goal'): Map<string, WorkProjectPaletteSlot> {
+function buildKindSlotMap(
+  items: readonly (Pick<WorkTimelineItem, 'id' | 'kind'> & { created_at?: number })[],
+  kind: 'project' | 'goal',
+): Map<string, WorkProjectPaletteSlot> {
   const matched = items
     .filter(item => item.kind === kind)
-    .sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const map = new Map<string, WorkProjectPaletteSlot>();
   matched.forEach((item, index) => {
     map.set(item.id, ((index % 5) + 1) as 1 | 2 | 3 | 4 | 5);
@@ -122,8 +125,16 @@ function buildKindSlotMap(items: readonly WorkTimelineItem[], kind: 'project' | 
  * When given the full list of known projects, assigns slots in immutable `(created_at, id)`
  * order so the first 5 projects are guaranteed distinct colors and stay stable across filters.
  */
-export function buildProjectSlotMap(items: readonly WorkTimelineItem[]): Map<string, WorkProjectPaletteSlot> {
+export function buildProjectSlotMap(
+  items: readonly (Pick<WorkTimelineItem, 'id' | 'kind'> & { created_at?: number })[],
+): Map<string, WorkProjectPaletteSlot> {
   return buildKindSlotMap(items, 'project');
+}
+
+export function buildGoalSlotMap(
+  items: readonly (Pick<WorkTimelineItem, 'id' | 'kind'> & { created_at?: number })[],
+): Map<string, WorkProjectPaletteSlot> {
+  return buildKindSlotMap(items, 'goal');
 }
 
 /** Deterministic fallback hash for standalone IDs (such as goals) not in a project table. */

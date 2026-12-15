@@ -1,6 +1,6 @@
 import { createId } from '@paralleldrive/cuid2';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, Circle, Flag, Folder, Link2, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronRight, Circle, Flag, Link2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   WorkItem,
@@ -21,10 +21,28 @@ import { createMarkdownAutosave, normalizeBaseline } from '@/features/cc-agent/w
 import { cn } from '@/lib/utils';
 import { extractIpcError } from '@/utils/ipcError';
 import { splitWorkDescription } from './description';
+import { buildProjectSlotMap, workProjectPaletteSlot } from './timelineModel';
 import { WORK_STATUSES } from './WorkItemForm';
+import { PROJECT_SLOT_VAR } from './WorkTimelineHoverCard';
 import './WorkMarkdownEditor.css';
 
 const AUTOSAVE_DELAY_MS = 1200;
+
+const STATUS_COLOR_VAR: Record<WorkItemStatus, string> = {
+  todo: 'var(--work-status-todo)',
+  doing: 'var(--work-status-doing)',
+  done: 'var(--work-status-done)',
+  blocked: 'var(--work-status-blocked)',
+  cancelled: 'var(--work-status-cancelled)',
+};
+
+function engineBadgeColor(agentKind: string | undefined): string {
+  const normalized = agentKind?.toLowerCase() ?? '';
+  if (normalized.includes('claude') || normalized === 'cc') return 'var(--engine-badge-cc)';
+  if (normalized.includes('codex')) return 'var(--engine-badge-codex)';
+  if (normalized.includes('pi')) return 'var(--engine-badge-pi)';
+  return 'var(--text-primary)';
+}
 
 export interface WorkDetailEditorProps {
   item: WorkItem;
@@ -50,8 +68,8 @@ export interface WorkDetailEditorProps {
 
 /**
  * Direct Obsidian-style inline document editor for the right-hand detail pane.
- * Title, status, Markdown body (live preview via CodeMirror 6), progress, and links
- * are all editable in place without switching to a modal or separate form view.
+ * Title, status, 2x2 metadata grid, Markdown body (live preview via CodeMirror 6),
+ * progress, links, and progress timeline are all presented in a clean editorial flow.
  */
 export function WorkDetailEditor({
   item,
@@ -78,6 +96,7 @@ export function WorkDetailEditor({
   const split = useMemo(() => splitWorkDescription(item.description), [item.description]);
   const initialBody = useMemo(() => normalizeBaseline(split.body), [split.body]);
   const maxBodyLength = Math.max(0, 8000 - split.metadataSuffix.length);
+  const projectSlotMap = useMemo(() => buildProjectSlotMap(catalog.project), [catalog.project]);
 
   const [title, setTitle] = useState(item.title);
   const [body, setBody] = useState(initialBody);
@@ -101,7 +120,6 @@ export function WorkDetailEditor({
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryRef = useRef<{ fingerprint: string; request: WorkManagementRequest } | null>(null);
 
-  // Latest committed baseline & revision (updated immediately from save response to prevent false conflicts).
   const expectedRevisionRef = useRef(item.revision);
   const baselineRef = useRef({
     title: item.title,
@@ -153,7 +171,6 @@ export function WorkDetailEditor({
     }
   }, [item, progressOpen]);
 
-  // Auto-size the borderless title textarea to fit wrapped lines cleanly like an <h2>.
   useLayoutEffect(() => {
     const el = titleInputRef.current;
     if (!el) return;
@@ -165,7 +182,6 @@ export function WorkDetailEditor({
   const titleEmpty = trimmedTitle.length === 0;
   const tooLong = body.length > maxBodyLength;
   const textDirty = trimmedTitle !== baselineRef.current.title || body !== baselineRef.current.body;
-  // Consume baselineVersion so dirty re-evaluates immediately after commit.
   void baselineVersion;
 
   const markJustSaved = useCallback(() => {
@@ -290,7 +306,6 @@ export function WorkDetailEditor({
     });
   }
 
-  // Flush any pending unsaved text edits cleanly on unmount (e.g. clicking another item).
   useEffect(() => {
     return () => {
       autosaveRef.current?.cancel();
@@ -387,44 +402,90 @@ export function WorkDetailEditor({
     }
   };
 
-  const linkedIds = [...projects, ...goals];
+  const openLinkedById = (id: string) => {
+    const related = (['task', 'project', 'goal'] as const)
+      .flatMap(group => catalog[group])
+      .find(value => value.id === id);
+    if (related) onOpenRelated(related);
+    else onSelectId(id);
+  };
+
+  const primaryProjectId = item.kind === 'project' ? item.id : projects[0] ?? null;
+  const primaryProjectColor = primaryProjectId
+    ? PROJECT_SLOT_VAR[workProjectPaletteSlot(primaryProjectId, projectSlotMap)]
+    : STATUS_COLOR_VAR[status];
 
   return (
-    <div onKeyDown={handleKeyDown}>
-      {/* Top bar: Back + unobtrusive live save state (no separate Edit modal trigger) */}
-      <div className="mb-5 flex items-center justify-between gap-2">
-        <Button variant="secondary" onClick={handleBackClick}>
-          <ArrowLeft size={14} />
-          {t('umedaWork.back')}
-        </Button>
-        <div className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
-          {saving ? (
-            <span className="inline-flex items-center gap-1.5">
-              <Spinner size={12} />
-              {t('umedaWork.inline.saving')}
-            </span>
-          ) : textDirty ? (
-            <>
-              <span>{t('umedaWork.inline.unsaved')}</span>
-              <Button
-                size="sm"
-                disabled={titleEmpty || tooLong}
-                onClick={() => {
-                  autosaveRef.current?.cancel();
-                  void flushTextSave();
-                }}
-              >
-                {t('umedaWork.save')}
-              </Button>
-            </>
-          ) : justSaved ? (
-            <span>{t('umedaWork.inline.saved')}</span>
-          ) : null}
+    <div onKeyDown={handleKeyDown} className="flex flex-col">
+      {/* Header: kind badge + inline editable title on left, quiet save state + close icon on right */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="inline-flex items-center self-start rounded bg-[var(--surface-chip)] px-2 py-0.5 text-12 font-medium text-[var(--text-secondary)]">
+            {t(`umedaWork.kind.${item.kind}`)}
+          </span>
+          <h2 aria-label={trimmedTitle || item.title} className="min-w-0">
+            <textarea
+              ref={titleInputRef}
+              rows={1}
+              maxLength={300}
+              aria-label={t('umedaWork.name')}
+              value={title}
+              onChange={event => handleTitleChange(event.target.value)}
+              onBlur={() => {
+                autosaveRef.current?.cancel();
+                void flushTextSave();
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
+              className="block w-full resize-none overflow-hidden rounded-lg bg-transparent text-20 font-semibold leading-snug tracking-tight text-[var(--text-primary)] outline-none placeholder:text-[var(--text-placeholder)] focus:bg-[var(--surface-hover-soft)] focus:px-1.5 focus:-mx-1.5"
+            />
+          </h2>
+          {titleEmpty && <p className="text-12 text-[var(--error-fg)]">{t('umedaWork.nameRequired')}</p>}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 pt-0.5">
+          <div className="flex items-center gap-2 text-12 text-[var(--text-secondary)]">
+            {saving ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Spinner size={12} />
+                {t('umedaWork.inline.saving')}
+              </span>
+            ) : textDirty ? (
+              <>
+                <span className="text-[var(--text-tertiary)]">{t('umedaWork.inline.unsaved')}</span>
+                <Button
+                  size="sm"
+                  disabled={titleEmpty || tooLong}
+                  onClick={() => {
+                    autosaveRef.current?.cancel();
+                    void flushTextSave();
+                  }}
+                >
+                  {t('umedaWork.save')}
+                </Button>
+              </>
+            ) : justSaved ? (
+              <span>{t('umedaWork.inline.saved')}</span>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={handleBackClick}
+            aria-label={t('umedaWork.back')}
+            title={t('umedaWork.back')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
       {saveError && (
-        <div role="alert" className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-[var(--error-border)] px-3 py-2 text-xs text-[var(--error-fg)]">
+        <div role="alert" className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[var(--error-border)] px-3 py-2 text-12 text-[var(--error-fg)]">
           <span>{saveError}</span>
           <Button
             variant="secondary"
@@ -439,84 +500,196 @@ export function WorkDetailEditor({
         </div>
       )}
 
-      {/* Directly editable title */}
-      <div className="flex items-start gap-2.5">
-        {item.kind === 'project' ? (
-          <Folder size={20} className="mt-1 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-        ) : item.kind === 'goal' ? (
-          <Flag size={20} className="mt-1 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-        ) : null}
-        <h2 aria-label={trimmedTitle || item.title} className="min-w-0 flex-1">
-          <textarea
-            ref={titleInputRef}
-            rows={1}
-            maxLength={300}
-            aria-label={t('umedaWork.name')}
-            value={title}
-            onChange={event => handleTitleChange(event.target.value)}
-            onBlur={() => {
-              autosaveRef.current?.cancel();
-              void flushTextSave();
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                event.currentTarget.blur();
-              }
-            }}
-            className="block w-full resize-none overflow-hidden rounded-md bg-transparent text-xl font-medium leading-snug text-[var(--text-primary)] outline-none placeholder:text-[var(--text-placeholder)] focus:bg-[var(--surface-hover-soft)] focus:px-1.5 focus:-mx-1.5"
-          />
-        </h2>
-      </div>
-      {titleEmpty && <p className="mt-1 text-xs text-[var(--error-fg)]">{t('umedaWork.nameRequired')}</p>}
-
-      {/* Inline status + optional progress trigger */}
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <Select
-          label={t('umedaWork.status')}
-          value={status}
-          disabled={saving}
-          onValueChange={value => { void handleStatusChange(value as WorkItemStatus); }}
-          className="h-7 w-auto gap-1.5 px-2.5 text-xs"
-          options={WORK_STATUSES.map(value => ({ value, label: t(`umedaWork.state.${value}`) }))}
-        />
-        {item.kind !== 'task' && (
-          <Button
-            variant="secondary"
-            size="sm"
-            compact
-            onClick={() => {
-              setPercent(item.progress ? String(item.progress.percent) : '');
-              setProgressNote('');
-              setProgressError(false);
-              setProgressOpen(open => !open);
-            }}
-          >
-            <SlidersHorizontal size={12} aria-hidden="true" />
-            {item.progress ? t('umedaWork.inline.updateProgress') : t('umedaWork.inline.setProgress')}
-          </Button>
-        )}
-      </div>
-
-      {/* Progress readout & inline editor for projects/goals */}
-      {item.progress && !progressOpen && (
-        <div className="mt-4">
-          <div className="mb-1.5 flex justify-between text-xs text-[var(--text-secondary)]">
-            <span>{t('umedaWork.progress')}</span>
-            <span className="tabular-nums">{item.progress.percent}%</span>
+      {/* Compact strictly-aligned 2x2 metadata grid */}
+      <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-4">
+        {/* Cell 1: Status */}
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-12 font-normal text-[var(--text-secondary)]">{t('umedaWork.status')}</span>
+          <div className="flex items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: STATUS_COLOR_VAR[status] }}
+              aria-hidden="true"
+            />
+            <Select
+              label={t('umedaWork.status')}
+              value={status}
+              disabled={saving}
+              onValueChange={value => { void handleStatusChange(value as WorkItemStatus); }}
+              className="h-7 w-auto gap-1.5 px-2 text-12"
+              options={WORK_STATUSES.map(value => ({ value, label: t(`umedaWork.state.${value}`) }))}
+            />
           </div>
-          <progress
-            className="h-2 w-full appearance-none overflow-hidden rounded-full bg-[var(--surface-chip)] [&::-webkit-progress-bar]:bg-[var(--surface-chip)] [&::-webkit-progress-value]:bg-[var(--text-primary)] [&::-moz-progress-bar]:bg-[var(--text-primary)]"
-            value={item.progress.percent}
-            max={100}
-            aria-label={t('umedaWork.progress')}
-          />
-          <p className="mt-1.5 whitespace-pre-wrap text-xs text-[var(--text-secondary)]">{item.progress.basis}</p>
+        </div>
+
+        {/* Cell 2: Project (rendered wikilink without [[...]]) */}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-12 font-normal text-[var(--text-secondary)]">{t('umedaWork.kind.project')}</span>
+            {item.kind === 'task' && (
+              <button
+                type="button"
+                aria-expanded={linksOpen}
+                onClick={() => setLinksOpen(open => !open)}
+                className="text-11 font-medium text-[var(--accent-emphasis)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+              >
+                {t('umedaWork.inline.manageLinks')}
+              </button>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {item.kind === 'task' ? (
+              projects.length > 0 ? (
+                projects.map(id => {
+                  const color = PROJECT_SLOT_VAR[workProjectPaletteSlot(id, projectSlotMap)];
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => openLinkedById(id)}
+                      className="inline-flex min-w-0 items-center gap-1 text-13 font-medium text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                      <Link2 size={12} className="shrink-0" aria-hidden="true" />
+                      <span className="truncate">{names.get(id) ?? t('umedaWork.openRelated')}</span>
+                    </button>
+                  );
+                })
+              ) : (
+                <span className="text-13 text-[var(--text-tertiary)]">—</span>
+              )
+            ) : item.kind === 'project' ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-13 font-medium text-[var(--text-primary)]">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: primaryProjectColor }} aria-hidden="true" />
+                <span className="truncate">{trimmedTitle || item.title}</span>
+              </span>
+            ) : (
+              <span className="font-mono text-13 tabular-nums text-[var(--text-secondary)]">
+                {relatedProjects.length > 0 ? relatedProjects.length : '—'}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Cell 3: Goal (rendered wikilink without [[...]]) */}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-12 font-normal text-[var(--text-secondary)]">{t('umedaWork.kind.goal')}</span>
+            {item.kind === 'project' && (
+              <button
+                type="button"
+                aria-expanded={linksOpen}
+                onClick={() => setLinksOpen(open => !open)}
+                className="text-11 font-medium text-[var(--accent-emphasis)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+              >
+                {t('umedaWork.inline.manageLinks')}
+              </button>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {item.kind !== 'goal' ? (
+              goals.length > 0 ? (
+                goals.map(id => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => openLinkedById(id)}
+                    className="inline-flex min-w-0 items-center gap-1 text-13 font-medium text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                  >
+                    <Link2 size={12} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{names.get(id) ?? t('umedaWork.openRelated')}</span>
+                  </button>
+                ))
+              ) : (
+                <span className="text-13 text-[var(--text-tertiary)]">—</span>
+              )
+            ) : (
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-13 font-medium text-[var(--text-primary)]">
+                <Flag size={13} className="shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+                <span className="truncate">{trimmedTitle || item.title}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Cell 4: Progress with thin 4px bar */}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-12 font-normal text-[var(--text-secondary)]">{t('umedaWork.progress')}</span>
+            <div className="flex items-center gap-2">
+              {item.progress && (
+                <span className="font-mono text-12 font-medium tabular-nums text-[var(--text-primary)]">
+                  {item.progress.percent}%
+                </span>
+              )}
+              {item.kind !== 'task' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPercent(item.progress ? String(item.progress.percent) : '');
+                    setProgressNote('');
+                    setProgressError(false);
+                    setProgressOpen(open => !open);
+                  }}
+                  className="text-12 font-medium text-[var(--accent-emphasis)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                >
+                  {item.progress ? t('umedaWork.inline.updateProgress') : t('umedaWork.inline.setProgress')}
+                </button>
+              )}
+            </div>
+          </div>
+          {item.progress ? (
+            <progress
+              className="h-1 w-full appearance-none overflow-hidden rounded-full bg-[var(--surface-chip)] [&::-webkit-progress-bar]:bg-[var(--surface-chip)] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[var(--work-project-1)] [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[var(--work-project-1)]"
+              value={item.progress.percent}
+              max={100}
+              aria-label={`${t('umedaWork.progress')} ${item.progress.percent}%`}
+            />
+          ) : (
+            <div className="h-1 w-full rounded-full bg-[var(--surface-chip)]" aria-hidden="true" />
+          )}
+        </div>
+      </div>
+
+      {item.progress?.basis && !progressOpen && (
+        <p className="mt-2.5 whitespace-pre-wrap text-12 leading-relaxed text-[var(--text-secondary)]">
+          {item.progress.basis}
+        </p>
+      )}
+
+      {/* Inline link manager */}
+      {linksOpen && item.kind !== 'goal' && (
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5 text-13">
+          {(item.kind === 'task' ? (['project', 'goal'] as const) : (['goal'] as const)).map(group => (
+            <fieldset key={group} className="flex flex-col gap-1.5">
+              <legend className="mb-1 text-12 font-medium text-[var(--text-secondary)]">
+                {t(`umedaWork.kind.${group}`)}
+              </legend>
+              {catalog[group].length === 0 && (
+                <p className="text-12 text-[var(--text-tertiary)]">{t('umedaWork.noRelated')}</p>
+              )}
+              {catalog[group].map(value => (
+                <label key={value.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-12 text-[var(--text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={(group === 'project' ? projects : goals).includes(value.id)}
+                    disabled={saving}
+                    className="accent-[var(--accent-emphasis)]"
+                    onChange={event => {
+                      void handleToggleLink(group, value.id, event.target.checked);
+                    }}
+                  />
+                  <span>{value.title}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
         </div>
       )}
 
+      {/* Inline progress editor */}
       {progressOpen && item.kind !== 'task' && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5">
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5">
           <FormField
             label={t('umedaWork.progress')}
             hint={t('umedaWork.progressHint')}
@@ -566,9 +739,9 @@ export function WorkDetailEditor({
         </div>
       )}
 
-      {/* Embedded Obsidian-style live-preview Markdown editor */}
+      {/* Embedded Obsidian Live Preview Markdown body (no dashed box, no floating selection toolbar) */}
       <div
-        className="work-md-editor relative mt-5"
+        className="work-md-editor relative mt-5 border-t border-[var(--border-default)] pt-5"
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
             autosaveRef.current?.cancel();
@@ -579,7 +752,7 @@ export function WorkDetailEditor({
         {body.length === 0 && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 text-sm text-[var(--text-placeholder)]"
+            className="pointer-events-none absolute left-0 top-5 text-14 text-[var(--text-placeholder)]"
           >
             {t('umedaWork.inline.descriptionPlaceholder')}
           </span>
@@ -592,168 +765,163 @@ export function WorkDetailEditor({
           className="overflow-visible"
         />
         {tooLong && (
-          <p role="alert" className="mt-2 text-xs text-[var(--error-fg)]">
+          <p role="alert" className="mt-2 text-12 text-[var(--error-fg)]">
             {t('umedaWork.inline.tooLong')}
           </p>
         )}
       </div>
 
-      {/* Linked projects & goals + inline link manager */}
-      {(linkedIds.length > 0 || item.kind !== 'goal') && (
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {linkedIds.map(id => (
-              <Button
-                key={id}
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  const related = (['task', 'project', 'goal'] as const)
-                    .flatMap(group => catalog[group])
-                    .find(value => value.id === id);
-                  if (related) onOpenRelated(related);
-                  else onSelectId(id);
-                }}
-              >
-                {names.get(id) ?? t('umedaWork.openRelated')}
-              </Button>
-            ))}
-            {item.kind !== 'goal' && (
-              <Button
-                variant="secondary"
-                tone="quiet"
-                size="sm"
-                compact
-                aria-expanded={linksOpen}
-                onClick={() => setLinksOpen(open => !open)}
-              >
-                <Link2 size={13} aria-hidden="true" />
-                {t('umedaWork.inline.manageLinks')}
-              </Button>
-            )}
-          </div>
-          {linksOpen && item.kind !== 'goal' && (
-            <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3 text-sm">
-              {(item.kind === 'task' ? (['project', 'goal'] as const) : (['goal'] as const)).map(group => (
-                <fieldset key={group} className="flex flex-col gap-1.5">
-                  <legend className="mb-1 text-xs font-medium text-[var(--text-secondary)]">
-                    {t(`umedaWork.kind.${group}`)}
-                  </legend>
-                  {catalog[group].length === 0 && (
-                    <p className="text-xs text-[var(--text-tertiary)]">{t('umedaWork.noRelated')}</p>
-                  )}
-                  {catalog[group].map(value => (
-                    <label key={value.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={(group === 'project' ? projects : goals).includes(value.id)}
-                        disabled={saving}
-                        className="accent-[var(--text-primary)]"
-                        onChange={event => {
-                          void handleToggleLink(group, value.id, event.target.checked);
-                        }}
-                      />
-                      <span>{value.title}</span>
-                    </label>
-                  ))}
-                </fieldset>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
+      {/* Related Projects */}
       {relatedProjects.length > 0 && (
-        <section className="mt-6">
-          <h3 className="mb-2 text-sm font-medium">{t('umedaWork.relatedProjects')}</h3>
-          <div className="flex flex-wrap gap-2">
-            {relatedProjects.map(value => (
-              <Button key={value.id} variant="secondary" onClick={() => onOpenRelated(value)}>
-                {value.title}
-              </Button>
-            ))}
+        <section className="mt-6 border-t border-[var(--border-default)] pt-5">
+          <h3 className="mb-2.5 text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.relatedProjects')}</h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {relatedProjects.map(value => {
+              const color = PROJECT_SLOT_VAR[workProjectPaletteSlot(value.id, projectSlotMap)];
+              return (
+                <button
+                  key={value.id}
+                  type="button"
+                  aria-label={value.title}
+                  onClick={() => onOpenRelated(value)}
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] px-3 py-2 text-left transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                    <span className="truncate text-12 font-medium text-[var(--text-primary)]">{value.title}</span>
+                  </span>
+                  <span className="shrink-0 text-11 text-[var(--text-secondary)]" aria-hidden="true">
+                    {t('umedaWork.kind.project')}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           {projectsNext && (
-            <Button variant="secondary" loading={detailLoading} className="mt-3" onClick={() => onMoreRelated('project')}>
+            <Button variant="secondary" size="sm" loading={detailLoading} className="mt-3" onClick={() => onMoreRelated('project')}>
               {t('umedaWork.more')}
             </Button>
           )}
         </section>
       )}
 
+      {/* Related Tasks */}
       {item.kind !== 'task' && (
-        <section className="mt-6">
-          <h3 className="mb-2 text-sm font-medium">{t('umedaWork.relatedTasks')}</h3>
+        <section className="mt-6 border-t border-[var(--border-default)] pt-5">
+          <h3 className="mb-2.5 text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.relatedTasks')}</h3>
           {relatedTasks.length === 0 ? (
-            <p className="text-sm text-[var(--text-tertiary)]">{t('umedaWork.noRelatedTasks')}</p>
+            <p className="text-13 text-[var(--text-tertiary)]">{t('umedaWork.noRelatedTasks')}</p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated-soft)]">
               {relatedTasks.map(value => (
-                <li key={value.id} className="flex items-center gap-2">
+                <li key={value.id} className="flex items-center gap-1.5 px-2 py-1">
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={value.status === 'done'}
                     aria-label={t(value.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete', { title: value.title })}
                     disabled={busyIds.has(value.id)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-chip)]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-chip)] hover:text-[var(--accent-emphasis)]"
                     onClick={() => onToggleTask(value)}
                   >
-                    {value.status === 'done' ? <Check size={16} /> : <Circle size={16} />}
+                    {value.status === 'done' ? <Check size={15} /> : <Circle size={15} />}
                   </button>
                   <button
                     type="button"
-                    className="min-h-8 flex-1 rounded-lg text-left text-sm hover:underline"
+                    className="min-h-8 min-w-0 flex-1 truncate rounded-lg text-left text-13 text-[var(--text-primary)] hover:underline"
                     onClick={() => onOpenRelated(value)}
                   >
                     {value.title}
                   </button>
+                  <span
+                    className="shrink-0 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium"
+                    style={{ color: STATUS_COLOR_VAR[value.status] }}
+                  >
+                    {t(`umedaWork.state.${value.status}`)}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
           {relatedNext && (
-            <Button variant="secondary" loading={detailLoading} className="mt-3" onClick={() => onMoreRelated()}>
+            <Button variant="secondary" size="sm" loading={detailLoading} className="mt-3" onClick={() => onMoreRelated()}>
               {t('umedaWork.more')}
             </Button>
           )}
         </section>
       )}
 
-      <section className="mt-8 border-t border-[var(--border-default)] pt-5" aria-label={t('umedaWork.history')}>
-        <h3 className="text-sm font-medium">{t('umedaWork.history')}</h3>
+      {/* Progress Timeline (hollow ○ = User, solid ● = Agent + engine badge) */}
+      <section className="mt-6 border-t border-[var(--border-default)] pt-5" aria-label={t('umedaWork.history')}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.history')}</h3>
+          <div className="flex items-center gap-3 text-11 text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full border border-[var(--text-primary)] bg-[var(--surface-elevated)]"
+                aria-hidden="true"
+              />
+              <span>{t('umedaWork.byYou')}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--text-primary)]"
+                aria-hidden="true"
+              />
+              <span>{t('umedaWork.byAgent')}</span>
+            </span>
+          </div>
+        </div>
+
         {records.length === 0 ? (
-          <p className="mt-3 text-sm text-[var(--text-tertiary)]">{t('umedaWork.noHistory')}</p>
+          <p className="mt-3 text-13 text-[var(--text-tertiary)]">{t('umedaWork.noHistory')}</p>
         ) : (
-          <ol className="mt-4 space-y-5">
-            {records.map(record => (
-              <li key={record.request_id}>
-                <button
-                  type="button"
-                  className="group flex min-h-8 w-full items-start justify-between gap-3 rounded-lg py-1 text-left text-sm leading-relaxed hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
-                  onClick={() => onOpenRecord(record.request_id)}
-                >
-                  <span className="whitespace-pre-wrap break-words">
-                    {record.operation === 'create'
-                      ? t('umedaWork.createdSummary', { title: record.created_title })
-                      : record.summary}
-                  </span>
-                  <ChevronRight size={15} className="mt-1 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-                </button>
-                <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                  {new Date(record.created_at).toLocaleString()} ·{' '}
-                  {record.actor.kind === 'user'
-                    ? t('umedaWork.byYou')
-                    : 'agent_kind' in record.actor
-                      ? record.actor.agent_kind
-                      : t('umedaWork.byAgent')}
-                </p>
-              </li>
-            ))}
+          <ol className="ml-1.5 mt-4 space-y-4 border-l border-[var(--border-default)] pl-5">
+            {records.map(record => {
+              const isUser = record.actor.kind === 'user';
+              const agentKind = !isUser && 'agent_kind' in record.actor ? record.actor.agent_kind : undefined;
+              const actorLabel = isUser ? t('umedaWork.byYou') : (agentKind || t('umedaWork.byAgent'));
+              return (
+                <li key={record.request_id} className="relative flex flex-col gap-1">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute -left-[25px] top-1.5 h-2 w-2 rounded-full',
+                      isUser
+                        ? 'border border-[var(--text-primary)] bg-[var(--surface-elevated)]'
+                        : 'bg-[var(--text-primary)]',
+                    )}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-12 tabular-nums text-[var(--text-secondary)]">
+                      {new Date(record.created_at).toLocaleString()}
+                    </span>
+                    <span
+                      className="inline-flex items-center rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium"
+                      style={{ color: isUser ? 'var(--text-secondary)' : engineBadgeColor(agentKind) }}
+                    >
+                      {actorLabel}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="group flex min-h-7 w-full items-start justify-between gap-2 rounded-lg text-left text-13 leading-relaxed text-[var(--text-primary)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                    onClick={() => onOpenRecord(record.request_id)}
+                  >
+                    <span className="whitespace-pre-wrap break-words">
+                      {record.operation === 'create'
+                        ? t('umedaWork.createdSummary', { title: record.created_title })
+                        : record.summary}
+                    </span>
+                    <ChevronRight size={14} className="mt-1 shrink-0 text-[var(--text-tertiary)] group-hover:text-[var(--text-primary)]" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         )}
         {before && (
-          <Button variant="secondary" className="mt-4" loading={detailLoading} onClick={onLoadRecords}>
+          <Button variant="secondary" size="sm" className="mt-4" loading={detailLoading} onClick={onLoadRecords}>
             {t('umedaWork.more')}
           </Button>
         )}

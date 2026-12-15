@@ -50,13 +50,13 @@ const DOT_CLASS = {
 } as const;
 const AXIS_RESERVE: Record<'month' | 'year', number> = { month: 88, year: 48 };
 // Per-day pixel density decoupled from the host fetch window.
-const PX_PER_DAY: Record<WorkTimelineScale, number> = { day: 44, week: 22, month: 6 };
+const PX_PER_DAY: Record<WorkTimelineScale, number> = { day: 44, week: 28, month: 6 };
 const MAX_TRACK_WIDTH = 7200;
 const DRAG_THRESHOLD = 4;
 const LABEL_DEFAULT_WIDTH = 208;
 const LABEL_MIN_WIDTH = 140;
 const LABEL_MAX_WIDTH = 440;
-const SIDEBAR_DEFAULT_WIDTH = 256;
+const SIDEBAR_DEFAULT_WIDTH = 236;
 const SIDEBAR_MIN_WIDTH = 216;
 const SIDEBAR_MAX_WIDTH = 400;
 // Only dock the calendar rail inline when the timeline section itself is wide (external displays).
@@ -153,25 +153,29 @@ function TimelineRow({
         className={cn(
           'sticky left-0 z-20 flex shrink-0 self-stretch items-center border-r border-[var(--border-default)]/60 bg-[var(--surface)] py-1 pr-3',
           indent ? 'pl-6' : 'pl-2',
-          selected
-            ? '[background-image:linear-gradient(var(--surface-chip),var(--surface-chip))]'
-            : 'group-hover:[background-image:linear-gradient(var(--surface-hover),var(--surface-hover))]',
         )}
       >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0',
+            selected ? 'bg-[var(--surface-chip)]' : 'group-hover:bg-[var(--surface-hover)]',
+          )}
+        />
         {isProjectHeader && onToggleCollapse && (
           <button
             type="button"
             onClick={event => { event.stopPropagation(); onToggleCollapse(row.item.id); }}
             aria-label={t(row.collapsed ? 'umedaWork.timeline.expandProject' : 'umedaWork.timeline.collapseProject', { title: row.item.title })}
             aria-expanded={!row.collapsed}
-            className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] hover:bg-[var(--surface-chip)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+            className="relative z-[1] mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] hover:bg-[var(--surface-chip)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
           >
             {row.collapsed ? <ChevronRight size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
           </button>
         )}
         <span
           aria-hidden="true"
-          className={cn('mr-2 shrink-0', isProjectHeader ? 'h-5 w-1' : 'h-1.5 w-1.5 rounded-full')}
+          className={cn('relative z-[1] mr-2 shrink-0', isProjectHeader ? 'h-5 w-1' : 'h-1.5 w-1.5 rounded-full')}
           style={{ backgroundColor: color }}
         />
         <button
@@ -186,7 +190,7 @@ function TimelineRow({
             start: format(row.item.created_at),
             end: isFinishedWork(row.item.status) ? format(row.end) : t('umedaWork.timeline.today'),
           })}
-          className="min-w-0 flex-1 text-left focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+          className="relative z-[1] min-w-0 flex-1 text-left focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
         >
           <span className={cn('block truncate text-sm text-[var(--text-primary)]', isProjectHeader && 'font-medium')}>
             {row.item.title}
@@ -336,13 +340,12 @@ function TimelineAxis({
 
   const totalDays = Math.max(1, layout.days.length);
   const showEveryDay = layout.scale === 'day';
-  const todayIndex = layout.days.findIndex(day => day.isToday);
 
   return (
     <div className="min-w-0 flex-1 overflow-hidden" onMouseLeave={() => onHoverDate(null)}>
       <div ref={axis} className="w-full" style={{ minWidth: trackMinWidth }}>
         {/* Row 1: Year-Month spans with viewport-clamped labels so partial months never clip */}
-        <div className="flex h-5 items-center border-b border-[var(--border-default)]/50 text-xs font-medium text-[var(--text-secondary)]">
+        <div className="flex h-6 items-center border-b border-[var(--border-default)]/60 font-mono text-11 font-medium tabular-nums text-[var(--text-secondary)]">
           {layout.monthSpans.map((span, spanIdx) => {
             const effectiveWidth = axisWidth || trackMinWidth;
             const spanLeftPx = (span.startIndex / totalDays) * effectiveWidth;
@@ -366,101 +369,58 @@ function TimelineAxis({
             );
           })}
         </div>
-        {showEveryDay ? (
-          /* Day scale: every column shows date + short weekday (e.g. 12 周六, 13 周日, 今天 周一) */
-          <div className="relative flex h-9 items-stretch">
-            {layout.days.map((day, index) => {
-              const isFocused = focusedDateKey === day.dateKey;
-              return (
-                <div
-                  key={day.dateKey}
-                  data-axis-date={day.dateKey}
-                  onMouseEnter={() => onHoverDate(day.dateKey)}
+        {/* Row 2: Two-line stacked date axis header — date number primary on top, weekday secondary below */}
+        <div className="relative flex h-9 items-stretch">
+          {layout.days.map((day, index) => {
+            const isFocused = focusedDateKey === day.dateKey;
+            return (
+              <div
+                key={day.dateKey}
+                data-axis-date={day.dateKey}
+                onMouseEnter={() => onHoverDate(day.dateKey)}
+                className={cn(
+                  'relative flex shrink-0 flex-col items-center justify-center gap-0.5',
+                  index > 0 && (day.isMonday
+                    ? 'border-l border-[var(--border-default)]/70'
+                    : showEveryDay
+                      ? 'border-l border-[var(--border-default)]/30'
+                      : 'border-l border-[var(--border-default)]/20'),
+                  day.isToday
+                    ? 'z-10 bg-[var(--surface-chip)]'
+                    : isFocused
+                      ? 'bg-[var(--surface-hover)]'
+                      : day.isWeekend
+                        ? 'bg-[var(--surface-elevated-soft)]'
+                        : '',
+                )}
+                style={{ width: `${(1 / totalDays) * 100}%` }}
+              >
+                <span
                   className={cn(
-                    'relative flex shrink-0 flex-col items-center justify-center text-xs leading-tight',
-                    index > 0 && (day.isMonday
-                      ? 'border-l border-[var(--border-default)]/70'
-                      : 'border-l border-[var(--border-default)]/30'),
+                    'whitespace-nowrap font-mono text-12 font-semibold leading-none tabular-nums',
                     day.isToday
-                      ? 'z-10 bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
-                      : isFocused
-                        ? 'bg-[var(--surface-hover)] font-medium text-[var(--text-primary)]'
-                        : day.isWeekend
-                          ? 'bg-[var(--surface-elevated-soft)]/70 text-[var(--text-tertiary)]'
-                          : 'text-[var(--text-secondary)]',
+                      ? 'text-[var(--accent-emphasis)]'
+                      : day.isWeekend
+                        ? 'text-[var(--text-tertiary)]'
+                        : 'text-[var(--text-primary)]',
                   )}
-                  style={{ width: `${(1 / totalDays) * 100}%` }}
                 >
-                  <span className="whitespace-nowrap">{day.isToday ? t('umedaWork.timeline.today') : day.day}</span>
-                  <span className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
-                    {weekdayFmt.format(new Date(day.at))}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          /* Week scale: top sub-row shows Monday / Today dates (no repetitive "周一"); bottom sub-row shows every day 一..日 directly over its column */
-          <>
-            <div className="relative flex h-5 items-stretch">
-              {layout.days.map((day, index) => {
-                const nearToday = !day.isToday && todayIndex >= 0 && Math.abs(index - todayIndex) <= 2;
-                const showDate = day.isToday || (day.isMonday && !nearToday);
-                const isFocused = focusedDateKey === day.dateKey;
-                return (
-                  <div
-                    key={day.dateKey}
-                    onMouseEnter={() => onHoverDate(day.dateKey)}
-                    className={cn(
-                      'relative flex shrink-0 items-center pl-1 text-xs leading-none',
-                      index > 0 && day.isMonday && 'border-l border-[var(--border-default)]/70',
-                      day.isToday
-                        ? 'z-10 bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
-                        : isFocused
-                          ? 'bg-[var(--surface-hover)] font-medium text-[var(--text-primary)]'
-                          : day.isWeekend
-                            ? 'bg-[var(--surface-elevated-soft)]/70 text-[var(--text-tertiary)]'
-                            : 'text-[var(--text-secondary)]',
-                    )}
-                    style={{ width: `${(1 / totalDays) * 100}%` }}
-                  >
-                    {showDate && (
-                      <span className="whitespace-nowrap">
-                        {day.isToday ? t('umedaWork.timeline.today') : day.day}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="relative flex h-5 items-stretch">
-              {layout.days.map((day, index) => {
-                const isFocused = focusedDateKey === day.dateKey;
-                return (
-                  <div
-                    key={day.dateKey}
-                    data-axis-date={day.dateKey}
-                    onMouseEnter={() => onHoverDate(day.dateKey)}
-                    className={cn(
-                      'relative flex shrink-0 items-center justify-center text-xs leading-none',
-                      index > 0 && day.isMonday && 'border-l border-[var(--border-default)]/70',
-                      day.isToday
-                        ? 'z-10 bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
-                        : isFocused
-                          ? 'bg-[var(--surface-hover)] font-medium text-[var(--text-primary)]'
-                          : day.isWeekend
-                            ? 'bg-[var(--surface-elevated-soft)]/70 text-[var(--text-tertiary)]'
-                            : 'text-[var(--text-tertiary)]',
-                    )}
-                    style={{ width: `${(1 / totalDays) * 100}%` }}
-                  >
-                    {narrowWeekdayFmt.format(new Date(day.at))}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
+                  {day.day}
+                </span>
+                <span
+                  className={cn(
+                    'whitespace-nowrap text-10 font-normal leading-none',
+                    day.isToday
+                      ? 'text-[var(--accent-emphasis)]'
+                      : 'text-[var(--text-tertiary)]',
+                  )}
+                >
+                  {showEveryDay ? weekdayFmt.format(new Date(day.at)) : narrowWeekdayFmt.format(new Date(day.at))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -881,14 +841,32 @@ export function WorkTimeline({
 
   const trailingToolbarControls = (
     <>
-      <SegmentedControl
-        value={scale}
-        onValueChange={next => { setScale(next); setFocusedDateKey(null); }}
-        aria-label={t('umedaWork.timeline.scaleLabel')}
-        options={WORK_TIMELINE_SCALES.map(value => ({ value, label: t(`umedaWork.timeline.scale.${value}`) }))}
-      />
-      <div className="relative ml-auto flex items-center gap-1.5">
-        <Button variant="secondary" size="sm" onClick={handleJumpToday}>
+      {kind === 'task' && (
+        <>
+          {!selectedId && <div className="h-4 w-px bg-[var(--border-default)]" aria-hidden="true" />}
+          <SegmentedControl
+            value={viewMode}
+            onValueChange={setViewMode}
+            aria-label={t('umedaWork.timeline.viewModeLabel')}
+            height={28}
+            optionHeight={22}
+            options={[
+              { value: 'grouped', label: t('umedaWork.timeline.viewMode.grouped') },
+              { value: 'status', label: t('umedaWork.timeline.viewMode.status') },
+            ]}
+          />
+        </>
+      )}
+      <div className="relative ml-auto flex items-center gap-2">
+        <SegmentedControl
+          value={scale}
+          onValueChange={next => { setScale(next); setFocusedDateKey(null); }}
+          aria-label={t('umedaWork.timeline.scaleLabel')}
+          height={28}
+          optionHeight={22}
+          options={WORK_TIMELINE_SCALES.map(value => ({ value, label: t(`umedaWork.timeline.scale.${value}`) }))}
+        />
+        <Button variant="secondary" size="sm" onClick={handleJumpToday} className="text-[var(--accent-emphasis)]">
           {t('umedaWork.timeline.todayWithWeekday', { weekday: todayWeekday })}
         </Button>
         <button
@@ -896,9 +874,9 @@ export function WorkTimeline({
           onClick={() => setLegendOpen(value => !value)}
           aria-expanded={legendOpen}
           aria-label={t('umedaWork.timeline.legend')}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
         >
-          <HelpCircle size={15} aria-hidden="true" />
+          <HelpCircle size={14} aria-hidden="true" />
         </button>
         <TimelineLegendPopover open={legendOpen} onClose={() => setLegendOpen(false)} />
       </div>
@@ -1152,7 +1130,7 @@ export function WorkTimeline({
                           ))
                         )}
                         <span
-                          className="absolute inset-y-0 w-px bg-[var(--text-tertiary)]"
+                          className="absolute inset-y-0 w-px bg-[var(--accent-emphasis)]"
                           style={{ left: `${workTimelinePosition(layout, layout.now) * 100}%` }}
                         />
                       </div>

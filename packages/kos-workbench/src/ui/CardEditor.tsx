@@ -7,7 +7,7 @@ import { splitMarkdown } from '../documents';
 import { readerIdentity } from '../reader/identity';
 import { beforeLeave } from '../host';
 import { t } from '../messages';
-import { MentionTextarea } from './MentionTextarea';
+import { LiveMarkdownEditor } from './LiveMarkdownEditor';
 
 type Draft = { text: string; baseRevision: number };
 /** Body-only editing on the canvas. Drafts share the reader's key, so either surface restores them. */
@@ -68,7 +68,7 @@ export function CardEditor({ store, vaultId, file, done, review, notice }: {
   };
   if (!draft) return <small className="card-inline-editor">{t('processing')}</small>;
   return <div className="card-inline-editor nodrag nowheel nopan">
-    <MentionTextarea autoFocus aria-label={t('editCard')} files={() => store.files(vaultId)} value={splitMarkdown(draft.text).body} disabled={busy} spellCheck={false}
+    <LiveMarkdownEditor compact autoFocus ariaLabel={t('editCard')} files={() => store.files(vaultId)} value={splitMarkdown(draft.text).body} disabled={busy}
       onValueChange={change}
       onKeyDown={event => { if (event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey))) { event.preventDefault(); void finish(); } }} />
     <div className="card-node-actions"><button disabled={busy} onClick={() => void discard()}>{t('discardChanges')}</button><button className="primary" disabled={busy} onClick={() => void finish()}>{t('doneEditing')}</button></div>

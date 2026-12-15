@@ -2,9 +2,9 @@ import { useWorkSync, WorkSyncBanner, WorkSyncInlineStatus } from './WorkSyncPan
 import { useSearchParams } from 'react-router-dom';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createId } from '@paralleldrive/cuid2';
-import { Check, Circle, Plus, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Check, Circle, Plus, ArrowLeft, RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { WorkItem, WorkItemKind, WorkItemSummary, WorkManagementRequest, WorkRecordSummary } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkRecordSummary } from '@cindy/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -14,13 +14,23 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { extractIpcError } from '@/utils/ipcError';
 import { requestWork, sameWorkOwner, useWorkAvailability, useWorkOwner } from './client';
+import { buildGoalSlotMap, buildProjectSlotMap, workProjectPaletteSlot } from './timelineModel';
 import { WorkDetailEditor } from './WorkDetailEditor';
 import { WorkItemForm } from './WorkItemForm';
 import { WorkRecordDetails } from './WorkRecordDetails';
 import { WorkResizeHandle } from './WorkResizeHandle';
 import { WorkTimeline } from './WorkTimeline';
+import { PROJECT_SLOT_VAR } from './WorkTimelineHoverCard';
 
 const KINDS: WorkItemKind[] = ['task', 'project', 'goal'];
+const LIST_STATUS_FILTERS: readonly ('all' | 'doing' | 'blocked' | 'todo')[] = ['all', 'doing', 'blocked', 'todo'];
+const STATUS_COLOR_VAR: Record<WorkItemStatus, string> = {
+  todo: 'var(--work-status-todo)',
+  doing: 'var(--work-status-doing)',
+  done: 'var(--work-status-done)',
+  blocked: 'var(--work-status-blocked)',
+  cancelled: 'var(--work-status-cancelled)',
+};
 const emptyCatalog = (): Record<WorkItemKind, WorkItemSummary[]> => ({ task: [], project: [], goal: [] });
 const DETAIL_MIN_WIDTH = 320;
 const DETAIL_DEFAULT_WIDTH = 460;
@@ -41,6 +51,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
   const [activeRecord, setActiveRecord] = useState<string | null>(null);
   const detailPane = useRef<HTMLElement>(null), workScroll = useRef<HTMLDivElement>(null);
   const [showCompleted, setShowCompleted] = useState(false), [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [listStatusFilter, setListStatusFilter] = useState<'all' | 'doing' | 'blocked' | 'todo'>('all');
   const [view, setView] = useState<'list' | 'timeline'>('list');
   const [timelineLeadingEl, setTimelineLeadingEl] = useState<HTMLDivElement | null>(null);
   const [timelineToolbarEl, setTimelineToolbarEl] = useState<HTMLDivElement | null>(null);
@@ -151,10 +162,18 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     } catch { if (current()) toast.error(t('umedaWork.loadFailed')); }
     finally { if (current()) setDetailLoading(false); }
   };
-  const selectKind = (value: WorkItemKind) => { setKind(value); setQuery(''); setSelectedId(null); setItem(null); setEditing(null); setShowCompleted(false); pages.current[value] = 1; };
+  const selectKind = (value: WorkItemKind) => {
+    setKind(value);
+    setQuery('');
+    setSelectedId(null);
+    setItem(null);
+    setEditing(null);
+    setShowCompleted(false);
+    setListStatusFilter('all');
+    pages.current[value] = 1;
+  };
   const openRelated = useCallback((value: Pick<WorkItemSummary, 'id' | 'kind'>) => {
     setKind(value.kind); setQuery(''); setEditing(null);
-    // A history record may link back to the object already open at the bottom.
     if (detailPane.current) detailPane.current.scrollTop = 0;
     if (workScroll.current) workScroll.current.scrollTop = 0;
     if (selectedId !== value.id) { setItem(null); setSelectedId(value.id); }
@@ -175,113 +194,360 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     finally { if (current()) setDetailLoading(false); }
   };
   const targets = useMemo(() => KINDS.flatMap(group => catalog[group]), [catalog]);
-  const names = new Map(targets.map(value => [value.id, value.title]));
-  const displayed = catalog[kind].filter(value => kind !== 'task' || showCompleted || (value.status !== 'done' && value.status !== 'cancelled'));
+  const names = useMemo(() => new Map(targets.map(value => [value.id, value.title])), [targets]);
+  const projectById = useMemo(() => new Map(catalog.project.map(value => [value.id, value])), [catalog.project]);
+  const projectSlotMap = useMemo(() => buildProjectSlotMap(catalog.project), [catalog.project]);
+  const goalSlotMap = useMemo(() => buildGoalSlotMap(catalog.goal), [catalog.goal]);
+
+  const displayed = useMemo(
+    () =>
+      catalog[kind].filter(value => {
+        if (kind === 'task' && !showCompleted && (value.status === 'done' || value.status === 'cancelled')) return false;
+        if (listStatusFilter !== 'all' && value.status !== listStatusFilter) return false;
+        return true;
+      }),
+    [catalog, kind, showCompleted, listStatusFilter],
+  );
   const finished = catalog.task.filter(value => value.status === 'done' || value.status === 'cancelled').length;
+
+  const groupedTasks = useMemo(() => {
+    if (kind !== 'task') return [];
+    const projectOrder = new Map(catalog.project.map((project, index) => [project.id, index]));
+    const buckets = new Map<string, WorkItemSummary[]>();
+    for (const value of displayed) {
+      const primaryProjectId = value.project_ids?.find(pid => projectById.has(pid)) ?? '';
+      const list = buckets.get(primaryProjectId);
+      if (list) list.push(value); else buckets.set(primaryProjectId, [value]);
+    }
+    return [...buckets.entries()]
+      .sort(([a], [b]) => {
+        if (a === '') return 1;
+        if (b === '') return -1;
+        return (projectOrder.get(a) ?? 0) - (projectOrder.get(b) ?? 0) || (a < b ? -1 : 1);
+      })
+      .map(([projectId, groupItems]) => {
+        const project = projectId ? projectById.get(projectId) : undefined;
+        const slot = project ? workProjectPaletteSlot(project.id, projectSlotMap) : 'neutral';
+        return {
+          key: projectId || 'ungrouped',
+          title: project ? project.title : t('umedaWork.timeline.ungrouped'),
+          ungrouped: !project,
+          color: PROJECT_SLOT_VAR[slot],
+          items: groupItems,
+        };
+      });
+  }, [kind, displayed, catalog.project, projectById, projectSlotMap, t]);
+
+  const renderRow = (value: WorkItemSummary, leadingColor?: string) => {
+    const isSelected = selectedId === value.id;
+    const isDone = value.status === 'done';
+    return (
+      <li
+        key={value.id}
+        className={cn(
+          'flex min-h-[52px] items-center gap-2 border-b border-[var(--border-default)] border-l-2 px-5 py-2 transition-colors',
+          isSelected
+            ? 'border-l-[var(--accent-emphasis)] bg-[var(--surface-elevated-soft)]'
+            : 'border-l-transparent hover:bg-[var(--surface-hover-soft)]',
+        )}
+      >
+        {kind === 'task' ? (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={isDone}
+            aria-label={t(isDone ? 'umedaWork.reopen' : 'umedaWork.complete', { title: value.title })}
+            disabled={busyIds.has(value.id)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--accent-emphasis)] disabled:opacity-60 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+            onClick={() => { void toggle(value); }}
+          >
+            {busyIds.has(value.id) ? <Spinner size={14} /> : isDone ? <Check size={16} /> : <Circle size={16} />}
+          </button>
+        ) : leadingColor ? (
+          <span
+            aria-hidden="true"
+            className="mr-1 h-3.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: leadingColor }}
+          />
+        ) : null}
+        <button
+          type="button"
+          onClick={() => { if (selectedId !== value.id) { setEditing(null); setItem(null); setSelectedId(value.id); } }}
+          className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg py-1 text-left focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+          aria-label={`${value.title} · ${t(`umedaWork.state.${value.status}`)}`}
+          aria-current={isSelected ? 'true' : undefined}
+        >
+          <span className={cn('truncate text-14 font-normal text-[var(--text-primary)]', isDone && 'text-[var(--text-tertiary)] line-through')}>
+            {value.title}
+          </span>
+          <span className="flex shrink-0 items-center gap-2.5">
+            {value.progress && (
+              <span className="font-mono text-12 tabular-nums text-[var(--text-secondary)]">
+                {value.progress.percent}%
+              </span>
+            )}
+            <span
+              className="inline-flex items-center rounded bg-[var(--surface-chip)] px-2 py-0.5 text-12 font-medium"
+              style={{ color: STATUS_COLOR_VAR[value.status] }}
+            >
+              {t(`umedaWork.state.${value.status}`)}
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  };
+
   return <section className="flex h-full min-h-0 flex-col bg-[var(--surface)] text-[var(--text-primary)]" aria-label={t('umedaWork.title')}>
-    {/* Row 1: compact global chrome — title, quiet inline sync caption, List/Timeline switch, search & primary create */}
-    <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border-default)] px-5 py-3">
-      <div className="flex min-w-0 items-baseline gap-2.5">
-        <h1 className="shrink-0 text-lg font-medium">{t('umedaWork.title')}</h1>
-        {available && <WorkSyncInlineStatus sync={sync} />}
+    {/* Single-row editorial header: title + sync status + underline object tabs on left; view switch + search + CTA on right */}
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--surface)] px-6 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h1 className="shrink-0 text-18 font-semibold tracking-tight text-[var(--text-primary)]">{t('umedaWork.title')}</h1>
+          {available && <WorkSyncInlineStatus sync={sync} />}
+        </div>
+
+        {available && (
+          <div role="radiogroup" aria-label={t('umedaWork.views')} className="flex items-center gap-5">
+            {KINDS.map(value => {
+              const active = kind === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={t(`umedaWork.tabs.${value}`)}
+                  onClick={() => selectKind(value)}
+                  className={cn(
+                    'flex items-center gap-1.5 border-b-2 pb-1 pt-0.5 text-13 transition-colors focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
+                    active
+                      ? 'border-[var(--accent-emphasis)] font-medium text-[var(--text-primary)]'
+                      : 'border-transparent font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  <span>{t(`umedaWork.tabs.${value}`)}</span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'font-mono text-12 tabular-nums',
+                      active ? 'text-[var(--accent-emphasis)]' : 'text-[var(--text-tertiary)]',
+                    )}
+                  >
+                    {catalog[value].length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <div className="ml-auto flex flex-wrap items-center gap-2.5">
+
+      <div className="flex flex-wrap items-center gap-2.5">
         {available && (
           <>
-            <SegmentedControl value={view} onValueChange={setView} aria-label={t('umedaWork.timeline.mode')}
-              options={[{ value: 'list', label: t('umedaWork.timeline.list') }, { value: 'timeline', label: t('umedaWork.timeline.title') }]} />
-            <div className="w-44 sm:w-52"><Input value={query} onChange={setQuery} maxLength={200} ariaLabel={t('umedaWork.search')} placeholder={t('umedaWork.search')} /></div>
+            <SegmentedControl
+              value={view}
+              onValueChange={setView}
+              aria-label={t('umedaWork.timeline.mode')}
+              height={32}
+              optionHeight={26}
+              options={[{ value: 'list', label: t('umedaWork.timeline.list') }, { value: 'timeline', label: t('umedaWork.timeline.title') }]}
+            />
+            <div className="relative w-44 sm:w-52">
+              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
+              <Input
+                size="sm"
+                value={query}
+                onChange={setQuery}
+                maxLength={200}
+                ariaLabel={t('umedaWork.search')}
+                placeholder={t('umedaWork.search')}
+                inputClassName="pl-8"
+              />
+            </div>
           </>
         )}
-        <Button size="sm" disabled={!available} onClick={() => setEditing({ kind })}><Plus size={14} aria-hidden="true" />{t('umedaWork.newItem', { kind: t(`umedaWork.kind.${kind}`) })}</Button>
+        <Button size="sm" disabled={!available} onClick={() => setEditing({ kind })}>
+          <Plus size={14} aria-hidden="true" />
+          {t('umedaWork.newItem', { kind: t(`umedaWork.kind.${kind}`) })}
+        </Button>
       </div>
     </header>
+
     {available && <WorkSyncBanner sync={sync} />}
-    {availability === null ? <div className="flex justify-center p-8"><Spinner /></div> : !available ? <div className="p-6 text-sm text-[var(--text-secondary)]">{t('umedaWork.unavailable')}</div> : <>
-      {/* Row 2: unified view controls — optional leading calendar button, object kind tabs, active view controls */}
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-[var(--border-default)] px-5 py-2">
-        {view === 'timeline' && <div ref={setTimelineLeadingEl} className="contents" />}
-        <SegmentedControl value={kind} onValueChange={selectKind} aria-label={t('umedaWork.views')}
-          options={KINDS.map(value => ({ value, label: t(`umedaWork.tabs.${value}`) }))} />
+    {availability === null ? <div className="flex justify-center p-8"><Spinner /></div> : !available ? <div className="p-6 text-14 text-[var(--text-secondary)]">{t('umedaWork.unavailable')}</div> : <>
+      {/* Slim contextual strip: status filter pills + completed toggle in List mode; 40px micro-toolbar in Timeline mode */}
+      <div className={cn(
+        'flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--surface)] px-6',
+        view === 'timeline' ? 'py-1' : 'py-1.5',
+      )}>
         {view === 'timeline' ? (
-          <div ref={setTimelineToolbarEl} className="flex min-w-0 flex-1 flex-wrap items-center gap-2" />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div ref={setTimelineLeadingEl} className="contents" />
+            <div ref={setTimelineToolbarEl} className="flex min-w-0 flex-1 flex-wrap items-center gap-2" />
+          </div>
         ) : (
-          kind === 'task' && finished > 0 && (
-            <label className="ml-auto flex min-h-8 cursor-pointer items-center gap-2 px-1 text-xs text-[var(--text-secondary)]">
-              <input type="checkbox" className="accent-[var(--text-primary)]" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)} />
-              {t('umedaWork.showCompleted', { count: finished })}
-            </label>
-          )
+          <>
+            <div role="group" aria-label={t('umedaWork.timeline.filterStatus')} className="flex flex-wrap items-center gap-1">
+              {LIST_STATUS_FILTERS.map(option => {
+                const active = listStatusFilter === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setListStatusFilter(option)}
+                    className={cn(
+                      'rounded-lg px-2.5 py-1 text-12 transition-colors focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
+                      active
+                        ? 'bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
+                        : 'font-normal text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {option === 'all' ? t('umedaWork.timeline.filterAll') : t(`umedaWork.state.${option}`)}
+                  </button>
+                );
+              })}
+            </div>
+            {kind === 'task' && finished > 0 && (
+              <label className="ml-auto inline-flex min-h-7 cursor-pointer select-none items-center gap-2 px-1 text-12 text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  className="accent-[var(--accent-emphasis)]"
+                  checked={showCompleted}
+                  onChange={event => setShowCompleted(event.target.checked)}
+                />
+                <span className="tabular-nums">{t('umedaWork.showCompleted', { count: finished })}</span>
+              </label>
+            )}
+          </>
         )}
       </div>
-      {error && <div role="alert" className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm text-[var(--error-fg)]">{error}<Button variant="secondary" onClick={refresh}><RefreshCw size={14} />{t('umedaWork.retry')}</Button></div>}
+
+      {error && <div role="alert" className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] px-6 py-2.5 text-14 text-[var(--error-fg)]">{error}<Button variant="secondary" onClick={refresh}><RefreshCw size={14} />{t('umedaWork.retry')}</Button></div>}
+
       <div ref={workScroll} className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-hidden', detailResize.isDragging && 'select-none cursor-col-resize')}>
-        <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', view === 'timeline' ? 'px-5 pb-4' : 'p-4', selectedId && 'hidden xl:block')}>
-          {view === 'timeline' ? <WorkTimeline kind={kind} query={deferredQuery} version={version} selectedId={selectedId} leadingToolbarTarget={timelineLeadingEl} toolbarTarget={timelineToolbarEl}
-            onSelect={id => { if (selectedId !== id) { setEditing(null); setItem(null); setSelectedId(id); } }} /> : <>
-          {loading && catalog[kind].length === 0 ? <div className="flex justify-center p-8"><Spinner /></div> : displayed.length === 0 ? <div className="py-16 text-center">
-            <p className="text-base font-medium">{t(query.trim() ? 'umedaWork.noResults' : 'umedaWork.empty', { kind: t(`umedaWork.kind.${kind}`) })}</p>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">{t('umedaWork.emptyHint')}</p>
-          </div> : <ul className="space-y-1" aria-label={t(`umedaWork.tabs.${kind}`)}>{displayed.map(value => <li key={value.id} className={cn('flex items-center gap-1 rounded-lg px-1 hover:bg-[var(--surface-hover)]', selectedId === value.id && 'bg-[var(--surface-chip)]')}>
-            {kind === 'task' && <button type="button" role="checkbox" aria-checked={value.status === 'done'} aria-label={t(value.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete', { title: value.title })} disabled={busyIds.has(value.id)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-chip)] disabled:opacity-60" onClick={() => { void toggle(value); }}>
-              {busyIds.has(value.id) ? <Spinner size={14} /> : value.status === 'done' ? <Check size={17} /> : <Circle size={17} />}
-            </button>}
-            <button type="button" onClick={() => { if (selectedId !== value.id) { setEditing(null); setItem(null); setSelectedId(value.id); } }} className="flex min-h-16 min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-lg px-3 py-3 text-left" aria-label={`${value.title} · ${t(`umedaWork.state.${value.status}`)}`} aria-current={selectedId === value.id ? 'true' : undefined}>
-              <span className={cn('break-words text-sm font-medium', value.status === 'done' && 'text-[var(--text-tertiary)] line-through')}>{value.title}</span>
-              <span className="text-xs text-[var(--text-tertiary)]">{t(`umedaWork.state.${value.status}`)}{value.progress && ` · ${value.progress.percent}%`}</span>
-            </button>
-          </li>)}</ul>}
-          {next[kind] && <div className="mt-4 flex justify-center"><Button variant="secondary" loading={loading} onClick={() => { pages.current[kind]++; refresh(); }}>{t('umedaWork.more')}</Button></div>}
-          </>}
-        </div>
-        {selectedId && <aside ref={detailPane} style={{ '--work-detail-w': `${detailResize.width}px` } as CSSProperties} className="relative min-w-0 flex-1 border-t border-[var(--border-default)] p-6 xl:w-[var(--work-detail-w)] xl:flex-none xl:shrink-0 xl:overflow-y-auto xl:border-t-0 xl:border-l" aria-label={t('umedaWork.details')}>
-          <WorkResizeHandle
-            label={t('umedaWork.resize.detail')}
-            value={detailResize.width}
-            min={DETAIL_MIN_WIDTH}
-            max={maxDetailWidth}
-            isDragging={detailResize.isDragging}
-            invert
-            className="hidden -left-1 xl:block"
-            onDragStart={detailResize.handleDragStart}
-            onReset={detailResize.resetWidth}
-            onChange={detailResize.setWidth}
-          />
-          {!item ? (
-            <>
-              <div className="mb-5 flex items-center justify-between gap-2">
-                <Button variant="secondary" onClick={() => { setSelectedId(null); setItem(null); }}>
-                  <ArrowLeft size={14} />{t('umedaWork.back')}
-                </Button>
-              </div>
-              {detailLoading ? <Spinner /> : null}
-            </>
-          ) : (
-            <WorkDetailEditor
-              key={`${item.id}:${owner.dataOwnerId}:${owner.ownerGeneration}`}
-              item={item}
-              catalog={catalog}
-              names={names}
-              relatedProjects={relatedProjects}
-              relatedTasks={relatedTasks}
-              projectsNext={projectsNext}
-              relatedNext={relatedNext}
-              records={records}
-              before={before}
-              detailLoading={detailLoading}
-              busyIds={busyIds}
-              save={save}
-              onBack={() => { setSelectedId(null); setItem(null); }}
-              onToggleTask={value => { void toggle(value); }}
-              onOpenRelated={openRelated}
-              onSelectId={id => { setItem(null); setSelectedId(id); }}
-              onMoreRelated={group => { void moreRelated(group); }}
-              onLoadRecords={() => { void loadRecords(); }}
-              onOpenRecord={setActiveRecord}
+        <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', view === 'timeline' ? 'px-5 pb-4' : '', selectedId && 'hidden xl:block')}>
+          {view === 'timeline' ? (
+            <WorkTimeline
+              kind={kind}
+              query={deferredQuery}
+              version={version}
+              selectedId={selectedId}
+              leadingToolbarTarget={timelineLeadingEl}
+              toolbarTarget={timelineToolbarEl}
+              onSelect={id => { if (selectedId !== id) { setEditing(null); setItem(null); setSelectedId(id); } }}
             />
+          ) : (
+            <>
+              {loading && catalog[kind].length === 0 ? (
+                <div className="flex justify-center p-8"><Spinner /></div>
+              ) : displayed.length === 0 ? (
+                <div className="px-6 py-16 text-center">
+                  <p className="text-16 font-medium text-[var(--text-primary)]">
+                    {t(query.trim() || listStatusFilter !== 'all' ? 'umedaWork.noResults' : 'umedaWork.empty', { kind: t(`umedaWork.kind.${kind}`) })}
+                  </p>
+                  <p className="mt-2 text-13 text-[var(--text-secondary)]">{t('umedaWork.emptyHint')}</p>
+                </div>
+              ) : kind === 'task' ? (
+                <div className="flex flex-col" aria-label={t(`umedaWork.tabs.${kind}`)}>
+                  {groupedTasks.map(group => (
+                    <div key={group.key} className="flex flex-col">
+                      <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--surface-elevated-soft)] px-6 py-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="h-3.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: group.color }}
+                            aria-hidden="true"
+                          />
+                          <span className={cn('truncate text-13 font-semibold', group.ungrouped ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>
+                            {group.title}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-mono text-12 tabular-nums text-[var(--text-secondary)]">
+                          {group.items.length}
+                        </span>
+                      </div>
+                      <ul>{group.items.map(value => renderRow(value))}</ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ul aria-label={t(`umedaWork.tabs.${kind}`)}>
+                  {displayed.map(value => {
+                    const slot = kind === 'project'
+                      ? workProjectPaletteSlot(value.id, projectSlotMap)
+                      : workProjectPaletteSlot(value.id, goalSlotMap);
+                    return renderRow(value, PROJECT_SLOT_VAR[slot]);
+                  })}
+                </ul>
+              )}
+              {next[kind] && (
+                <div className="my-4 flex justify-center">
+                  <Button variant="secondary" loading={loading} onClick={() => { pages.current[kind]++; refresh(); }}>
+                    {t('umedaWork.more')}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
-        </aside>}
+        </div>
+
+        {selectedId && (
+          <aside
+            ref={detailPane}
+            style={{ '--work-detail-w': `${detailResize.width}px` } as CSSProperties}
+            className="relative min-w-0 flex-1 border-t border-[var(--border-default)] bg-[var(--surface-elevated)] p-6 xl:w-[var(--work-detail-w)] xl:flex-none xl:shrink-0 xl:overflow-y-auto xl:border-t-0 xl:border-l"
+            aria-label={t('umedaWork.details')}
+          >
+            <WorkResizeHandle
+              label={t('umedaWork.resize.detail')}
+              value={detailResize.width}
+              min={DETAIL_MIN_WIDTH}
+              max={maxDetailWidth}
+              isDragging={detailResize.isDragging}
+              invert
+              className="hidden -left-1 xl:block"
+              onDragStart={detailResize.handleDragStart}
+              onReset={detailResize.resetWidth}
+              onChange={detailResize.setWidth}
+            />
+            {!item ? (
+              <>
+                <div className="mb-5 flex items-center justify-between gap-2">
+                  <Button variant="secondary" onClick={() => { setSelectedId(null); setItem(null); }}>
+                    <ArrowLeft size={14} />{t('umedaWork.back')}
+                  </Button>
+                </div>
+                {detailLoading ? <Spinner /> : null}
+              </>
+            ) : (
+              <WorkDetailEditor
+                key={`${item.id}:${owner.dataOwnerId}:${owner.ownerGeneration}`}
+                item={item}
+                catalog={catalog}
+                names={names}
+                relatedProjects={relatedProjects}
+                relatedTasks={relatedTasks}
+                projectsNext={projectsNext}
+                relatedNext={relatedNext}
+                records={records}
+                before={before}
+                detailLoading={detailLoading}
+                busyIds={busyIds}
+                save={save}
+                onBack={() => { setSelectedId(null); setItem(null); }}
+                onToggleTask={value => { void toggle(value); }}
+                onOpenRelated={openRelated}
+                onSelectId={id => { setItem(null); setSelectedId(id); }}
+                onMoreRelated={group => { void moreRelated(group); }}
+                onLoadRecords={() => { void loadRecords(); }}
+                onOpenRecord={setActiveRecord}
+              />
+            )}
+          </aside>
+        )}
       </div>
     </>}
     {editing && <WorkItemForm key={`${editing.item?.id ?? 'new'}:${owner.dataOwnerId}:${owner.ownerGeneration}`} {...editing} catalog={catalog} save={save} close={id => { setEditing(null); if (id) { setSelectedId(id); refresh(); } }} />}

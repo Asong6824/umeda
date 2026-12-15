@@ -1,6 +1,7 @@
 /* Scoped Obsidian-style live-preview overrides for the Work detail pane editor.
- * Keeps PlaintextEditor's full-screen file-viewer chrome untouched while letting
- * the embedded Markdown body flow naturally inside the single-scroll detail pane. */
+ * Keeps PlaintextEditor's full-screen file-viewer chrome untouched while giving
+ * the embedded Markdown body crisp active-line emphasis, accent syntax markers,
+ * and clean rendered wikilinks without dashed wireframe boxes or floating toolbars. */
 .work-md-editor {
   min-height: 140px;
 }
@@ -21,11 +22,51 @@
   margin: 0;
   max-width: none;
   min-height: 140px;
-  caret-color: var(--text-primary);
+  caret-color: var(--accent-emphasis);
+}
+
+.work-md-editor .cm-cursor,
+.work-md-editor .cm-dropCursor {
+  border-left-color: var(--accent-emphasis);
+  border-left-width: 2px;
 }
 
 .work-md-editor .cm-line {
   line-height: 1.65;
+  padding: 2px 0;
+  border-left: 2.5px solid transparent;
+}
+
+.work-md-editor .cm-md-active-line {
+  background-color: var(--surface-elevated-soft);
+  border-left: 2.5px solid var(--accent-emphasis);
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin-left: -10px;
+  margin-right: -8px;
+}
+
+.work-md-editor .cm-md-syntax-marker {
+  font-family: var(--app-font-code, var(--app-font-code-default));
+  font-weight: 600;
+  color: var(--accent-emphasis);
+  margin-right: 1px;
+}
+
+.work-md-editor .cm-md-wikilink-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--msg-link);
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+
+.work-md-editor .cm-md-wikilink {
+  color: var(--msg-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--msg-link) 38%, transparent);
 }
 
 .work-md-editor .cm-md-heading-line {
@@ -51,4 +92,20 @@
 .work-md-editor .cm-md-heading-6 {
   font-size: 1em;
   line-height: 1.45;
+}
+
+.work-md-editor .cm-md-quote-line {
+  color: var(--text-secondary);
+  border-left: 2px solid var(--accent-emphasis);
+  background-color: var(--surface-elevated-soft);
+  padding: 4px 12px;
+  border-radius: 0 4px 4px 0;
+}
+
+.work-md-editor .cm-md-marker-checked {
+  color: var(--status-success);
+}
+
+.work-md-editor .cm-md-marker-unchecked {
+  color: var(--text-secondary);
 }

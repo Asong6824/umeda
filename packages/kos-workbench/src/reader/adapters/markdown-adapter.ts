@@ -11,7 +11,14 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
   constructor(private readonly text: string, private readonly onLink: (reference: string) => void, private readonly resolveImage?: (reference: string) => Promise<string | null>) {}
   async mount(input: ReaderAdapterMount) {
     const body = splitMarkdown(this.text).body;
-    const markdown = body.replace(/!\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, (_, path: string) => `![](${encodeURI(path)})`).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, path: string, label?: string) => `[${label ?? path}](${encodeURI(path.replace(/\.md$/, ''))})`);
+    const wikiLabel = (rawPath: string, alias?: string) => {
+      if (alias?.trim()) return alias.trim();
+      const leaf = rawPath.replace(/\.md$/i, '').split('/').pop() ?? rawPath;
+      return leaf.trim() || rawPath;
+    };
+    const markdown = body
+      .replace(/!\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, (_, path: string) => `![](${encodeURI(path)})`)
+      .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, path: string, label?: string) => `[${wikiLabel(path, label)}](wikilink:${encodeURI(path.replace(/\.md$/i, ''))})`);
     const html = DOMPurify.sanitize(await marked.parse(markdown), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style'],
       FORBID_ATTR: ['style', 'srcset', 'attributionsrc'], ALLOW_DATA_ATTR: false });
     let annotations = input.annotations ?? [];
@@ -20,6 +27,40 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
     const imageUrls = new Map<string, Promise<string | null>>();
     const render = () => {
       const template = document.createElement('template'); template.innerHTML = html;
+      for (const anchor of template.content.querySelectorAll('a')) {
+        const href = anchor.getAttribute('href') ?? '';
+        if (href.startsWith('wikilink:')) {
+          anchor.setAttribute('href', href.slice(9));
+          anchor.classList.add('kos-wikilink');
+        } else if (/^https?:\/\//i.test(href)) {
+          anchor.classList.add('kos-extlink');
+        }
+      }
+      for (const pre of template.content.querySelectorAll('pre')) {
+        const code = pre.querySelector('code');
+        if (!code || pre.parentElement?.classList.contains('kos-codeblock')) continue;
+        const langMatch = code.className.match(/language-([\w-]+)/);
+        const lang = langMatch?.[1] ?? 'code';
+        const wrap = document.createElement('div');
+        wrap.className = 'kos-codeblock';
+        const head = document.createElement('div');
+        head.className = 'kos-codeblock-head';
+        const label = document.createElement('span');
+        label.textContent = lang;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'kos-codeblock-copy';
+        copyBtn.textContent = t('copy') || '复制';
+        copyBtn.addEventListener('click', () => {
+          void navigator.clipboard?.writeText(code.textContent ?? '').then(() => {
+            copyBtn.textContent = '✓';
+            setTimeout(() => { copyBtn.textContent = t('copy') || '复制'; }, 1200);
+          }).catch(() => undefined);
+        });
+        head.append(label, copyBtn);
+        pre.replaceWith(wrap);
+        wrap.append(head, pre);
+      }
       for (const image of template.content.querySelectorAll('img')) {
         const reference = image.getAttribute('src'); image.removeAttribute('src');
         if (!reference || !this.resolveImage) continue;

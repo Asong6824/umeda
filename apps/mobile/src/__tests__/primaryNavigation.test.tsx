@@ -56,12 +56,12 @@ vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => h.push }));
 vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
 vi.mock('expo-crypto', () => ({ randomUUID: vi.fn(() => 'fixture-command') }));
-vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Home', 'LayoutDashboard', 'Library', 'ListTodo', 'Monitor', 'Plug', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen'].map(name => [name, () => null])));
+vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Check', 'ChevronRight', 'Home', 'LayoutDashboard', 'Library', 'Link2', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'X'].map(name => [name, () => null])));
 const translate = (key: string, options?: { kind?: string }) => key + (options?.kind ? ` ${options.kind}` : '');
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: translate }) }));
 vi.mock('@/theme', async () => {
   const tokens = await import('@/theme/tokens');
-  return { ...tokens, useTheme: () => ({ colors: tokens.lightColors }), useThemedStyles: (factory: any) => factory(tokens.lightColors) };
+  return { ...tokens, monoFont: 'Menlo', useTheme: () => ({ colors: tokens.lightColors }), useThemedStyles: (factory: any) => factory(tokens.lightColors) };
 });
 vi.mock('@/work-management/runtime', () => ({
   mobileWork: () => ({ execute: h.execute, recent: h.recent, replica: async () => ({ queued: 0, conflicts: [] }), wake: vi.fn() }),
@@ -181,4 +181,57 @@ it.each([
   const selected = host.querySelectorAll('[data-testid^="primaryNavigation."][aria-selected="true"]');
   expect(selected).toHaveLength(1);
   expect(selected[0].getAttribute('data-testid')).toBe(`primaryNavigation.${destination}`);
+});
+
+// Unit: 56pt collapsed iPad icon rail must keep active highlight and direct
+// destination / settings navigation without unmounting content.
+it('keeps active highlight and destination navigation in the 56pt collapsed icon rail', async () => {
+  h.path = '/work';
+  await render();
+  await click('[data-testid="primaryNavigation.toggle"]');
+  expect(host.querySelector('[aria-label="umedaWork.navigation.expand"]')).not.toBeNull();
+  const selected = host.querySelectorAll('[data-testid^="primaryNavigation."][aria-selected="true"]');
+  expect(selected).toHaveLength(1);
+  expect(selected[0].getAttribute('data-testid')).toBe('primaryNavigation./work');
+  await click('[data-testid="primaryNavigation./settings"]');
+  expect(h.replace).toHaveBeenCalledWith('/settings');
+});
+
+// Unit: WorkScreen groups tasks by project without raw [[wikilinks]], shows
+// iOS single-hand FAB on compact width, and distinguishes user vs agent records.
+it('groups tasks by project without raw wikilinks, renders compact FAB and shows user/agent timeline', async () => {
+  h.items = [
+    { schema_version: 1, id: 'proj-1', kind: 'project', title: '[[Reading companion]]', description: '', status: 'doing', project_ids: [], goal_ids: [], progress: { percent: 55, basis: 'Halfway' }, revision: 1, created_at: 1, updated_at: 2 },
+    { schema_version: 1, id: 'task-1', kind: 'task', title: 'Index excerpts', description: '### Notes\nSee [[Context Note]]\n- [x] Migrate schema\n- [ ] Build resolver', status: 'doing', project_ids: ['proj-1'], goal_ids: [], progress: { percent: 55, basis: 'FTS5 ready' }, revision: 1, created_at: 1, updated_at: 3 },
+    { schema_version: 1, id: 'task-2', kind: 'task', title: 'Fix timeout', description: '', status: 'blocked', project_ids: ['proj-1'], goal_ids: [], progress: null, revision: 1, created_at: 1, updated_at: 4 },
+  ];
+  h.execute.mockImplementation(async request => request.operation === 'get'
+    ? {
+        item: h.items.find(item => item.id === request.id),
+        records: [
+          { sequence: 2, request_id: 'r2', summary: 'Ran unit tests', created_at: 1700000000000, actor: { kind: 'agent_report', session_id: 's1', epoch: 1, agent_kind: 'Claude Code' }, verification_count: 1 },
+          { sequence: 1, request_id: 'r1', summary: 'Started schema work', created_at: 1699990000000, actor: { kind: 'user' }, verification_count: 0 },
+        ],
+      }
+    : { items: h.items.filter(item => !request.kind || item.kind === request.kind) });
+
+  await render();
+  expect(host.textContent).toContain('Reading companion');
+  expect(host.textContent).not.toContain('[[Reading companion]]');
+  expect(host.querySelector('[data-testid="work.fabCreate"]')).toBeNull();
+
+  await click('[data-testid="work.item.task-1"]');
+  const detail = host.querySelector('[data-testid="work.detailPane"]')!.textContent ?? '';
+  expect(detail).toContain('Context Note');
+  expect(detail).not.toContain('[[Context Note]]');
+  expect(detail).toContain('Migrate schema');
+  expect(detail).toContain('Claude Code');
+  expect(detail).toContain('umedaWork.byYou');
+
+  // Compact iOS single-hand view shows bottom-right FAB when on list view.
+  h.window = { ...h.window, width: 390, regularWidth: false };
+  await render();
+  // Return to list from detail on compact width
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Back')!.click());
+  expect(host.querySelector('[data-testid="work.fabCreate"]')).not.toBeNull();
 });

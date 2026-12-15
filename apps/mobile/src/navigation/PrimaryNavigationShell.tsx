@@ -65,22 +65,29 @@ export function PrimaryNavigationShell({ children }: { children: ReactNode }) {
     };
     if (path !== '/devices' && leaveGuard.current) leaveGuard.current(leave); else leave();
   }, [path, showTaskSearch]);
-  const menu = <PrimaryNavigationMenu path={path} navigate={navigate} onOpenSearch={openSearch} />;
+  const drawerMenu = <PrimaryNavigationMenu path={path} navigate={navigate} onOpenSearch={openSearch} />;
   return <PrimaryNavigationContext.Provider value={context}>
     <View style={styles.root}>
       <View pointerEvents={layout.persistent ? 'auto' : 'none'} accessibilityElementsHidden={!layout.persistent}
         importantForAccessibility={layout.persistent ? 'auto' : 'no-hide-descendants'}
         style={[styles.sidebar, { width: layout.width, paddingLeft: layout.persistent ? window.insets.left : 0, borderRightWidth: layout.persistent ? StyleSheet.hairlineWidth : 0 }]}>
         {layout.persistent ? <>
-          <View style={[styles.header, { paddingTop: window.insets.top + spacing.sm }]}>
+          <View style={[collapsed ? styles.headerCollapsed : styles.header, { paddingTop: window.insets.top + spacing.sm }]}>
             {!collapsed ? <Text numberOfLines={1} style={styles.title}>Umeda</Text> : null}
             <HomeHeaderGlassButton accessibilityLabel={t(collapsed ? 'umedaWork.navigation.expand' : 'umedaWork.navigation.collapse')}
               onPress={openMenu} testID="primaryNavigation.toggle">
-              {collapsed ? <PanelLeftOpen size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-                : <PanelLeftClose size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />}
+              {collapsed ? <PanelLeftOpen size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                : <PanelLeftClose size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textSecondary} />}
             </HomeHeaderGlassButton>
           </View>
-          {!collapsed ? <ScrollView contentContainerStyle={[styles.menu, { paddingBottom: window.insets.bottom + spacing.lg }]}>{menu}</ScrollView> : null}
+          {collapsed ? <View style={styles.railTopDivider} /> : null}
+          <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}
+            contentContainerStyle={collapsed ? styles.railMenu : styles.menu}>
+            <PrimaryNavigationMenu path={path} navigate={navigate} onOpenSearch={openSearch} compact={collapsed} section="primary" />
+          </ScrollView>
+          <View style={[collapsed ? styles.railFooter : styles.footer, { paddingBottom: Math.max(window.insets.bottom, spacing.md) }]}>
+            <PrimaryNavigationMenu path={path} navigate={navigate} onOpenSearch={openSearch} compact={collapsed} section="footer" />
+          </View>
         </> : null}
       </View>
       <View style={styles.content}>
@@ -92,16 +99,22 @@ export function PrimaryNavigationShell({ children }: { children: ReactNode }) {
       </View>
     </View>
     {enabled && !layout.persistent ? <HomeChromeDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} onClosed={finishDrawerClose}
-      user={auth.user} accountActionsAvailable={false} navigationContent={menu}
+      user={auth.user} accountActionsAvailable={false} navigationContent={drawerMenu}
       onOpenSearch={openSearch} onOpenAccounts={() => {}} onOpenDevices={() => navigate('/devices/manage')}
       onOpenSettings={() => navigate('/settings')} onLogout={() => {}} /> : null}
   </PrimaryNavigationContext.Provider>;
 }
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, flexDirection: 'row', backgroundColor: colors.surface },
-  sidebar: { overflow: 'hidden', backgroundColor: colors.surface, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.xs, paddingBottom: spacing.lg },
-  title: { flex: 1, marginLeft: spacing.md, fontSize: typeScale.title, lineHeight: lineHeight.title, fontWeight: fontWeight.semibold, color: colors.textPrimary },
-  menu: { paddingHorizontal: spacing.sm },
+  sidebar: { overflow: 'hidden', backgroundColor: colors.surfaceTranslucentSidebar, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+  headerCollapsed: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, paddingBottom: spacing.sm },
+  railTopDivider: { alignSelf: 'center', width: 24, height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginBottom: spacing.sm },
+  title: { flex: 1, marginLeft: spacing.sm, fontSize: typeScale.subtitle, lineHeight: lineHeight.subtitle, fontWeight: fontWeight.semibold, color: colors.textPrimary },
+  menuScroll: { flex: 1 },
+  menu: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+  railMenu: { alignItems: 'center', paddingHorizontal: spacing.xs, paddingBottom: spacing.md },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm, paddingHorizontal: spacing.md },
+  railFooter: { alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   content: { flex: 1, minWidth: 0 },
 });

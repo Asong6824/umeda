@@ -15,7 +15,12 @@ export function scopeWorkbenchCss(css: string, scope: string): string {
   let out = '', index = 0;
   const block = (end: number, depth: number) => {
     while (index < end) {
-      const open = css.indexOf('{', index), close = css.indexOf('}', index);
+      const open = css.indexOf('{', index), close = css.indexOf('}', index), comment = css.indexOf('/*', index);
+      if (comment !== -1 && (open === -1 || comment < open) && (close === -1 || comment < close)) {
+        const commentEnd = css.indexOf('*/', comment + 2);
+        index = commentEnd === -1 ? end : commentEnd + 2;
+        continue;
+      }
       if (close !== -1 && (open === -1 || close < open)) { out += css.slice(index, close + 1); index = close + 1; if (depth) return; continue; }
       if (open === -1) { out += css.slice(index); index = end; return; }
       const head = css.slice(index, open), lead = /^\s*/.exec(head)![0], prelude = head.trim();

@@ -97,6 +97,7 @@ const zh = {
   zlibAgentLine: '找不到想要的书？', zlibAgentAction: '把需求交给 Agent', zlibAgentHint: '，它找到的书同样落到书架。',
   zlibAgentPlaceholder: '想找什么书？例如：几本讲中国地方财政的书，最好是近五年的',
   zlibAgentSend: '交给 Agent', zlibAgentTaskTitle: '找书：交给 Agent',
+  graph: '图谱', copy: '复制',
 };
 type Key = keyof typeof zh;
 /** 找书界面的英文文案；与 zh 中同名键一一对应。 */
@@ -123,6 +124,7 @@ const zlibEn = {
 };
 const en: Record<Key, string> = {
   ...zlibEn,
+  graph: 'Graph', copy: 'Copy',
   deleteBoard: 'Delete Whiteboard', deleteBoardTitle: 'Delete “{name}”?',
   boardActions: 'Whiteboard Actions', renameBoard: 'Rename Whiteboard', saveBoardName: 'Save Name', boardRenamed: 'Whiteboard renamed',
   renameBoardInvalid: 'Enter a name that is not empty or made only of path and control characters.', renameBoardNeedsSync: 'The whiteboard is still syncing or has an unfinished move. Try again later.',

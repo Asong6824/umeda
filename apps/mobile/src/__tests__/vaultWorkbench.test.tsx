@@ -132,12 +132,31 @@ it('boots the embedded workbench with mobile colors and the iPad layout hint', a
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"surface":"white"');
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"hostLibrary":true');
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"colors"');
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayout":"regular"');
   expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('pad-portrait'));
-  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('--mobile-surface:white'));
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('mobileSizeClass="regular"'));
+  for (const cssVar of [
+    '--mobile-surface:white',
+    '--mobile-surface-elevated:white',
+    '--mobile-surface-chip:#eee',
+    '--mobile-sidebar-surface:#fafafa',
+    '--mobile-border:#ccc',
+    '--mobile-text-primary:#111',
+    '--mobile-text-secondary:#555',
+    '--mobile-text-tertiary:#777',
+    '--mobile-text-placeholder:#999',
+    '--mobile-cta:#111',
+    '--mobile-cta-text:#fff',
+    '--mobile-status-accent:#e76',
+  ]) {
+    expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining(cssVar));
+  }
   // The content column, not the physical iPad width, owns the embedded layout.
   h.width = 600;
   await act(async () => root.render(createElement(WorkbenchScreen)));
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayout":"compact"');
   expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('phone'));
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('mobileSizeClass="compact"'));
   expect(h.reload).not.toHaveBeenCalled();
 });
 // Unit / U02,U05: the new domain bridge must call the app-owned service, not a view KV queue;

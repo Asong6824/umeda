@@ -332,9 +332,15 @@ function collectMarkdownConcealedRanges(
   return out;
 }
 
-/** 只实现 `add` 的 RangeSetBuilder 替身:把 conceal 区间收进数组。 */
+/** 只实现 `add` 的 RangeSetBuilder 替身:把 conceal 区间(replace widget)收进数组。 */
 function collectOnlyBuilder(out: DocSearchHiddenRange[]): RangeSetBuilder<Decoration> {
-  return { add: (from: number, to: number) => void out.push({ from, to }) } as unknown as RangeSetBuilder<Decoration>;
+  return {
+    add: (from: number, to: number, value?: Decoration) => {
+      if (!value || (value.spec && 'widget' in value.spec)) {
+        out.push({ from, to });
+      }
+    },
+  } as unknown as RangeSetBuilder<Decoration>;
 }
 
 class MarkdownMarkerWidget extends WidgetType {
@@ -392,6 +398,41 @@ const horizontalRuleMarker = Decoration.replace({
   widget: new MarkdownHorizontalRuleWidget(),
 });
 
+class MarkdownWikilinkIconWidget extends WidgetType {
+  toDOM(): HTMLElement {
+    const span = document.createElement('span');
+    span.setAttribute('aria-hidden', 'true');
+    span.className = 'cm-md-wikilink-icon';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p1.setAttribute('d', 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71');
+    const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p2.setAttribute('d', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71');
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+    span.appendChild(svg);
+    return span;
+  }
+
+  eq(): boolean {
+    return true;
+  }
+}
+
+const wikilinkPrefixMarker = Decoration.replace({
+  widget: new MarkdownWikilinkIconWidget(),
+});
+const wikilinkLabelMark = Decoration.mark({ class: 'cm-md-wikilink' });
+const syntaxMarkerMark = Decoration.mark({ class: 'cm-md-syntax-marker' });
+
 const markdownLivePreviewPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
@@ -411,7 +452,7 @@ const markdownLivePreviewPlugin = ViewPlugin.fromClass(
       if (update.docChanged) {
         this.fenceLines = computeFenceLineRoles(update.state.doc);
       }
-      if (update.docChanged || update.viewportChanged || update.selectionSet) {
+      if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged) {
         this.decorations = this.buildDecorations(update.view);
       }
     }
@@ -465,7 +506,17 @@ const markdownLivePreviewPlugin = ViewPlugin.fromClass(
                 }
               }
             } else {
-              const cls = markdownLineClass(line.text);
+              const isActiveLine =
+                view.hasFocus &&
+                view.state.selection.ranges.some(
+                  (r) =>
+                    Math.min(r.anchor, r.head) <= line.to &&
+                    Math.max(r.anchor, r.head) >= line.from,
+                );
+              const baseCls = markdownLineClass(line.text);
+              const cls = [baseCls, isActiveLine ? 'cm-md-active-line' : null]
+                .filter(Boolean)
+                .join(' ');
               if (cls) builder.add(line.from, line.from, Decoration.line({ class: cls }));
               addMarkdownConcealDecorations(
                 builder,
@@ -657,6 +708,7 @@ function addMarkdownConcealDecorations(
       revealRanges,
       emptyMarkdownMarker,
       { revealStart: heading[0].length, revealEnd: text.length },
+      syntaxMarkerMark,
     );
     addInlineMarkerConceals(builder, lineFrom, text, heading[0].length, revealRanges);
     return;
@@ -718,6 +770,7 @@ function addMarkdownConcealDecorations(
       revealRanges,
       emptyMarkdownMarker,
       { revealStart: quote[0].length, revealEnd: text.length },
+      syntaxMarkerMark,
     );
     addInlineMarkerConceals(builder, lineFrom, text, quote[0].length, revealRanges);
     return;
@@ -747,13 +800,23 @@ function addInlineMarkerConceals(
   minIndex: number,
   revealRanges: Array<{ from: number; to: number }>,
 ): void {
+  const codeSpans: Array<{ from: number; to: number }> = [];
+  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
+    if (match.index != null && match.index >= minIndex) {
+      codeSpans.push({ from: match.index, to: match.index + match[0].length });
+    }
+  }
   const ranges = [
     ...getPairedMarkerConceals(text, /\*\*([^*\n]+)\*\*/g, 2, minIndex, revealRanges),
     ...getPairedMarkerConceals(text, /`([^`\n]+)`/g, 1, minIndex, revealRanges),
+    ...getWikilinkDecorations(text, minIndex, revealRanges, codeSpans),
   ].sort((a, b) => a.from - b.from || a.to - b.to);
 
+  let lastEnd = -1;
   for (const range of ranges) {
+    if (range.from < lastEnd) continue;
     builder.add(lineFrom + range.from, lineFrom + range.to, range.decoration);
+    lastEnd = range.to;
   }
 }
 
@@ -774,11 +837,62 @@ function getPairedMarkerConceals(
       end - markerLength,
       revealRanges,
     );
-    if (shouldReveal) continue;
+    const deco = shouldReveal ? syntaxMarkerMark : emptyMarkdownMarker;
     ranges.push(
-      { from: start, to: start + markerLength, decoration: emptyMarkdownMarker },
-      { from: end - markerLength, to: end, decoration: emptyMarkdownMarker },
+      { from: start, to: start + markerLength, decoration: deco },
+      { from: end - markerLength, to: end, decoration: deco },
     );
+  }
+  return ranges;
+}
+
+function getWikilinkDecorations(
+  text: string,
+  minIndex: number,
+  revealRanges: Array<{ from: number; to: number }>,
+  codeSpans: ReadonlyArray<{ from: number; to: number }>,
+): Array<{ from: number; to: number; decoration: Decoration }> {
+  const ranges: Array<{ from: number; to: number; decoration: Decoration }> = [];
+  for (const match of text.matchAll(/\[\[([^\]\n]+)\]\]/g)) {
+    const start = match.index;
+    if (start == null || start < minIndex) continue;
+    const end = start + match[0].length;
+    if (codeSpans.some((span) => start < span.to && end > span.from)) continue;
+    const shouldReveal = rangeTouchesAnyReveal(start, end, revealRanges);
+    if (shouldReveal) {
+      ranges.push(
+        { from: start, to: start + 2, decoration: syntaxMarkerMark },
+        { from: end - 2, to: end, decoration: syntaxMarkerMark },
+      );
+      continue;
+    }
+    const inner = match[1];
+    const innerStart = start + 2;
+    const innerEnd = end - 2;
+    const pipeIdx = inner.indexOf('|');
+    let displayStart = innerStart;
+    let displayEnd = innerEnd;
+    if (pipeIdx >= 0) {
+      displayStart = innerStart + pipeIdx + 1;
+    } else {
+      const slashIdx = inner.lastIndexOf('/');
+      if (slashIdx >= 0) displayStart = innerStart + slashIdx + 1;
+      if (inner.slice(displayStart - innerStart).toLowerCase().endsWith('.md')) {
+        displayEnd = innerEnd - 3;
+      }
+    }
+    if (displayStart < displayEnd) {
+      ranges.push(
+        { from: start, to: displayStart, decoration: wikilinkPrefixMarker },
+        { from: displayStart, to: displayEnd, decoration: wikilinkLabelMark },
+        { from: displayEnd, to: end, decoration: emptyMarkdownMarker },
+      );
+    } else {
+      ranges.push(
+        { from: start, to: start + 2, decoration: emptyMarkdownMarker },
+        { from: end - 2, to: end, decoration: emptyMarkdownMarker },
+      );
+    }
   }
   return ranges;
 }
@@ -813,8 +927,14 @@ function addConcealUnlessRevealed(
   revealRanges: Array<{ from: number; to: number }>,
   conceal: Decoration,
   revealArea: { revealStart: number; revealEnd: number },
+  revealedMark?: Decoration,
 ): void {
-  if (rangeTouchesAnyReveal(revealArea.revealStart, revealArea.revealEnd, revealRanges)) return;
+  if (rangeTouchesAnyReveal(revealArea.revealStart, revealArea.revealEnd, revealRanges)) {
+    if (revealedMark && from < to) {
+      builder.add(lineFrom + from, lineFrom + to, revealedMark);
+    }
+    return;
+  }
   builder.add(lineFrom + from, lineFrom + to, conceal);
 }
 

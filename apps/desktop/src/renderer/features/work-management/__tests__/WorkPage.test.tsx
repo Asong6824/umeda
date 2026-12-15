@@ -158,13 +158,13 @@ describe('work management UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
     const sidebar = within(timeline).getByRole('complementary', { name: 'Calendar and filters' });
     const sidebarHandle = within(timeline).getByRole('separator', { name: 'Resize calendar sidebar' });
-    fireEvent.pointerDown(sidebarHandle, { button: 0, clientX: 256 });
-    fireEvent.pointerMove(document, { clientX: 316 });
+    fireEvent.pointerDown(sidebarHandle, { button: 0, clientX: 236 });
+    fireEvent.pointerMove(document, { clientX: 296 });
     fireEvent.pointerUp(document);
-    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('316');
-    expect(localStorage.getItem('umeda.work.timelineSidebarWidth')).toBe('316');
+    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('296');
+    expect(localStorage.getItem('umeda.work.timelineSidebarWidth')).toBe('296');
     fireEvent.doubleClick(sidebarHandle);
-    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('256');
+    expect(sidebarHandle.getAttribute('aria-valuenow')).toBe('236');
     fireEvent.click(within(sidebar).getByRole('button', { name: /Writing club/ }));
     expect(within(timeline).queryByRole('button', { name: /^Read a chapter, Not started, / })).toBeNull();
     expect(within(timeline).getByRole('button', { name: /^Draft outline, Blocked, / })).toBeTruthy();

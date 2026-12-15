@@ -81,23 +81,25 @@ export function DashboardCloudUsage({ store, vaultId, usage, loading, failed, lo
     </svg> : <p className="dashboard-note">{copy.cloudPartial}</p>}
     <ul className="dashboard-cloud-legend">
       {/* Without a finished scan there is no dial to carry the total, so the lower bound is shown here. */}
-      {!usage.complete && <li><span>{copy.cloudTotal}</span>
+      {!usage.complete && <li className="dashboard-subpanel"><span>{copy.cloudTotal}</span>
         <strong>{formatBytes(usage.blobBytes)}</strong></li>}
-      <li><i className="dashboard-cloud-key live" aria-hidden="true" /><span>{copy.cloudLive}</span>
+      <li className="dashboard-subpanel"><i className="dashboard-cloud-key live" aria-hidden="true" /><span>{copy.cloudLive}</span>
         <strong>{formatBytes(usage.liveObjectBytes)}</strong>
         {usage.complete && <small>{share(usage.liveObjectBytes, usage.blobBytes, locale)}</small>}</li>
-      {retained !== null && (retained > 0 || usage.tombstones > 0) && <li><i className="dashboard-cloud-key retained" aria-hidden="true" /><span>{copy.cloudRetained}</span>
+      {retained !== null && (retained > 0 || usage.tombstones > 0) && <li className="dashboard-subpanel"><i className="dashboard-cloud-key retained" aria-hidden="true" /><span>{copy.cloudRetained}</span>
         <strong>{formatBytes(retained)}</strong>
         <small>{share(retained, usage.blobBytes, locale)} · {number.format(usage.tombstones)} {copy.cloudDeleted}</small></li>}
       <li className="dashboard-cloud-files"><span>{copy.cloudFiles}</span>
         <strong>{number.format(usage.liveFiles)} / {number.format(usage.fileLimit)}</strong></li>
     </ul>
     </div>
-    <p className="dashboard-note">{copy.cloudHint}</p>
-    <div className="dashboard-card-actions">
-      <button onClick={onRefresh}><Icon name="refresh" />{copy.refresh}</button>
-      {/* Manual only: the dialog previews the exact outcome before anything is removed. */}
-      <button onClick={() => setPurging(true)}>{copy.purgeAction}</button>
+    <div className="dashboard-cloud-footer">
+      <p className="dashboard-note">{copy.cloudHint}</p>
+      <div className="dashboard-card-actions">
+        <button onClick={onRefresh}><Icon name="refresh" />{copy.refresh}</button>
+        {/* Manual only: the dialog previews the exact outcome before anything is removed. */}
+        <button className="dashboard-btn-primary" onClick={() => setPurging(true)}>{copy.purgeAction}</button>
+      </div>
     </div>
     {purging && <DashboardCloudPurge store={store} vaultId={vaultId} locale={locale} onReleased={onRefresh} onClose={() => setPurging(false)} />}
   </>;

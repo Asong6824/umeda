@@ -18,10 +18,10 @@ const components: Components = {
   p: ({ children }) => <p className="my-3 first:mt-0 last:mb-0">{children}</p>,
   ul: ({ children }) => <ul className="my-3 ml-5 list-disc space-y-1">{children}</ul>,
   ol: ({ children }) => <ol className="my-3 ml-5 list-decimal space-y-1">{children}</ol>,
-  strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-  blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-[var(--border-default)] pl-4 text-[var(--text-secondary)]">{children}</blockquote>,
+  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+  blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-[var(--accent-emphasis)] bg-[var(--surface-elevated-soft)] px-3 py-2 text-[var(--text-secondary)]">{children}</blockquote>,
   pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-lg border border-[var(--border-default)] bg-[var(--surface-chip)] p-3 text-xs">{children}</pre>,
-  code: ({ children }) => <code className="break-words font-mono text-[0.9em]">{children}</code>,
+  code: ({ children }) => <code className="break-words rounded bg-[var(--surface-chip)] px-1 py-0.5 font-mono text-13">{children}</code>,
   table: ({ children }) => <div className="my-3 overflow-x-auto"><table className="w-full border-collapse text-sm">{children}</table></div>,
   th: ({ children }) => <th className="border border-[var(--border-default)] px-3 py-2 text-left font-medium">{children}</th>,
   td: ({ children }) => <td className="border border-[var(--border-default)] px-3 py-2">{children}</td>,
@@ -48,7 +48,8 @@ export const WorkMarkdown = memo(function WorkMarkdown({ content, title, targets
           for (const match of child.value.matchAll(/\[\[([^\]\n]+)\]\]/g)) {
             pieces.push({ type: 'text', value: child.value.slice(start, match.index) });
             const [reference, alias] = match[1].split('|'), target = lookup(reference.split('#')[0]);
-            const label = alias || reference;
+            const cleanRef = reference.split('#')[0].replace(/\.md$/i, '').split('/').at(-1)?.trim() || reference;
+            const label = alias?.trim() || cleanRef;
             pieces.push(target && openItem ? { type: 'link', url: `#umeda-work-${target.id}`, children: [{ type: 'text', value: label }] } : { type: 'text', value: label });
             start = match.index! + match[0].length;
           }
@@ -62,9 +63,9 @@ export const WorkMarkdown = memo(function WorkMarkdown({ content, title, targets
     a: ({ href, children }) => {
       const match = /^#umeda-work-([A-Za-z0-9_-]+)$/.exec(href ?? '');
       const target = match && targets.find(item => item.id === match[1]);
-      if (target && openItem) return <button type="button" className="inline rounded-sm text-left underline underline-offset-2 focus-visible:outline focus-visible:outline-[var(--focus-ring)]" onClick={() => openItem(target)}>{children}</button>;
+      if (target && openItem) return <button type="button" className="inline rounded text-left text-[var(--msg-link)] underline underline-offset-2 hover:text-[var(--accent-emphasis)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]" onClick={() => openItem(target)}>{children}</button>;
       if (!href || !/^(https?:|mailto:)/i.test(href)) return <span>{children}</span>;
-      return <a href={href} className="underline underline-offset-2" onClick={event => { event.preventDefault(); void window.electronAPI.openExternal(href); }}>{children}</a>;
+      return <a href={href} className="text-[var(--msg-link)] underline underline-offset-2 hover:text-[var(--accent-emphasis)]" onClick={event => { event.preventDefault(); void window.electronAPI.openExternal(href); }}>{children}</a>;
     },
   }), [targets, openItem]);
   return <div className="min-w-0 break-words text-sm leading-relaxed"><ReactMarkdown skipHtml remarkPlugins={plugins} rehypePlugins={rehypePlugins} components={renderers}>{renderedBody}</ReactMarkdown></div>;
