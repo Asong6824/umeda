@@ -26,6 +26,7 @@ import { BOOKSHELF_PATH, parseShelf } from '../bookshelf/state';
 import { stampAgentCard } from '../cards/provenance';
 import { appendResourceEntry, parseResourceEntries } from '../cards/resourceNote';
 import { mentionLink } from '../cards/links';
+import { createGraphSimulation, nodeCollideRadius, nodeVisualRadius, selectVisibleLabels } from '../cards/graphLayout';
 import { collectHighlights } from '../cards/highlights';
 import { scopeWorkbenchCss } from '../ui/scopeCss';
 import { dashboardActivityWeeks, dashboardKnowledge, dashboardWorkRows, parseDashboardWorkActivity, parseDashboardWorkActivityRead, parseDashboardWorkRead, type DashboardWorkActivityEntry } from '../dashboard/model';
@@ -635,6 +636,146 @@ describe('portable KOS workbench', () => {
     expect(result.links.find(link => link.file.path === linking.path)?.snippet).toContain('See Focus for context.');
     expect(result.covered).toBeLessThan(result.total);
     store.dispose();
+  });
+  // Unit: full-text link index, multi-occurrence/frontmatter/PDF backlinks, unlinked mentions
+  // conversion, outgoing links and whiteboard graph edges. Gap: prior test only checked single-hit
+  // backlinks within excerpt range. Minimal: long note (>600 chars), PDF, canvas board, unlinked note.
+  it('indexes full-text links beyond 600 chars, converts unlinked mentions, tracks outgoing links and board edges', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('books/DesignBook.pdf', new Uint8Array([37, 80, 68, 70]));
+    const store = new LibraryService(data.host); await store.initialize();
+    const repository = new CardRepository(store, 'notes'), files = () => store.files('notes');
+    const target = await repository.createNote('First Principles', 'Core mental model.');
+    const pdf = files().find(file => file.path === 'books/DesignBook.pdf')!;
+    const padding = 'a '.repeat(420);
+    const targetNoExt = target.path.replace(/\.md$/, '');
+    const longNote = await repository.createNote(
+      'Deep Analysis',
+      `First reference [[${targetNoExt}#Summary|First Principles]].\n\n${padding}\n\nTail link ${mentionLink(target)} and [[Missing Concept|新概念]] plus ![[books/DesignBook.pdf]] and inline \`[[${target.path}]]\`.`,
+      { related_note: `[[${targetNoExt}]]` },
+    );
+    const plainMention = await repository.createNote('Draft Thoughts', 'Applying First Principles helps break down complex systems.');
+    const board = await repository.createBoard('Synthesis');
+    await repository.saveBoard(board, {
+      version: 1,
+      items: [
+        { id: 'n1', kind: 'card', x: 0, y: 0, width: 240, height: 180, card: cardRef(target) },
+        { id: 'n2', kind: 'card', x: 320, y: 0, width: 240, height: 180, card: cardRef(longNote) },
+      ],
+      links: [{ id: 'e1', from: 'n1', to: 'n2', label: '启发' }],
+    });
+
+    // Full-text linkIndex captures links past 600 chars, frontmatter links, embeds and whiteboard edges.
+    const index = await store.linkIndex('notes');
+    const longDoc = index.documents.find(doc => doc.path === longNote.path)!;
+    expect(longDoc.links.some(link => link.inFrontmatter && link.path === target.path.replace(/\.md$/, ''))).toBe(true);
+    expect(longDoc.links.some(link => link.subpath === 'Summary')).toBe(true);
+    expect(longDoc.links.some(link => link.embed && link.path === 'books/DesignBook.pdf')).toBe(true);
+    expect(index.boardEdges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: board.path, target: target.path, kind: 'board-contains' }),
+      expect.objectContaining({ source: target.path, target: longNote.path, kind: 'board-link', label: '启发' }),
+    ]));
+
+    // Multi-occurrence backlinks (frontmatter + top + tail past 600 chars, excluding inline code) + PDF backlinks.
+    const bl = await repository.backlinks(files().find(file => file.path === target.path)!);
+    const group = bl.groups.find(item => item.file.path === longNote.path)!;
+    expect(group.occurrences).toHaveLength(3);
+    expect(group.occurrences.filter(occ => occ.inFrontmatter)).toHaveLength(1);
+    const pdfBl = await repository.backlinks(pdf);
+    expect(pdfBl.groups.map(item => item.file.path)).toEqual([longNote.path]);
+
+    // Unlinked mention detection and explicit one-click conversion into wikilink.
+    const unlinked = await repository.unlinkedMentions(files().find(file => file.path === target.path)!);
+    const found = unlinked.mentions.find(m => m.file.path === plainMention.path)!;
+    expect(found.term).toBe('First Principles');
+    await repository.linkMention(found.file, found, files().find(file => file.path === target.path)!);
+    expect(await repository.readCurrentText(files().find(file => file.path === plainMention.path)!))
+      .toContain(`Applying [[${target.path.replace(/\.md$/, '')}|First Principles]] helps`);
+    const afterConvert = await repository.backlinks(files().find(file => file.path === target.path)!);
+    expect(afterConvert.groups.map(item => item.file.path).sort()).toEqual([longNote.path, plainMention.path].sort());
+    // Stale mention range must be rejected rather than corrupting prose.
+    await expect(repository.linkMention(found.file, found, target)).rejects.toThrow('MENTION_RANGE_CHANGED');
+
+    // Outgoing links split resolved vs unresolved, and createLinkedNote materializes ghost targets.
+    const outgoing = await repository.outgoingLinks(files().find(file => file.path === longNote.path)!);
+    expect(outgoing.resolved.map(item => item.file.path).sort()).toEqual([pdf.path, target.path].sort());
+    expect(outgoing.unresolved).toEqual([{ reference: 'Missing Concept', label: '新概念', count: 1 }]);
+    const created = await repository.createLinkedNote('Missing Concept', '新概念');
+    expect(created.path).toMatch(/^cards\/.+\.md$/);
+    expect(created.frontmatter).toContain('title: 新概念');
+    store.dispose();
+  });
+  // Unit: Obsidian-style d3-force layout + screen-space label culling. Gap: prior naive force
+  // simulation collapsed symmetric siblings (e.g. chapter summaries sharing identical book/tag links)
+  // onto identical coordinates and stacked their text labels into black blobs.
+  it('separates symmetric sibling clusters with zero node overlap and prevents label box collisions', () => {
+    const nodes = [
+      { id: 'tag:LLM', degree: 8 },
+      { id: 'book:Main', degree: 8 },
+      ...Array.from({ length: 8 }, (_, i) => ({ id: `chapter-${i}`, degree: 2 })),
+    ];
+    const edges = [
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `chapter-${i}`, target: 'tag:LLM' })),
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `chapter-${i}`, target: 'book:Main' })),
+    ];
+    const { simulation, simNodes } = createGraphSimulation(nodes, edges, {
+      centerForce: 100, repulsion: 100, linkForce: 100, linkDist: 96, nodeScale: 100,
+    });
+    simulation.tick(180);
+
+    // Every pair of nodes must stay separated beyond their combined visual radii.
+    for (let i = 0; i < simNodes.length; i++) {
+      for (let j = i + 1; j < simNodes.length; j++) {
+        const a = simNodes[i], b = simNodes[j];
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const minVisual = nodeVisualRadius(a.degree, 100) + nodeVisualRadius(b.degree, 100) + 10;
+        expect(dist).toBeGreaterThan(minVisual);
+      }
+    }
+
+    // Longer CJK titles get bounded extra physical clearance compared to short titles.
+    expect(nodeCollideRadius(2, 100, '测试时计算最优扩展')).toBeGreaterThan(nodeCollideRadius(2, 100, 'AI'));
+
+    // Stacked long labels must stay strictly below their own circle, never overlap each other,
+    // never cover another node's circle obstacle, and hide dimmed non-neighbors when focused.
+    const candidates = simNodes.map((n, idx) => ({
+      id: n.id,
+      text: `摘要：Chapter ${idx + 1}`,
+      sx: 300 + (idx % 3) * 4,
+      sy: 240 + Math.floor(idx / 3) * 4,
+      screenRadius: 8,
+      width: 110,
+      height: 13,
+      degree: n.degree,
+      isFocus: n.id === 'tag:LLM',
+      isNeighbor: n.id.startsWith('chapter-'),
+    }));
+    const obstacles = candidates.map(c => ({ id: c.id, sx: c.sx, sy: c.sy, screenRadius: c.screenRadius }));
+    const placed = selectVisibleLabels(candidates, {
+      zoom: 1, textFade: 62, viewportWidth: 920, viewportHeight: 640, hasFocus: true, obstacles,
+    });
+    expect(placed.some(l => l.id === 'tag:LLM')).toBe(true);
+    expect(placed.some(l => l.id === 'book:Main')).toBe(false); // dimmed non-neighbor stays hidden
+    for (const label of placed) {
+      const origin = candidates.find(c => c.id === label.id)!;
+      expect(label.y).toBeGreaterThan(origin.sy); // always strictly below its own circle
+      if (!label.isFocus) {
+        for (const obs of obstacles) {
+          if (obs.id === label.id) continue;
+          const pad = obs.screenRadius + 3;
+          const hitsCircle = label.rect.left < obs.sx + pad && label.rect.right > obs.sx - pad
+            && label.rect.top < obs.sy + pad && label.rect.bottom > obs.sy - pad;
+          expect(hitsCircle).toBe(false);
+        }
+      }
+    }
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i].rect, b = placed[j].rect;
+        const overlap = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        expect(overlap).toBe(false);
+      }
+    }
   });
   // Unit: boards are JSON Canvas so other canvas tools open them. Gap: earlier tests only
   // used Markdown boards. Minimal: one canvas with a file node, a group, a node type Umeda

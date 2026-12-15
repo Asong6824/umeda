@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel as WorkbenchStore } from '../library/model';
-import { displayTitle, EDIT_MAX_BYTES, parseMetadata, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
+import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
 import type { ReaderAdapterHandle, ReaderAdapterState, ReaderAnnotation, ReaderAnnotationColor, ReaderSelection } from '../reader/model';
 import { MarkdownReaderAdapter } from '../reader/adapters/markdown-adapter';
 import { loadReaders } from '../reader/load';
@@ -183,11 +183,12 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
       } else {
         const documentText = acceptedText && !showChanges ? acceptedText : text ?? '';
         const externalImage = webClipImageResolver(splitMarkdown(documentText).frontmatter);
-        adapter = new MarkdownReaderAdapter(documentText, reference => {
-          const target = resolveReference(reference, file.path, files);
-          if (target) onOpen(target); else if (/^https:\/\//i.test(reference)) void store.host.call('openExternal', { url: reference });
-          else if (reference.startsWith('#')) host.querySelector(`#${CSS.escape(reference.slice(1))}`)?.scrollIntoView();
-        }, async reference => externalImage(reference) ?? imageUrl(reference));
+        adapter = new MarkdownReaderAdapter(
+          documentText,
+          (reference, alias) => openWikilinkOrCreate(reference, alias),
+          async reference => externalImage(reference) ?? imageUrl(reference),
+          reference => Boolean(resolveReference(reference, file.path, files)),
+        );
       }
       setLoadStatus('renderingDocument');
       const instance = await adapter.mount({ container: host, scrollContainer, initialLocation: initialLocation ?? currentRecord.current.progress?.location, annotations: currentRecord.current.annotations,
@@ -199,6 +200,27 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     void mount().catch(() => { if (alive) { setLoadError(t(!isText && !isPdf && !isEpub && !isImage ? 'unsupportedFormat' : 'readError')); setReadFailure('document'); } }).finally(() => { if (alive) setLoadStatus(null); });
     return () => { alive = false; handle.current = null; if (mounted) void mounted.close(); host.remove(); };
   }, [loading, editing, file.path, text, acceptedText, showChanges, readerAttempt]);
+  const openWikilinkOrCreate = (reference: string, alias?: string) => {
+    if (/^https?:\/\//i.test(reference)) { void store.host.call('openExternal', { url: reference }); return; }
+    const parsed = parseWikilinkTarget(reference);
+    if (!parsed.path && parsed.subpath) {
+      void handle.current?.goTo(`subpath:${parsed.subpath}`);
+      return;
+    }
+    const target = resolveReference(reference, file.path, files);
+    if (target) {
+      onOpen(target, parsed.subpath ? `subpath:${parsed.subpath}` : undefined);
+      return;
+    }
+    if (reference.startsWith('#')) {
+      hostRef.current?.querySelector(`#${CSS.escape(reference.slice(1))}`)?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (!parsed.path) return;
+    void new CardRepository(store, vaultId).createLinkedNote(parsed.path, alias ?? parsed.alias)
+      .then(created => { notice(t('linkedCardCreated')); onOpen(created); })
+      .catch(() => notice(t('saveError')));
+  };
   const retryRead = () => {
     if (opening) return;
     if (readFailure === 'context') setContextAttempt(value => value + 1);
@@ -387,13 +409,10 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
           <LiveMarkdownEditor
             value={splitMarkdown(draft).body}
             files={() => files}
+            currentPath={file.path}
             disabled={busy}
             ariaLabel={t('content')}
-            onOpenLink={ref => {
-              const target = resolveReference(ref, file.path, files);
-              if (target) onOpen(target);
-              else if (/^https?:\/\//i.test(ref)) void store.host.call('openExternal', { url: ref });
-            }}
+            onOpenLink={(ref, alias) => openWikilinkOrCreate(ref, alias)}
             onValueChange={value => {
               const parts = splitMarkdown(draft);
               setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value);

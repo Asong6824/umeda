@@ -211,6 +211,49 @@ describe('native KOS library host', () => {
 
     await expect(createKosLibrary(deps(path.join(tmp, 'native'), { baseUrl: 'https://other.invalid' }))).rejects.toThrow('KOS_LIBRARY_RELAY_MISMATCH');
   });
+
+  // Unit / native SQLite linkIndex: existing host tests never verified readIndexedTexts
+  // against real SQLite library_search. A cached long note (>600 chars) and canvas board
+  // must resolve full-text links and board edges via LibraryClient without extra network calls.
+  it('serves full-text linkIndex and board edges from native SQLite without network reads', async () => {
+    const data = fixture(); await data.initialize();
+    const longBody = `# Source\n\n${'x '.repeat(400)}\n\nTail link to [[Target]].`;
+    await data.seed('Target.md', '# Target\n\nBody');
+    await data.seed('Source.md', longBody);
+    await data.seed('whiteboards/Map.canvas', JSON.stringify({
+      nodes: [
+        { id: 'a', type: 'file', file: 'Source.md', x: 0, y: 0, width: 240, height: 160 },
+        { id: 'b', type: 'file', file: 'Target.md', x: 300, y: 0, width: 240, height: 160 },
+      ],
+      edges: [{ id: 'e1', fromNode: 'a', toNode: 'b', label: '引用' }],
+    }));
+    const fetch = vi.fn(async (url: string, init: { method: string; body?: string; headers?: Record<string, string> }) => {
+      const reply = await data.callHttp(url.slice(BASE.length), init.method, init.body, init.headers);
+      return { status: reply.status, text: async () => reply.body };
+    });
+    const native = await createKosLibrary({ root: path.join(tmp, 'native'), baseUrl: BASE, sql, pluginDatabase: null, active: () => true, fetch, copySqlite: async () => {} });
+    try {
+      await native.service.ready(); await native.service.refresh(true);
+      const client = new LibraryClient({ async call<T>(_op: string, input?: unknown) { return await native.call(input) as T; } }, () => () => {});
+      await client.ready();
+      for (const p of ['Source.md', 'Target.md', 'whiteboards/Map.canvas']) {
+        await client.readText('notes', client.files('notes').find(f => f.path === p)!);
+      }
+      fetch.mockClear();
+      const index = await client.linkIndex('notes');
+      expect(fetch).not.toHaveBeenCalled();
+      expect(index.covered).toBe(2);
+      expect(index.total).toBe(2);
+      expect(index.documents.find(d => d.path === 'Source.md')?.links).toEqual([
+        expect.objectContaining({ path: 'Target', reference: 'Target' }),
+      ]);
+      expect(index.boardEdges).toEqual(expect.arrayContaining([
+        expect.objectContaining({ source: 'whiteboards/Map.canvas', target: 'Source.md', kind: 'board-contains' }),
+        expect.objectContaining({ source: 'Source.md', target: 'Target.md', kind: 'board-link', label: '引用' }),
+      ]));
+      client.dispose();
+    } finally { native.stop(); }
+  });
 });
 
 /**

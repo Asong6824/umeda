@@ -41,6 +41,7 @@
     "@cindy/device-link": "workspace:*",
     "@noble/hashes": "1.8.0",
     "@xyflow/react": "^12.12.1",
+    "d3-force": "^3.0.1",
     "dompurify": "3.4.12",
     "epubjs": "0.3.93",
     "marked": "16.4.2",
@@ -50,6 +51,7 @@
     "yaml": "2.9.0"
   },
   "devDependencies": {
+    "@types/d3-force": "^3.0.10",
     "@types/node": "*",
     "@types/react": "*",
     "@types/react-dom": "*",

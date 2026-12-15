@@ -220,6 +220,20 @@ export function createLibraryStorage(scope: string, io: StoragePorts) {
         return report;
       });
     },
+    async readTexts(keys: string[]): Promise<Array<{ key: string; body: string }>> {
+      await tail.catch(() => undefined);
+      if (keys.length > 50000) throw new Error('INVALID_LIBRARY_SEARCH');
+      const result: Array<{ key: string; body: string }> = [];
+      for (let offset = 0; offset < keys.length; offset += 500) {
+        const chunk = keys.slice(offset, offset + 500);
+        const page = await rows<{ key: string; body: string }>(
+          'SELECT key,body FROM library_search WHERE scope=? AND key IN (SELECT value FROM json_each(?))',
+          [scope, JSON.stringify(chunk)],
+        );
+        result.push(...page);
+      }
+      return result;
+    },
     async search(keys: string[], query: string): Promise<{ hits: Array<{ key: string; snippet: string }>; covered: number; coveredKeys: string[] }> {
       await tail.catch(() => undefined);
       const term = query.trim().toLowerCase();

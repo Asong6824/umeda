@@ -130,13 +130,14 @@ export async function createKosLibrary(deps: KosLibraryDeps) {
   const service = new LibraryService({ async call<T>(operation: string, raw?: unknown): Promise<T> {
     if (!valid()) throw new KosLibraryError('KOS_LIBRARY_STOPPED');
     const payload = (raw ?? {}) as Record<string, any>;
-    if (operation === 'info') return { namespace, atomic: true, contentSearch: true, storageReport: true, localBinary: !!deps.readLocalBinaryPart } as T;
+    if (operation === 'info') return { namespace, atomic: true, contentSearch: true, indexedTexts: true, storageReport: true, localBinary: !!deps.readLocalBinaryPart } as T;
     if (operation === 'get') return await storage.get(payload.key) as T;
     if (operation === 'set') { await storage.set(payload.key, payload.value); return undefined as T; }
     if (operation === 'remove') { await storage.set(payload.key, null); return undefined as T; }
     if (operation === 'commit') { await storage.commit(payload.entries, valid); return undefined as T; }
     if (operation === 'storageReport') return await storage.report(payload.namespace, payload.pinnedKeys) as T;
     if (operation === 'contentSearch') return await storage.search(payload.keys, payload.query) as T;
+    if (operation === 'readIndexedTexts') return await storage.readTexts(payload.keys) as T;
     if (operation === 'localBinaryPart') {
       try {
         const data = await deps.readLocalBinaryPart?.(payload.vaultId, payload.file, payload.offset);

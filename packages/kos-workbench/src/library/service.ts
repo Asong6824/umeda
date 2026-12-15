@@ -18,10 +18,11 @@ import { LEGACY_INBOX_ROOT, READING_ROOT, isLegacyWorkPath, isSystemPath } from 
 import { planWorkRetirement, type WorkRetirementEntry, type WorkRetirementItem, type WorkRetirementPlan } from './workRetirement';
 import { mergeReadingStates } from '../reader/state';
 import { isWhiteboard } from '../cards/model';
+import { extractBoardEdges, extractLinks } from '../cards/links';
 import { bookshelfBooks } from '../bookshelf/model';
 import { BOOKSHELF_PATH, emptyShelf, parseShelf, newer, tabName, validTabId, membershipKey, mergeShelfStates, type ShelfState, type ShelfEdit, type BookshelfClassification } from '../bookshelf/state';
 
-import { filesFromSnapshot, type CloudUsageEntry, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults } from './model';
+import { filesFromSnapshot, type CloudUsageEntry, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults, type VaultBoardLinkEdge, type VaultLinkDocument, type VaultLinkIndex, type IndexedLinkRef } from './model';
 import { encodeText, fromBase64 } from './encoding';
 export { encodeText, fromBase64 } from './encoding';
 export type { WorkbenchSnapshot } from './model';
@@ -59,8 +60,10 @@ export class LibraryService {
   private initializePromise: Promise<void> | null = null;
   private atomic = false;
   private contentSearch = false;
+  private indexedTexts = false;
   private hasStorageReport = false;
   private localBinary = false;
+  private parsedLinksCache = new Map<string, IndexedLinkRef[]>();
   private moving: string | null = null;
   private deleting = new Set<string>();
   private bookIndexes: Record<string, BookIndex> = {};
@@ -152,10 +155,11 @@ export class LibraryService {
   }
   private async initializeNow(): Promise<void> {
     const started = monotonicNow();
-    const info = await this.host.call<{ namespace: string; atomic?: boolean; contentSearch?: boolean; storageReport?: boolean; localBinary?: boolean }>('info');
+    const info = await this.host.call<{ namespace: string; atomic?: boolean; contentSearch?: boolean; indexedTexts?: boolean; storageReport?: boolean; localBinary?: boolean }>('info');
     this.namespace = `${info.namespace}:`;
     this.atomic = info.atomic === true;
     this.contentSearch = info.contentSearch === true;
+    this.indexedTexts = info.indexedTexts === true;
     this.hasStorageReport = info.storageReport === true;
     this.localBinary = info.localBinary === true;
     const [catalog, pending] = await Promise.all([
@@ -739,6 +743,113 @@ export class LibraryService {
     const started = monotonicNow();
     try { return await this.searchNow(vaultId, query); }
     finally { this.observe('search', started); }
+  }
+  async linkIndex(vaultId: string): Promise<VaultLinkIndex> {
+    const started = monotonicNow();
+    try { return await this.linkIndexNow(vaultId); }
+    finally { this.observe('linkIndex', started); }
+  }
+  private parseCachedLinks(cacheKey: string, text: string): IndexedLinkRef[] {
+    const cached = this.parsedLinksCache.get(cacheKey);
+    if (cached) return cached;
+    const links: IndexedLinkRef[] = extractLinks(text, { includeEmbeds: true, includeFrontmatter: true }).map(item => ({
+      reference: item.reference,
+      path: item.path,
+      ...(item.subpath ? { subpath: item.subpath } : {}),
+      ...(item.label ? { label: item.label } : {}),
+      embed: item.embed,
+      inFrontmatter: item.inFrontmatter,
+    }));
+    if (this.parsedLinksCache.size > 4000) this.parsedLinksCache.clear();
+    this.parsedLinksCache.set(cacheKey, links);
+    return links;
+  }
+  private async linkIndexNow(vaultId: string): Promise<VaultLinkIndex> {
+    await this.ready();
+    if (!isVaultId(vaultId)) throw new Error('INVALID_LIBRARY_ID');
+    const allFiles = this.files(vaultId).filter(file => !file.deleted && !isSystemPath(file.path));
+    const linkable = allFiles.filter(file => /\.md$/i.test(file.path) && !isWhiteboard(file) && file.size <= EDIT_MAX_BYTES);
+    const boards = allFiles.filter(file => isWhiteboard(file) && file.size <= EDIT_MAX_BYTES);
+    const pendingByPath = new Map<string, PendingEdit>();
+    for (const edit of this.snapshot.pending) {
+      if (edit.vaultId === vaultId) pendingByPath.set(edit.path, edit);
+    }
+
+    const keysToRead: string[] = [];
+    const fileKey = (file: VaultSummary) => `${this.namespace}text:${vaultId}:${file.hash}`;
+    for (const file of [...linkable, ...boards]) {
+      const sourcePath = this.sourcePath(vaultId, file.path);
+      if (pendingByPath.has(sourcePath) || !file.hash) continue;
+      if (isWhiteboard(file) || !this.parsedLinksCache.has(`doc:${vaultId}:${file.hash}`)) {
+        keysToRead.push(fileKey(file));
+      }
+    }
+
+    const bodyByKey = new Map<string, string>();
+    if (keysToRead.length > 0) {
+      if (this.indexedTexts) {
+        const rows = await this.host.call<Array<{ key: string; body: string }>>('readIndexedTexts', { keys: keysToRead });
+        for (const row of rows) bodyByKey.set(row.key, row.body);
+      } else {
+        for (const key of keysToRead) {
+          const text = await this.get<string | null>(key.slice(this.namespace.length), null);
+          if (typeof text === 'string') bodyByKey.set(key, text);
+        }
+      }
+    }
+
+    const documents: VaultLinkDocument[] = [];
+    let covered = 0;
+    for (const file of linkable) {
+      const sourcePath = this.sourcePath(vaultId, file.path);
+      const pending = pendingByPath.get(sourcePath);
+      if (pending) {
+        covered++;
+        const links = extractLinks(pending.text, { includeEmbeds: true, includeFrontmatter: true }).map(item => ({
+          reference: item.reference,
+          path: item.path,
+          ...(item.subpath ? { subpath: item.subpath } : {}),
+          ...(item.label ? { label: item.label } : {}),
+          embed: item.embed,
+          inFrontmatter: item.inFrontmatter,
+        }));
+        documents.push({ path: file.path, source: 'pending', links });
+        continue;
+      }
+      const cacheKey = file.hash ? `doc:${vaultId}:${file.hash}` : '';
+      if (cacheKey && this.parsedLinksCache.has(cacheKey)) {
+        covered++;
+        documents.push({ path: file.path, source: 'full', links: this.parsedLinksCache.get(cacheKey)! });
+        continue;
+      }
+      const body = file.hash ? bodyByKey.get(fileKey(file)) : undefined;
+      if (typeof body === 'string') {
+        covered++;
+        documents.push({ path: file.path, source: 'full', links: this.parseCachedLinks(cacheKey, body) });
+        continue;
+      }
+      const fallbackText = file.frontmatter ? `---\n${file.frontmatter}\n---\n${file.excerpt}` : file.excerpt;
+      const links = extractLinks(fallbackText, { includeEmbeds: true, includeFrontmatter: true }).map(item => ({
+        reference: item.reference,
+        path: item.path,
+        ...(item.subpath ? { subpath: item.subpath } : {}),
+        ...(item.label ? { label: item.label } : {}),
+        embed: item.embed,
+        inFrontmatter: item.inFrontmatter,
+      }));
+      documents.push({ path: file.path, source: 'excerpt', links });
+    }
+
+    const boardEdges: VaultBoardLinkEdge[] = [];
+    for (const board of boards) {
+      const sourcePath = this.sourcePath(vaultId, board.path);
+      const pending = pendingByPath.get(sourcePath);
+      const text = pending ? pending.text : (board.hash ? bodyByKey.get(fileKey(board)) : undefined);
+      if (typeof text !== 'string') continue;
+      boardEdges.push(...extractBoardEdges(board, text, allFiles));
+    }
+
+    return { documents, boardEdges, covered, total: linkable.length };
   }
   private bookFile(vaultId: string, file: VaultSummary) {
     if (!isVaultId(vaultId) || !file?.hash || !/^[a-f0-9]{64}$/.test(file.hash) || !/\.(pdf|epub)$/i.test(file.path) || file.size > 32 * 1024 * 1024) throw new Error('INVALID_BOOK_INDEX');

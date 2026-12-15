@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { VaultSummary } from '@cindy/device-link';
-import { displayTitle } from '../documents';
-import { cardsFromFiles } from '../cards/model';
+import { displayTitle, parseWikilinkTarget, resolveReference } from '../documents';
+import { CARD_KIND_LABEL, cardsFromFiles, isWhiteboard } from '../cards/model';
 import { mentionLink } from '../cards/links';
 import { t } from '../messages';
 
@@ -65,7 +65,13 @@ function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-function renderInline(text: string, onOpenLink?: (ref: string) => void): ReactNode[] {
+function renderInline(
+  text: string,
+  onOpenLink?: (ref: string, alias?: string) => void,
+  resolveLink?: (ref: string) => VaultSummary | undefined,
+  onHoverLink?: (ref: string, alias: string | undefined, target: VaultSummary | undefined, rect: DOMRect) => void,
+  onLeaveLink?: () => void,
+): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~)/g;
   let last = 0;
@@ -75,11 +81,17 @@ function renderInline(text: string, onOpenLink?: (ref: string) => void): ReactNo
     if (match.index > last) nodes.push(text.slice(last, match.index));
     if (match[2] !== undefined) {
       const target = match[2];
-      const label = stripWikiBrackets(target, match[3]);
+      const alias = match[3];
+      const label = stripWikiBrackets(target, alias);
+      const resolved = resolveLink?.(target);
+      const unresolved = resolveLink ? !resolved : false;
       nodes.push(
-        <a key={key++} className="kos-wikilink" href={`#${encodeURIComponent(target)}`}
-          onClick={event => { event.preventDefault(); event.stopPropagation(); onOpenLink?.(target); }}>
-          <span className="kos-wikilink-icon" aria-hidden="true">↗</span>
+        <a key={key++} className={`kos-wikilink${unresolved ? ' is-unresolved' : ''}`} href={`#${encodeURIComponent(target)}`}
+          title={unresolved ? t('linkUnresolvedHint') : resolved ? displayTitle(resolved) : label}
+          onMouseEnter={event => onHoverLink?.(target, alias, resolved, event.currentTarget.getBoundingClientRect())}
+          onMouseLeave={() => onLeaveLink?.()}
+          onClick={event => { event.preventDefault(); event.stopPropagation(); onLeaveLink?.(); onOpenLink?.(target, alias); }}>
+          <span className="kos-wikilink-icon" aria-hidden="true">{unresolved ? '+' : '↗'}</span>
           <span>{label}</span>
         </a>,
       );
@@ -122,6 +134,7 @@ export function LiveMarkdownEditor({
   value,
   onValueChange,
   files,
+  currentPath = '',
   onOpenLink,
   placeholder,
   disabled = false,
@@ -133,7 +146,8 @@ export function LiveMarkdownEditor({
   value: string;
   onValueChange(next: string): void;
   files: () => VaultSummary[];
-  onOpenLink?(ref: string): void;
+  currentPath?: string;
+  onOpenLink?(ref: string, alias?: string): void;
   placeholder?: string;
   disabled?: boolean;
   autoFocus?: boolean;
@@ -145,7 +159,31 @@ export function LiveMarkdownEditor({
   const [activeBlock, setActiveBlock] = useState<number | null>(autoFocus ? 0 : null);
   const [cursor, setCursor] = useState(0);
   const [mentionIdx, setMentionIdx] = useState(0);
+  const [hoverPreview, setHoverPreview] = useState<{ label: string; target?: VaultSummary; x: number; y: number } | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const activeRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  const allFiles = files();
+  const resolveLink = useCallback((ref: string) => resolveReference(ref, currentPath, allFiles), [allFiles, currentPath]);
+  const handleHoverLink = useCallback((ref: string, alias: string | undefined, target: VaultSummary | undefined, rect: DOMRect) => {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => {
+      const parsed = parseWikilinkTarget(ref);
+      const label = stripWikiBrackets(parsed.path || ref, alias);
+      setHoverPreview({
+        label: target ? displayTitle(target) : label,
+        target,
+        x: Math.max(12, Math.min((typeof window !== 'undefined' ? window.innerWidth : 900) - 292, rect.left)),
+        y: Math.min((typeof window !== 'undefined' ? window.innerHeight : 700) - 140, rect.bottom + 8),
+      });
+    }, 240);
+  }, []);
+  const handleLeaveLink = useCallback(() => {
+    clearTimeout(hoverTimer.current);
+    setHoverPreview(null);
+  }, []);
 
   useEffect(() => {
     if (activeBlock === null) return;
@@ -164,11 +202,20 @@ export function LiveMarkdownEditor({
   const mentionOptions = useMemo(() => {
     if (!mention) return [];
     const term = mention.query.trim().toLocaleLowerCase();
-    return cardsFromFiles(files())
-      .filter(card => /\.md$/i.test(card.file.path) && (!term || card.title.toLocaleLowerCase().includes(term)))
-      .slice(0, 6)
-      .map(card => card.file);
-  }, [files, mention]);
+    const list: Array<{ file: VaultSummary; title: string; kindLabel: string }> = [];
+    for (const card of cardsFromFiles(allFiles)) {
+      if (card.file.path === currentPath) continue;
+      if (term && !`${card.title} ${card.file.path} ${(card.file.aliases ?? []).join(' ')}`.toLocaleLowerCase().includes(term)) continue;
+      list.push({ file: card.file, title: card.title, kindLabel: t(CARD_KIND_LABEL[card.kind]) });
+    }
+    for (const file of allFiles) {
+      if (file.deleted || !isWhiteboard(file) || file.path === currentPath) continue;
+      const title = displayTitle(file);
+      if (term && !`${title} ${file.path}`.toLocaleLowerCase().includes(term)) continue;
+      list.push({ file, title, kindLabel: t('whiteboards') });
+    }
+    return list.slice(0, 8);
+  }, [allFiles, currentPath, mention]);
 
   const updateBlockRaw = useCallback((blockIndex: number, nextRaw: string) => {
     const lines = value.split('\n');
@@ -220,7 +267,7 @@ export function LiveMarkdownEditor({
     if (mention && mentionOptions.length > 0) {
       if (event.key === 'ArrowDown') { event.preventDefault(); setMentionIdx(i => (i + 1) % mentionOptions.length); return; }
       if (event.key === 'ArrowUp') { event.preventDefault(); setMentionIdx(i => (i - 1 + mentionOptions.length) % mentionOptions.length); return; }
-      if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); pickMention(mentionOptions[mentionIdx % mentionOptions.length]); return; }
+      if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); pickMention(mentionOptions[mentionIdx % mentionOptions.length].file); return; }
       if (event.key === 'Escape') { event.preventDefault(); setCursor(0); return; }
     }
     const block = blocks[blockIndex];
@@ -292,9 +339,10 @@ export function LiveMarkdownEditor({
             />
             {mention && mentionOptions.length > 0 && <div className="live-md-mentions" role="listbox">
               {mentionOptions.map((item, i) => (
-                <button key={item.path} type="button" role="option" aria-selected={i === mentionIdx % mentionOptions.length}
-                  onMouseDown={event => { event.preventDefault(); pickMention(item); }}>
-                  <span>{displayTitle(item)}</span>
+                <button key={item.file.path} type="button" role="option" aria-selected={i === mentionIdx % mentionOptions.length}
+                  onMouseDown={event => { event.preventDefault(); pickMention(item.file); }}>
+                  <span className="live-md-mention-title">{item.title}</span>
+                  <span className="live-md-mention-kind">{item.kindLabel}</span>
                 </button>
               ))}
             </div>}
@@ -318,8 +366,8 @@ export function LiveMarkdownEditor({
           const [head, ...bodyRows] = block.rows;
           return <div key={idx} className="live-md-table-wrap live-md-clickable" onClick={() => !disabled && setActiveBlock(idx)}>
             <table className="kos-table">
-              {head && <thead><tr>{head.map((cell, ci) => <th key={ci}>{renderInline(cell, onOpenLink)}</th>)}</tr></thead>}
-              <tbody>{bodyRows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{renderInline(cell, onOpenLink)}</td>)}</tr>)}</tbody>
+              {head && <thead><tr>{head.map((cell, ci) => <th key={ci}>{renderInline(cell, onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}</th>)}</tr></thead>}
+              <tbody>{bodyRows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{renderInline(cell, onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}</td>)}</tr>)}</tbody>
             </table>
           </div>;
         }
@@ -335,7 +383,7 @@ export function LiveMarkdownEditor({
         if (hMatch) {
           const lvl = hMatch[1].length;
           return <div key={idx} className={`live-md-heading is-h${lvl} live-md-clickable`} onClick={() => !disabled && setActiveBlock(idx)}>
-            {renderInline(hMatch[2], onOpenLink)}
+            {renderInline(hMatch[2], onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}
           </div>;
         }
 
@@ -347,7 +395,7 @@ export function LiveMarkdownEditor({
               onClick={event => { event.stopPropagation(); toggleCheckbox(block.startLine); }}>
               {checked ? '✓' : ''}
             </button>
-            <span className="live-md-task-text">{renderInline(taskMatch[3], onOpenLink)}</span>
+            <span className="live-md-task-text">{renderInline(taskMatch[3], onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}</span>
           </div>;
         }
 
@@ -361,7 +409,7 @@ export function LiveMarkdownEditor({
         const quoteMatch = text.match(/^>\s?(.*)$/);
         if (quoteMatch) {
           return <blockquote key={idx} className="live-md-quote live-md-clickable" onClick={() => !disabled && setActiveBlock(idx)}>
-            {renderInline(quoteMatch[1], onOpenLink)}
+            {renderInline(quoteMatch[1], onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}
           </blockquote>;
         }
 
@@ -369,15 +417,24 @@ export function LiveMarkdownEditor({
         if (bulletMatch) {
           return <div key={idx} className="live-md-bullet live-md-clickable" onClick={() => !disabled && setActiveBlock(idx)}>
             <span className="live-md-bullet-dot" aria-hidden="true">•</span>
-            <span>{renderInline(bulletMatch[2], onOpenLink)}</span>
+            <span>{renderInline(bulletMatch[2], onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}</span>
           </div>;
         }
 
         return <p key={idx} className="live-md-paragraph live-md-clickable" onClick={() => !disabled && setActiveBlock(idx)}>
-          {renderInline(text, onOpenLink)}
+          {renderInline(text, onOpenLink, resolveLink, handleHoverLink, handleLeaveLink)}
         </p>;
       })}
     </div>
+
+    {hoverPreview && <div className="kos-link-hover-card" role="tooltip" style={{ left: hoverPreview.x, top: hoverPreview.y }}>
+      <strong>{hoverPreview.label}</strong>
+      {hoverPreview.target ? (
+        <p>{hoverPreview.target.excerpt.replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, p: string, a?: string) => stripWikiBrackets(p, a)).replace(/[#*_>`]/g, '').trim().slice(0, 140) || hoverPreview.target.path}</p>
+      ) : (
+        <p>{t('linkUnresolvedHint')}</p>
+      )}
+    </div>}
 
     {/* Touch / mobile single-hand Markdown accessory bar (matches 12-ios-editor.html) */}
     {!compact && !disabled && <div className="live-md-mobile-bar" role="toolbar" aria-label="Markdown 快捷格式">

@@ -68,7 +68,7 @@ export function CardEditor({ store, vaultId, file, done, review, notice }: {
   };
   if (!draft) return <small className="card-inline-editor">{t('processing')}</small>;
   return <div className="card-inline-editor nodrag nowheel nopan">
-    <LiveMarkdownEditor compact autoFocus ariaLabel={t('editCard')} files={() => store.files(vaultId)} value={splitMarkdown(draft.text).body} disabled={busy}
+    <LiveMarkdownEditor compact autoFocus ariaLabel={t('editCard')} files={() => store.files(vaultId)} currentPath={file.path} value={splitMarkdown(draft.text).body} disabled={busy}
       onValueChange={change}
       onKeyDown={event => { if (event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey))) { event.preventDefault(); void finish(); } }} />
     <div className="card-node-actions"><button disabled={busy} onClick={() => void discard()}>{t('discardChanges')}</button><button className="primary" disabled={busy} onClick={() => void finish()}>{t('doneEditing')}</button></div>

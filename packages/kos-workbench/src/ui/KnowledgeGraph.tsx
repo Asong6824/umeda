@@ -1,17 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Simulation } from 'd3-force';
 import type { VaultSummary } from '@cindy/device-link';
 import type { Card } from '../cards/model';
 import { isWhiteboard } from '../cards/model';
+import type { CardRepository } from '../cards/repository';
+import type { LibraryModel, VaultLinkIndex } from '../library/model';
 import { displayTitle, resolveReference } from '../documents';
+import { extractLinks, wikilinkLabel } from '../cards/links';
+import {
+  createGraphSimulation,
+  nodeVisualRadius,
+  selectVisibleLabels,
+  type LabelCandidate,
+  type NodeObstacle,
+  type SimGraphLink,
+  type SimGraphNode,
+} from '../cards/graphLayout';
+import { t, tf } from '../messages';
 import { stripWikiBrackets } from './LiveMarkdownEditor';
 
 type NodeKind = 'note' | 'material' | 'excerpt' | 'whiteboard' | 'tag' | 'ghost';
+type LocalDirection = 'both' | 'out' | 'in';
 
 interface GraphNode {
   id: string;
   label: string;
   kind: NodeKind;
   file?: VaultSummary;
+  ghostRef?: string;
   excerpt: string;
   tags: string[];
   degree: number;
@@ -23,6 +39,8 @@ interface GraphNode {
 interface GraphEdge {
   source: string;
   target: string;
+  kind: 'wikilink' | 'tag' | 'board-contains' | 'board-link';
+  label?: string;
 }
 
 interface GroupRule {
@@ -32,12 +50,55 @@ interface GroupRule {
   colorName: string;
 }
 
+interface PersistedGraphSettings {
+  version: 1;
+  scope: 'global' | 'local';
+  localDepth: number;
+  localDirection: LocalDirection;
+  showTags: boolean;
+  showAttachments: boolean;
+  showBoards: boolean;
+  existingOnly: boolean;
+  showOrphans: boolean;
+  showArrows: boolean;
+  textFade: number;
+  nodeScale: number;
+  linkWidth: number;
+  centerForce: number;
+  repulsion: number;
+  linkForce: number;
+  linkDist: number;
+  groups: GroupRule[];
+}
+
 const DEFAULT_GROUPS: GroupRule[] = [
   { id: 'g1', query: 'kind:note', colorVar: 'var(--w-cat-blue)', colorName: '编辑蓝' },
   { id: 'g2', query: 'kind:material', colorVar: 'var(--w-cat-brown)', colorName: '焦糖棕' },
   { id: 'g3', query: 'kind:excerpt', colorVar: 'var(--w-cat-moss)', colorName: '苔藓绿' },
   { id: 'g4', query: 'kind:tag', colorVar: 'var(--w-cat-lotus)', colorName: '藕荷粉' },
+  { id: 'g5', query: 'kind:whiteboard', colorVar: 'var(--w-cat-teal)', colorName: '青黛' },
 ];
+
+const DEFAULT_SETTINGS: PersistedGraphSettings = {
+  version: 1,
+  scope: 'global',
+  localDepth: 1,
+  localDirection: 'both',
+  showTags: true,
+  showAttachments: true,
+  showBoards: true,
+  existingOnly: false,
+  showOrphans: true,
+  showArrows: false,
+  textFade: 62,
+  nodeScale: 100,
+  linkWidth: 12,
+  centerForce: 100,
+  repulsion: 100,
+  linkForce: 100,
+  linkDist: 112,
+  groups: DEFAULT_GROUPS,
+};
 
 const GROUP_PALETTE = [
   { var: 'var(--w-cat-blue)', name: '编辑蓝' },
@@ -48,7 +109,7 @@ const GROUP_PALETTE = [
   { var: 'var(--w-cat-amber)', name: '琥珀' },
 ];
 
-function kindColor(kind: NodeKind): string {
+function kindColorVar(kind: NodeKind): string {
   switch (kind) {
     case 'note': return 'var(--w-cat-blue)';
     case 'material': return 'var(--w-cat-brown)';
@@ -70,146 +131,228 @@ function kindLabel(kind: NodeKind): string {
   }
 }
 
-function hashFloat(seed: string, salt = 1): number {
-  let h = 2166136261 ^ salt;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 10000) / 10000;
-}
-
 function matchesGroup(node: GraphNode, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return false;
   if (q.startsWith('tag:')) {
-    const t = q.slice(4).replace(/^#/, '');
-    return node.tags.some(tag => tag.toLowerCase().includes(t)) || (node.kind === 'tag' && node.label.toLowerCase().includes(t));
+    const tg = q.slice(4).replace(/^#/, '');
+    return node.tags.some(tag => tag.toLowerCase().includes(tg)) || (node.kind === 'tag' && node.label.toLowerCase().includes(tg));
   }
   if (q.startsWith('kind:')) return node.kind === q.slice(5);
+  if (q.startsWith('path:')) return node.file?.path.toLowerCase().includes(q.slice(5)) ?? false;
   return node.label.toLowerCase().includes(q) || (node.file?.path.toLowerCase().includes(q) ?? false);
 }
 
-function extractWikiRefs(text: string): string[] {
-  const refs: string[] = [];
-  const re = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    const ref = m[1].trim();
-    if (ref) refs.push(ref);
-  }
-  return refs;
+interface ResolvedPalette {
+  bg: string;
+  surface: string;
+  text: string;
+  text2: string;
+  muted: string;
+  line: string;
+  accent: string;
+  focusRing: string;
+  fontFamily: string;
+  vars: Record<string, string>;
 }
 
-function simulateLayout(nodes: GraphNode[], edges: GraphEdge[], repulsion: number, linkDist: number): Map<string, { x: number; y: number }> {
-  const W = 920, H = 640, cx = W / 2, cy = H / 2;
-  const pos = new Map<string, { x: number; y: number; vx: number; vy: number }>();
-  const sorted = [...nodes].sort((a, b) => b.degree - a.degree);
-  sorted.forEach((node, idx) => {
-    const angle = (idx * 2.39996) + hashFloat(node.id, 3) * 0.4;
-    const radius = node.degree > 2 ? 40 + idx * 11 : 120 + Math.sqrt(idx + 1) * 44;
-    pos.set(node.id, {
-      x: cx + Math.cos(angle) * Math.min(340, radius),
-      y: cy + Math.sin(angle) * Math.min(240, radius * 0.78),
-      vx: 0,
-      vy: 0,
-    });
-  });
+function readPalette(el: HTMLElement | null): ResolvedPalette {
+  const style = el && typeof window !== 'undefined' ? getComputedStyle(el) : null;
+  const pick = (name: string, fallback: string) => style?.getPropertyValue(name).trim() || fallback;
+  const vars: Record<string, string> = {
+    'var(--w-cat-blue)': pick('--w-cat-blue', '#4e6f93'),
+    'var(--w-cat-brown)': pick('--w-cat-brown', '#8c6244'),
+    'var(--w-cat-moss)': pick('--w-cat-moss', '#5d7b5d'),
+    'var(--w-cat-lotus)': pick('--w-cat-lotus', '#9b677c'),
+    'var(--w-cat-teal)': pick('--w-cat-teal', '#4c7b7d'),
+    'var(--w-cat-amber)': pick('--w-cat-amber', '#b5843b'),
+    'var(--w-muted)': pick('--w-muted', '#8c8780'),
+  };
+  return {
+    bg: pick('--w-bg', '#f7f4ee'),
+    surface: pick('--w-surface', '#ffffff'),
+    text: pick('--w-text', '#24211e'),
+    text2: pick('--w-text-2', '#5d5750'),
+    muted: pick('--w-muted', '#8c8780'),
+    line: pick('--w-line-strong', '#cfc9be'),
+    accent: pick('--w-accent', '#b75c3e'),
+    focusRing: pick('--w-nothing-red', '#c93a2b'),
+    fontFamily: pick('--font-text', '-apple-system, BlinkMacSystemFont, sans-serif'),
+    vars,
+  };
+}
 
-  const ids = nodes.map(n => n.id);
-  const kRepel = 1400 * repulsion;
-  const kSpring = 0.032;
-  const kGravity = 0.014;
-  const iters = Math.min(72, nodes.length > 90 ? 40 : 72);
-
-  for (let iter = 0; iter < iters; iter++) {
-    for (let i = 0; i < ids.length; i++) {
-      const a = pos.get(ids[i])!;
-      for (let j = i + 1; j < ids.length; j++) {
-        const b = pos.get(ids[j])!;
-        const dx = b.x - a.x || 0.01;
-        const dy = b.y - a.y || 0.01;
-        const distSq = Math.max(64, dx * dx + dy * dy);
-        const dist = Math.sqrt(distSq);
-        const f = kRepel / distSq;
-        const fx = (dx / dist) * f;
-        const fy = (dy / dist) * f;
-        a.vx -= fx; a.vy -= fy;
-        b.vx += fx; b.vy += fy;
-      }
-    }
-    for (const edge of edges) {
-      const a = pos.get(edge.source), b = pos.get(edge.target);
-      if (!a || !b) continue;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-      const f = (dist - linkDist) * kSpring;
-      const fx = (dx / dist) * f;
-      const fy = (dy / dist) * f;
-      a.vx += fx; a.vy += fy;
-      b.vx -= fx; b.vy -= fy;
-    }
-    for (const id of ids) {
-      const p = pos.get(id)!;
-      p.vx += (cx - p.x) * kGravity;
-      p.vy += (cy - p.y) * kGravity;
-      p.vx *= 0.82;
-      p.vy *= 0.82;
-      p.x = Math.max(48, Math.min(W - 48, p.x + p.vx));
-      p.y = Math.max(48, Math.min(H - 48, p.y + p.vy));
-    }
-  }
-  const out = new Map<string, { x: number; y: number }>();
-  for (const [id, p] of pos) out.set(id, { x: p.x, y: p.y });
-  return out;
+function truncateLabel(text: string, maxChars = 14): string {
+  return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
 }
 
 export function KnowledgeGraph({
+  store,
+  vaultId,
+  repository,
   files,
   cards,
   selectedFile,
   onOpen,
+  notice,
 }: {
+  store: LibraryModel;
+  vaultId: string;
+  repository: CardRepository;
   files: VaultSummary[];
   cards: Card[];
   selectedFile: VaultSummary | null;
   onOpen(file: VaultSummary): void;
+  notice(message: string): void;
 }) {
-  const [scope, setScope] = useState<'global' | 'local'>('global');
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [scope, setScope] = useState<'global' | 'local'>(DEFAULT_SETTINGS.scope);
+  const [localDepth, setLocalDepth] = useState(DEFAULT_SETTINGS.localDepth);
+  const [localDirection, setLocalDirection] = useState<LocalDirection>(DEFAULT_SETTINGS.localDirection);
   const [drawerOpen, setDrawerOpen] = useState(() => typeof window === 'undefined' ? true : window.innerWidth >= 960);
   const [mobileSheetTab, setMobileSheetTab] = useState<'node' | 'filters' | 'display'>('node');
   const [search, setSearch] = useState('');
-  const [showTags, setShowTags] = useState(true);
-  const [showAttachments, setShowAttachments] = useState(true);
-  const [existingOnly, setExistingOnly] = useState(false);
-  const [showOrphans, setShowOrphans] = useState(true);
-  const [showArrows, setShowArrows] = useState(false);
-  const [textFade, setTextFade] = useState(65);
-  const [nodeScale, setNodeScale] = useState(100);
-  const [linkWidth, setLinkWidth] = useState(12);
+  const [showTags, setShowTags] = useState(DEFAULT_SETTINGS.showTags);
+  const [showAttachments, setShowAttachments] = useState(DEFAULT_SETTINGS.showAttachments);
+  const [showBoards, setShowBoards] = useState(DEFAULT_SETTINGS.showBoards);
+  const [existingOnly, setExistingOnly] = useState(DEFAULT_SETTINGS.existingOnly);
+  const [showOrphans, setShowOrphans] = useState(DEFAULT_SETTINGS.showOrphans);
+  const [showArrows, setShowArrows] = useState(DEFAULT_SETTINGS.showArrows);
+  const [textFade, setTextFade] = useState(DEFAULT_SETTINGS.textFade);
+  const [nodeScale, setNodeScale] = useState(DEFAULT_SETTINGS.nodeScale);
+  const [linkWidth, setLinkWidth] = useState(DEFAULT_SETTINGS.linkWidth);
   const [forcesOpen, setForcesOpen] = useState(false);
-  const [repulsion, setRepulsion] = useState(100);
-  const [linkDist, setLinkDist] = useState(96);
+  const [centerForce, setCenterForce] = useState(DEFAULT_SETTINGS.centerForce);
+  const [repulsion, setRepulsion] = useState(DEFAULT_SETTINGS.repulsion);
+  const [linkForce, setLinkForce] = useState(DEFAULT_SETTINGS.linkForce);
+  const [linkDist, setLinkDist] = useState(DEFAULT_SETTINGS.linkDist);
   const [groups, setGroups] = useState<GroupRule[]>(DEFAULT_GROUPS);
   const [newGroupQuery, setNewGroupQuery] = useState('');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(selectedFile?.path ?? null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragState = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const [growthLimit, setGrowthLimit] = useState<number | null>(null);
+  const [linkIndex, setLinkIndex] = useState<VaultLinkIndex | null>(null);
+  const [creatingGhost, setCreatingGhost] = useState(false);
+  const [viewport, setViewport] = useState({ width: 920, height: 640 });
+  const [themeTick, setThemeTick] = useState(0);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const simRef = useRef<Simulation<SimGraphNode, SimGraphLink> | null>(null);
+  const simNodesRef = useRef<SimGraphNode[]>([]);
+  const simNodeByIdRef = useRef<Map<string, SimGraphNode>>(new Map());
+  const rafRef = useRef<number | null>(null);
+  const userMovedCameraRef = useRef(false);
+
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const panRef = useRef(pan);
+  panRef.current = pan;
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
+
+  const panDrag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const nodeDrag = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(null);
+  const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; cx: number; cy: number; zoom: number; panX: number; panY: number } | null>(null);
+  const lastClickRef = useRef<{ id: string; time: number } | null>(null);
+
+  // Track container resize for crisp Retina canvas.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewport(prev => (Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1)
+          ? prev : { width: Math.round(rect.width), height: Math.round(rect.height) });
+      }
+    };
+    updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const obs = new ResizeObserver(updateSize);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  // Re-read CSS variables if Light / Dark theme toggles while graph is open.
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(() => setThemeTick(v => v + 1));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+    return () => obs.disconnect();
+  }, []);
+
+  // Restore persisted graph settings per vault.
+  useEffect(() => {
+    if (!vaultId) return;
+    let alive = true;
+    setSettingsLoaded(false);
+    void store.preference<PersistedGraphSettings | null>(`graph-settings:${vaultId}`, null).then(saved => {
+      if (!alive) return;
+      if (saved && saved.version === 1) {
+        setScope(saved.scope === 'local' ? 'local' : 'global');
+        setLocalDepth(Math.max(1, Math.min(3, Number(saved.localDepth) || 1)));
+        setLocalDirection(saved.localDirection === 'out' || saved.localDirection === 'in' ? saved.localDirection : 'both');
+        setShowTags(Boolean(saved.showTags));
+        setShowAttachments(Boolean(saved.showAttachments));
+        setShowBoards(saved.showBoards !== false);
+        setExistingOnly(Boolean(saved.existingOnly));
+        setShowOrphans(saved.showOrphans !== false);
+        setShowArrows(Boolean(saved.showArrows));
+        setTextFade(Math.max(0, Math.min(100, Number(saved.textFade) ?? 62)));
+        setNodeScale(Math.max(60, Math.min(160, Number(saved.nodeScale) || 100)));
+        setLinkWidth(Math.max(6, Math.min(24, Number(saved.linkWidth) || 12)));
+        setCenterForce(Math.max(20, Math.min(200, Number(saved.centerForce) || 100)));
+        setRepulsion(Math.max(40, Math.min(200, Number(saved.repulsion) || 100)));
+        setLinkForce(Math.max(20, Math.min(200, Number(saved.linkForce) || 100)));
+        setLinkDist(Math.max(56, Math.min(180, Number(saved.linkDist) || 112)));
+        if (Array.isArray(saved.groups)) setGroups(saved.groups);
+      }
+      setSettingsLoaded(true);
+    }).catch(() => { if (alive) setSettingsLoaded(true); });
+    return () => { alive = false; };
+  }, [store, vaultId]);
+
+  useEffect(() => {
+    if (!vaultId || !settingsLoaded) return;
+    const timer = setTimeout(() => {
+      const next: PersistedGraphSettings = {
+        version: 1, scope, localDepth, localDirection, showTags, showAttachments, showBoards,
+        existingOnly, showOrphans, showArrows, textFade, nodeScale, linkWidth,
+        centerForce, repulsion, linkForce, linkDist, groups,
+      };
+      void store.savePreference(`graph-settings:${vaultId}`, next).catch(() => undefined);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [store, vaultId, settingsLoaded, scope, localDepth, localDirection, showTags, showAttachments, showBoards, existingOnly, showOrphans, showArrows, textFade, nodeScale, linkWidth, centerForce, repulsion, linkForce, linkDist, groups]);
+
+  // Load full-text link index + whiteboard edges from LibraryService.
+  const indexVersion = useMemo(
+    () => `${vaultId}:${files.length}:${files.map(f => `${f.path}:${f.hash ?? f.revision}`).join('|')}`,
+    [vaultId, files],
+  );
+  useEffect(() => {
+    if (!vaultId) return;
+    let alive = true;
+    void store.linkIndex(vaultId).then(idx => {
+      if (alive) setLinkIndex(idx);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [store, vaultId, indexVersion]);
 
   const rawGraph = useMemo(() => {
     const nodeMap = new Map<string, GraphNode>();
     const edges: GraphEdge[] = [];
     const edgeSet = new Set<string>();
-    const addEdge = (source: string, target: string) => {
+    const addEdge = (source: string, target: string, kind: GraphEdge['kind'], label?: string) => {
       if (source === target) return;
-      const key = `${source}->${target}`;
+      const key = `${source}->${target}:${kind}`;
       if (edgeSet.has(key)) return;
       edgeSet.add(key);
-      edges.push({ source, target });
+      edges.push({ source, target, kind, ...(label ? { label } : {}) });
     };
 
     for (const card of cards) {
@@ -219,7 +362,7 @@ export function KnowledgeGraph({
         label: card.title,
         kind: card.kind,
         file: card.file,
-        excerpt: card.file.excerpt.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, p, a) => stripWikiBrackets(p, a)).replace(/[#*_>`]/g, '').trim().slice(0, 110),
+        excerpt: card.file.excerpt.replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, p, a) => stripWikiBrackets(p, a)).replace(/[#*_>`]/g, '').trim().slice(0, 120),
         tags: card.tags,
         degree: 0,
         outLinks: 0,
@@ -228,38 +371,48 @@ export function KnowledgeGraph({
       });
     }
 
-    for (const file of files) {
-      if (file.deleted || !isWhiteboard(file)) continue;
-      nodeMap.set(file.path, {
-        id: file.path,
-        label: displayTitle(file),
-        kind: 'whiteboard',
-        file,
-        excerpt: '白板画布工作区',
-        tags: [],
-        degree: 0,
-        outLinks: 0,
-        inLinks: 0,
-        modifiedAt: file.modifiedAt,
-      });
+    if (showBoards) {
+      for (const file of files) {
+        if (file.deleted || !isWhiteboard(file)) continue;
+        nodeMap.set(file.path, {
+          id: file.path,
+          label: displayTitle(file),
+          kind: 'whiteboard',
+          file,
+          excerpt: '白板画布工作区',
+          tags: [],
+          degree: 0,
+          outLinks: 0,
+          inLinks: 0,
+          modifiedAt: file.modifiedAt,
+        });
+      }
     }
+
+    const indexedByPath = new Map((linkIndex?.documents ?? []).map(doc => [doc.path, doc.links]));
 
     for (const card of cards) {
       if (!nodeMap.has(card.file.path)) continue;
-      const refs = extractWikiRefs(`${card.file.frontmatter}\n${card.file.excerpt}`);
+      const indexed = indexedByPath.get(card.file.path);
+      const refs = indexed
+        ? indexed.map(item => ({ reference: item.reference, path: item.path, label: item.label }))
+        : extractLinks(card.file.frontmatter ? `---\n${card.file.frontmatter}\n---\n${card.file.excerpt}` : card.file.excerpt, { includeEmbeds: true, includeFrontmatter: true })
+            .map(item => ({ reference: item.reference, path: item.path, label: item.label }));
+
       for (const ref of refs) {
-        const targetFile = resolveReference(ref, card.file.path, files);
+        const targetFile = resolveReference(ref.reference, card.file.path, files);
         if (targetFile && nodeMap.has(targetFile.path)) {
-          addEdge(card.file.path, targetFile.path);
-        } else if (!existingOnly) {
-          const ghostLabel = stripWikiBrackets(ref);
-          const ghostId = `ghost:${ghostLabel}`;
+          addEdge(card.file.path, targetFile.path, 'wikilink');
+        } else if (!targetFile && !existingOnly && ref.path) {
+          const ghostLabel = wikilinkLabel(ref.path, ref.label);
+          const ghostId = `ghost:${ghostLabel.toLocaleLowerCase()}`;
           if (!nodeMap.has(ghostId)) {
             nodeMap.set(ghostId, {
               id: ghostId,
               label: ghostLabel,
               kind: 'ghost',
-              excerpt: '尚未创建的双链目标节点',
+              ghostRef: ref.path,
+              excerpt: t('linkUnresolvedHint'),
               tags: [],
               degree: 0,
               outLinks: 0,
@@ -267,7 +420,7 @@ export function KnowledgeGraph({
               modifiedAt: card.file.modifiedAt,
             });
           }
-          addEdge(card.file.path, ghostId);
+          addEdge(card.file.path, ghostId, 'wikilink');
         }
       }
       if (showTags) {
@@ -286,7 +439,15 @@ export function KnowledgeGraph({
               modifiedAt: card.file.modifiedAt,
             });
           }
-          addEdge(card.file.path, tagId);
+          addEdge(card.file.path, tagId, 'tag');
+        }
+      }
+    }
+
+    if (showBoards && linkIndex) {
+      for (const edge of linkIndex.boardEdges) {
+        if (nodeMap.has(edge.source) && nodeMap.has(edge.target)) {
+          addEdge(edge.source, edge.target, edge.kind, edge.label);
         }
       }
     }
@@ -309,20 +470,30 @@ export function KnowledgeGraph({
     let filteredEdges = edges.filter(e => allowed.has(e.source) && allowed.has(e.target));
 
     if (scope === 'local' && nodes.length > 0) {
-      const center = (selectedNodeId && allowed.has(selectedNodeId)) ? selectedNodeId : [...nodes].sort((a, b) => b.degree - a.degree)[0].id;
+      const center = (selectedNodeId && allowed.has(selectedNodeId))
+        ? selectedNodeId
+        : (selectedFile?.path && allowed.has(selectedFile.path) ? selectedFile.path : [...nodes].sort((a, b) => b.degree - a.degree)[0].id);
       const localSet = new Set<string>([center]);
-      for (const e of filteredEdges) {
-        if (e.source === center) localSet.add(e.target);
-        if (e.target === center) localSet.add(e.source);
+      let frontier = new Set<string>([center]);
+      for (let hop = 0; hop < localDepth; hop++) {
+        const nextFrontier = new Set<string>();
+        for (const e of filteredEdges) {
+          if ((localDirection === 'both' || localDirection === 'out') && frontier.has(e.source) && !localSet.has(e.target)) {
+            localSet.add(e.target); nextFrontier.add(e.target);
+          }
+          if ((localDirection === 'both' || localDirection === 'in') && frontier.has(e.target) && !localSet.has(e.source)) {
+            localSet.add(e.source); nextFrontier.add(e.source);
+          }
+        }
+        frontier = nextFrontier;
+        if (!frontier.size) break;
       }
       nodes = nodes.filter(n => localSet.has(n.id));
       filteredEdges = filteredEdges.filter(e => localSet.has(e.source) && localSet.has(e.target));
     }
 
     return { nodes, edges: filteredEdges };
-  }, [cards, files, showTags, showAttachments, existingOnly, showOrphans, search, scope, selectedNodeId]);
-
-  const positions = useMemo(() => simulateLayout(rawGraph.nodes, rawGraph.edges, repulsion / 100, linkDist), [rawGraph, repulsion, linkDist]);
+  }, [cards, files, linkIndex, showTags, showAttachments, showBoards, existingOnly, showOrphans, search, scope, localDepth, localDirection, selectedNodeId, selectedFile?.path]);
 
   const orderedForGrowth = useMemo(() => [...rawGraph.nodes].sort((a, b) => a.modifiedAt - b.modifiedAt).map(n => n.id), [rawGraph.nodes]);
   const visibleNodeIds = useMemo(() => {
@@ -340,7 +511,7 @@ export function KnowledgeGraph({
     return () => clearTimeout(timer);
   }, [growthLimit, rawGraph.nodes.length]);
 
-  const activeId = hoveredId ?? (selectedNodeId && rawGraph.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : rawGraph.nodes[0]?.id ?? null);
+  const activeId = hoveredId ?? (selectedNodeId && rawGraph.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : null);
   const neighborSet = useMemo(() => {
     const set = new Set<string>();
     if (!activeId) return set;
@@ -355,29 +526,458 @@ export function KnowledgeGraph({
   const activeNode = rawGraph.nodes.find(n => n.id === activeId) ?? null;
   const activeNeighbors = useMemo(() => {
     if (!activeNode) return [];
-    return rawGraph.nodes.filter(n => n.id !== activeNode.id && neighborSet.has(n.id)).slice(0, 6);
+    return rawGraph.nodes.filter(n => n.id !== activeNode.id && neighborSet.has(n.id)).slice(0, 8);
   }, [activeNode, rawGraph.nodes, neighborSet]);
 
-  const nodeColor = (node: GraphNode) => {
+  const nodeColorVar = useCallback((node: GraphNode) => {
     for (const rule of groups) {
       if (matchesGroup(node, rule.query)) return rule.colorVar;
     }
-    return kindColor(node.kind);
+    return kindColorVar(node.kind);
+  }, [groups]);
+
+  const palette = useMemo(() => readPalette(stageRef.current), [themeTick, viewport.width]);
+
+  const drawStateRef = useRef({
+    rawGraph, activeId, neighborSet, visibleNodeIds, showArrows, textFade, nodeScale, linkWidth, palette, nodeColorVar,
+  });
+  drawStateRef.current = {
+    rawGraph, activeId, neighborSet, visibleNodeIds, showArrows, textFade, nodeScale, linkWidth, palette, nodeColorVar,
+  };
+
+  const renderCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const { width, height } = viewportRef.current;
+    if (width <= 0 || height <= 0) return;
+    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const {
+      rawGraph: g, activeId: focusId, neighborSet: neighbors, visibleNodeIds: visibleSet,
+      showArrows: arrows, textFade: fade, nodeScale: scale, linkWidth: lw, palette: pal, nodeColorVar: colorOf,
+    } = drawStateRef.current;
+    const z = zoomRef.current;
+    const p = panRef.current;
+    const cx = width / 2 + p.x;
+    const cy = height / 2 + p.y;
+    const toScreenX = (wx: number) => cx + wx * z;
+    const toScreenY = (wy: number) => cy + wy * z;
+    const simMap = simNodeByIdRef.current;
+    const nodeById = new Map(g.nodes.map(n => [n.id, n]));
+
+    // Visual radius scales gently with zoom so nodes stay legible at both extremes.
+    const rFactor = Math.min(1.55, Math.max(0.55, Math.pow(z, 0.72)));
+    const screenRadiusOf = (deg: number) => Math.max(2.6, nodeVisualRadius(deg, scale) * rFactor);
+
+    // 1. Edges (dimmed first, focused on top)
+    const baseLineW = Math.max(0.6, (lw / 10) * Math.min(1.3, Math.max(0.65, z)));
+    const drawEdge = (edge: GraphEdge, highlighted: boolean) => {
+      if (visibleSet && (!visibleSet.has(edge.source) || !visibleSet.has(edge.target))) return;
+      const a = simMap.get(edge.source), b = simMap.get(edge.target);
+      if (!a || !b) return;
+      const x1 = toScreenX(a.x), y1 = toScreenY(a.y);
+      const x2 = toScreenX(b.x), y2 = toScreenY(b.y);
+      if (Math.max(x1, x2) < -40 || Math.min(x1, x2) > width + 40 || Math.max(y1, y2) < -40 || Math.min(y1, y2) > height + 40) return;
+
+      const isBoard = edge.kind === 'board-contains' || edge.kind === 'board-link';
+      ctx.save();
+      ctx.beginPath();
+      if (isBoard) ctx.setLineDash([4, 3]);
+      ctx.lineWidth = highlighted ? baseLineW * 1.25 : baseLineW;
+      ctx.strokeStyle = highlighted
+        ? (isBoard ? pal.vars['var(--w-cat-teal)'] : pal.accent)
+        : (isBoard ? pal.vars['var(--w-cat-teal)'] : pal.line);
+      ctx.globalAlpha = highlighted ? 0.82 : (focusId ? 0.18 : 0.45);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      if (arrows) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        const targetNode = nodeById.get(edge.target);
+        const targetR = targetNode ? screenRadiusOf(targetNode.degree) : 6;
+        if (len > targetR + 8) {
+          const ux = dx / len, uy = dy / len;
+          const tipX = x2 - ux * (targetR + 2.5);
+          const tipY = y2 - uy * (targetR + 2.5);
+          const size = Math.max(4.5, Math.min(8, baseLineW * 4.2));
+          ctx.setLineDash([]);
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - ux * size - uy * size * 0.55, tipY - uy * size + ux * size * 0.55);
+          ctx.lineTo(tipX - ux * size + uy * size * 0.55, tipY - uy * size - ux * size * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
+
+    for (const edge of g.edges) {
+      const highlighted = focusId ? (edge.source === focusId || edge.target === focusId) : false;
+      if (!highlighted) drawEdge(edge, false);
+    }
+    if (focusId) {
+      for (const edge of g.edges) {
+        if (edge.source === focusId || edge.target === focusId) drawEdge(edge, true);
+      }
+    }
+
+    // 2. Nodes + gather label candidates & circle obstacles
+    const labelCandidates: LabelCandidate[] = [];
+    const nodeObstacles: NodeObstacle[] = [];
+    const fontNormal = `400 10.5px ${pal.fontFamily}`;
+    const fontFocus = `500 12px ${pal.fontFamily}`;
+
+    const drawNode = (node: GraphNode) => {
+      if (visibleSet && !visibleSet.has(node.id)) return;
+      const body = simMap.get(node.id);
+      if (!body) return;
+      const sx = toScreenX(body.x), sy = toScreenY(body.y);
+      const r = screenRadiusOf(node.degree);
+      if (sx + r < -20 || sx - r > width + 20 || sy + r < -20 || sy - r > height + 20) return;
+
+      const isFocus = node.id === focusId;
+      const isNeighbor = !focusId || neighbors.has(node.id);
+      const isGhost = node.kind === 'ghost';
+      const fill = pal.vars[colorOf(node)] ?? pal.vars['var(--w-cat-blue)'];
+
+      ctx.save();
+      ctx.globalAlpha = isFocus || isNeighbor ? 1 : 0.2;
+
+      if (isFocus) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r + 4.5, 0, Math.PI * 2);
+        ctx.strokeStyle = pal.focusRing;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isGhost ? pal.surface : fill;
+      ctx.fill();
+      if (isGhost) ctx.setLineDash([2.5, 2]);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = isGhost ? pal.muted : isFocus ? pal.focusRing : pal.surface;
+      ctx.stroke();
+      ctx.restore();
+
+      if (isFocus || isNeighbor) {
+        nodeObstacles.push({ id: node.id, sx, sy, screenRadius: r });
+      }
+
+      const shortText = truncateLabel(node.label, isFocus ? 20 : 14);
+      ctx.font = isFocus ? fontFocus : fontNormal;
+      const measuredW = ctx.measureText(shortText).width;
+      labelCandidates.push({
+        id: node.id,
+        text: shortText,
+        sx,
+        sy,
+        screenRadius: r,
+        width: measuredW,
+        height: isFocus ? 15 : 13,
+        degree: node.degree,
+        isFocus,
+        isNeighbor: Boolean(focusId && neighbors.has(node.id) && !isFocus),
+      });
+    };
+
+    for (const node of g.nodes) {
+      if (node.id !== focusId && (!focusId || !neighbors.has(node.id))) drawNode(node);
+    }
+    for (const node of g.nodes) {
+      if (node.id !== focusId && focusId && neighbors.has(node.id)) drawNode(node);
+    }
+    if (focusId) {
+      const f = nodeById.get(focusId);
+      if (f) drawNode(f);
+    }
+
+    // 3. Screen-space below-node labels with label-label AND label-node collision culling
+    const placedLabels = selectVisibleLabels(labelCandidates, {
+      zoom: z,
+      textFade: fade,
+      viewportWidth: width,
+      viewportHeight: height,
+      hasFocus: Boolean(focusId),
+      obstacles: nodeObstacles,
+    });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const label of placedLabels) {
+      ctx.save();
+      ctx.font = label.isFocus ? fontFocus : fontNormal;
+      ctx.globalAlpha = label.opacity;
+      ctx.lineWidth = label.isFocus ? 3 : 2.2;
+      ctx.strokeStyle = pal.bg;
+      ctx.strokeText(label.text, label.x, label.y);
+      ctx.fillStyle = label.isFocus ? pal.text : pal.text2;
+      ctx.fillText(label.text, label.x, label.y);
+      ctx.restore();
+    }
+  }, []);
+
+  const fitAll = useCallback(() => {
+    const nodes = simNodesRef.current;
+    const { width, height } = viewportRef.current;
+    if (!nodes.length || width <= 0 || height <= 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.y > maxY) maxY = n.y;
+    }
+    const pad = 110;
+    const spanX = Math.max(160, maxX - minX + pad * 2);
+    const spanY = Math.max(160, maxY - minY + pad * 2);
+    const nextZoom = Math.max(0.32, Math.min(1.5, Number(Math.min(width / spanX, height / spanY).toFixed(2))));
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+    setZoom(nextZoom);
+    setPan({ x: -midX * nextZoom, y: -midY * nextZoom });
+  }, []);
+
+  // Build / rebuild d3-force simulation when graph topology or force parameters change.
+  useEffect(() => {
+    const prevPos = new Map<string, { x: number; y: number }>();
+    for (const n of simNodesRef.current) prevPos.set(n.id, { x: n.x, y: n.y });
+
+    const { simulation, simNodes } = createGraphSimulation(
+      rawGraph.nodes.map(n => ({ id: n.id, degree: n.degree, label: n.label })),
+      rawGraph.edges.map(e => ({ source: e.source, target: e.target })),
+      { centerForce, repulsion, linkForce, linkDist, nodeScale },
+      prevPos,
+    );
+
+    // Pre-settle synchronously so the very first rendered frame is already spread out with zero overlap.
+    const warmupTicks = rawGraph.nodes.length > 400 ? 110 : 180;
+    simulation.tick(warmupTicks);
+    simulation.alpha(0.18);
+
+    simRef.current = simulation;
+    simNodesRef.current = simNodes;
+    simNodeByIdRef.current = new Map(simNodes.map(n => [n.id, n]));
+
+    if (!userMovedCameraRef.current && simNodes.length > 0) {
+      fitAll();
+    }
+
+    const startLoop = () => {
+      if (rafRef.current !== null) return;
+      const loop = () => {
+        const sim = simRef.current;
+        if (!sim) { rafRef.current = null; return; }
+        sim.tick();
+        renderCanvas();
+        if (sim.alpha() > 0.006 || nodeDrag.current) {
+          rafRef.current = requestAnimationFrame(loop);
+        } else {
+          rafRef.current = null;
+        }
+      };
+      rafRef.current = requestAnimationFrame(loop);
+    };
+
+    renderCanvas();
+    startLoop();
+    return () => {
+      simulation.stop();
+      if (rafRef.current !== null) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    };
+  }, [rawGraph, centerForce, repulsion, linkForce, linkDist, nodeScale, renderCanvas, fitAll]);
+
+  // Re-fit when switching between global and local scope.
+  useEffect(() => {
+    if (simNodesRef.current.length > 0) fitAll();
+  }, [scope, localDepth, localDirection, fitAll]);
+
+  // Redraw immediately when view/visual states change without restarting physics.
+  useEffect(() => {
+    renderCanvas();
+  }, [zoom, pan, viewport, activeId, showArrows, textFade, linkWidth, visibleNodeIds, palette, groups, renderCanvas]);
+
+  // Non-passive wheel listener: macOS trackpad two-finger scroll pans smoothly,
+  // two-finger pinch (ctrlKey) / Cmd+scroll zooms around pointer, discrete mouse wheel zooms.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      userMovedCameraRef.current = true;
+      const shouldZoom = e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !isMac;
+      if (!shouldZoom) {
+        const nextPan = { x: panRef.current.x - e.deltaX, y: panRef.current.y - e.deltaY };
+        panRef.current = nextPan;
+        renderCanvas();
+        setPan(nextPan);
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const oldZ = zoomRef.current;
+      const clampedDelta = Math.max(-80, Math.min(80, e.deltaY));
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0018;
+      const nextZ = Math.max(0.25, Math.min(3.2, Number((oldZ * Math.exp(-clampedDelta * sensitivity)).toFixed(3))));
+      if (nextZ === oldZ) return;
+      const oldP = panRef.current;
+      const wx = (sx - (rect.width / 2 + oldP.x)) / oldZ;
+      const wy = (sy - (rect.height / 2 + oldP.y)) / oldZ;
+      const nextPan = {
+        x: sx - rect.width / 2 - wx * nextZ,
+        y: sy - rect.height / 2 - wy * nextZ,
+      };
+      zoomRef.current = nextZ;
+      panRef.current = nextPan;
+      renderCanvas();
+      setZoom(nextZ);
+      setPan(nextPan);
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [rawGraph.nodes.length > 0, renderCanvas]);
+
+  const ensureSimLoop = useCallback(() => {
+    if (rafRef.current !== null) return;
+    const loop = () => {
+      const sim = simRef.current;
+      if (!sim) { rafRef.current = null; return; }
+      sim.tick();
+      renderCanvas();
+      if (sim.alpha() > 0.006 || nodeDrag.current) {
+        rafRef.current = requestAnimationFrame(loop);
+      } else {
+        rafRef.current = null;
+      }
+    };
+    rafRef.current = requestAnimationFrame(loop);
+  }, [renderCanvas]);
+
+  const clientToWorld = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0, sx: 0, sy: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    const z = zoomRef.current;
+    const p = panRef.current;
+    return {
+      x: (sx - (rect.width / 2 + p.x)) / z,
+      y: (sy - (rect.height / 2 + p.y)) / z,
+      sx,
+      sy,
+    };
+  };
+
+  const hitTestNode = (clientX: number, clientY: number): GraphNode | null => {
+    const { sx, sy } = clientToWorld(clientX, clientY);
+    const { width, height } = viewportRef.current;
+    const z = zoomRef.current;
+    const p = panRef.current;
+    const cx = width / 2 + p.x;
+    const cy = height / 2 + p.y;
+    const rFactor = Math.min(1.55, Math.max(0.55, Math.pow(z, 0.72)));
+
+    let best: GraphNode | null = null;
+    let bestDist = Infinity;
+    for (const node of rawGraph.nodes) {
+      if (visibleNodeIds && !visibleNodeIds.has(node.id)) continue;
+      const body = simNodeByIdRef.current.get(node.id);
+      if (!body) continue;
+      const nx = cx + body.x * z;
+      const ny = cy + body.y * z;
+      const hitR = Math.max(10, nodeVisualRadius(node.degree, nodeScale) * rFactor + 6);
+      const d = Math.hypot(sx - nx, sy - ny);
+      if (d <= hitR && d < bestDist) {
+        best = node;
+        bestDist = d;
+      }
+    }
+    return best;
+  };
+
+  const createGhostCard = async (node: GraphNode) => {
+    if (creatingGhost || !node.ghostRef) return;
+    setCreatingGhost(true);
+    try {
+      const created = await repository.createLinkedNote(node.ghostRef, node.label);
+      notice(t('linkedCardCreated'));
+      setSelectedNodeId(created.path);
+      onOpen(created);
+    } catch {
+      notice(t('saveError'));
+    } finally {
+      setCreatingGhost(false);
+    }
   };
 
   const resetAll = () => {
-    setSearch(''); setShowTags(true); setShowAttachments(true); setExistingOnly(false); setShowOrphans(true);
-    setShowArrows(false); setTextFade(65); setNodeScale(100); setLinkWidth(12); setRepulsion(100); setLinkDist(96);
-    setGroups(DEFAULT_GROUPS); setZoom(1); setPan({ x: 0, y: 0 });
+    setSearch('');
+    setScope(DEFAULT_SETTINGS.scope);
+    setLocalDepth(DEFAULT_SETTINGS.localDepth);
+    setLocalDirection(DEFAULT_SETTINGS.localDirection);
+    setShowTags(DEFAULT_SETTINGS.showTags);
+    setShowAttachments(DEFAULT_SETTINGS.showAttachments);
+    setShowBoards(DEFAULT_SETTINGS.showBoards);
+    setExistingOnly(DEFAULT_SETTINGS.existingOnly);
+    setShowOrphans(DEFAULT_SETTINGS.showOrphans);
+    setShowArrows(DEFAULT_SETTINGS.showArrows);
+    setTextFade(DEFAULT_SETTINGS.textFade);
+    setNodeScale(DEFAULT_SETTINGS.nodeScale);
+    setLinkWidth(DEFAULT_SETTINGS.linkWidth);
+    setCenterForce(DEFAULT_SETTINGS.centerForce);
+    setRepulsion(DEFAULT_SETTINGS.repulsion);
+    setLinkForce(DEFAULT_SETTINGS.linkForce);
+    setLinkDist(DEFAULT_SETTINGS.linkDist);
+    setGroups(DEFAULT_GROUPS);
+    fitAll();
   };
 
   const renderSettingsContent = (section: 'all' | 'filters' | 'display') => <>
     {(section === 'all' || section === 'filters') && <>
+      {scope === 'local' && <div className="graph-drawer-section">
+        <div className="graph-section-title">局部图谱</div>
+        <label className="graph-slider-row">
+          <span>{t('graphDepth')} <em>{localDepth} 跳</em></span>
+          <input type="range" min={1} max={3} step={1} value={localDepth} onChange={e => setLocalDepth(Number(e.target.value))} />
+        </label>
+        <div className="graph-dir-row" role="group" aria-label={t('graphDirection')}>
+          {(['both', 'out', 'in'] as const).map(dir => (
+            <button key={dir} type="button" aria-pressed={localDirection === dir} onClick={() => setLocalDirection(dir)}>
+              {t(dir === 'both' ? 'graphDirBoth' : dir === 'out' ? 'graphDirOut' : 'graphDirIn')}
+            </button>
+          ))}
+        </div>
+      </div>}
       <div className="graph-drawer-section">
         <div className="graph-section-title">筛选</div>
         <input className="graph-search-input" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="筛选文件、路径或 #标签…" aria-label="筛选节点" />
         <label className="graph-toggle-row"><span>标签</span><input type="checkbox" checked={showTags} onChange={e => setShowTags(e.target.checked)} /></label>
         <label className="graph-toggle-row"><span>附件</span><input type="checkbox" checked={showAttachments} onChange={e => setShowAttachments(e.target.checked)} /></label>
+        <label className="graph-toggle-row"><span>{t('graphShowBoards')}</span><input type="checkbox" checked={showBoards} onChange={e => setShowBoards(e.target.checked)} /></label>
         <label className="graph-toggle-row"><span>仅已有文件</span><input type="checkbox" checked={existingOnly} onChange={e => setExistingOnly(e.target.checked)} /></label>
         <label className="graph-toggle-row"><span>孤立节点</span><input type="checkbox" checked={showOrphans} onChange={e => setShowOrphans(e.target.checked)} /></label>
       </div>
@@ -400,7 +1000,7 @@ export function KnowledgeGraph({
           setGroups(list => [...list, { id: `g-${Date.now()}`, query: q, colorVar: pick.var, colorName: pick.name }]);
           setNewGroupQuery('');
         }}>
-          <input value={newGroupQuery} onChange={e => setNewGroupQuery(e.target.value)} placeholder="+ tag:#标签 或 kind:note" />
+          <input value={newGroupQuery} onChange={e => setNewGroupQuery(e.target.value)} placeholder="+ tag:#标签 / kind:note / path:" />
           <button type="submit" disabled={!newGroupQuery.trim()}>添加</button>
         </form>
       </div>
@@ -431,129 +1031,224 @@ export function KnowledgeGraph({
         </button>
         {forcesOpen && <div className="graph-forces-body">
           <label className="graph-slider-row">
+            <span>{t('graphCenterForce')} <em>{centerForce}%</em></span>
+            <input type="range" min={20} max={200} value={centerForce} onChange={e => setCenterForce(Number(e.target.value))} />
+          </label>
+          <label className="graph-slider-row">
             <span>节点斥力 <em>{repulsion}%</em></span>
             <input type="range" min={40} max={200} value={repulsion} onChange={e => setRepulsion(Number(e.target.value))} />
           </label>
           <label className="graph-slider-row">
+            <span>{t('graphLinkForce')} <em>{linkForce}%</em></span>
+            <input type="range" min={20} max={200} value={linkForce} onChange={e => setLinkForce(Number(e.target.value))} />
+          </label>
+          <label className="graph-slider-row">
             <span>连线距离 <em>{linkDist}px</em></span>
-            <input type="range" min={56} max={160} value={linkDist} onChange={e => setLinkDist(Number(e.target.value))} />
+            <input type="range" min={56} max={180} value={linkDist} onChange={e => setLinkDist(Number(e.target.value))} />
           </label>
         </div>}
       </div>
     </>}
   </>;
 
-  const showLabelFor = (node: GraphNode, isNeighbor: boolean) => {
-    if (isNeighbor) return true;
-    const minZoom = textFade / 100;
-    return zoom >= minZoom && (node.degree >= 2 || rawGraph.nodes.length <= 24);
-  };
+  const coverageText = linkIndex && linkIndex.total > 0
+    ? tf(linkIndex.covered >= linkIndex.total ? 'graphFullCoverage' : 'graphPartialCoverage', { covered: linkIndex.covered, total: linkIndex.total })
+    : '';
 
   return <section className="kos-graph-shell" aria-label="知识图谱">
-    {/* Subheader bar: Global/Local + stats + settings drawer toggle */}
     <div className="kos-graph-bar">
       <div className="kos-graph-scope" role="tablist" aria-label="图谱范围">
         <button type="button" role="tab" aria-selected={scope === 'global'} onClick={() => setScope('global')}>全局图谱</button>
         <button type="button" role="tab" aria-selected={scope === 'local'} onClick={() => setScope('local')}>局部图谱</button>
       </div>
-      <span className="kos-graph-stats">{rawGraph.nodes.length} 节点 · {rawGraph.edges.length} 连线</span>
+      <span className="kos-graph-stats">{rawGraph.nodes.length} 节点 · {rawGraph.edges.length} 连线{coverageText ? ` · ${coverageText}` : ''}</span>
       <button type="button" className={`kos-graph-settings-btn${drawerOpen ? ' active' : ''}`} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(v => !v)}>
         图谱设置
       </button>
     </div>
 
     <div className="kos-graph-stage">
-      {/* Force-directed star graph canvas */}
-      <div className="kos-graph-canvas"
-        onWheel={e => { e.preventDefault(); setZoom(z => Math.max(0.45, Math.min(2.4, Number((z - e.deltaY * 0.0012).toFixed(2))))); }}
-        onPointerDown={e => {
-          if ((e.target as Element).closest('.kos-graph-node, .kos-graph-preview, .kos-graph-controls')) return;
-          dragState.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-        }}
-        onPointerMove={e => {
-          if (!dragState.current) return;
-          setPan({ x: dragState.current.px + (e.clientX - dragState.current.x), y: dragState.current.py + (e.clientY - dragState.current.y) });
-        }}
-        onPointerUp={() => { dragState.current = null; }}
-        onPointerLeave={() => { dragState.current = null; }}>
+      <div ref={stageRef} className={`kos-graph-canvas${hoveredId ? ' is-pointer' : ''}`}>
         {rawGraph.nodes.length === 0 ? <div className="kos-graph-empty">当前筛选条件下没有可展示的知识节点</div> : (
-          <svg className="kos-graph-svg" viewBox="0 0 920 640" role="img" aria-label="Umeda 个人知识图谱力导向网络">
-            <defs>
-              <marker id="kos-graph-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-                <path d="M 0 1 L 7 4 L 0 7 z" fill="currentColor" />
-              </marker>
-            </defs>
-            <g transform={`translate(${460 + pan.x}, ${320 + pan.y}) scale(${zoom}) translate(-460, -320)`}>
-              {rawGraph.edges.map((edge, i) => {
-                if (visibleNodeIds && (!visibleNodeIds.has(edge.source) || !visibleNodeIds.has(edge.target))) return null;
-                const a = positions.get(edge.source), b = positions.get(edge.target);
-                if (!a || !b) return null;
-                const highlighted = activeId ? (edge.source === activeId || edge.target === activeId) : true;
-                return <line key={i}
-                  x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                  className={`kos-graph-edge${highlighted ? ' is-focus' : ' is-dim'}`}
-                  strokeWidth={linkWidth / 10}
-                  markerEnd={showArrows ? 'url(#kos-graph-arrow)' : undefined}
-                />;
-              })}
-              {rawGraph.nodes.map(node => {
-                if (visibleNodeIds && !visibleNodeIds.has(node.id)) return null;
-                const p = positions.get(node.id);
-                if (!p) return null;
-                const isFocus = node.id === activeId;
-                const isNeighbor = !activeId || neighborSet.has(node.id);
-                const r = (5.2 + Math.min(7, Math.sqrt(node.degree + 1) * 2.1)) * (nodeScale / 100);
-                const fill = nodeColor(node);
-                const isGhost = node.kind === 'ghost';
-                return <g key={node.id} className={`kos-graph-node${isFocus ? ' is-focus' : isNeighbor ? ' is-neighbor' : ' is-dim'}`}
-                  transform={`translate(${p.x}, ${p.y})`}
-                  onPointerEnter={() => setHoveredId(node.id)}
-                  onPointerLeave={() => setHoveredId(null)}
-                  onClick={() => setSelectedNodeId(node.id)}
-                  onDoubleClick={() => { if (node.file) onOpen(node.file); }}>
-                  {isFocus && <circle r={r + 5.5} className="kos-graph-focus-ring" />}
-                  <circle r={r} fill={isGhost ? 'var(--w-surface)' : fill} stroke={isGhost ? 'var(--w-muted)' : isFocus ? 'var(--w-nothing-red)' : 'var(--w-surface)'} strokeWidth={isGhost ? 1.5 : 1.5} strokeDasharray={isGhost ? '2.5 2' : undefined} />
-                  {showLabelFor(node, isNeighbor) && (
-                    <text y={r + 13} textAnchor="middle" className={`kos-graph-label${isFocus ? ' is-focus' : ''}`}>
-                      {node.label.length > 22 ? `${node.label.slice(0, 21)}…` : node.label}
-                    </text>
-                  )}
-                </g>;
-              })}
-            </g>
-          </svg>
+          <canvas
+            ref={canvasRef}
+            className="kos-graph-canvas-el"
+            role="img"
+            aria-label="Umeda 个人知识图谱力导向网络"
+            onPointerDown={e => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              if (e.pointerType === 'touch') {
+                activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (activeTouchesRef.current.size === 2) {
+                  // Switch cleanly into two-finger touch pinch/pan.
+                  if (nodeDrag.current) {
+                    const b = simNodeByIdRef.current.get(nodeDrag.current.id);
+                    if (b) { b.fx = null; b.fy = null; }
+                    nodeDrag.current = null;
+                    simRef.current?.alphaTarget(0);
+                  }
+                  panDrag.current = null;
+                  const [p1, p2] = [...activeTouchesRef.current.values()];
+                  pinchStartRef.current = {
+                    dist: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+                    cx: (p1.x + p2.x) / 2,
+                    cy: (p1.y + p2.y) / 2,
+                    zoom: zoomRef.current,
+                    panX: panRef.current.x,
+                    panY: panRef.current.y,
+                  };
+                  return;
+                }
+              }
+              const hit = hitTestNode(e.clientX, e.clientY);
+              if (hit) {
+                const body = simNodeByIdRef.current.get(hit.id);
+                if (body) { body.fx = body.x; body.fy = body.y; }
+                nodeDrag.current = { id: hit.id, startX: e.clientX, startY: e.clientY, moved: false };
+                return;
+              }
+              panDrag.current = { x: e.clientX, y: e.clientY, px: panRef.current.x, py: panRef.current.y };
+            }}
+            onPointerMove={e => {
+              if (e.pointerType === 'touch' && activeTouchesRef.current.has(e.pointerId)) {
+                activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (activeTouchesRef.current.size === 2 && pinchStartRef.current) {
+                  const [p1, p2] = [...activeTouchesRef.current.values()];
+                  const start = pinchStartRef.current;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const curDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+                  const curCx = (p1.x + p2.x) / 2 - rect.left;
+                  const curCy = (p1.y + p2.y) / 2 - rect.top;
+                  const startCx = start.cx - rect.left;
+                  const startCy = start.cy - rect.top;
+                  const nextZ = Math.max(0.25, Math.min(3.2, Number((start.zoom * (curDist / start.dist)).toFixed(3))));
+                  const wx = (startCx - (rect.width / 2 + start.panX)) / start.zoom;
+                  const wy = (startCy - (rect.height / 2 + start.panY)) / start.zoom;
+                  const nextPan = { x: curCx - rect.width / 2 - wx * nextZ, y: curCy - rect.height / 2 - wy * nextZ };
+                  userMovedCameraRef.current = true;
+                  zoomRef.current = nextZ;
+                  panRef.current = nextPan;
+                  renderCanvas();
+                  setZoom(nextZ);
+                  setPan(nextPan);
+                  return;
+                }
+              }
+              if (nodeDrag.current) {
+                const dx = e.clientX - nodeDrag.current.startX;
+                const dy = e.clientY - nodeDrag.current.startY;
+                if (!nodeDrag.current.moved && Math.hypot(dx, dy) > 4) {
+                  nodeDrag.current.moved = true;
+                  simRef.current?.alphaTarget(0.26).restart();
+                  ensureSimLoop();
+                }
+                if (nodeDrag.current.moved) {
+                  const pt = clientToWorld(e.clientX, e.clientY);
+                  const body = simNodeByIdRef.current.get(nodeDrag.current.id);
+                  if (body) { body.fx = pt.x; body.fy = pt.y; body.x = pt.x; body.y = pt.y; }
+                  renderCanvas();
+                }
+                return;
+              }
+              if (panDrag.current) {
+                userMovedCameraRef.current = true;
+                const nextPan = { x: panDrag.current.px + (e.clientX - panDrag.current.x), y: panDrag.current.py + (e.clientY - panDrag.current.y) };
+                panRef.current = nextPan;
+                renderCanvas();
+                setPan(nextPan);
+                return;
+              }
+              const hit = hitTestNode(e.clientX, e.clientY);
+              setHoveredId(prev => (prev === (hit?.id ?? null) ? prev : (hit?.id ?? null)));
+            }}
+            onPointerUp={e => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+              if (e.pointerType === 'touch') {
+                activeTouchesRef.current.delete(e.pointerId);
+                if (activeTouchesRef.current.size < 2) pinchStartRef.current = null;
+              }
+              if (nodeDrag.current) {
+                const { id, moved } = nodeDrag.current;
+                const body = simNodeByIdRef.current.get(id);
+                if (body) { body.fx = null; body.fy = null; }
+                nodeDrag.current = null;
+                if (moved) {
+                  simRef.current?.alphaTarget(0);
+                  ensureSimLoop();
+                } else {
+                  setSelectedNodeId(id);
+                  const now = Date.now();
+                  if (lastClickRef.current && lastClickRef.current.id === id && now - lastClickRef.current.time < 320) {
+                    lastClickRef.current = null;
+                    const clicked = rawGraph.nodes.find(n => n.id === id);
+                    if (clicked?.file) onOpen(clicked.file);
+                    else if (clicked?.kind === 'ghost') void createGhostCard(clicked);
+                  } else {
+                    lastClickRef.current = { id, time: now };
+                  }
+                }
+              }
+              if (panDrag.current) {
+                const moved = Math.hypot(e.clientX - panDrag.current.x, e.clientY - panDrag.current.y) > 4;
+                if (!moved) setSelectedNodeId(null);
+              }
+              panDrag.current = null;
+            }}
+            onPointerCancel={e => {
+              if (e.pointerType === 'touch') {
+                activeTouchesRef.current.delete(e.pointerId);
+                if (activeTouchesRef.current.size < 2) pinchStartRef.current = null;
+              }
+              if (nodeDrag.current) {
+                const body = simNodeByIdRef.current.get(nodeDrag.current.id);
+                if (body) { body.fx = null; body.fy = null; }
+                nodeDrag.current = null;
+                simRef.current?.alphaTarget(0);
+              }
+              panDrag.current = null;
+            }}
+            onPointerLeave={() => {
+              if (!nodeDrag.current && !panDrag.current) setHoveredId(null);
+            }}
+          />
         )}
 
-        {/* Desktop/iPad floating read-only node preview card */}
         {activeNode && <aside className="kos-graph-preview" aria-label="节点微预览">
           <div className="kos-graph-preview-head">
-            <span className="kos-graph-kind-pill"><i style={{ background: nodeColor(activeNode) }} aria-hidden="true" />{kindLabel(activeNode.kind)}</span>
+            <span className="kos-graph-kind-pill"><i style={{ background: nodeColorVar(activeNode) }} aria-hidden="true" />{kindLabel(activeNode.kind)}</span>
             <span className="kos-graph-link-counts">{activeNode.outLinks} 出链 · {activeNode.inLinks} 反链</span>
           </div>
           <h3>{activeNode.label}</h3>
           {activeNode.excerpt && <p>{activeNode.excerpt}</p>}
-          {activeNode.file && <button type="button" className="kos-graph-open-btn" onClick={() => onOpen(activeNode.file!)}>打开文档 →</button>}
+          <div className="kos-graph-preview-actions">
+            {activeNode.file && <button type="button" className="kos-graph-open-btn" onClick={() => onOpen(activeNode.file!)}>打开文档 →</button>}
+            {activeNode.kind === 'ghost' && activeNode.ghostRef && (
+              <button type="button" className="kos-graph-open-btn" disabled={creatingGhost} onClick={() => void createGhostCard(activeNode)}>
+                {creatingGhost ? '…' : `+ ${t('graphCreateGhost')}`}
+              </button>
+            )}
+            {scope === 'global' && <button type="button" className="kos-graph-local-btn" onClick={() => { setSelectedNodeId(activeNode.id); setScope('local'); }}>局部图谱</button>}
+          </div>
         </aside>}
 
-        {/* Bottom-left zoom controls & legend */}
         <div className="kos-graph-controls">
           <div className="kos-graph-zoom">
-            <button type="button" aria-label="缩小" onClick={() => setZoom(z => Math.max(0.45, Number((z - 0.15).toFixed(2))))}>−</button>
+            <button type="button" aria-label="缩小" onClick={() => setZoom(z => Math.max(0.25, Number((z * 0.85).toFixed(2))))}>−</button>
             <span>{Math.round(zoom * 100)}%</span>
-            <button type="button" aria-label="放大" onClick={() => setZoom(z => Math.min(2.4, Number((z + 0.15).toFixed(2))))}>+</button>
-            <button type="button" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}>适应全部</button>
+            <button type="button" aria-label="放大" onClick={() => setZoom(z => Math.min(3.2, Number((z * 1.18).toFixed(2))))}>+</button>
+            <button type="button" onClick={() => { userMovedCameraRef.current = false; fitAll(); }}>适应全部</button>
           </div>
           <div className="kos-graph-legend" aria-hidden="true">
             <span><i style={{ background: 'var(--w-cat-blue)' }} />笔记</span>
             <span><i style={{ background: 'var(--w-cat-brown)' }} />资料</span>
             <span><i style={{ background: 'var(--w-cat-moss)' }} />摘录</span>
+            <span><i style={{ background: 'var(--w-cat-teal)' }} />白板</span>
             <span><i style={{ background: 'var(--w-cat-lotus)' }} />标签</span>
             <span><i className="ghost" />未创建</span>
           </div>
         </div>
       </div>
 
-      {/* Desktop / iPad floating Obsidian Settings drawer */}
       {drawerOpen && <aside className="kos-graph-drawer" aria-label="图谱设置">
         <header>
           <h2>图谱设置</h2>
@@ -565,7 +1260,6 @@ export function KnowledgeGraph({
         <div className="kos-graph-drawer-body">{renderSettingsContent('all')}</div>
       </aside>}
 
-      {/* iOS compact native-style bottom half-sheet (shown on narrow screens via CSS) */}
       <aside className="kos-graph-mobile-sheet" aria-label="节点详情与图谱设置">
         <div className="kos-sheet-grabber" aria-hidden="true" />
         <div className="kos-sheet-tabs" role="tablist">
@@ -576,7 +1270,7 @@ export function KnowledgeGraph({
         <div className="kos-sheet-body">
           {mobileSheetTab === 'node' ? (activeNode ? <>
             <div className="kos-graph-preview-head">
-              <span className="kos-graph-kind-pill"><i style={{ background: nodeColor(activeNode) }} aria-hidden="true" />{kindLabel(activeNode.kind)}</span>
+              <span className="kos-graph-kind-pill"><i style={{ background: nodeColorVar(activeNode) }} aria-hidden="true" />{kindLabel(activeNode.kind)}</span>
               <span className="kos-graph-link-counts">{activeNode.outLinks} 出链 · {activeNode.inLinks} 反链</span>
             </div>
             <h3>{activeNode.label}</h3>
@@ -585,6 +1279,11 @@ export function KnowledgeGraph({
               {activeNeighbors.map(n => <button key={n.id} type="button" onClick={() => setSelectedNodeId(n.id)}>{n.label}</button>)}
             </div>}
             {activeNode.file && <button type="button" className="kos-sheet-primary" onClick={() => onOpen(activeNode.file!)}>打开文档</button>}
+            {activeNode.kind === 'ghost' && activeNode.ghostRef && (
+              <button type="button" className="kos-sheet-primary" disabled={creatingGhost} onClick={() => void createGhostCard(activeNode)}>
+                {creatingGhost ? '…' : t('graphCreateGhost')}
+              </button>
+            )}
           </> : <p>点击星图中的任意节点查看详情</p>) : renderSettingsContent(mobileSheetTab)}
         </div>
       </aside>

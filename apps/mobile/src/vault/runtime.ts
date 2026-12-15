@@ -30,13 +30,14 @@ export function mobileLibrary(): Session | null {
   const service = new LibraryService({ async call<T>(operation: string, raw?: unknown): Promise<T> {
     if (!valid()) throw new Error('STALE_LIBRARY_SCOPE');
     const payload = (raw ?? {}) as Record<string, any>;
-    if (operation === 'info') return { namespace: scope, atomic: true, contentSearch: true, storageReport: true } as T;
+    if (operation === 'info') return { namespace: scope, atomic: true, contentSearch: true, indexedTexts: true, storageReport: true } as T;
     if (operation === 'get') return await storage.get(payload.key) as T;
     if (operation === 'set') { await storage.set(payload.key, payload.value); return undefined as T; }
     if (operation === 'remove') { await storage.set(payload.key, null); return undefined as T; }
     if (operation === 'commit') { await storage.commit(payload.entries, valid); return undefined as T; }
     if (operation === 'storageReport') return await storage.report(payload.namespace, payload.pinnedKeys) as T;
     if (operation === 'contentSearch') return await storage.search(payload.keys, payload.query) as T;
+    if (operation === 'readIndexedTexts') return await storage.readTexts(payload.keys) as T;
     if (operation !== 'http' || AppState.currentState !== 'active') throw new Error('LIBRARY_PAUSED');
     if (typeof payload.path !== 'string' || !/^\/api\/vaults(?:[/?]|$)/.test(payload.path) || payload.path.includes('..')) throw new Error('INVALID_LIBRARY_PATH');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 90_000);

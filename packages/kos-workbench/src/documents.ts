@@ -52,9 +52,37 @@ export function displayTitle(file: VaultSummary): string {
   const heading = /^#\s+(.+)$/m.exec(file.excerpt)?.[1];
   return heading ?? file.path.split('/').at(-1)!.replace(/\.(md|canvas)$/i, '');
 }
+export interface ParsedWikilink {
+  raw: string;
+  path: string;
+  subpath?: string;
+  heading?: string;
+  blockId?: string;
+  alias?: string;
+}
+
+/** Parse Obsidian-compatible `[[path#heading|alias]]` or `[[path#^blockId|alias]]`. */
+export function parseWikilinkTarget(reference: string): ParsedWikilink {
+  const inner = reference.trim().replace(/^!?\[\[/, '').replace(/\]\]$/, '');
+  const pipe = inner.indexOf('|');
+  const targetPart = (pipe >= 0 ? inner.slice(0, pipe) : inner).trim();
+  const alias = pipe >= 0 ? inner.slice(pipe + 1).trim() || undefined : undefined;
+  const hash = targetPart.indexOf('#');
+  const path = (hash >= 0 ? targetPart.slice(0, hash) : targetPart).trim();
+  const subpath = hash >= 0 ? targetPart.slice(hash + 1).trim() || undefined : undefined;
+  const blockId = subpath?.startsWith('^') ? subpath.slice(1).trim() || undefined : undefined;
+  const heading = subpath && !subpath.startsWith('^') ? subpath : undefined;
+  return { raw: inner, path, ...(subpath ? { subpath } : {}), ...(heading ? { heading } : {}), ...(blockId ? { blockId } : {}), ...(alias ? { alias } : {}) };
+}
+
 /** Resolve wikilinks/relative links without admitting any path outside the selected Vault. */
 export function resolveReference(reference: string, from: string, files: VaultSummary[]): VaultSummary | undefined {
-  const clean = reference.replace(/^\[\[|\]\]$/g, '').split('|')[0].split('#')[0];
+  const parsed = parseWikilinkTarget(reference);
+  const clean = parsed.path;
+  if (!clean) {
+    if (parsed.subpath) return files.find(file => !file.deleted && file.path === from);
+    return undefined;
+  }
   let decoded: string;
   try { decoded = decodeURIComponent(clean); } catch { return; }
   if (!decoded || /^[a-z]+:|^\//i.test(decoded)) return;
@@ -68,6 +96,13 @@ export function resolveReference(reference: string, from: string, files: VaultSu
   if (exact) return exact;
   const aliases = files.filter(file => !file.deleted && file.aliases?.some(path => candidates.includes(path)));
   if (aliases.length === 1) return aliases[0];
-  const matches = files.filter(file => !file.deleted && file.path.split('/').at(-1)?.replace(/\.md$/i, '') === decoded.replace(/\.md$/i, ''));
-  return matches.length === 1 ? matches[0] : undefined;
+  const baseName = decoded.replace(/\.md$/i, '');
+  const matches = files.filter(file => !file.deleted && file.path.split('/').at(-1)?.replace(/\.md$/i, '') === baseName);
+  if (matches.length === 1) return matches[0];
+  if (!decoded.includes('/')) {
+    const lowered = baseName.toLocaleLowerCase();
+    const byTitle = files.filter(file => !file.deleted && displayTitle(file).trim().toLocaleLowerCase() === lowered);
+    if (byTitle.length === 1) return byTitle[0];
+  }
+  return undefined;
 }

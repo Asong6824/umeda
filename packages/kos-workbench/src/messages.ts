@@ -98,6 +98,16 @@ const zh = {
   zlibAgentPlaceholder: '想找什么书？例如：几本讲中国地方财政的书，最好是近五年的',
   zlibAgentSend: '交给 Agent', zlibAgentTaskTitle: '找书：交给 Agent',
   graph: '图谱', copy: '复制',
+  backlinksFilter: '筛选反向链接…', backlinksSortRecent: '按更新时间', backlinksSortName: '按名称', backlinksSortCount: '按引用次数',
+  backlinksExpandAll: '展开上下文', backlinksCollapseAll: '折叠上下文', backlinksOccurrences: '{n} 处',
+  backlinksInFrontmatter: '属性', backlinksEmbed: '嵌入',
+  unlinkedMentions: '未链接提及', noUnlinkedMentions: '没有未链接的提及', linkMentionAction: '转为双链', mentionLinked: '已转为双向链接', mentionLinkConflict: '源文档已变化，请刷新后再试',
+  outgoingLinks: '出链', noOutgoingLinks: '当前文档还没有向外链接', unresolvedLinks: '未创建的链接', createLinkedCard: '创建', linkedCardCreated: '已创建并打开卡片',
+  linkUnresolvedHint: '未创建 · 点击新建卡片',
+  graphDepth: '局部深度', graphDirection: '连线方向', graphDirBoth: '双向', graphDirOut: '仅出链', graphDirIn: '仅反链',
+  graphShowBoards: '白板关系', graphCenterForce: '向心引力', graphLinkForce: '连线拉力',
+  graphFullCoverage: '全文索引 {covered}/{total}', graphPartialCoverage: '本机全文 {covered}/{total}（其余按摘要）',
+  graphCreateGhost: '创建此卡片', graphDragHint: '可拖动节点调整位置',
 };
 type Key = keyof typeof zh;
 /** 找书界面的英文文案；与 zh 中同名键一一对应。 */
@@ -125,6 +135,16 @@ const zlibEn = {
 const en: Record<Key, string> = {
   ...zlibEn,
   graph: 'Graph', copy: 'Copy',
+  backlinksFilter: 'Filter backlinks…', backlinksSortRecent: 'Recently modified', backlinksSortName: 'Name', backlinksSortCount: 'Mention count',
+  backlinksExpandAll: 'Expand context', backlinksCollapseAll: 'Collapse context', backlinksOccurrences: '{n} mentions',
+  backlinksInFrontmatter: 'Property', backlinksEmbed: 'Embed',
+  unlinkedMentions: 'Unlinked mentions', noUnlinkedMentions: 'No unlinked mentions found', linkMentionAction: 'Link', mentionLinked: 'Converted to wikilink', mentionLinkConflict: 'Source note changed. Refresh and try again.',
+  outgoingLinks: 'Outgoing links', noOutgoingLinks: 'No outgoing links in this document', unresolvedLinks: 'Uncreated links', createLinkedCard: 'Create', linkedCardCreated: 'Created and opened note',
+  linkUnresolvedHint: 'Not created yet · Click to create',
+  graphDepth: 'Local depth', graphDirection: 'Link direction', graphDirBoth: 'Both', graphDirOut: 'Outgoing', graphDirIn: 'Incoming',
+  graphShowBoards: 'Whiteboard links', graphCenterForce: 'Center force', graphLinkForce: 'Link force',
+  graphFullCoverage: 'Full text {covered}/{total}', graphPartialCoverage: 'Local text {covered}/{total} (rest excerpt)',
+  graphCreateGhost: 'Create note', graphDragHint: 'Drag nodes to rearrange',
   deleteBoard: 'Delete Whiteboard', deleteBoardTitle: 'Delete “{name}”?',
   boardActions: 'Whiteboard Actions', renameBoard: 'Rename Whiteboard', saveBoardName: 'Save Name', boardRenamed: 'Whiteboard renamed',
   renameBoardInvalid: 'Enter a name that is not empty or made only of path and control characters.', renameBoardNeedsSync: 'The whiteboard is still syncing or has an unfinished move. Try again later.',

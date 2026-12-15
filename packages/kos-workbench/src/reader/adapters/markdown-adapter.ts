@@ -8,7 +8,12 @@ import { selectionWithin } from './selection';
 
 export class MarkdownReaderAdapter implements ReaderAdapter {
   readonly kind = 'markdown' as const;
-  constructor(private readonly text: string, private readonly onLink: (reference: string) => void, private readonly resolveImage?: (reference: string) => Promise<string | null>) {}
+  constructor(
+    private readonly text: string,
+    private readonly onLink: (reference: string, alias?: string) => void,
+    private readonly resolveImage?: (reference: string) => Promise<string | null>,
+    private readonly isLinkResolved?: (reference: string) => boolean,
+  ) {}
   async mount(input: ReaderAdapterMount) {
     const body = splitMarkdown(this.text).body;
     const wikiLabel = (rawPath: string, alias?: string) => {
@@ -30,8 +35,13 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
       for (const anchor of template.content.querySelectorAll('a')) {
         const href = anchor.getAttribute('href') ?? '';
         if (href.startsWith('wikilink:')) {
-          anchor.setAttribute('href', href.slice(9));
+          const decoded = href.slice(9);
+          anchor.setAttribute('href', decoded);
           anchor.classList.add('kos-wikilink');
+          if (this.isLinkResolved && !this.isLinkResolved(decodeURIComponent(decoded))) {
+            anchor.classList.add('is-unresolved');
+            anchor.setAttribute('title', t('linkUnresolvedHint'));
+          }
         } else if (/^https?:\/\//i.test(href)) {
           anchor.classList.add('kos-extlink');
         }
@@ -115,7 +125,10 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
       toc: [...input.container.querySelectorAll('h1,h2,h3,h4')].map((heading, i) => ({ id: `heading-${i}`, label: heading.textContent ?? '', target: `heading-${i}`, depth: Number(heading.tagName[1]) - 1 })) });
     const click = (event: MouseEvent) => {
       const link = (event.target as Element).closest('a'); if (!link) return;
-      event.preventDefault(); this.onLink(link.getAttribute('href') ?? '');
+      event.preventDefault();
+      const rawHref = link.getAttribute('href') ?? '';
+      const alias = link.classList.contains('kos-wikilink') ? (link.textContent?.trim() || undefined) : undefined;
+      this.onLink(rawHref, alias);
     };
     const selection = () => {
       const selected = selectionWithin(input.container, 'markdown', '');
@@ -128,11 +141,36 @@ export class MarkdownReaderAdapter implements ReaderAdapter {
     const scroller = input.container.parentElement;
     const scroll = () => emit();
     input.container.addEventListener('click', click); document.addEventListener('selectionchange', selection); scroller?.addEventListener('scroll', scroll, { passive: true });
+    const scrollToSubpath = (subpath: string) => {
+      const clean = subpath.trim();
+      if (!clean) return;
+      let targetEl: Element | null = null;
+      if (clean.startsWith('^')) {
+        const token = clean;
+        const blocks = [...input.container.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, h5, h6, pre')];
+        targetEl = blocks.find(el => (el.textContent ?? '').includes(token)) ?? null;
+      } else {
+        const needle = clean.toLocaleLowerCase().replace(/\s+/g, ' ');
+        const headings = [...input.container.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+        targetEl = headings.find(h => (h.textContent ?? '').trim().toLocaleLowerCase().replace(/\s+/g, ' ') === needle)
+          ?? headings.find(h => (h.textContent ?? '').trim().toLocaleLowerCase().includes(needle))
+          ?? null;
+      }
+      if (!targetEl) return;
+      targetEl.scrollIntoView({ block: 'center' });
+      targetEl.classList.add('reader-target-flash');
+      setTimeout(() => targetEl?.classList.remove('reader-target-flash'), 1600);
+    };
     if (input.initialLocation?.startsWith('scroll:') && scroller) requestAnimationFrame(() => { scroller.scrollTop = Number(input.initialLocation!.slice(7)) || 0; });
+    else if (input.initialLocation?.startsWith('subpath:')) requestAnimationFrame(() => scrollToSubpath(input.initialLocation!.slice(8)));
     emit();
     return {
       previous: async () => undefined, next: async () => undefined,
       goTo: async (target: string) => {
+        if (target.startsWith('subpath:')) {
+          scrollToSubpath(target.slice(8));
+          return;
+        }
         if (target.startsWith('search:')) {
           const [, rawIndex, ...encoded] = target.split(':'), occurrence = Number(rawIndex), query = decodeURIComponent(encoded.join(':'));
           render();

@@ -5,7 +5,7 @@ import type { ShelfEdit } from '../bookshelf/state';
 import type { WorkRetirementItem } from './workRetirement';
 
 export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
-  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'retireWorkDocuments';
+  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'retireWorkDocuments';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
 /** Domain boundary shared by desktop and mobile hosts. No arbitrary method invocation. */
@@ -78,6 +78,9 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   if (command === 'search') {
     if (typeof args.query !== 'string' || args.query.length > 200) throw new Error('INVALID_LIBRARY_SEARCH');
     return service.search(args.vaultId, args.query);
+  }
+  if (command === 'linkIndex') {
+    return service.linkIndex(args.vaultId);
   }
   if (command === 'pinOffline' || command === 'cancelOffline') {
     if ((args.path !== undefined && !isVaultPath(args.path)) || (command === 'cancelOffline' && !isVaultPath(args.path))) throw new Error('INVALID_LIBRARY_PATH');

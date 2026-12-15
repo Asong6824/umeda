@@ -18,7 +18,7 @@ import { TagFilter } from './TagFilter';
 import { DeleteWhiteboard } from './LibraryTools';
 import { WhiteboardEntry } from './WhiteboardEntry';
 import { KnowledgeGraph } from './KnowledgeGraph';
-import { stripWikiBrackets } from './LiveMarkdownEditor';
+import { BacklinksPanel, OutgoingLinksPanel } from './LinkPanels';
 
 export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'graph' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
 type View = KnowledgeView;
@@ -241,7 +241,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {snapshot.error && <div className="error-notice" role="alert">{snapshot.error}</div>}
       {!snapshot.loading && !snapshot.catalog.vaults.length ? <div className="empty"><h1>{t('noVault')}</h1><p>{t('noVaultHint')}</p></div> : <>
       {view === 'graph' ? (
-        <KnowledgeGraph files={files} cards={cards} selectedFile={selected} onOpen={open} />
+        <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} onOpen={open} notice={setNotice} />
       ) : view === 'whiteboards' ? <div className="whiteboard-workspace">
         {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
         {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
@@ -261,7 +261,8 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       </>}
     </main>
     {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
-      {!selected.deleted && /\.md$/i.test(selected.path) && <Backlinks key={selected.path} repository={repository} selected={selected} open={open} />}
+      {!selected.deleted && <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
+      {!selected.deleted && /\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
       {!selected.deleted && <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />}
     </aside>}
     </div>
@@ -310,22 +311,4 @@ function CardLocations({ repository, boards, selected, files, choose }: { reposi
     return () => { alive = false; };
   }, [repository, boards, selected.path]);
   return <details className="card-locations"><summary>{t('cardLocations')}</summary>{failed && <p>{t('readError')}</p>}{!locations.length && !failed && <p>{t('noBoardLocations')}</p>}{locations.map(value => <button key={value.board.path} onClick={() => choose(value.board, value.id)}>{displayTitle(value.board)}</button>)}</details>;
-}
-function Backlinks({ repository, selected, open }: { repository: CardRepository; selected: VaultSummary; open(file: VaultSummary): void }) {
-  const [state, setState] = useState<Awaited<ReturnType<CardRepository['backlinks']>> | null>(null), [failed, setFailed] = useState(false), [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    // Read only when the owner opens the panel; never scan the library in the background.
-    if (!expanded) return;
-    let alive = true; setFailed(false);
-    void repository.backlinks(selected).then(value => { if (alive) setState(value); }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, [repository, selected.path, selected.hash, expanded]);
-  return <details className="card-locations card-backlinks" onToggle={event => setExpanded((event.currentTarget as HTMLDetailsElement).open)}>
-    <summary>{t('backlinks')}{state ? ` · ${state.links.length}` : ''}</summary>
-    {failed && <p>{t('readError')}</p>}
-    {expanded && !state && !failed && <p>{t('processing')}</p>}
-    {state && !state.links.length && <p>{t('noBacklinks')}</p>}
-    {state?.links.map(link => <button key={link.file.path} className="backlink" onClick={() => open(link.file)}><strong>{displayTitle(link.file)}</strong><small>{link.snippet.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, p: string, a?: string) => stripWikiBrackets(p, a))}</small></button>)}
-    {state && state.covered < state.total && <small>{t('backlinksCoverage').replace('{covered}', String(state.covered)).replace('{total}', String(state.total))}</small>}
-  </details>;
 }

@@ -1,11 +1,11 @@
 import type { VaultSummary } from '@cindy/device-link';
-import { displayTitle, EDIT_MAX_BYTES, parseMetadata, patchMarkdown, splitMarkdown } from '../documents';
+import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
 import { REVIEWS_ROOT, isSystemPath } from '../library/paths';
 import type { LibraryModel } from '../library/model';
 import { encodeText } from '../library/encoding';
 import { t } from '../messages';
-import { backlinksFrom, linkSearchTerm } from './links';
+import { backlinkGroupsFrom, extractOutgoingLinks, findUnlinkedMentions, linkSearchTerms, replaceMentionWithWikilink, wikilinkLabel, type BacklinkGroup, type OutgoingLinksResult, type UnlinkedMention } from './links';
 import { appendResourceEntry, findResourceNote, HUMAN_SECTION, linkSplitCard, parseResourceEntries, resourceNotePath, resourceNoteSource } from './resourceNote';
 import { cardRef, contentDigest, isCanvasPath, resolveCard, needsReview, parseWhiteboard, readBoardText, serializeCanvas, type Whiteboard } from './model';
 
@@ -70,17 +70,104 @@ export class CardRepository {
     return card;
   }
   /**
-   * Cards that link here. The local full-text index narrows candidates (it only covers
-   * text already on this device), then each candidate is read and its links resolved,
-   * so a mere mention of the name never counts. Coverage is returned, never implied.
+   * Cards that link here, using the full local link index (including frontmatter,
+   * embeds, historical aliases, and multi-occurrence snippets). Coverage is returned honestly.
    */
-  async backlinks(target: VaultSummary) {
-    const files = this.library.files(this.vaultId), found = await this.library.search(this.vaultId, linkSearchTerm(target).slice(0, 200));
+  async backlinks(target: VaultSummary): Promise<{
+    groups: BacklinkGroup[];
+    links: Array<{ file: VaultSummary; snippet: string }>;
+    totalOccurrences: number;
+    covered: number;
+    total: number;
+    more: boolean;
+  }> {
+    const files = this.library.files(this.vaultId);
+    const fileByPath = new Map(files.map(file => [file.path, file]));
+    const index = await this.library.linkIndex(this.vaultId);
+    const matchingDocs = index.documents.filter(doc =>
+      doc.path !== target.path
+      && doc.links.some(link => resolveReference(link.reference, doc.path, files)?.path === target.path),
+    );
     const candidates: Array<{ file: VaultSummary; text: string }> = [];
-    for (const hit of found.hits.filter(hit => /\.md$/i.test(hit.file.path) && hit.file.path !== target.path && !isSystemPath(hit.file.path)).slice(0, 60)) {
-      try { candidates.push({ file: hit.file, text: await this.readCurrentText(hit.file) }); } catch { /* Unreadable now; coverage stays honest below. */ }
+    for (const doc of matchingDocs.slice(0, 200)) {
+      const file = fileByPath.get(doc.path);
+      if (!file || file.deleted) continue;
+      if (doc.source === 'excerpt') {
+        const fallback = file.frontmatter ? `---\n${file.frontmatter}\n---\n${file.excerpt}` : file.excerpt;
+        candidates.push({ file, text: fallback });
+        continue;
+      }
+      try {
+        candidates.push({ file, text: await this.readCurrentText(file) });
+      } catch {
+        const fallback = file.frontmatter ? `---\n${file.frontmatter}\n---\n${file.excerpt}` : file.excerpt;
+        candidates.push({ file, text: fallback });
+      }
     }
-    return { links: backlinksFrom(target, candidates, files), covered: found.covered, total: found.total, more: found.more || found.hits.length > 60 };
+    const groups = backlinkGroupsFrom(target, candidates, files);
+    const totalOccurrences = groups.reduce((sum, group) => sum + group.occurrences.length, 0);
+    return {
+      groups,
+      links: groups.map(({ file, snippet }) => ({ file, snippet })),
+      totalOccurrences,
+      covered: index.covered,
+      total: index.total,
+      more: matchingDocs.length > 200,
+    };
+  }
+  /** Find plain-text mentions of the target's title across local documents that are not yet wikilinks. */
+  async unlinkedMentions(target: VaultSummary): Promise<{
+    mentions: UnlinkedMention[];
+    covered: number;
+    total: number;
+    more: boolean;
+  }> {
+    const terms = linkSearchTerms(target);
+    if (!terms.length) return { mentions: [], covered: 0, total: 0, more: false };
+    const candidateFiles = new Map<string, VaultSummary>();
+    let covered = 0, total = 0, more = false;
+    for (const term of terms.slice(0, 3)) {
+      const found = await this.library.search(this.vaultId, term.slice(0, 200));
+      covered = Math.max(covered, found.covered);
+      total = Math.max(total, found.total);
+      if (found.more) more = true;
+      for (const hit of found.hits) {
+        if (!/\.md$/i.test(hit.file.path) || hit.file.path === target.path || hit.file.deleted || isSystemPath(hit.file.path)) continue;
+        candidateFiles.set(hit.file.path, hit.file);
+      }
+    }
+    const candidates: Array<{ file: VaultSummary; text: string }> = [];
+    for (const file of [...candidateFiles.values()].slice(0, 80)) {
+      try { candidates.push({ file, text: await this.readCurrentText(file) }); } catch { /* Unreadable now; skip safely. */ }
+    }
+    return {
+      mentions: findUnlinkedMentions(target, candidates),
+      covered,
+      total,
+      more: more || candidateFiles.size > 80,
+    };
+  }
+  /** Explicitly convert one verified plain-text mention into a wikilink through the durable edit queue. */
+  async linkMention(sourceFile: VaultSummary, mention: Pick<UnlinkedMention, 'docStart' | 'docEnd' | 'term'>, target: VaultSummary): Promise<void> {
+    const latest = this.library.files(this.vaultId).find(item => item.path === sourceFile.path && !item.deleted) ?? sourceFile;
+    const text = await this.readCurrentText(latest);
+    const updated = replaceMentionWithWikilink(text, mention.docStart, mention.docEnd, mention.term, target);
+    await this.saveEdit(latest, latest.revision, updated);
+  }
+  /** Resolved and unresolved outgoing wikilinks from a Markdown document. */
+  async outgoingLinks(sourceFile: VaultSummary, preloadedText?: string): Promise<OutgoingLinksResult> {
+    if (!/\.md$/i.test(sourceFile.path)) return { resolved: [], unresolved: [] };
+    const text = preloadedText ?? await this.readCurrentText(sourceFile);
+    return extractOutgoingLinks(sourceFile, text, this.library.files(this.vaultId));
+  }
+  /** Create a new note card from an unresolved wikilink or Ghost graph node. */
+  async createLinkedNote(reference: string, label?: string): Promise<VaultSummary> {
+    const files = this.library.files(this.vaultId);
+    const existing = resolveReference(reference, '', files);
+    if (existing) return existing;
+    const parsed = parseWikilinkTarget(reference);
+    const title = (label?.trim() || wikilinkLabel(parsed.path || reference)).slice(0, 160);
+    return this.createNote(title || '未命名笔记', '');
   }
   /** JSON Canvas file named after the board, so Obsidian and other canvas tools show the same title. */
   async createBoard(title: string) {

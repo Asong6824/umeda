@@ -53,7 +53,36 @@ export interface WorkbenchSnapshot {
 export interface OfflineFile { vaultId: string; path: string; documentId?: string; hash?: string; status: 'pending' | 'ready' | 'error' }
 export interface SearchResults { hits: Array<{ file: VaultSummary; snippet: string; location?: string; label?: string }>; covered: number; total: number; more: boolean }
 
-export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'pinOffline' | 'cancelOffline'>;
+export interface IndexedLinkRef {
+  reference: string;
+  path: string;
+  subpath?: string;
+  label?: string;
+  embed: boolean;
+  inFrontmatter: boolean;
+}
+
+export interface VaultLinkDocument {
+  path: string;
+  source: 'full' | 'pending' | 'excerpt';
+  links: IndexedLinkRef[];
+}
+
+export interface VaultBoardLinkEdge {
+  source: string;
+  target: string;
+  kind: 'board-contains' | 'board-link';
+  label?: string;
+}
+
+export interface VaultLinkIndex {
+  documents: VaultLinkDocument[];
+  boardEdges: VaultBoardLinkEdge[];
+  covered: number;
+  total: number;
+}
+
+export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline'>;
 
 export function filesFromSnapshot(snapshot: WorkbenchSnapshot, vaultId: string): VaultSummary[] {
     const files = new Map(

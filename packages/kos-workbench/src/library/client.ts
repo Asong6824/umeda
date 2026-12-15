@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@cindy/device-link';
-import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type StorageReport, type BookTextPart } from './model';
+import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
@@ -40,6 +40,7 @@ export class LibraryClient implements LibraryModel {
     this.accept(result.snapshot); return result.classification;
   }
   async search(vaultId: string, query: string) { await this.ready(); return this.command<SearchResults>('search', { vaultId, query }); }
+  async linkIndex(vaultId: string) { await this.ready(); return this.command<VaultLinkIndex>('linkIndex', { vaultId }); }
   async pinOffline(vaultId: string, path?: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('pinOffline', { vaultId, path })); }
   async cancelOffline(vaultId: string, path: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('cancelOffline', { vaultId, path })); }
   async refresh() { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('refresh')); }

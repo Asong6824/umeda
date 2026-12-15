@@ -1,5 +1,5 @@
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { ReactFlow, ReactFlowProvider, Handle, Position, NodeResizer, Background, Controls, MarkerType, applyNodeChanges, useReactFlow, type Node, type NodeProps, type Edge } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Handle, Position, NodeResizer, Background, Controls, MarkerType, PanOnScrollMode, applyNodeChanges, useReactFlow, type Node, type NodeProps, type Edge } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
@@ -43,6 +43,7 @@ const CardNode = memo(function CardNode({ data, selected }: NodeProps<CanvasNode
 const nodeTypes = { card: CardNode };
 /** Keeps card text readable when fitting many cards; the owner can still zoom out manually. */
 const MIN_FIT_ZOOM = 0.6;
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
 
 export function Whiteboard(props: { store: LibraryModel; vaultId: string; file: VaultSummary; files: VaultSummary[]; addFile: VaultSummary | null; added(): void; open(file: VaultSummary): void; notice(message: string): void; focusCard?: string; editorRef?: Ref<{ flush(): Promise<void> }> }) {
   return <ReactFlowProvider><Canvas key={`${props.vaultId}:${props.file.path}`} {...props} /></ReactFlowProvider>;
@@ -204,6 +205,7 @@ function Canvas({ store, vaultId, file, files, addFile, added, open, notice, foc
       if (source) add('card', source, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }}>
       <ReactFlow<CanvasNode> nodes={nodes} edges={edges} nodeTypes={nodeTypes} elevateNodesOnSelect={false} fitView fitViewOptions={{ maxZoom: 1, minZoom: MIN_FIT_ZOOM }} minZoom={0.15} maxZoom={2.5}
+        panOnScroll={IS_MAC} panOnScrollMode={PanOnScrollMode.Free} zoomOnPinch zoomActivationKeyCode={['Meta', 'Control']}
         ariaLabelConfig={{ 'controls.zoomIn.ariaLabel': t('zoomIn'), 'controls.zoomOut.ariaLabel': t('zoomOut'), 'controls.fitView.ariaLabel': t('fitCanvas') }}
         onNodesChange={changes => {
           setNodes(previous => {
