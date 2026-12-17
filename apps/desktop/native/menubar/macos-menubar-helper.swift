@@ -268,7 +268,8 @@ enum Palette {
   /// Shared by the menu-bar dot and its explanation inside the panel.
   private static let remoteControlValue: UInt32 = 0xFF9F0A
   static let remoteControlHex = String(format: "#%06X", remoteControlValue)
-  static let remoteControl = Color(nsColor: hex(remoteControlValue))
+  static let remoteControlNSColor = hex(remoteControlValue)
+  static let remoteControl = Color(nsColor: remoteControlNSColor)
   static let error = Color(nsColor: hex(0xEF4444))
   static let focus = Color(nsColor: hex(0x417CDD))
   static let claude = Color(nsColor: hex(0xD97757))
@@ -430,88 +431,78 @@ enum Logos {
   private static let lightControlledStatusIcon = makeStatusIcon(dark: false, controlled: true)
   private static let darkControlledStatusIcon = makeStatusIcon(dark: true, controlled: true)
 
+  /// Pure-vector S2 sea otter side-profile silhouette for the 18pt menu bar.
+  /// Drawn via native CoreGraphics `NSImage(size:flipped:drawingHandler:)` (no SVG `<mask>`)
+  /// so macOS renders crisp vectors at full 2x/3x Retina resolution without 1x mask blur.
   private static func makeStatusIcon(dark: Bool, controlled: Bool = false) -> NSImage? {
-    let silhouette = dark ? "#ffffff" : "#000000"
-    let strand = dark ? "#686868" : "#bdbdbd"
-    let earring = "M 10.22879,11.96118 L 13.40721,13.91787 L 13.40721,14.65125 L 10.22879,16.60782 L 10.22879,15.50708 L 12.30648,14.28390 L 10.22879,13.06192 L 10.22879,11.96118 Z"
-    // Gray overlays sit on the opaque silhouette rather than cutting holes in it.
-    let hairStrands = """
-    <path fill="\(strand)" fill-opacity="0.58" d="
-    M 17.700,4.600 L 17.423,4.473 L 17.142,4.366 L 16.861,4.275 L 16.578,4.200 L 16.295,4.139 L 16.012,4.094
-    L 15.729,4.063 L 15.446,4.047 L 15.164,4.044 L 14.883,4.056 L 14.604,4.081 L 14.327,4.119 L 14.051,4.171
-    L 13.779,4.235 L 13.509,4.311 L 13.243,4.399 L 12.980,4.498 L 12.721,4.609 L 12.466,4.730 L 12.216,4.862
-    L 11.970,5.003 L 11.730,5.154 L 11.494,5.314 L 11.264,5.482 L 11.040,5.658 L 10.822,5.843 L 10.610,6.034
-    L 10.404,6.233 L 10.205,6.438 L 10.012,6.649 L 9.826,6.865 L 9.647,7.087 L 9.476,7.313 L 9.312,7.544 L
-    9.156,7.779 L 9.007,8.017 L 8.866,8.259 L 8.734,8.503 L 8.611,8.750 L 8.500,9.000 L 8.500,9.000 L
-    8.651,8.772 L 8.805,8.546 L 8.965,8.321 L 9.129,8.100 L 9.300,7.882 L 9.475,7.668 L 9.656,7.458 L
-    9.842,7.252 L 10.033,7.051 L 10.229,6.855 L 10.429,6.663 L 10.634,6.477 L 10.842,6.297 L 11.055,6.122 L
-    11.272,5.954 L 11.493,5.792 L 11.717,5.636 L 11.944,5.488 L 12.175,5.347 L 12.409,5.213 L 12.647,5.088 L
-    12.887,4.970 L 13.130,4.860 L 13.377,4.760 L 13.626,4.668 L 13.878,4.585 L 14.132,4.512 L 14.390,4.449 L
-    14.650,4.396 L 14.914,4.353 L 15.180,4.322 L 15.448,4.302 L 15.720,4.294 L 15.994,4.298 L 16.271,4.315 L
-    16.551,4.345 L 16.834,4.389 L 17.120,4.446 L 17.408,4.517 L 17.700,4.600 Z
-    "/>
-    <path fill="\(strand)" fill-opacity="0.48" d="
-    M 7.600,10.600 L 7.481,10.754 L 7.369,10.910 L 7.262,11.064 L 7.160,11.219 L 7.063,11.372 L 6.971,11.525
-    L 6.883,11.677 L 6.800,11.829 L 6.722,11.980 L 6.649,12.130 L 6.581,12.280 L 6.519,12.429 L 6.461,12.577
-    L 6.409,12.724 L 6.362,12.871 L 6.321,13.018 L 6.285,13.163 L 6.255,13.308 L 6.230,13.452 L 6.212,13.595
-    L 6.199,13.737 L 6.192,13.877 L 6.192,14.017 L 6.197,14.155 L 6.209,14.292 L 6.226,14.428 L 6.250,14.561
-    L 6.280,14.693 L 6.316,14.823 L 6.357,14.951 L 6.405,15.077 L 6.459,15.200 L 6.519,15.322 L 6.584,15.441
-    L 6.655,15.557 L 6.732,15.671 L 6.815,15.783 L 6.903,15.892 L 6.998,15.998 L 7.100,16.100 L 7.100,16.100
-    L 7.028,15.976 L 6.959,15.854 L 6.895,15.732 L 6.837,15.611 L 6.784,15.489 L 6.736,15.368 L 6.693,15.247
-    L 6.655,15.126 L 6.621,15.005 L 6.593,14.883 L 6.568,14.762 L 6.549,14.640 L 6.533,14.517 L 6.522,14.393
-    L 6.515,14.269 L 6.512,14.144 L 6.512,14.018 L 6.517,13.890 L 6.526,13.761 L 6.538,13.630 L 6.555,13.498
-    L 6.575,13.364 L 6.599,13.229 L 6.627,13.091 L 6.658,12.952 L 6.694,12.810 L 6.734,12.667 L 6.777,12.521
-    L 6.824,12.373 L 6.876,12.223 L 6.931,12.071 L 6.990,11.917 L 7.053,11.760 L 7.120,11.601 L 7.191,11.441
-    L 7.266,11.277 L 7.345,11.112 L 7.427,10.944 L 7.513,10.774 L 7.600,10.600 Z
-    "/>
-    <path fill="\(strand)" fill-opacity="0.36" d="
-    M 9.500,12.300 L 9.421,12.437 L 9.350,12.576 L 9.284,12.718 L 9.224,12.860 L 9.168,13.003 L 9.118,13.147
-    L 9.072,13.292 L 9.032,13.438 L 8.996,13.584 L 8.965,13.730 L 8.939,13.876 L 8.919,14.022 L 8.902,14.168
-    L 8.891,14.313 L 8.885,14.458 L 8.883,14.602 L 8.886,14.745 L 8.894,14.887 L 8.906,15.028 L 8.923,15.168
-    L 8.945,15.305 L 8.971,15.441 L 9.001,15.576 L 9.036,15.708 L 9.075,15.837 L 9.118,15.965 L 9.165,16.089
-    L 9.216,16.211 L 9.271,16.331 L 9.329,16.447 L 9.392,16.559 L 9.457,16.669 L 9.527,16.775 L 9.599,16.877
-    L 9.675,16.975 L 9.754,17.069 L 9.836,17.159 L 9.920,17.245 L 10.008,17.326 L 10.100,17.400 L
-    10.100,17.400 L 10.030,17.306 L 9.960,17.210 L 9.894,17.113 L 9.829,17.013 L 9.768,16.911 L 9.709,16.806
-    L 9.653,16.700 L 9.600,16.591 L 9.550,16.479 L 9.502,16.366 L 9.457,16.251 L 9.414,16.133 L 9.375,16.014
-    L 9.338,15.893 L 9.304,15.770 L 9.273,15.646 L 9.244,15.520 L 9.219,15.392 L 9.196,15.263 L 9.177,15.132
-    L 9.160,15.000 L 9.146,14.867 L 9.135,14.732 L 9.128,14.596 L 9.124,14.459 L 9.123,14.321 L 9.125,14.182
-    L 9.131,14.041 L 9.140,13.900 L 9.153,13.758 L 9.170,13.615 L 9.191,13.471 L 9.215,13.327 L 9.244,13.182
-    L 9.276,13.036 L 9.313,12.890 L 9.354,12.743 L 9.399,12.596 L 9.448,12.449 L 9.500,12.300 Z
-    "/>
-    <path fill="\(strand)" fill-opacity="0.52" d="
-    M 18.000,7.700 L 17.877,7.640 L 17.751,7.591 L 17.621,7.550 L 17.489,7.517 L 17.355,7.493 L 17.220,7.476
-    L 17.082,7.467 L 16.944,7.465 L 16.805,7.471 L 16.665,7.484 L 16.524,7.504 L 16.384,7.530 L 16.244,7.564
-    L 16.105,7.603 L 15.966,7.649 L 15.828,7.701 L 15.691,7.758 L 15.555,7.821 L 15.421,7.889 L 15.289,7.962
-    L 15.158,8.040 L 15.029,8.122 L 14.903,8.209 L 14.779,8.299 L 14.657,8.394 L 14.537,8.491 L 14.420,8.593
-    L 14.306,8.697 L 14.195,8.804 L 14.087,8.913 L 13.982,9.025 L 13.880,9.139 L 13.782,9.255 L 13.687,9.372
-    L 13.595,9.491 L 13.507,9.611 L 13.423,9.731 L 13.344,9.853 L 13.268,9.975 L 13.200,10.100 L
-    13.200,10.100 L 13.300,10.000 L 13.400,9.898 L 13.501,9.795 L 13.604,9.694 L 13.710,9.593 L 13.817,9.492
-    L 13.926,9.393 L 14.037,9.295 L 14.149,9.198 L 14.263,9.102 L 14.378,9.009 L 14.495,8.917 L 14.613,8.827
-    L 14.731,8.739 L 14.851,8.653 L 14.972,8.570 L 15.093,8.489 L 15.215,8.411 L 15.338,8.335 L 15.461,8.263
-    L 15.585,8.194 L 15.709,8.128 L 15.833,8.065 L 15.958,8.006 L 16.083,7.951 L 16.208,7.900 L 16.333,7.853
-    L 16.459,7.810 L 16.584,7.772 L 16.710,7.738 L 16.837,7.709 L 16.963,7.685 L 17.090,7.666 L 17.218,7.653
-    L 17.346,7.646 L 17.475,7.644 L 17.604,7.649 L 17.735,7.660 L 17.866,7.678 L 18.000,7.700 Z
-    "/>
-    """
-    // Brighter orange for this small menu-bar indicator. The clear rim lets
-    // wallpaper show through and keeps the 5pt dot distinct from the silhouette.
-    let svg = """
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
-      <defs><mask id="control-dot-cutout"><rect width="18" height="18" fill="white"/>
-        \(controlled ? "<circle cx=\"4.5\" cy=\"4.5\" r=\"3.25\" fill=\"black\"/>" : "")
-      </mask></defs>
-      <g mask="url(#control-dot-cutout)">
-      <g transform="translate(-0.765 -0.445) scale(0.8157)">
-        <path fill="\(silhouette)" fill-rule="evenodd" d="\(cindySilhouettePath) \(earring)"/>
-        \(hairStrands)
-      </g>
-      </g>
-      \(controlled ? "<circle cx=\"4.5\" cy=\"4.5\" r=\"2.5\" fill=\"\(Palette.remoteControlHex)\"/>" : "")
-    </svg>
-    """
-    guard let data = svg.data(using: .utf8), let image = NSImage(data: data) else { return nil }
+    let silhouette = dark ? NSColor.white : NSColor.black
+    let remoteDot = Palette.remoteControlNSColor
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+      let otter = NSBezierPath()
+      otter.windingRule = .evenOdd
+      otter.move(to: NSPoint(x: 9.25, y: 2.02))
+      otter.curve(
+        to: NSPoint(x: 13.85, y: 3.78),
+        controlPoint1: NSPoint(x: 11.45, y: 2.02),
+        controlPoint2: NSPoint(x: 12.95, y: 2.68)
+      )
+      otter.curve(
+        to: NSPoint(x: 16.28, y: 5.62),
+        controlPoint1: NSPoint(x: 14.55, y: 4.24),
+        controlPoint2: NSPoint(x: 16.28, y: 4.58)
+      )
+      otter.curve(
+        to: NSPoint(x: 14.58, y: 8.24),
+        controlPoint1: NSPoint(x: 16.28, y: 6.86),
+        controlPoint2: NSPoint(x: 15.65, y: 7.82)
+      )
+      otter.curve(
+        to: NSPoint(x: 11.12, y: 9.65),
+        controlPoint1: NSPoint(x: 13.62, y: 8.88),
+        controlPoint2: NSPoint(x: 12.05, y: 8.95)
+      )
+      otter.curve(
+        to: NSPoint(x: 13.06, y: 15.96),
+        controlPoint1: NSPoint(x: 10.35, y: 10.55),
+        controlPoint2: NSPoint(x: 12.60, y: 13.85)
+      )
+      otter.curve(
+        to: NSPoint(x: 1.74, y: 12.40),
+        controlPoint1: NSPoint(x: 8.55, y: 15.96),
+        controlPoint2: NSPoint(x: 4.45, y: 14.55)
+      )
+      otter.curve(
+        to: NSPoint(x: 4.18, y: 4.92),
+        controlPoint1: NSPoint(x: 2.85, y: 10.65),
+        controlPoint2: NSPoint(x: 2.98, y: 6.22)
+      )
+      otter.curve(
+        to: NSPoint(x: 5.72, y: 3.42),
+        controlPoint1: NSPoint(x: 3.30, y: 4.16),
+        controlPoint2: NSPoint(x: 4.22, y: 2.78)
+      )
+      otter.curve(
+        to: NSPoint(x: 9.25, y: 2.02),
+        controlPoint1: NSPoint(x: 6.68, y: 2.40),
+        controlPoint2: NSPoint(x: 7.85, y: 2.02)
+      )
+      otter.close()
+      // Crisp single negative-space eye highlight (optically sized for 18pt@1x/2x).
+      otter.append(NSBezierPath(ovalIn: NSRect(x: 11.75 - 0.62, y: 4.74 - 0.62, width: 1.24, height: 1.24)))
+
+      silhouette.setFill()
+      otter.fill()
+
+      if controlled {
+        NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+        NSBezierPath(ovalIn: NSRect(x: 4.5 - 3.25, y: 4.5 - 3.25, width: 6.5, height: 6.5)).fill()
+        NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
+        remoteDot.setFill()
+        NSBezierPath(ovalIn: NSRect(x: 4.5 - 2.5, y: 4.5 - 2.5, width: 5.0, height: 5.0)).fill()
+      }
+      return true
+    }
     image.isTemplate = false
-    image.size = NSSize(width: 18, height: 18)
     image.accessibilityDescription = "Cindy"
     return image
   }

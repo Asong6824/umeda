@@ -114,3 +114,31 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   实机 Light 首页已逐一确认主窗口标题、默认伙伴、输入框问候、反馈建议和左下角显示
   Umeda；设置／关于页应用文案也已目检。未发送消息、保存资料或改主题，Dark 主界面和
   Mobile 本轮未实机目检。
+
+## 海獭吉祥物 D1 主标替换（2026-12-16）
+
+- 主人确认将 Umeda 主图标与品牌形象从旧紫色折面 E3 替换为 **D1 陶土红大特写海獭**
+  （窑烧陶土红底 `#CE5732` → `#B24321`、大特写暖象牙白海獭 `#FFFDF9` → `#FAF6EE`、
+  加粗均匀炭墨简笔线条 `#1B1917`；深色模式头像与锁标采用更沉稳的 `#BA4C2A` → `#983B1E`
+  底配 `#F8F4EC` 暖象牙白），在 40px 实机 Dock 下保留清晰轮廓与高对比标识度，同时与
+  Umeda 当前 `paper` 方案的陶土强调色同源。
+- 真相源更新：`apps/desktop/resources/umeda-artwork/otter-master-{light,dark}.png`
+  （1024px 双模式母版）、`{light,dark}/mark.svg` 与同步改为炭墨 `#1B1A17`／暖纸白
+  `#F1EEE9` 并修正 `A` 字对称的 `{light,dark}/wordmark.svg`。内置十个伙伴的轮廓与
+  `bot-packages` 哈希保持不变。
+- `scripts/generate-umeda-artwork.mjs` 升级桌面图标裁切为 Apple 连续曲率超椭圆
+  （$n = 4.9$，256 点平滑轮廓）+ 顶部微高光与 1px 边缘收口；`icon.icns`（`ic09` 512px）
+  与开发版运行时 `icon-dock.png` 共用同一渲染缓冲，保证像素一致；Web Clipper
+  `16/32px` 采用去五官的 **S2 海獭侧影纯矢量轮廓**（窑烧陶土红超椭圆底 + 暖象牙白剪影与
+  单高光眼）以防小尺寸工具栏糊成色块，`48/128px` 与 Windows `icon.ico` 共用完整 D1
+  全幅超椭圆母版。所有派生 PNG／JPEG 均保留标准 `impeccable:prompt` 与 EXIF
+  `ImageDescription` 来源标记。
+- macOS 顶部状态栏图标（`apps/desktop/native/menubar/macos-menubar-helper.swift` 及
+  `apps/desktop/resources/tools/menubar/xdt-macos-menubar-helper`）同步替换为同源的
+  `18×18pt` **S2 海獭侧影单色纯矢量剪影**，改用原生 CoreGraphics
+  `NSImage(size:flipped:drawingHandler:)` 绘制（彻底消除 SVG `<mask>` 在 AppKit 下降级
+  1x 栅格化发糊的问题，并保留远控态左上橙点与浅／深色栏适配），通过
+  `node apps/desktop/native/menubar/test.mjs` 原生 AppKit Light／Dark 测试。
+- 本轮已目检实际生成的 `icon-dock.png`、Web Clipper `16/32px`、Light／Dark 圆形头像
+  `mark-avatar.png` 及 Light／Dark 横版锁标 `lockup-*.png`；Mobile 原生冷更图标与
+  更新器图标按既有边界保持未改动。
