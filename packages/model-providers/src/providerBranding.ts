@@ -77,7 +77,15 @@ export const PROVIDER_LOGO_PATHS = {
   vllm: 'm23.6 0-8.721 4.59L9.829 24h7.41zM9.83 24V5.142H.4Z',
 } as const;
 
-export type ProviderLogoKind = keyof typeof PROVIDER_LOGO_PATHS | 'anthropic' | 'openai' | 'xd' | 'cindy';
+export type ProviderLogoKind =
+  | keyof typeof PROVIDER_LOGO_PATHS
+  | 'anthropic'
+  | 'openai'
+  | 'xd'
+  | 'cindy'
+  | 'claude-cli'
+  | 'codex-cli'
+  | 'antigravity';
 
 /** Device-link 等运行时边界不能信任静态 union；未知未来值应安全回退。 */
 export function isProviderLogoKind(value: unknown): value is ProviderLogoKind {
@@ -86,6 +94,9 @@ export function isProviderLogoKind(value: unknown): value is ProviderLogoKind {
     || value === 'openai'
     || value === 'xd'
     || value === 'cindy'
+    || value === 'claude-cli'
+    || value === 'codex-cli'
+    || value === 'antigravity'
     || (
       typeof value === 'string'
       && Object.prototype.hasOwnProperty.call(PROVIDER_LOGO_PATHS, value)
@@ -137,6 +148,7 @@ const PROVIDER_LOGO_KIND_BY_ID: Readonly<Record<string, ProviderLogoKind>> = {
 
   anthropic: 'anthropic',
   openai: 'openai',
+  antigravity: 'antigravity',
   xd: 'cindy',
   xai: 'xai',
   gemini: 'google',
@@ -253,6 +265,8 @@ export function resolveProviderLogoKind(
 ): ProviderLogoKind | null {
   const byId = PROVIDER_LOGO_KIND_BY_ID[providerId];
   if (byId) return byId;
+  if (providerId.startsWith('local-cli:codex:')) return 'codex-cli';
+  if (providerId.startsWith('local-cli:claude:')) return 'claude-cli';
 
   let routedKind: ProviderLogoKind | null = null;
   for (const descriptor of Object.values(routing ?? {})) {

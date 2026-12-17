@@ -1,0 +1,1123 @@
+/**
+ * AntigravityAgent — Google Antigravity CLI (`agy acp`) adapter implementing BaseAgent.
+ *
+ * Drives `agy acp` over Agent Client Protocol (JSON-RPC 2.0 on stdio):
+ *   - Multi-turn streaming text + thinking + tool calls + results
+ *   - Interactive permission approval via Maker's InteractionResolver
+ *   - Session resume (`session/resume` / `session/load`)
+ *   - Mid-session model, thinking effort, permission mode, and plan mode switching
+ *   - Mid-turn cancellation (`session/cancel`) and steering
+ *   - Host MCP server forwarding through `session/new` `mcpServers`
+ *   - Startup failure cleanup contract (`AgentStartupStoppedError` / `AgentNotAuthenticatedError`)
+ */
+
+import { randomUUID } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  AgentNotAuthenticatedError,
+  AgentStartupStoppedError,
+  BaseAgent,
+  type AgentDeps,
+  type AgentSessionHandle,
+  type AgentSessionTeardownOptions,
+  type OneShotOptions,
+  type RefreshLocalModelsOptions,
+  type SendOptions,
+  type StartSessionOptions,
+} from '../base-agent.js';
+import { createAsyncQueue } from '../shared/async-queue.js';
+import { NotSupportedError, type Capabilities, type ModelDescriptor } from '../../types/capabilities.js';
+import type { AgentKind, Effort, PermissionMode, UserMessage } from '../../types/common.js';
+import type {
+  AgentEvent,
+  ForkSdkSessionOptions,
+  ForkSdkSessionResult,
+  InteractionRequest,
+  InteractionResolver,
+  UsageSnapshot,
+} from '../../types/events.js';
+import {
+  AcpClient,
+  AcpRpcError,
+  createAcpStdioTransport,
+  type AcpStdioTransportOptions,
+  type AcpTransport,
+} from './acp-client.js';
+import type {
+  AcpAntigravityTierMeta,
+  AcpContentBlock,
+  AcpInitializeResult,
+  AcpJsonRpcNotification,
+  AcpJsonRpcRequest,
+  AcpMcpServer,
+  AcpRequestPermissionParams,
+  AcpRequestPermissionResult,
+  AcpSessionConfigOption,
+  AcpSessionForkResult,
+  AcpSessionLoadResult,
+  AcpSessionNewResult,
+  AcpSessionPromptResult,
+  AcpSessionUpdateNotificationParams,
+} from './acp-types.js';
+import {
+  createAcpTranslatorState,
+  extractAcpModelsFromSession,
+  normalizeToolName,
+  resetTranslatorTurn,
+  selectAcpPermissionOutcome,
+  snapshotTranslatorUsage,
+  translateAcpSessionUpdate,
+  translateAcpTurnCompleted,
+} from './translator.js';
+
+const ACP_PROTOCOL_VERSION = 1;
+const CLIENT_INFO = {
+  name: 'umeda',
+  title: 'Umeda',
+  version: '1.0.0',
+};
+
+/** Fallback models shown before live `agy acp` discovery completes. */
+export const DEFAULT_ANTIGRAVITY_MODELS: readonly ModelDescriptor[] = [
+  {
+    id: 'gemini-4-neon',
+    displayName: 'Gemini 4 Neon',
+    description: 'Antigravity flagship reasoning model',
+    contextWindow: 1_000_000,
+    efforts: ['low', 'medium', 'high', 'xhigh'],
+    defaultEffort: 'high',
+    group: 'google',
+    sortOrder: 1,
+    defaultEnabled: true,
+    newSessionDefault: ['antigravity'],
+    supportsImageInput: true,
+  },
+  {
+    id: 'gemini-4-carbon',
+    displayName: 'Gemini 4 Carbon',
+    description: 'Antigravity frontier model',
+    contextWindow: 1_000_000,
+    efforts: ['low', 'medium', 'high', 'xhigh'],
+    defaultEffort: 'high',
+    group: 'google',
+    sortOrder: 2,
+    defaultEnabled: true,
+    supportsImageInput: true,
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    displayName: 'Gemini 4 Hydrogen',
+    description: 'Antigravity fast general model',
+    contextWindow: 1_000_000,
+    efforts: ['low', 'medium', 'high'],
+    defaultEffort: 'medium',
+    group: 'google',
+    sortOrder: 3,
+    defaultEnabled: true,
+    supportsImageInput: true,
+  },
+];
+
+export interface AntigravityDiscoveredCatalog {
+  models: ModelDescriptor[];
+  currentModelId: string | null;
+  agentInfo?: AcpInitializeResult['agentInfo'];
+  authMethods?: AcpInitializeResult['authMethods'];
+  tier?: AcpAntigravityTierMeta;
+}
+
+export interface AntigravityAgentOptions {
+  /** Override stdio transport creation (used in unit tests with in-memory fakes). */
+  createTransport?: (opts: AcpStdioTransportOptions) => AcpTransport;
+  /** Optional MCP servers resolved by the host for a concrete session. */
+  resolveMcpServers?: (ctx: {
+    sessionId?: string;
+    workingDir: string;
+    agentKind: AgentKind;
+  }) => Promise<AcpMcpServer[]> | AcpMcpServer[];
+  /** Callback invoked whenever live ACP discovery observes available models. */
+  onModelsDiscovered?: (catalog: AntigravityDiscoveredCatalog) => void;
+  /** Extra CLI args passed after `acp`. */
+  extraArgs?: string[];
+  /** Override working directory used by `refreshLocalModels` probe. */
+  probeCwd?: string;
+}
+
+function isAuthErrorMessage(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('not authenticated') ||
+    lower.includes('unauthenticated') ||
+    lower.includes('authentication required') ||
+    lower.includes('login required') ||
+    lower.includes('sign in') ||
+    lower.includes('please log in') ||
+    lower.includes('invalid_grant')
+  );
+}
+
+function isAuthError(err: unknown): boolean {
+  if (err instanceof AgentNotAuthenticatedError) return true;
+  if (err instanceof AcpRpcError) {
+    // ACP uses -32000 / auth_required style errors for unauthenticated requests
+    if (isAuthErrorMessage(err.message)) return true;
+  }
+  if (err instanceof Error && isAuthErrorMessage(err.message)) return true;
+  return false;
+}
+
+function mapPermissionModeToAcpMode(
+  permissionMode: PermissionMode,
+  planMode: boolean,
+  availableModes: readonly { id: string }[],
+): string | null {
+  const ids = new Set(availableModes.map((m) => m.id));
+  const pick = (...candidates: string[]): string | null => {
+    for (const c of candidates) {
+      if (ids.size === 0 || ids.has(c)) return c;
+    }
+    return null;
+  };
+  if (planMode || permissionMode === 'plan') {
+    return pick('plan', 'architect');
+  }
+  if (permissionMode === 'auto') {
+    return pick('auto', 'default');
+  }
+  if (permissionMode === 'acceptEdits') {
+    return pick('accept-edits', 'acceptEdits', 'auto-edit');
+  }
+  if (permissionMode === 'bypassPermissions') {
+    return pick('bypass', 'yolo', 'auto', 'accept-edits', 'default');
+  }
+  return pick('default', 'ask', 'code');
+}
+
+async function userMessageToAcpBlocks(
+  message: UserMessage,
+  imageSupported: boolean,
+): Promise<AcpContentBlock[]> {
+  if (typeof message.content === 'string') {
+    return [{ type: 'text', text: message.content }];
+  }
+  const blocks: AcpContentBlock[] = [];
+  for (const part of message.content) {
+    if (part.type === 'text') {
+      if (part.text.length > 0) blocks.push({ type: 'text', text: part.text });
+      continue;
+    }
+    if (part.type === 'image') {
+      if (imageSupported) {
+        try {
+          const bytes = await fs.readFile(part.path);
+          const ext = path.extname(part.path).toLowerCase();
+          const mimeType =
+            part.mimeType ??
+            (ext === '.jpg' || ext === '.jpeg'
+              ? 'image/jpeg'
+              : ext === '.webp'
+                ? 'image/webp'
+                : ext === '.gif'
+                  ? 'image/gif'
+                  : 'image/png');
+          blocks.push({
+            type: 'image',
+            data: bytes.toString('base64'),
+            mimeType,
+          });
+          continue;
+        } catch {
+          // Fall through to text path hint if file could not be read
+        }
+      }
+      blocks.push({ type: 'text', text: `[Attached image: ${part.path}]` });
+      continue;
+    }
+    if (part.type === 'file') {
+      blocks.push({
+        type: 'resource_link',
+        uri: `file://${part.path}`,
+        name: path.basename(part.path),
+        ...(part.mimeType ? { mimeType: part.mimeType } : {}),
+      });
+      continue;
+    }
+    if (part.type === 'mention') {
+      blocks.push({
+        type: 'resource_link',
+        uri: `file://${part.path}`,
+        name: part.name || path.basename(part.path),
+      });
+    }
+  }
+  if (blocks.length === 0) blocks.push({ type: 'text', text: '' });
+  return blocks;
+}
+
+function normalizeSpawnEnv(extra: Record<string, string | undefined>): Record<string, string | undefined> {
+  return {
+    ...process.env,
+    ...extra,
+  };
+}
+
+function normalizeAdditionalDirectories(dirs: readonly string[] | undefined, cwd: string): string[] {
+  if (!dirs || dirs.length === 0) return [];
+  const resolvedCwd = path.resolve(cwd);
+  const seen = new Set<string>([resolvedCwd]);
+  const out: string[] = [];
+  for (const raw of dirs) {
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (!trimmed) continue;
+    const resolved = path.resolve(trimmed);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function extractAntigravityTier(meta: unknown): AcpAntigravityTierMeta | undefined {
+  if (!meta || typeof meta !== 'object') return undefined;
+  const agy = (meta as Record<string, unknown>).antigravity;
+  if (!agy || typeof agy !== 'object') return undefined;
+  const tier = (agy as Record<string, unknown>).tier;
+  if (!tier || typeof tier !== 'object') return undefined;
+  const rec = tier as Record<string, unknown>;
+  const name = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : undefined;
+  const id = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : undefined;
+  const upgradeUri = typeof rec.upgradeUri === 'string' && rec.upgradeUri.trim() ? rec.upgradeUri.trim() : undefined;
+  if (!name && !id && !upgradeUri) return undefined;
+  return { ...(name ? { name } : {}), ...(id ? { id } : {}), ...(upgradeUri ? { upgradeUri } : {}) };
+}
+
+export class AntigravityAgent extends BaseAgent {
+  readonly kind: AgentKind = 'antigravity';
+  readonly capabilities: Capabilities;
+  private readonly agyOptions: AntigravityAgentOptions;
+
+  constructor(deps: AgentDeps, options: AntigravityAgentOptions = {}) {
+    super(deps);
+    this.agyOptions = options;
+    this.capabilities = this.buildCapabilities({
+      switchModel: { supported: true },
+      availableModels:
+        deps.capabilityAdditions?.availableModels && deps.capabilityAdditions.availableModels.length > 0
+          ? []
+          : [...DEFAULT_ANTIGRAVITY_MODELS],
+      hasFastMode: false,
+      effort: { supported: true },
+      effortLevels: [
+        { id: 'low', displayName: 'Low' },
+        { id: 'medium', displayName: 'Medium' },
+        { id: 'high', displayName: 'High' },
+        { id: 'xhigh', displayName: 'Extra High' },
+      ],
+      reasoningDisplay: ['full'],
+      permissionModes: [
+        { id: 'default', displayName: 'Default', description: 'Ask before risky actions' },
+        { id: 'acceptEdits', displayName: 'Accept Edits', description: 'Auto-approve file edits' },
+        { id: 'auto', displayName: 'Auto', description: 'Antigravity auto execution policy' },
+        { id: 'bypassPermissions', displayName: 'Full Access', description: 'Auto-approve all tool calls' },
+      ],
+      setPermissionModeMidSession: { supported: true },
+      planMode: { supported: true },
+      multimodal: {
+        text: { supported: true },
+        image: { supported: true },
+        file: { supported: true },
+      },
+      fork: { supported: true },
+      rewind: { supported: false, reason: 'not-implemented', message: 'Antigravity ACP rewind is not yet wired' },
+      abort: { supported: true },
+      sameTurnSteer: { supported: true },
+      memory: {
+        supported: { supported: false, reason: 'not-implemented' },
+      },
+      extraDirs: { supported: true },
+    });
+  }
+
+  private createClient(
+    cwd: string,
+    env: Record<string, string | undefined>,
+    handlers: {
+      onNotification?: (n: AcpJsonRpcNotification) => void;
+      onServerRequest?: (r: AcpJsonRpcRequest) => Promise<unknown>;
+      onClose?: () => void;
+    },
+  ): { client: AcpClient; transport: AcpTransport } {
+    const args = ['acp', ...(this.agyOptions.extraArgs ?? [])];
+    const transportOpts: AcpStdioTransportOptions = {
+      binaryPath: this.deps.binaryPath,
+      args,
+      cwd,
+      env,
+      logger: this.deps.logger,
+    };
+    const transport = this.agyOptions.createTransport
+      ? this.agyOptions.createTransport(transportOpts)
+      : createAcpStdioTransport(transportOpts);
+
+    const client = new AcpClient({
+      transport,
+      logger: this.deps.logger,
+      onNotification: handlers.onNotification,
+      onServerRequest: handlers.onServerRequest,
+      onClose: () => handlers.onClose?.(),
+    });
+    return { client, transport };
+  }
+
+  private async handshakeInitialize(client: AcpClient): Promise<AcpInitializeResult> {
+    return client.request<AcpInitializeResult>('initialize', {
+      protocolVersion: ACP_PROTOCOL_VERSION,
+      clientCapabilities: {
+        fs: { readTextFile: false, writeTextFile: false },
+        terminal: false,
+      },
+      clientInfo: CLIENT_INFO,
+    });
+  }
+
+  private updateAvailableModels(discovered: AntigravityDiscoveredCatalog): void {
+    if (discovered.models.length > 0) {
+      this.capabilities.availableModels.splice(
+        0,
+        this.capabilities.availableModels.length,
+        ...discovered.models,
+      );
+    }
+    try {
+      this.agyOptions.onModelsDiscovered?.(discovered);
+    } catch (err) {
+      this.deps.logger.warn('antigravity onModelsDiscovered callback failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  override async refreshLocalModels(_options?: RefreshLocalModelsOptions): Promise<boolean> {
+    const cwd = this.agyOptions.probeCwd ?? os.homedir();
+    const env = normalizeSpawnEnv(await this.deps.auth.getAuthEnv());
+    const { client } = this.createClient(cwd, env, {});
+    try {
+      const init = await this.handshakeInitialize(client);
+      const created = await client.request<AcpSessionNewResult>('session/new', {
+        cwd,
+        mcpServers: [],
+      });
+      const extracted = extractAcpModelsFromSession({
+        models: created.models,
+        configOptions: created.configOptions,
+      });
+      this.updateAvailableModels({
+        models: extracted.models,
+        currentModelId: extracted.currentModelId,
+        agentInfo: init.agentInfo,
+        authMethods: init.authMethods,
+        tier: extractAntigravityTier(created._meta),
+      });
+      if (created.sessionId && init.agentCapabilities?.sessionCapabilities?.close) {
+        await client.request('session/close', { sessionId: created.sessionId }, { timeoutMs: 2_000 }).catch(() => {});
+      }
+      return extracted.models.length > 0;
+    } catch (err) {
+      this.deps.logger.warn('antigravity refreshLocalModels probe failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return false;
+    } finally {
+      await client.close('model-probe-complete').catch(() => {});
+    }
+  }
+
+  override async forkSdkSession(opts: ForkSdkSessionOptions): Promise<ForkSdkSessionResult> {
+    if (opts.remoteHostId) {
+      throw new NotSupportedError('remoteFork', {
+        supported: false,
+        reason: 'platform-limited',
+        message: 'Remote Antigravity sessions do not support local fork',
+      });
+    }
+    if (!opts.sourceSdkSessionId) {
+      throw new Error('Antigravity forkSdkSession requires sourceSdkSessionId');
+    }
+    const cwd = opts.workingDir || this.agyOptions.probeCwd || os.homedir();
+    const env = normalizeSpawnEnv(
+      await this.deps.auth.getAuthEnv({
+        providerId: opts.providerId,
+      }),
+    );
+    const { client } = this.createClient(cwd, env, {});
+    try {
+      const init = await this.handshakeInitialize(client);
+      if (!init.agentCapabilities?.sessionCapabilities?.fork) {
+        throw new NotSupportedError('fork', {
+          supported: false,
+          reason: 'sdk-missing',
+          message: 'Installed Antigravity CLI does not support session/fork',
+        });
+      }
+      const forked = await client.request<AcpSessionForkResult>('session/fork', {
+        sessionId: opts.sourceSdkSessionId,
+        cwd,
+        mcpServers: [],
+      });
+      if (!forked?.sessionId) {
+        throw new Error('Antigravity ACP session/fork returned empty sessionId');
+      }
+      if (init.agentCapabilities?.sessionCapabilities?.close) {
+        await client
+          .request('session/close', { sessionId: forked.sessionId }, { timeoutMs: 2_000 })
+          .catch(() => {});
+      }
+      return {
+        newSdkSessionId: forked.sessionId,
+        uuidMap: new Map<string, string>(),
+        usedNativeForkAnchor: true,
+      };
+    } catch (err) {
+      if (err instanceof NotSupportedError) throw err;
+      if (isAuthError(err)) {
+        throw new AgentNotAuthenticatedError(
+          this.kind,
+          err instanceof Error ? err.message : 'Antigravity CLI is not authenticated. Run `agy` to sign in.',
+        );
+      }
+      throw err;
+    } finally {
+      await client.close('fork-complete').catch(() => {});
+    }
+  }
+
+  async logoutViaAcp(): Promise<boolean> {
+    const cwd = this.agyOptions.probeCwd ?? os.homedir();
+    const env = normalizeSpawnEnv(await this.deps.auth.getAuthEnv().catch(() => ({})));
+    const { client } = this.createClient(cwd, env, {});
+    try {
+      const init = await this.handshakeInitialize(client);
+      if (!init.agentCapabilities?.auth?.logout) {
+        return false;
+      }
+      await client.request('auth/logout', {});
+      return true;
+    } catch (err) {
+      this.deps.logger.warn('antigravity ACP auth/logout failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return false;
+    } finally {
+      await client.close('logout-complete').catch(() => {});
+    }
+  }
+
+  override async oneShot(prompt: string, opts?: OneShotOptions): Promise<string> {
+    const cwd = os.homedir();
+    const env = normalizeSpawnEnv(await this.deps.auth.getAuthEnv());
+    let output = '';
+    const { client } = this.createClient(cwd, env, {
+      onNotification: (n) => {
+        if (n.method !== 'session/update') return;
+        const params = n.params as AcpSessionUpdateNotificationParams | undefined;
+        const update = params?.update;
+        if (update?.sessionUpdate === 'agent_message_chunk') {
+          const content = update.content as AcpContentBlock | undefined;
+          if (content && content.type === 'text' && typeof content.text === 'string') {
+            output += content.text;
+          }
+        }
+      },
+      onServerRequest: async (req) => {
+        if (req.method === 'session/request_permission') {
+          const params = req.params as unknown as AcpRequestPermissionParams;
+          return selectAcpPermissionOutcome(
+            params?.options ?? [],
+            { kind: 'permission', behavior: 'deny' },
+            false,
+          );
+        }
+        throw new Error(`Unsupported ACP callback in oneShot: ${req.method}`);
+      },
+    });
+
+    try {
+      await this.handshakeInitialize(client);
+      const created = await client.request<AcpSessionNewResult>('session/new', {
+        cwd,
+        mcpServers: [],
+      });
+      if (opts?.model) {
+        await client.request('session/set_model', {
+          sessionId: created.sessionId,
+          modelId: opts.model,
+        }).catch(() => {});
+      }
+      await client.request<AcpSessionPromptResult>(
+        'session/prompt',
+        {
+          sessionId: created.sessionId,
+          prompt: [{ type: 'text', text: prompt }],
+        },
+        { timeoutMs: 60_000 },
+      );
+      return output.trim();
+    } finally {
+      await client.close('one-shot-complete').catch(() => {});
+    }
+  }
+
+  async startSession(opts: StartSessionOptions): Promise<AgentSessionHandle> {
+    const cwd = opts.workingDir;
+    let authEnv: Record<string, string | undefined>;
+    try {
+      authEnv = await this.deps.auth.getAuthEnv({
+        providerId: opts.providerId,
+      });
+    } catch (err) {
+      throw new AgentStartupStoppedError(err);
+    }
+
+    let mcpServers: AcpMcpServer[] = [];
+    if (this.agyOptions.resolveMcpServers) {
+      try {
+        mcpServers = await this.agyOptions.resolveMcpServers({
+          sessionId: opts.sessionId,
+          workingDir: cwd,
+          agentKind: this.kind,
+        });
+      } catch (err) {
+        this.deps.logger.warn('antigravity resolveMcpServers failed; continuing without host MCPs', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    const queue = createAsyncQueue<AgentEvent>();
+    const translatorState = createAcpTranslatorState(opts.contextWindowBudget ?? 1_000_000);
+    let resolver: InteractionResolver | null = null;
+    let currentPermissionMode: PermissionMode = opts.permissionMode ?? 'default';
+    let currentPlanMode = opts.planMode === true || currentPermissionMode === 'plan';
+    let currentModel = opts.model ?? this.capabilities.availableModels[0]?.id ?? 'gemini-4-neon';
+    let currentEffort: Effort | null = opts.effort ?? null;
+    let availableModes: Array<{ id: string; name: string }> = [];
+    let effortOptionId: string | null = null;
+    let effortValueByEffort = new Map<Effort, string>();
+    let modelOptionId: string | null = null;
+    let acpSessionId = '';
+    let turnRunning = false;
+    let closed = false;
+    let initResult: AcpInitializeResult | null = null;
+    let currentExtraDirs = normalizeAdditionalDirectories(opts.extraDirs, cwd);
+    let pendingExtraDirsSync = false;
+    let supportedMcp: AcpMcpServer[] = [];
+
+    const handleServerRequest = async (req: AcpJsonRpcRequest): Promise<unknown> => {
+      if (req.method !== 'session/request_permission') {
+        throw new Error(`Unsupported ACP client method: ${req.method}`);
+      }
+      const params = req.params as unknown as AcpRequestPermissionParams;
+      const options = Array.isArray(params?.options) ? params.options : [];
+      const toolCall = params?.toolCall;
+
+      // Full access mode bypasses interactive prompting
+      if (currentPermissionMode === 'bypassPermissions') {
+        return selectAcpPermissionOutcome(
+          options,
+          { kind: 'permission', behavior: 'allow' },
+          true,
+        );
+      }
+
+      if (!resolver) {
+        // Without a resolver, allow if auto/acceptEdits, otherwise deny safely
+        const behavior = currentPermissionMode === 'auto' ? 'allow' : 'deny';
+        return selectAcpPermissionOutcome(
+          options,
+          { kind: 'permission', behavior },
+          false,
+        );
+      }
+
+      const requestId = `agy-perm-${randomUUID()}`;
+      const toolName = normalizeToolName(toolCall ?? { title: 'tool', kind: 'tool' });
+      const rawInput =
+        toolCall?.rawInput && typeof toolCall.rawInput === 'object' && !Array.isArray(toolCall.rawInput)
+          ? (toolCall.rawInput as Record<string, unknown>)
+          : {
+              ...(toolCall?.rawInput !== undefined ? { raw: toolCall.rawInput } : {}),
+              ...(toolCall?.locations?.[0]?.path ? { path: toolCall.locations[0].path } : {}),
+            };
+      const hasAlwaysAllow = options.some((o) => o.kind === 'allow_always');
+      const interactionReq: InteractionRequest = {
+        requestId,
+        kind: 'permission',
+        toolName,
+        input: rawInput,
+        title: toolCall?.title ?? toolName,
+        displayName: toolCall?.title ?? toolName,
+        description: toolCall?.kind ? `Antigravity (${toolCall.kind})` : undefined,
+        ...(hasAlwaysAllow
+          ? { suggestions: this.createSessionPermissionUpdates({ toolName }) }
+          : {}),
+      };
+
+      const decision = await resolver(interactionReq);
+      if (decision.kind !== 'permission') {
+        return { outcome: { outcome: 'cancelled' } } satisfies AcpRequestPermissionResult;
+      }
+      const requestsSession = this.permissionDecisionRequestsSessionApproval(decision);
+      return selectAcpPermissionOutcome(options, decision, requestsSession);
+    };
+
+    const handleNotification = (notification: AcpJsonRpcNotification) => {
+      if (notification.method !== 'session/update') return;
+      const params = notification.params as AcpSessionUpdateNotificationParams | undefined;
+      if (!params || !params.update) return;
+      if (acpSessionId && params.sessionId && params.sessionId !== acpSessionId) return;
+
+      const update = params.update;
+      if (update.sessionUpdate === 'config_option_update' && Array.isArray(update.configOptions)) {
+        applyConfigOptions(update.configOptions);
+      }
+
+      const events = translateAcpSessionUpdate(translatorState, update);
+      for (const evt of events) {
+        if (evt.type === 'plan_mode_changed') {
+          currentPlanMode = (evt.data as { enabled?: boolean })?.enabled === true;
+        }
+        queue.push(evt);
+      }
+    };
+
+    const applyConfigOptions = (configOptions: AcpSessionConfigOption[] | null | undefined) => {
+      const extracted = extractAcpModelsFromSession({
+        models: undefined,
+        configOptions,
+      });
+      if (extracted.effortOptionId) {
+        effortOptionId = extracted.effortOptionId;
+        effortValueByEffort = extracted.effortValueByEffort;
+      }
+      if (extracted.modelOptionId) {
+        modelOptionId = extracted.modelOptionId;
+      }
+    };
+
+    const env = normalizeSpawnEnv(authEnv);
+    const { client } = this.createClient(cwd, env, {
+      onNotification: handleNotification,
+      onServerRequest: handleServerRequest,
+      onClose: () => {
+        if (!closed) {
+          closed = true;
+          if (turnRunning) {
+            turnRunning = false;
+            queue.push({
+              type: 'error',
+              source: this.kind,
+              data: {
+                message: 'Antigravity ACP process exited unexpectedly',
+                isTerminal: true,
+              },
+            });
+          }
+          queue.end();
+        }
+      },
+    });
+
+    const cleanupOnStartupError = async (err: unknown): Promise<never> => {
+      await client.close('startup-failed').catch(() => {});
+      queue.end();
+      if (isAuthError(err)) {
+        throw new AgentNotAuthenticatedError(
+          this.kind,
+          err instanceof Error ? err.message : 'Antigravity CLI is not authenticated. Run `agy` to sign in.',
+        );
+      }
+      throw new AgentStartupStoppedError(err);
+    };
+
+    try {
+      initResult = await this.handshakeInitialize(client);
+      supportedMcp = mcpServers.filter((srv) => {
+        if (srv.type === 'http') return initResult?.agentCapabilities?.mcpCapabilities?.http === true;
+        if (srv.type === 'sse') return initResult?.agentCapabilities?.mcpCapabilities?.sse === true;
+        return true;
+      });
+      const supportsAdditionalDirs = Boolean(
+        initResult.agentCapabilities?.sessionCapabilities?.additionalDirectories,
+      );
+      const extraDirsPayload =
+        supportsAdditionalDirs && currentExtraDirs.length > 0
+          ? { additionalDirectories: currentExtraDirs }
+          : {};
+
+      let sessionMeta: AcpSessionNewResult | AcpSessionLoadResult;
+      if (opts.resumeSessionId) {
+        const canResume = Boolean(initResult.agentCapabilities?.sessionCapabilities?.resume);
+        const canLoad = initResult.agentCapabilities?.loadSession === true;
+        if (canResume) {
+          try {
+            sessionMeta = await client.request<AcpSessionLoadResult>('session/resume', {
+              sessionId: opts.resumeSessionId,
+              cwd,
+              mcpServers: supportedMcp,
+              ...extraDirsPayload,
+            });
+            acpSessionId = opts.resumeSessionId;
+          } catch {
+            // Fall back to session/load or fresh session
+            if (canLoad) {
+              sessionMeta = await client.request<AcpSessionLoadResult>('session/load', {
+                sessionId: opts.resumeSessionId,
+                cwd,
+                mcpServers: supportedMcp,
+                ...extraDirsPayload,
+              });
+              acpSessionId = opts.resumeSessionId;
+            } else {
+              const created = await client.request<AcpSessionNewResult>('session/new', {
+                cwd,
+                mcpServers: supportedMcp,
+                ...extraDirsPayload,
+              });
+              sessionMeta = created;
+              acpSessionId = created.sessionId;
+            }
+          }
+        } else if (canLoad) {
+          sessionMeta = await client.request<AcpSessionLoadResult>('session/load', {
+            sessionId: opts.resumeSessionId,
+            cwd,
+            mcpServers: supportedMcp,
+            ...extraDirsPayload,
+          });
+          acpSessionId = opts.resumeSessionId;
+        } else {
+          const created = await client.request<AcpSessionNewResult>('session/new', {
+            cwd,
+            mcpServers: supportedMcp,
+            ...extraDirsPayload,
+          });
+          sessionMeta = created;
+          acpSessionId = created.sessionId;
+        }
+      } else {
+        const created = await client.request<AcpSessionNewResult>('session/new', {
+          cwd,
+          mcpServers: supportedMcp,
+          ...extraDirsPayload,
+        });
+        sessionMeta = created;
+        acpSessionId = created.sessionId;
+      }
+
+      if (!acpSessionId) {
+        throw new Error('Antigravity ACP returned empty sessionId');
+      }
+
+      if (sessionMeta.modes?.availableModes) {
+        availableModes = sessionMeta.modes.availableModes;
+        translatorState.currentModeId = sessionMeta.modes.currentModeId;
+      }
+      const extracted = extractAcpModelsFromSession({
+        models: sessionMeta.models,
+        configOptions: sessionMeta.configOptions,
+      });
+      effortOptionId = extracted.effortOptionId;
+      effortValueByEffort = extracted.effortValueByEffort;
+      modelOptionId = extracted.modelOptionId;
+      if (extracted.models.length > 0) {
+        this.updateAvailableModels({
+          models: extracted.models,
+          currentModelId: extracted.currentModelId,
+          agentInfo: initResult.agentInfo,
+          authMethods: initResult.authMethods,
+          tier: extractAntigravityTier(sessionMeta._meta),
+        });
+      }
+      if (!opts.model && extracted.currentModelId) {
+        currentModel = extracted.currentModelId;
+      }
+
+      // Apply requested model / effort / mode on fresh or resumed session
+      if (opts.model && opts.model !== extracted.currentModelId) {
+        await applyModel(opts.model).catch((err) => {
+          this.deps.logger.warn('antigravity initial model selection ignored by server', {
+            model: opts.model,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      }
+      if (opts.effort) {
+        await applyEffort(opts.effort).catch((err) => {
+          this.deps.logger.warn('antigravity initial effort selection ignored by server', {
+            effort: opts.effort,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      }
+      const initialModeId = mapPermissionModeToAcpMode(currentPermissionMode, currentPlanMode, availableModes);
+      if (initialModeId && initialModeId !== translatorState.currentModeId) {
+        await client
+          .request('session/set_mode', { sessionId: acpSessionId, modeId: initialModeId })
+          .then(() => {
+            translatorState.currentModeId = initialModeId;
+          })
+          .catch((err) => {
+            this.deps.logger.warn('antigravity initial mode selection ignored by server', {
+              modeId: initialModeId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+      }
+
+      queue.push({
+        type: 'session_id',
+        source: this.kind,
+        data: acpSessionId,
+      });
+    } catch (err) {
+      return cleanupOnStartupError(err);
+    }
+
+    async function applyModel(modelId: string): Promise<void> {
+      if (modelOptionId) {
+        await client.request('session/set_config_option', {
+          sessionId: acpSessionId,
+          configId: modelOptionId,
+          value: modelId,
+        });
+      } else {
+        await client.request('session/set_model', {
+          sessionId: acpSessionId,
+          modelId,
+        });
+      }
+      currentModel = modelId;
+    }
+
+    async function applyEffort(effort: Effort): Promise<void> {
+      if (!effortOptionId) {
+        currentEffort = effort;
+        return;
+      }
+      const wireValue = effortValueByEffort.get(effort) ?? effort;
+      await client.request('session/set_config_option', {
+        sessionId: acpSessionId,
+        configId: effortOptionId,
+        value: wireValue,
+      });
+      currentEffort = effort;
+    }
+
+    const imageSupported = initResult?.agentCapabilities?.promptCapabilities?.image !== false;
+    const systemPromptPrefix = [this.deps.runtimeConfig.systemPrompt, opts.userPrompt]
+      .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      .join('\n\n');
+    let sentSystemPrompt = Boolean(opts.resumeSessionId);
+
+    const syncAdditionalDirectories = async (): Promise<void> => {
+      if (closed || !acpSessionId) return;
+      const canAdditionalDirs = Boolean(
+        initResult?.agentCapabilities?.sessionCapabilities?.additionalDirectories,
+      );
+      const canResume = Boolean(initResult?.agentCapabilities?.sessionCapabilities?.resume);
+      if (!canAdditionalDirs || !canResume) return;
+      await client
+        .request<AcpSessionLoadResult>('session/resume', {
+          sessionId: acpSessionId,
+          cwd,
+          mcpServers: supportedMcp,
+          additionalDirectories: currentExtraDirs,
+        })
+        .catch((err) => {
+          this.deps.logger.warn('antigravity session/resume for extraDirs update failed', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+    };
+
+    const runPrompt = async (message: UserMessage, isSteer: boolean): Promise<void> => {
+      if (closed) throw new Error('Antigravity session is closed');
+      if (!isSteer && pendingExtraDirsSync) {
+        pendingExtraDirsSync = false;
+        await syncAdditionalDirectories();
+      }
+      const blocks = await userMessageToAcpBlocks(message, imageSupported);
+      if (!sentSystemPrompt && systemPromptPrefix) {
+        sentSystemPrompt = true;
+        blocks.unshift({
+          type: 'text',
+          text: `<host_context>\n${systemPromptPrefix}\n</host_context>`,
+        });
+      }
+
+      if (!isSteer) {
+        resetTranslatorTurn(translatorState);
+        turnRunning = true;
+        queue.push({
+          type: 'status',
+          source: this.kind,
+          data: {
+            status: 'Thinking…',
+            isRunning: true,
+            ...snapshotTranslatorUsage(translatorState),
+          },
+        });
+      }
+
+      // Fire `session/prompt` asynchronously so `send()` resolves once accepted,
+      // while streaming updates and final `done` flow through `events()`.
+      void client
+        .request<AcpSessionPromptResult>(
+          'session/prompt',
+          {
+            sessionId: acpSessionId,
+            prompt: blocks,
+          },
+          { noTimeout: true },
+        )
+        .then((result) => {
+          if (isSteer) return;
+          turnRunning = false;
+          for (const evt of translateAcpTurnCompleted(translatorState, result)) {
+            queue.push(evt);
+          }
+        })
+        .catch((err: unknown) => {
+          if (isSteer) return;
+          turnRunning = false;
+          if (closed) return;
+          const messageText = err instanceof Error ? err.message : String(err);
+          queue.push({
+            type: 'error',
+            source: this.kind,
+            data: {
+              message: messageText,
+              isTerminal: true,
+              ...(isAuthError(err) ? { reason: 'auth_required' } : {}),
+            },
+          });
+        });
+    };
+
+    const handle: AgentSessionHandle = {
+      get id() {
+        return acpSessionId;
+      },
+      agentKind: this.kind,
+      get model() {
+        return currentModel;
+      },
+      async send(message: UserMessage, _sendOpts?: SendOptions) {
+        await runPrompt(message, false);
+      },
+      async steer(message: UserMessage, _sendOpts?: SendOptions) {
+        await runPrompt(message, true);
+      },
+      async abort() {
+        if (closed) return;
+        await client.notify('session/cancel', { sessionId: acpSessionId });
+      },
+      async close(_teardown?: AgentSessionTeardownOptions) {
+        if (closed) return;
+        closed = true;
+        turnRunning = false;
+        if (acpSessionId && initResult?.agentCapabilities?.sessionCapabilities?.close) {
+          await client.request('session/close', { sessionId: acpSessionId }, { timeoutMs: 2_000 }).catch(() => {});
+        }
+        await client.close('session-closed');
+        queue.end();
+      },
+      events() {
+        return queue;
+      },
+      getUsageSnapshot(): UsageSnapshot {
+        return snapshotTranslatorUsage(translatorState);
+      },
+      setInteractionResolver(next: InteractionResolver) {
+        resolver = next;
+      },
+      async setModel(model: string, modelOpts?: { effort?: Effort }) {
+        await applyModel(model);
+        if (modelOpts?.effort) {
+          await applyEffort(modelOpts.effort).catch(() => {});
+        }
+      },
+      async setEffort(effort: Effort) {
+        await applyEffort(effort);
+      },
+      async setPermissionMode(mode: PermissionMode) {
+        currentPermissionMode = mode;
+        if (mode === 'plan') currentPlanMode = true;
+        else if (currentPlanMode && mode !== 'default') currentPlanMode = false;
+        const modeId = mapPermissionModeToAcpMode(currentPermissionMode, currentPlanMode, availableModes);
+        if (modeId && modeId !== translatorState.currentModeId) {
+          await client
+            .request('session/set_mode', { sessionId: acpSessionId, modeId })
+            .then(() => {
+              translatorState.currentModeId = modeId;
+            })
+            .catch(() => {});
+        }
+      },
+      async setPlanMode(enabled: boolean) {
+        currentPlanMode = enabled;
+        const modeId = mapPermissionModeToAcpMode(currentPermissionMode, currentPlanMode, availableModes);
+        if (modeId && modeId !== translatorState.currentModeId) {
+          await client
+            .request('session/set_mode', { sessionId: acpSessionId, modeId })
+            .then(() => {
+              translatorState.currentModeId = modeId;
+            })
+            .catch(() => {});
+        }
+      },
+      async setExtraDirs(dirs: string[], _libraryRoot?: string | null) {
+        currentExtraDirs = normalizeAdditionalDirectories(dirs, cwd);
+        if (turnRunning) {
+          pendingExtraDirsSync = true;
+          return;
+        }
+        pendingExtraDirsSync = false;
+        await syncAdditionalDirectories();
+      },
+      getPlanMode() {
+        return currentPlanMode;
+      },
+      getEffort() {
+        return currentEffort;
+      },
+      isTurnRunning() {
+        return turnRunning;
+      },
+    };
+
+    return handle;
+  }
+}
+
+export type {
+  AcpTransport,
+  AcpStdioTransportOptions,
+  AcpTransportCloseInfo,
+} from './acp-client.js';
+export type {
+  AcpAntigravityTierMeta,
+  AcpAntigravitySessionMeta,
+  AcpMcpServer,
+  AcpInitializeResult,
+  AcpSessionForkParams,
+  AcpSessionForkResult,
+  AcpSessionNewResult,
+  AcpSessionUpdate,
+  AcpRequestPermissionParams,
+  AcpRequestPermissionResult,
+} from './acp-types.js';
+export { AcpClient, AcpRpcError, createAcpStdioTransport } from './acp-client.js';

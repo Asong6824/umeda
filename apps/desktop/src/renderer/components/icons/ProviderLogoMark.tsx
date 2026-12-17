@@ -14,7 +14,10 @@ import {
   type ProviderLogoRouting,
 } from '@cindy/model-providers/branding';
 
+import { AntigravityMark } from './AntigravityMark';
 import { AnthropicMark } from './AnthropicMark';
+import { ClaudeMark } from './ClaudeMark';
+import { CodexMark } from './CodexMark';
 import { OpenAIMark } from './OpenAIMark';
 import { XDIncMark } from './XDIncMark';
 import { CindyMark } from './CindyMark';
@@ -45,6 +48,9 @@ export function ProviderLogoMark({
   if (!kind) return null;
   if (kind === 'anthropic') return <AnthropicMark size={size} className={className} />;
   if (kind === 'openai') return <OpenAIMark size={size} className={className} />;
+  if (kind === 'claude-cli') return <ClaudeMark size={size} className={className} />;
+  if (kind === 'codex-cli') return <CodexMark size={size} className={className} />;
+  if (kind === 'antigravity') return <AntigravityMark size={size} className={className} />;
   if (kind === 'cindy') return <CindyMark size={size} className={className} />;
   if (kind === 'xd') return <XDIncMark size={size} className={className} />;
 

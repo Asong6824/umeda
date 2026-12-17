@@ -3847,6 +3847,14 @@
           "openUsage": "開啟 Grok 用量頁面"
         }
       },
+      "antigravity": {
+        "title": "Antigravity",
+        "subtitle": "本機 Antigravity CLI (ACP)",
+        "modelLabel": "Antigravity 模型",
+        "runtimeLabel": "本機 CLI",
+        "tierLabel": "帳號等級",
+        "relogin": "重新登入"
+      },
       "xd": {
         "title": "Cindy AI",
         "personal": "個人",

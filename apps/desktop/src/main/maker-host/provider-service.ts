@@ -73,6 +73,8 @@ export interface ProviderConnectionReaders {
   openai: (opts: ConnectionReadOptions) => boolean | Promise<boolean>;
   /** xAI：SuperGrok OAuth 是否登录(responses-bridge 直连 api.x.ai)。 */
   xai: (opts: ConnectionReadOptions) => boolean | Promise<boolean>;
+  /** Antigravity：本机 agy CLI 是否已安装且处于已连接状态。 */
+  antigravity?: (opts: ConnectionReadOptions) => boolean | Promise<boolean>;
 }
 
 export interface ProviderServiceDeps {
@@ -150,15 +152,25 @@ export function createProviderService(deps: ProviderServiceDeps): ProviderServic
       snapshotOnly: opts?.snapshotOnly === true,
       waitForDiscovery: opts?.waitForDiscovery === true,
     };
-    const [xd, anthropic, openai, xai] = await Promise.all([
+    const [xd, anthropic, openai, xai, antigravity] = await Promise.all([
       Promise.resolve(deps.connection.xd(readOpts)),
       Promise.resolve(deps.connection.anthropic(readOpts)),
       Promise.resolve(deps.connection.openai(readOpts)),
       Promise.resolve(deps.connection.xai(readOpts)),
+      deps.connection.antigravity
+        ? Promise.resolve(deps.connection.antigravity(readOpts))
+        : Promise.resolve(undefined),
     ]);
     const catalog = opts?.getCatalog?.() ?? opts?.catalog ?? deps.getCatalog();
-    const connected: ConnectionState = { xd, anthropic, openai, xai };
+    const connected: ConnectionState = {
+      xd,
+      anthropic,
+      openai,
+      xai,
+      ...(antigravity !== undefined ? { antigravity } : {}),
+    };
     for (const p of catalog.providers) {
+      if (p.id in connected) continue;
       // 无鉴权供应商无需任何登录或密钥：只要目录声明有效，就可立即参与模型选择。
       // 该规则与 source 无关，覆盖远端目录下发的 built-in/self-hosted 条目。
       if (p.auth.method === 'none') {

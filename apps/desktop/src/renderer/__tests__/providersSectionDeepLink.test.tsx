@@ -241,8 +241,8 @@ describe('ProvidersSection — 深链定位', () => {
   it('opens overview without changing the default detail and returns to the exact provider model', async () => {
     providersState.providers = [makeProvider('overview-provider', {
       name: 'Overview Provider', source: 'user', connected: true, auth: { method: 'apiKey' },
-      routing: { 'claude-code': { upstream: 'https://gateway.example.test/v1' } },
-      models: { 'claude-code': [{ id: 'overview-model', name: 'Overview Model', contextWindow: 128000 }] },
+      routing: { 'claude-code': { upstream: 'https://gateway.example.test/v1', authStrategy: 'api-key-header' } },
+      models: { 'claude-code': [{ id: 'overview-model', name: 'Overview Model', contextWindow: 128000, efforts: [], defaultEffort: null }] },
     }), makeProvider('removed-provider', { name: 'Removed Provider', removed: true })];
     renderAt('?tab=providers');
     expect(screen.queryByTestId('provider-connections-overview')).toBeNull();

@@ -3847,6 +3847,14 @@
           "openUsage": "Grok 사용량 페이지 열기"
         }
       },
+      "antigravity": {
+        "title": "Antigravity",
+        "subtitle": "로컬 Antigravity CLI (ACP)",
+        "modelLabel": "Antigravity 모델",
+        "runtimeLabel": "로컬 CLI",
+        "tierLabel": "계정 등급",
+        "relogin": "다시 로그인"
+      },
       "xd": {
         "title": "Cindy AI",
         "personal": "개인",

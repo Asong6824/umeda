@@ -27,6 +27,20 @@ export {
 export { finalizeCodexCitationText, normalizeCodexFileCitations } from './codex/translator.js';
 export { PiAgent } from './pi/index.js';
 export {
+  AntigravityAgent,
+  DEFAULT_ANTIGRAVITY_MODELS,
+  AcpClient,
+  AcpRpcError,
+  createAcpStdioTransport,
+  type AntigravityAgentOptions,
+  type AntigravityDiscoveredCatalog,
+  type AcpTransport,
+  type AcpStdioTransportOptions,
+  type AcpTransportCloseInfo,
+  type AcpAntigravityTierMeta,
+  type AcpMcpServer,
+} from './antigravity/index.js';
+export {
   canReuseCodexHostForCredentialMode,
   canReuseHostForCredentialMode,
   isCindyProviderCodexRemoteCompactionRoute,

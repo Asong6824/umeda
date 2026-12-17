@@ -226,7 +226,7 @@ export interface XdGatewayModelInfo {
   /**
    * 新对话默认种子的 agent 标记(服务端 /models 下发的 newSessionDefault)。
    */
-  newSessionDefault?: ('claude-code' | 'codex' | 'pi')[];
+  newSessionDefault?: AgentKind[];
   /** 展示图标 id(AI Gateway 设定;缺省 / 未知值渲染层回落来源供应商标)。 */
   icon?: string;
   modalities?: { input: string[]; output: string[] };
@@ -553,6 +553,9 @@ export function isXdCodexAnthropicBridgeModel(modelId: string): boolean {
 
 /** base + custom + discovered augment 的合并缓存;null = 待重算(惰性)。 */
 let merged: Catalog | null = null;
+/** Runtime-discovered models for the standalone Antigravity ACP agent. Empty until registered. */
+let antigravityModels: CatalogModel[] = [];
+let antigravityTierName: string | null = null;
 /** 当前 registry 的 Anthropic 路由元数据索引；目录变化时与 merged 一起失效。 */
 let effectiveRegistryMetaIndex: Map<string, RegistryMetaFields> | null = null;
 
@@ -691,9 +694,9 @@ function modelRegistryMetaFields(
   agent: AgentKind,
   modelId: string,
 ): RegistryMetaFields | undefined {
-  // 模型 registry 的路由与 perAgent 覆盖只按 claude-code / codex 建键;Pi 是动态 BYOM,
+  // 模型 registry 的路由与 perAgent 覆盖只按 claude-code / codex 建键;Pi / Antigravity 是动态引擎,
   // 无 registry per-agent 覆盖,按 agent 无关处理(取条目基线元数据)。
-  const registryAgent = agent === 'pi' ? undefined : agent;
+  const registryAgent = agent === 'pi' || agent === 'antigravity' ? undefined : agent;
   const catalog = base ?? BUNDLED_CATALOG;
   const matched = findModelRegistryRoute(catalog.modelRegistry, providerId, modelId, registryAgent);
   if (!matched) return undefined;
@@ -982,8 +985,8 @@ function materializeXaiAccountModels(
     // The server catalog may predate a client-known variant. Its bundled visibility
     // remains a sparse fallback; explicit server and later user choices still win.
     const bundledEntry = findModelRegistryRoute(BUNDLED_CATALOG.modelRegistry, 'xai', entry.id,
-      agent === 'pi' ? undefined : agent)?.entry;
-    const bundledDefaultEnabled = (agent === 'pi' ? undefined : bundledEntry?.perAgent?.[agent]?.defaultEnabled)
+      agent === 'pi' || agent === 'antigravity' ? undefined : agent)?.entry;
+    const bundledDefaultEnabled = (agent === 'pi' || agent === 'antigravity' ? undefined : bundledEntry?.perAgent?.[agent]?.defaultEnabled)
       ?? bundledEntry?.defaultEnabled;
     const { efforts, defaultEffort } = resolveXaiAccountCapabilities(
       entry,
@@ -1982,6 +1985,29 @@ function computeMerged(): Catalog {
           localOverrides.patches[key].agents?.includes(agent)));
     },
   }));
+  if (antigravityModels.length > 0) {
+    providers = [
+      ...providers,
+      {
+        id: 'antigravity',
+        name: 'Antigravity',
+        source: 'builtin',
+        agents: ['antigravity'],
+        auth: { method: 'none' },
+        access: { kind: 'subscription', product: antigravityTierName || 'Google Antigravity' },
+        titleModel: antigravityModels[0]?.id,
+        routing: {
+          antigravity: {
+            upstream: 'https://antigravity.local',
+            authStrategy: 'oauth-passthrough',
+          },
+        },
+        models: {
+          antigravity: antigravityModels,
+        },
+      },
+    ];
+  }
   return { ...b, modelRegistry, providers };
 }
 
@@ -2428,5 +2454,20 @@ export function setActiveCatalogChangedListener(
  */
 export function setAnthropicDiscoveredModels(models: CatalogModel[]): void {
   anthropicModels = [...models];
+  markChanged();
+}
+
+/**
+ * 注入本机 Antigravity ACP 引擎发现的模型清单。
+ * 空数组 = 未安装 / 未启用 Antigravity 引擎，目录不投影该供应商。
+ */
+export function setAntigravityModels(
+  models: CatalogModel[],
+  meta?: { tierName?: string | null },
+): void {
+  const nextTier = meta && Object.hasOwn(meta, 'tierName') ? (meta.tierName ?? null) : antigravityTierName;
+  if (isDeepStrictEqual(antigravityModels, models) && nextTier === antigravityTierName) return;
+  antigravityModels = [...models];
+  antigravityTierName = nextTier;
   markChanged();
 }

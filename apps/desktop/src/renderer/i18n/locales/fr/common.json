@@ -3937,6 +3937,14 @@
           "openUsage": "Ouvrir la consommation Grok"
         }
       },
+      "antigravity": {
+        "title": "Antigravity",
+        "subtitle": "CLI Antigravity locale (ACP)",
+        "modelLabel": "Modèles Antigravity",
+        "runtimeLabel": "CLI locale",
+        "tierLabel": "Forfait du compte",
+        "relogin": "Se reconnecter"
+      },
       "xd": {
         "title": "Cindy AI",
         "personal": "Personnel",

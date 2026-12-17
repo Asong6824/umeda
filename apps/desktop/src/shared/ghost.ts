@@ -8919,7 +8919,7 @@ export interface GhostRoutineRunPointData {
 export interface GhostModelRoute {
   /** Agent location relative to the task computer; omitted = local. */
   agentDeviceId?: string;
-  agentKind: 'cc' | 'codex' | 'pi';
+  agentKind: 'cc' | 'codex' | 'pi' | 'antigravity';
   model: string;
   providerId: string;
   effort?: string;

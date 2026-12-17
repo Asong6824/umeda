@@ -109,7 +109,7 @@ function normalizePositiveInt(value: unknown): number {
 
 const messageRowid = sql<number>`rowid`;
 
-type DbAgentKind = 'cc' | 'codex' | 'pi';
+type DbAgentKind = 'cc' | 'codex' | 'pi' | 'antigravity';
 
 interface MessagePosition {
   createdAt: number;
@@ -162,12 +162,23 @@ function parseJsonContent(content: string): unknown {
 
 /** 用实际复制的前缀建立交接，和子任务、恢复卡一起原子保存。 */
 function buildCodexForkRecoveryMarker(opts: {
-  source: { model: string; providerId: string | null; sdkSessionId: string | null };
+  source: { agentKind?: string | null; model: string; providerId: string | null; sdkSessionId: string | null };
   rows: Array<Pick<ForkTimelineMessage, 'clientId' | 'role' | 'content' | 'createdAt' | 'toolUseId' | 'agentMeta' | 'agentKind'>>;
   newMessageIds: Array<{ clientId: string }>;
   sessionId: string;
   now: number;
 }) {
+  const sourceAgentKind: DbAgentKind = opts.source.agentKind
+    ? normalizeDbAgentKind(opts.source.agentKind)
+    : 'codex';
+  const agentLabel =
+    sourceAgentKind === 'codex'
+      ? 'Codex'
+      : sourceAgentKind === 'pi'
+        ? 'Pi'
+        : sourceAgentKind === 'antigravity'
+          ? 'Antigravity'
+          : 'Claude Code';
   return {
     id: createId(),
     clientId: createId(),
@@ -181,7 +192,7 @@ function buildCodexForkRecoveryMarker(opts: {
     content: JSON.stringify({
       reason: 'native-session-recovery',
       consumed: false,
-      sourceAgentKind: 'codex',
+      sourceAgentKind,
       sourceModel: opts.source.model,
       sourceProviderId: opts.source.providerId,
       sourceSdkSessionId: opts.source.sdkSessionId,
@@ -193,8 +204,8 @@ function buildCodexForkRecoveryMarker(opts: {
         toolUseId: row.toolUseId,
         agentMeta: row.agentMeta,
       })), {
-        fromLabel: 'Codex',
-        toLabel: 'Codex',
+        fromLabel: agentLabel,
+        toLabel: agentLabel,
         sessionId: opts.sessionId,
         reason: 'native-session-recovery',
       }),
@@ -224,7 +235,13 @@ async function seedForkHandoffAfterSameEngineRebuild(opts: {
     }));
   const lastUser = [...opts.rows].reverse().find((row) => row.role === 'user');
   const label =
-    opts.agentKind === 'codex' ? 'Codex' : opts.agentKind === 'pi' ? 'Pi' : 'Claude Code';
+    opts.agentKind === 'codex'
+      ? 'Codex'
+      : opts.agentKind === 'pi'
+        ? 'Pi'
+        : opts.agentKind === 'antigravity'
+          ? 'Antigravity'
+          : 'Claude Code';
   const handoff = buildHandoffText(handoffMessages, {
     fromLabel: label,
     toLabel: label,
@@ -944,10 +961,10 @@ export async function forkSessionAtMessage(
   // Codex: 从当前时间线倒扫 agent_switch，把 copy boundary 之后、确实写入所选
   // 原生 thread 的 user turn 计为 rollback 数；其它引擎片段不能混算。
   const isCodex = forkSource.agentKind === 'codex';
-  // pi 复用 codex 的粗粒度 tail-turn fork:countCodexTailTurns 只按 sdkSessionId
-  // 数边界后的 user turn(引擎无关),pi 的 forkSdkSession 按 tailTurnsToDrop rewind
-  // 到目标 user 消息。只有 Claude(cc)走 message-uuid 锚点路径。
-  const usesTailTurnFork = isCodex || forkSource.agentKind === 'pi';
+  const isAntigravity = forkSource.agentKind === 'antigravity';
+  // pi / antigravity 复用 codex 的粗粒度 tail-turn fork:countCodexTailTurns 只按 sdkSessionId
+  // 数边界后的 user turn(引擎无关)。只有 Claude(cc)走 message-uuid 锚点路径。
+  const usesTailTurnFork = isCodex || forkSource.agentKind === 'pi' || isAntigravity;
   let assistantUuid: string | undefined;
   let lastTurnId: string | undefined;
   let forkAtTimestampMs: number | undefined;
@@ -996,10 +1013,21 @@ export async function forkSessionAtMessage(
   let uuidMap = new Map<string, string>();
   let initialContextTokens: number | undefined;
   let usedNativeForkAnchor = false;
-  let needsHistoryRecovery = isCodex
-    && !forkSource.reuseVendorSession
-    && forkSource.rebuildReason === 'native-session-recovery';
+  // Antigravity ACP `session/fork` 只能从原生会话末尾分叉（无原生尾部 turn 回滚）。
+  // 当用户从历史中间分叉（tailTurnsToDrop > 0）时，不调原生 session/fork（避免把分叉点
+  // 之后的未来消息带进子分支），改走原子 handoff 恢复边界；末尾分叉则走原生 session/fork。
+  const antigravityNeedsMidThreadHandoff =
+    isAntigravity &&
+    forkSource.reuseVendorSession &&
+    Boolean(forkSource.sdkSessionId) &&
+    (tailTurnsToDrop ?? 0) > 0;
+  let needsHistoryRecovery =
+    (isCodex &&
+      !forkSource.reuseVendorSession &&
+      forkSource.rebuildReason === 'native-session-recovery') ||
+    antigravityNeedsMidThreadHandoff;
   if (
+    !antigravityNeedsMidThreadHandoff &&
     forkSource.reuseVendorSession &&
     forkSource.sdkSessionId &&
     (usesTailTurnFork || assistantUuid)

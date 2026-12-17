@@ -435,7 +435,7 @@ function supportsBuiltinConnectionManagement(provider: ProviderView): boolean {
   return (
     provider.source === 'builtin' &&
     provider.id !== 'xd' &&
-    (['openai', 'anthropic', 'xai'].includes(provider.id) ||
+    (['openai', 'anthropic', 'xai', 'antigravity'].includes(provider.id) ||
       (provider.auth.method === 'oauth' && !!provider.auth.oauth) ||
       (provider.auth.method === 'apiKey' && isBuiltinApiKeyProviderId(provider.id)))
   );
@@ -485,6 +485,7 @@ async function disconnectProvider(
     if (provider.id === 'openai') await window.electronAPI.maker.auth.logout('codex', scope);
     else if (provider.id === 'anthropic') await window.electronAPI.maker.claudeOAuthLogout(scope);
     else if (provider.id === 'xai') await window.electronAPI.maker.xaiOAuthLogout(scope);
+    else if (provider.id === 'antigravity') await window.electronAPI.maker.auth.logout('antigravity', scope);
     else if (provider.auth.method === 'oauth')
       return window.electronAPI.maker.providerOAuthLogout(provider.id, scope, options);
     else await window.electronAPI.builtinApiKeyRemove(provider.id, scope);
@@ -726,7 +727,9 @@ function DetailHeader({
               ? 'Claude Code'
               : provider.agents[0] === 'pi'
                 ? 'Pi'
-                : 'Codex',
+                : provider.agents[0] === 'antigravity'
+                  ? 'Antigravity'
+                  : 'Codex',
         })
       : null;
 
@@ -1433,6 +1436,224 @@ function XaiHeader({
       })}
       status={status}
       primaryAction={primaryAction}
+      provider={provider}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity —— 本机 Antigravity CLI (ACP)，复用 maker.auth.*('antigravity')。
+// ---------------------------------------------------------------------------
+
+function AntigravityHeader({
+  children,
+  provider,
+  onChanged,
+}: {
+  children?: ReactNode;
+  provider: ProviderView;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const { confirm } = useConfirmDialog();
+  const [busy, setBusy] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [authState, setAuthState] = useState<{
+    authenticated: boolean;
+    identity?: string;
+    errorReason?: string;
+  } | null>(null);
+  const loginAttempt = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    void window.electronAPI.maker.auth
+      .getState('antigravity')
+      .then((state) => {
+        if (!active || !state) return;
+        setAuthState({
+          authenticated: Boolean(state.authenticated),
+          identity: state.identity,
+          errorReason: state.errorReason,
+        });
+      })
+      .catch(() => {});
+    const unsubscribe = window.electronAPI.maker.auth.onStateChanged((next) => {
+      if (!active || next.agentKind !== 'antigravity') return;
+      setAuthState({
+        authenticated: Boolean(next.authenticated),
+        identity: next.identity,
+        errorReason: next.errorReason,
+      });
+    });
+    return () => {
+      active = false;
+      loginAttempt.current += 1;
+      unsubscribe();
+    };
+  }, [provider.connected]);
+
+  const connected = provider.connected;
+
+  const handleLogin = useCallback(async () => {
+    const attempt = ++loginAttempt.current;
+    setLoggingIn(true);
+    try {
+      const result = await window.electronAPI.maker.auth.triggerLogin('antigravity', {
+        mode: 'browser',
+      });
+      if (attempt !== loginAttempt.current) return;
+      if (result.authenticated) {
+        toast.success(t('settings.providers.genericOAuth.toast.loggedIn', { name: provider.name }));
+        onChanged();
+      } else if (result.errorReason === 'login_cancelled') {
+        /* 用户取消，不弹错 */
+      } else {
+        toast.error(
+          t('settings.providers.genericOAuth.toast.loginFailed', { name: provider.name }),
+        );
+      }
+    } catch {
+      if (attempt === loginAttempt.current) {
+        toast.error(
+          t('settings.providers.genericOAuth.toast.loginFailed', { name: provider.name }),
+        );
+      }
+    } finally {
+      if (attempt === loginAttempt.current) {
+        setLoggingIn(false);
+      }
+    }
+  }, [onChanged, provider.name, t]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      const scope = await window.electronAPI.maker.listProviders();
+      const confirmed = await confirm({
+        title: t('settings.providers.genericOAuth.logoutConfirm.title', { name: provider.name }),
+        description: t('settings.providers.genericOAuth.logoutConfirm.description', {
+          name: provider.name,
+        }),
+        confirmText: t('settings.providers.genericOAuth.logoutConfirm.confirm'),
+        cancelText: t('settings.providers.genericOAuth.logoutConfirm.cancel'),
+      });
+      if (!confirmed) return;
+      setBusy(true);
+      await disconnectProvider(provider, scope);
+      toast.success(t('settings.providers.genericOAuth.toast.loggedOut', { name: provider.name }));
+      onChanged();
+    } catch {
+      toast.error(t('settings.providers.genericOAuth.toast.logoutFailed', { name: provider.name }));
+    } finally {
+      setBusy(false);
+    }
+  }, [confirm, onChanged, provider, t]);
+
+  const status = {
+    kind: connected ? 'connected' : 'neutral',
+    label: t(
+      loggingIn ? 'settings.providers.pill.connecting' : 'settings.providers.pill.disconnected',
+    ),
+  } as const;
+
+  const primaryAction = connected
+    ? {
+        label: t('settings.providers.button.disconnect'),
+        onClick: () => void handleLogout(),
+        disabled: busy,
+      }
+    : {
+        label: t(
+          loggingIn ? 'settings.providers.button.cancel' : 'settings.providers.button.authorize',
+        ),
+        onClick: () => {
+          if (loggingIn) {
+            loginAttempt.current += 1;
+            void window.electronAPI.maker.auth.cancelLogin('antigravity');
+            setLoggingIn(false);
+          } else {
+            void handleLogin();
+          }
+        },
+        disabled: busy,
+      };
+
+  const tierLabel =
+    (provider.access?.kind === 'subscription' ? provider.access.product : null) ??
+    authState?.identity ??
+    null;
+  const visibleError =
+    !connected &&
+    authState?.errorReason &&
+    authState.errorReason !== 'signed_out' &&
+    authState.errorReason !== 'login_cancelled'
+      ? authState.errorReason
+      : null;
+
+  const assetModule = (
+    <div
+      data-testid="antigravity-status-module"
+      className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3"
+      style={{ borderColor: 'var(--settings-theme-card-border)' }}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-2 text-13">
+          <span style={{ color: 'var(--text-secondary)' }}>
+            {t('settings.providers.antigravity.runtimeLabel')}
+          </span>
+          <span className="font-mono text-12" style={{ color: 'var(--text-primary)' }}>
+            agy acp
+          </span>
+          {tierLabel && (
+            <>
+              <span style={{ color: 'var(--text-tertiary)' }}>·</span>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {t('settings.providers.antigravity.tierLabel')}
+              </span>
+              <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                {tierLabel}
+              </span>
+            </>
+          )}
+        </div>
+        {visibleError && (
+          <span className="text-12" style={{ color: 'var(--text-tertiary)' }}>
+            {visibleError}
+          </span>
+        )}
+      </div>
+      {connected && (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy || loggingIn}
+          onClick={() => void handleLogin()}
+        >
+          {t(
+            loggingIn
+              ? 'settings.providers.pill.connecting'
+              : 'settings.providers.antigravity.relogin',
+          )}
+        </Button>
+      )}
+    </div>
+  );
+
+  return (
+    <DetailHeader
+      children={children}
+      icon={<ProviderLogoMark providerId="antigravity" size={18} />}
+      title={provider.name}
+      subtitle={providerSubtitleForDisplay(
+        provider,
+        t('settings.providers.antigravity.modelLabel'),
+        {
+          fallback: t('settings.providers.antigravity.subtitle'),
+        },
+      )}
+      status={status}
+      primaryAction={primaryAction}
+      assetModule={assetModule}
       provider={provider}
     />
   );
@@ -3121,6 +3342,8 @@ export function ProvidersSection() {
     if (p.id === 'openai')
       return <NativeSubscriptionHeader key={p.id} children={children} provider={p} providerId="openai" onChanged={refetch} onPoolConnectionChange={onOpenaiPoolConnectionChange} />;
     if (p.id === 'xai') return <XaiHeader children={children} provider={p} onChanged={refetch} />;
+    if (p.id === 'antigravity')
+      return <AntigravityHeader key={p.id} children={children} provider={p} onChanged={refetch} />;
     if (p.source === 'builtin' && p.auth.method === 'apiKey' && isBuiltinApiKeyProviderId(p.id)) {
       return (
         <BuiltinApiKeyHeader children={children} key={p.id} provider={p} onChanged={refetch} />

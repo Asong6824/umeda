@@ -3888,6 +3888,14 @@
           "openUsage": "Grok-Nutzung öffnen"
         }
       },
+      "antigravity": {
+        "title": "Antigravity",
+        "subtitle": "Lokale Antigravity-CLI (ACP)",
+        "modelLabel": "Antigravity-Modelle",
+        "runtimeLabel": "Lokale CLI",
+        "tierLabel": "Kontostufe",
+        "relogin": "Erneut anmelden"
+      },
       "xd": {
         "title": "Cindy AI",
         "personal": "Persönlich",

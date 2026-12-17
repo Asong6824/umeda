@@ -3,6 +3,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { AntigravityMark } from '@/components/icons/AntigravityMark';
 import { AnthropicMark } from '@/components/icons/AnthropicMark';
 import { ClaudeMark } from '@/components/icons/ClaudeMark';
 import { CodexMark } from '@/components/icons/CodexMark';
@@ -68,6 +69,17 @@ describe('model mark semantics', () => {
 
     expect(firstPath(<ClaudeMark />)).not.toBe(anthropicPath);
     expect(firstPath(<CodexMark />)).not.toBe(openaiPath);
+
+    // Local CLI providers (Codex CLI / Claude Code CLI) & Antigravity render distinct glyphs instead of C/C/A monograms.
+    expect(firstPath(<ProviderMark providerId="local-cli:claude:0123456789abcdef01234567" name="Claude Code CLI" />)).toBe(
+      firstPath(<ClaudeMark />),
+    );
+    expect(firstPath(<ProviderMark providerId="local-cli:codex:0123456789abcdef01234567" name="Codex CLI" />)).toBe(
+      firstPath(<CodexMark />),
+    );
+    expect(firstPath(<ProviderMark providerId="antigravity" name="Antigravity" />)).toBe(
+      firstPath(<AntigravityMark />),
+    );
   });
 
   it('optically strengthens the mono Codex glyph and adapts its sidebar stroke weight', () => {

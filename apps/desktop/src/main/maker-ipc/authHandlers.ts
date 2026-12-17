@@ -19,7 +19,7 @@ const log = createLogger('maker-ipc:authHandlers');
 export type MakerIpcBroadcast = (channel: string, payload: unknown) => void;
 
 /** IPC 允许的 agent 种类；运行时枚举校验不能靠 TypeScript 强转替代。 */
-const AGENT_KINDS = ['claude-code', 'codex', 'pi'] as const satisfies readonly AgentKind[];
+const AGENT_KINDS = ['claude-code', 'codex', 'pi', 'antigravity'] as const satisfies readonly AgentKind[];
 const AGENT_LOGIN_MODES = ['browser', 'device-code', 'local'] as const satisfies readonly AgentLoginMode[];
 const MAX_LOGIN_PROGRESS_CHARS = 16_384;
 const LOGIN_OWNER_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -322,6 +322,17 @@ export function registerMakerAuthHandlers(
       await onCodexAuthChange?.(true, liveModelsApplied, isCurrent);
       if (!isCurrent()) return invalidatedState();
     }
+    if (kind === 'antigravity' && result.authenticated) {
+      try {
+        await maker.refreshAgentLocalModels('antigravity');
+      } catch (e) {
+        log.warn(
+          `antigravity live model refresh threw during login: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+      if (!isCurrent()) return invalidatedState();
+      broadcast(MAKER_PUSH.PROVIDER_CHANGED, {});
+    }
     broadcast(MAKER_PUSH.AUTH_STATE_CHANGED, { agentKind: kind, ...result });
     return result;
   };
@@ -538,6 +549,7 @@ export function registerMakerAuthHandlers(
       if (!isCurrent()) return;
       if (kind === 'codex') await onCodexAuthChange?.(false, false, isCurrent);
       if (!isCurrent()) return;
+      if (kind === 'antigravity') broadcast(MAKER_PUSH.PROVIDER_CHANGED, {});
       broadcast(MAKER_PUSH.AUTH_STATE_CHANGED, { agentKind: kind, authenticated: false });
     })();
     logoutFinalizations.set(kind, finalization);

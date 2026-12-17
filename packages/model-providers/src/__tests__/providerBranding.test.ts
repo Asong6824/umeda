@@ -13,6 +13,9 @@ describe('provider branding', () => {
   it.each([
     ['anthropic', 'anthropic'],
     ['openai', 'openai'],
+    ['antigravity', 'antigravity'],
+    ['local-cli:codex:0123456789abcdef01234567', 'codex-cli'],
+    ['local-cli:claude:0123456789abcdef01234567', 'claude-cli'],
     ['xd', 'cindy'],
   ] as const)('maps built-in provider %s to its official mark', (providerId, logoKind) => {
     expect(resolveProviderLogoKind(providerId)).toBe(logoKind);

@@ -13,7 +13,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-const AGENT_KINDS: readonly AgentKind[] = ["claude-code", "codex", "pi"];
+const AGENT_KINDS: readonly AgentKind[] = ["claude-code", "codex", "pi", "antigravity"];
 
 function isAgentKind(value: unknown): value is AgentKind {
   return (

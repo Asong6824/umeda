@@ -313,7 +313,7 @@ export function isOrcaCollabEligible(
 export async function readOrcaCollabEntryStatus(
   maker: MobileMakerTransport,
   session: Pick<RemoteSession, 'orcaRole' | 'orcaRemoteLead' | 'workspaceKind' | 'workingDir' | 'remoteHostId'>,
-  agent: OrcaWorkerAgentKind,
+  agent: AgentKind,
 ): Promise<Exclude<OrcaCollabEntryStatus, 'loading'>> {
   if (!isOrcaCollabEligible(session)) return 'ineligible';
   let capabilities;
@@ -368,7 +368,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  */
 async function assertWorkerPermissionSupported(
   maker: MobileMakerTransport,
-  agent: OrcaWorkerAgentKind,
+  agent: AgentKind,
   placement: { executionDeviceId?: string; agentDeviceId?: string | null },
 ): Promise<void> {
   // 权限协议位属于 Lead 宿主。远端 Worker / 远程供应商 Worker 的 Agent 可以只安装在另一台电脑上，

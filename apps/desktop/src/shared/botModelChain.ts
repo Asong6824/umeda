@@ -2,7 +2,7 @@ import { normalizeModelRoute, modelRouteLocationKey, type ModelRoute } from '@ci
 
 export const BOT_MODEL_CHAIN_MAX = 5;
 
-export type BotHarness = 'claude' | 'codex' | 'pi';
+export type BotHarness = 'claude' | 'codex' | 'pi' | 'antigravity';
 
 export type BotModelRoute = ModelRoute;
 
@@ -15,7 +15,7 @@ export function botModelRouteRuntimeKey(
 }
 
 export function normalizeBotHarness(value: unknown): BotHarness {
-  return value === 'codex' || value === 'pi' || value === 'claude' ? value : 'claude';
+  return value === 'codex' || value === 'pi' || value === 'antigravity' || value === 'claude' ? value : 'claude';
 }
 
 export const normalizeBotModelRoute = normalizeModelRoute;
@@ -25,7 +25,7 @@ export function readBotTaskModelOverride(value: unknown): BotModelRoute | null {
   if (value === null || value === undefined) return null;
   const record = value as Partial<BotModelRoute>;
   const route = normalizeBotModelRoute(value);
-  if (!route || !['claude', 'codex', 'pi'].includes(String(record.harness))
+  if (!route || !['claude', 'codex', 'pi', 'antigravity'].includes(String(record.harness))
     || (record.providerId !== null && typeof record.providerId !== 'string')
     || typeof record.effort !== 'string' || (typeof record.fastMode !== 'boolean' && record.fastMode !== 'ultrafast')) {
     throw new Error('Invalid task model route');

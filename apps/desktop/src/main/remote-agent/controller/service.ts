@@ -511,7 +511,7 @@ export function createDeviceAgentStarter(deps: DeviceAgentServiceDeps) {
       capture: ({ kind, opts: startOpts }): ExecutorCaptureHooks | undefined => {
         if (startOpts[LOCAL_AGENT_CLIENT]) return undefined;
         // Codex 自己报告每轮改动；Claude Code 与 Pi 的写入由执行器在写之前抓取。
-        if (kind === 'codex' || !startOpts.sessionId) return undefined;
+        if (kind === 'codex' || kind === 'antigravity' || !startOpts.sessionId) return undefined;
         const sessionId = startOpts.sessionId;
         const provider = kind;
         return {

@@ -1067,6 +1067,7 @@ export function CreateWorkerPopover({
                   modelSelectionChosenRef.current = true;
                   restoredModelSelectionRef.current = false;
                   const nextAgent = selection.engine === 'cc' ? 'claude-code' : selection.engine;
+                  if (nextAgent === 'antigravity') return;
                   updateAgent(nextAgent);
                   // 列出远程供应商时，行带着它所属的电脑(null = 任务所在电脑)：一起换 Worker 的 Agent 位置。
                   if (selection.agentDevice !== undefined) {

@@ -1391,11 +1391,11 @@ export function installRemoteAgentHost(options: {
           const group = readProviderGroup(route.groupProviderId);
           const exclude = new Set(group?.members.filter((member) => member.kind === 'device'
             && member.agentDeviceId === route.executorDeviceId).map((member) => member.key) ?? [route.memberKey]);
-          const next = await groupRelay.plan({ kind: route.agentKind as 'claude-code' | 'codex' | 'pi',
+          const next = await groupRelay.plan({ kind: route.agentKind as 'claude-code' | 'codex' | 'pi' | 'antigravity',
             model: route.model, providerId: route.groupProviderId,
             exclude }).catch(() => null);
           const canMove = next?.kind === 'member' || (next?.kind === 'local'
-            && options.getMaker().listAvailableAgents().includes(route.agentKind as 'claude-code' | 'codex' | 'pi'));
+            && options.getMaker().listAvailableAgents().includes(route.agentKind as 'claude-code' | 'codex' | 'pi' | 'antigravity'));
           if (!valid() || !next || !canMove || (next.kind === 'member' && exclude.has(next.memberKey))) return {};
           const token = host?.issueDirectGroupSwitchToken(controller, request.sessionId,
             exclude);

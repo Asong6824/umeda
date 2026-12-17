@@ -34,6 +34,16 @@ const filled = (d: string, evenOdd = false): string =>
 const BRAND_SVG: Partial<Record<ProviderLogoKind, string>> = {
   anthropic: filled(ANTHROPIC_MARK_PATH),
   openai: filled(OPENAI_MARK_PATH),
+  'claude-cli': filled(CLAUDE_CODE_MARK_PATH, true),
+  'codex-cli': svg(
+    '<g transform="translate(12 12) scale(1.1) translate(-12 -12)">' +
+      `<path fill="none" stroke="#000" stroke-width="1.6" stroke-linejoin="round" d="${CODEX_FLOWER_OUTLINE}z"/>` +
+      `<path fill="#000" stroke="#000" stroke-width="0.5" stroke-linejoin="round" d="${CODEX_PROMPT_GLYPHS}"/>` +
+      '</g>',
+  ),
+  antigravity: filled(
+    'M19.94 20.59c1.09.82 2.73.27 1.23-1.23C16.67 15 17.62 3 12.03 3S7.39 15 2.89 19.36c-1.64 1.64.14 2.05 1.23 1.23c4.23-2.86 3.95-7.91 7.91-7.91s3.68 5.05 7.91 7.91z',
+  ),
 };
 
 function escapeXml(text: string): string {

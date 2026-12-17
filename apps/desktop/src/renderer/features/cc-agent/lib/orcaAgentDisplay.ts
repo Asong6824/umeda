@@ -1,5 +1,5 @@
-export type OrcaDisplayAgentKind = 'claude-code' | 'codex' | 'pi';
-export type OrcaDisplayVendor = 'cc' | 'codex' | 'pi';
+export type OrcaDisplayAgentKind = 'claude-code' | 'codex' | 'pi' | 'antigravity';
+export type OrcaDisplayVendor = 'cc' | 'codex' | 'pi' | 'antigravity';
 
 export function normalizeOrcaDisplayAgentKind(agentKind: unknown): OrcaDisplayAgentKind {
   if (agentKind === 'codex') return 'codex';
@@ -13,5 +13,11 @@ export function orcaAgentLabel(agentKind: OrcaDisplayAgentKind): string {
 }
 
 export function orcaVendorForAgentKind(agentKind: OrcaDisplayAgentKind): OrcaDisplayVendor {
-  return agentKind === 'codex' ? 'codex' : agentKind === 'pi' ? 'pi' : 'cc';
+  return agentKind === 'codex'
+    ? 'codex'
+    : agentKind === 'pi'
+      ? 'pi'
+      : agentKind === 'antigravity'
+        ? 'antigravity'
+        : 'cc';
 }

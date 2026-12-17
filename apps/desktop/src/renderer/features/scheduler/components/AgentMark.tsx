@@ -12,6 +12,7 @@
 import { CodexMark } from '@/components/icons/CodexMark';
 import { ClaudeMark } from '@/components/icons/ClaudeMark';
 import { PiMark } from '@/components/icons/PiMark';
+import { AntigravityMark } from '@/components/icons/AntigravityMark';
 import type { AgentKind } from '@cindy/maker-scheduler';
 
 interface Props {
@@ -24,5 +25,6 @@ export function AgentMark({ agentKind, size = 14, className }: Props) {
   if (agentKind === 'codex') return <CodexMark size={size} className={className} />;
   // Pi 运行历史此前落到 ClaudeMark 兜底,显示成 Claude 身份(codex review)。
   if (agentKind === 'pi') return <PiMark size={size} className={className} />;
+  if (agentKind === 'antigravity') return <AntigravityMark size={size} className={className} />;
   return <ClaudeMark size={size} className={className} />;
 }

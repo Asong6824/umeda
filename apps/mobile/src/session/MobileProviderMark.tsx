@@ -10,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { MobileAgentMark } from '@/components/MobileAgentMark';
 import {
   ANTHROPIC_PROVIDER_PATH,
   OPENAI_PROVIDER_PATH,
@@ -135,6 +136,33 @@ export function MobileProviderMark({
           <Svg width={GLYPH_SIZE} height={GLYPH_SIZE} viewBox="0 0 24 24">
             <Path d={OPENAI_PROVIDER_PATH} fill={fill} />
           </Svg>
+        </View>,
+        remote,
+        GLYPH_INSET,
+        fill,
+      );
+    case 'claude-cli':
+      return withRemote(
+        <View accessible={false} style={styles.markBox}>
+          <MobileAgentMark agentKind="claude-code" color={fill} size={GLYPH_SIZE} />
+        </View>,
+        remote,
+        GLYPH_INSET,
+        fill,
+      );
+    case 'codex-cli':
+      return withRemote(
+        <View accessible={false} style={styles.markBox}>
+          <MobileAgentMark agentKind="codex" color={fill} size={GLYPH_SIZE} />
+        </View>,
+        remote,
+        GLYPH_INSET,
+        fill,
+      );
+    case 'antigravity':
+      return withRemote(
+        <View accessible={false} style={styles.markBox}>
+          <MobileAgentMark agentKind="antigravity" color={fill} size={GLYPH_SIZE} />
         </View>,
         remote,
         GLYPH_INSET,

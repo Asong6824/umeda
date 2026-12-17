@@ -477,9 +477,9 @@ type OwnerScope = ReturnType<typeof broadcastTap.captureDataOwnerBroadcastScope>
  * session.agent_kind 只代表"当前引擎",历史行的 agent_meta 必须按写入时引擎解析。
  * clearSessionPersistState 时清理。
  */
-const dbAgentKindBySession = new Map<string, 'cc' | 'codex' | 'pi'>();
+const dbAgentKindBySession = new Map<string, 'cc' | 'codex' | 'pi' | 'antigravity'>();
 
-export function noteSessionAgentKind(sessionId: string, dbAgentKind: 'cc' | 'codex' | 'pi'): void {
+export function noteSessionAgentKind(sessionId: string, dbAgentKind: 'cc' | 'codex' | 'pi' | 'antigravity'): void {
   // Called once per newly bound Session instance; beginBinding filters repeat wiring.
   // A replacement can have the same business id AND agent kind, but owns no old items.
   if (dbAgentKindBySession.get(sessionId) === 'codex' || dbAgentKind === 'codex') {
@@ -496,7 +496,7 @@ export function noteSessionAgentKind(sessionId: string, dbAgentKind: 'cc' | 'cod
   dbAgentKindBySession.set(sessionId, dbAgentKind);
 }
 
-export function getSessionDbAgentKind(sessionId: string): 'cc' | 'codex' | 'pi' | null {
+export function getSessionDbAgentKind(sessionId: string): 'cc' | 'codex' | 'pi' | 'antigravity' | null {
   return dbAgentKindBySession.get(sessionId) ?? null;
 }
 
@@ -3017,7 +3017,7 @@ function enqueueTurnErrorRow(
   row: {
     content: Record<string, unknown>;
     agentMeta: AgentMeta | null;
-    agentKind: 'cc' | 'codex' | 'pi' | undefined;
+    agentKind: 'cc' | 'codex' | 'pi' | 'antigravity' | undefined;
     /** 行的排序时间上界(通常是错误到达的时刻)。 */
     orderedAt: number;
     turnStartedAt: number;
@@ -3100,7 +3100,7 @@ function enqueueTurnErrorRow(
 export interface DeferredTurnErrorRow {
   content: Record<string, unknown>;
   agentMeta: AgentMeta | null;
-  agentKind: 'cc' | 'codex' | 'pi' | undefined;
+  agentKind: 'cc' | 'codex' | 'pi' | 'antigravity' | undefined;
   turnStartedAt: number;
   occurredAt: number;
 }

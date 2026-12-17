@@ -231,6 +231,7 @@ import {
   readNativeCodexCatalog, findCodexCatalogModel, nativeCodexFallbackModel, patchCodexModelMaxContextWindow,
 } from './codex-custom-context-catalog.js';
 import { buildPiAgent } from './pi-host.js';
+import { buildAntigravityAgent } from './antigravity-host.js';
 import {
   captureLocalPiPackageRuntimeInvalidationSnapshot,
   settleLocalPiPackageRuntimeSnapshot,
@@ -1078,7 +1079,7 @@ export function getMaker(): Maker {
         if (!session || (context.sessionInstanceId && session.instanceId !== context.sessionInstanceId))
           return { ok: false, errorCode: 'CALLER_UNAVAILABLE' };
         const agentKind = context.agentKind;
-        if (agentKind !== 'claude-code' && agentKind !== 'codex' && agentKind !== 'pi')
+        if (agentKind !== 'claude-code' && agentKind !== 'codex' && agentKind !== 'pi' && agentKind !== 'antigravity')
           return { ok: false, errorCode: 'UNKNOWN_AGENT' };
         const catalog = await listBotRuntimeMcpServers({ agentKind, remoteHostId: context.remoteHostId });
         const providers = (_mcpProviders[agentKind] ?? []).map((provider) => ({
@@ -2832,6 +2833,20 @@ export function getMaker(): Maker {
     });
     const piAgent = buildPiAgentForDesktop();
     if (piAgent) makerAgents.pi = withSubscriptionAccounts(piAgent);
+
+    const antigravityAgent = buildAntigravityAgent({
+      logger: desktopMakerLogger,
+      mcpProviders: piMcpProviders,
+    });
+    if (antigravityAgent) {
+      makerAgents.antigravity = antigravityAgent;
+      // Refresh real ACP model catalog in background after Maker initializes.
+      void antigravityAgent.refreshLocalModels().catch((err) => {
+        desktopMakerLogger.warn('antigravity background model probe failed', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }
 
     setVisionGatewayKeyReader(readClaudeApiKey);
     _visionBridgeInstance = createVisionBridge({

@@ -35,6 +35,7 @@ import type { ModelCatalogOverrides } from './model-plane/localCatalogOverrides.
 /** Maker 能力读取面的最小形状；保留数组引用以让已创建 Session 同步看到新目录。 */
 interface ModelCapabilitiesTarget {
   getCapabilities(agent: AgentKind): { availableModels: ModelDescriptor[] };
+  listAvailableAgents?(): AgentKind[];
 }
 
 interface SeenModelProjection {
@@ -261,12 +262,21 @@ export function refreshCatalogDerivedModels(
   target: ModelCapabilitiesTarget,
   catalog: Catalog,
 ): void {
-  for (const agent of ['claude-code', 'codex', 'pi'] as const) {
+  const registered = target.listAvailableAgents ? new Set(target.listAvailableAgents()) : null;
+  for (const agent of ['claude-code', 'codex', 'pi', 'antigravity'] as const) {
+    if (registered && !registered.has(agent)) continue;
+    if (
+      agent === 'antigravity' &&
+      !registered &&
+      !catalog.providers.some((provider) => provider.agents.includes('antigravity'))
+    ) {
+      continue;
+    }
     let availableModels: ModelDescriptor[];
     try {
       availableModels = target.getCapabilities(agent).availableModels;
     } catch {
-      // pi 是可选 agent(二进制缺失时不注册),getCapabilities 抛错则跳过。
+      // pi / antigravity 是可选 agent(二进制缺失时不注册),getCapabilities 抛错则跳过。
       continue;
     }
     availableModels.splice(0, availableModels.length, ...deriveAvailableModels(catalog, agent));

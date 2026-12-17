@@ -34,6 +34,7 @@ export function ProviderRailMark({
       {...(provider?.logoKind !== undefined ? { logoKind: provider.logoKind } : {})}
       colorClass="text-current"
       withMargin={false}
+      size={15}
     />
   );
 }
