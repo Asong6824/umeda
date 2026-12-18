@@ -7,6 +7,7 @@ import { displayTitle } from '../documents';
 import { beforeLeave } from '../host';
 import { t, tf } from '../messages';
 import { Icon } from './Icons';
+import { setDraggingCardPath } from './whiteboardStyle';
 import { DocumentReader } from './DocumentReader';
 import { Whiteboard } from './Whiteboard';
 import { LibraryFiles } from './LibraryFiles';
@@ -65,6 +66,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const boardEditor = useRef<{ flush(): Promise<void> }>(null), boardDirectory = useRef<HTMLDivElement>(null), newBoardButton = useRef<HTMLButtonElement>(null);
   const [compose, setCompose] = useState(false), [addFile, setAddFile] = useState<VaultSummary | null>(null);
   const [shelfOpen, setShelfOpen] = useState(true);
+  const [boardCardIds, setBoardCardIds] = useState<Map<string, string>>(new Map());
   const [reviewPaths, setReviewPaths] = useState<Set<string>>(new Set()), [reviewLoading, setReviewLoading] = useState(false);
   const [reviewAttempt, setReviewAttempt] = useState(0), [reviewProgress, setReviewProgress] = useState({ checked: 0, total: 0, unread: 0 });
   const reviewCache = useRef(new Map<string, { version: string; pending: boolean }>());
@@ -226,22 +228,23 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       </div>
     </header>
 
-    <div className="knowledge-subbar">
-      <nav className="knowledge-sub-nav" aria-label="知识库快捷过滤">
-        {SECONDARY_NAV.map(([id, icon]) => (
-          <button key={id} className="knowledge-sub-pill" aria-current={view === id ? 'page' : undefined}
-            onClick={() => { setView(id); setTag(''); setQuery(''); }}>
-            <Icon name={icon} width={14} height={14} />
-            <span>{t(id)}</span>
-            {id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}
-          </button>
-        ))}
-      </nav>
-    </div>
+    {view !== 'whiteboards' && view !== 'graph' && (
+      <div className="knowledge-subbar">
+        <nav className="knowledge-sub-nav" aria-label="知识库快捷过滤">
+          {SECONDARY_NAV.map(([id, icon]) => (
+            <button key={id} className="knowledge-sub-pill" aria-current={view === id ? 'page' : undefined}
+              onClick={() => { setView(id); setTag(''); setQuery(''); }}>
+              <Icon name={icon} width={14} height={14} />
+              <span>{t(id)}</span>
+              {id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}
+            </button>
+          ))}
+        </nav>
+      </div>
+    )}
 
-    {/* Compact inline whiteboard switcher strip when on Whiteboards view */}
+    {/* Compact single-row Whiteboard Switcher Strip when on Whiteboards view */}
     <div ref={boardDirectory} className="whiteboard-directory whiteboard-strip" hidden={view !== 'whiteboards' && !createBoard}>
-      <span className="meta">{t('whiteboards')}</span>
       <div className="whiteboard-strip-list">
         {boards.map(file => {
           const active = view === 'whiteboards' && file.path === activePath;
@@ -250,15 +253,14 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
             rename={title => renameBoard(file, title)} remove={() => setBoardToDelete(file)} />;
         })}
       </div>
-      <button ref={newBoardButton} className="whiteboard-new-btn" aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}>
-        <Icon name="plus" width={15} height={15} />
-        <span>{t('newBoard')}</span>
-      </button>
-      {createBoard && <form className="whiteboard-create-inline" onSubmit={event => void saveNewBoard(event)}>
+      {createBoard ? <form className="whiteboard-create-inline" onSubmit={event => void saveNewBoard(event)} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); setCreateBoard(false); setBoardTitle(''); } }}>
         <input autoFocus aria-label={t('boardTitle')} placeholder={t('boardTitle')} value={boardTitle} maxLength={160} onChange={event => setBoardTitle(event.target.value)} />
         <button className="primary" disabled={creating || !boardTitle.trim()}>{t('save')}</button>
-        <button type="button" disabled={creating} onClick={() => setCreateBoard(false)}>{t('close')}</button>
-      </form>}
+        <button type="button" className="icon-button" aria-label={t('close')} disabled={creating} onClick={() => { setCreateBoard(false); setBoardTitle(''); }}><Icon name="close" width={14} height={14} /></button>
+      </form> : <button ref={newBoardButton} className="whiteboard-new-btn" aria-label={t('newBoard')} onClick={() => setCreateBoard(true)}>
+        <Icon name="plus" width={14} height={14} />
+        <span>{t('newBoard')}</span>
+      </button>}
     </div>
 
     <div className="knowledge-workspace-body">
@@ -268,10 +270,11 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {view === 'graph' ? (
         <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} layoutTier={layoutTier} onOpen={open} notice={setNotice} />
       ) : view === 'whiteboards' ? <div className="whiteboard-workspace">
-        {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
-        {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
+        {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} onBoardCardsChange={setBoardCardIds} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
+        {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><div><strong>{t('cardLibrary')}</strong><span className="shelf-count">{shelfCards.length}</span></div><button type="button" className="icon-button shelf-close-btn" aria-label={t('close')} onClick={() => setShelfOpen(false)}><Icon name="close" width={15} height={15} /></button></header><div className="shelf-search-wrap"><Icon name="search" width={14} height={14} /><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} /></div>
           <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(CARD_KIND_LABEL[value])}</button>)}</div>
-          {shelfCards.length ? <CardList cards={shelfCards} open={open} add={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>}
+          {activeBoard && <p className="shelf-drag-hint">拖拽卡片到画布</p>}
+          {shelfCards.length ? <CardList compact cards={shelfCards} open={open} placedIds={boardCardIds} onFocusPlaced={id => setFocusCard(`${id}:${Date.now()}`)} onPlace={activeBoard ? file => setAddFile(file) : undefined} /> : <p className="empty">{t(query ? 'noSearchResult' : 'empty')}</p>}</aside>}
       </div> : (view === 'cardLibrary' || view === 'inbox') ? <LibraryFiles key={view + vaultId} store={store} vaultId={vaultId} cards={cards} inbox={view === 'inbox'} onOpen={open} onCreate={() => setCompose(true)} onInbox={() => setView('inbox')} boards={boards} onPlace={(file, board) => { setSelected(null); setBoardPath(board.path); setFocusCard(undefined); setAddFile(file); setView('whiteboards'); }} /> : <section className="knowledge-library"><header><div><h1>{t(view)}</h1>{view === 'journal' && <p className="muted">{t('journalHint')}</p>}</div><button onClick={() => setCompose(true)}>{t('newCard')}</button></header>
         {view === 'journal' && <JournalWidgets cards={cards} pending={pendingHints} review={() => { setView('reviewQueue'); setQuery(''); setTag(''); }} />}
         {(compose || view === 'journal') && <QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); open(file); }} notice={setNotice} />}
@@ -297,13 +300,54 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     {notice && <div className="toast" role="status">{notice}</div>}
   </div>;
 }
-function CardList({ cards, open, add }: { cards: Card[]; open(file: VaultSummary): void; add?(file: VaultSummary): void }) {
+function CardList({ cards, open, compact = false, placedIds, onFocusPlaced, onPlace }: { cards: Card[]; open(file: VaultSummary): void; compact?: boolean; placedIds?: Map<string, string>; onFocusPlaced?(cardId: string): void; onPlace?(file: VaultSummary): void }) {
   const [limit, setLimit] = useState(40);
   useEffect(() => setLimit(40), [cards.length]);
-  return <div className="knowledge-card-list">{cards.slice(0, limit).map(card => { const pending = card.ai && reviewPendingHint(card.file); return <article key={card.file.path} className={pending ? 'ai' : undefined} draggable onDragStart={event => { event.dataTransfer.setData('application/x-kos-card', card.file.path); event.dataTransfer.effectAllowed = 'copy'; }}>
-    <button className="knowledge-card-open" onClick={() => open(card.file)}><span className="meta">{pending && <span className="lamp" />}{pending ? t('aiReviewHint') : t(CARD_KIND_LABEL[card.kind])}</span><strong>{pending && <span className="lamp" aria-hidden="true" />}{card.title}</strong><CardSummary excerpt={card.file.excerpt} title={card.title} /></button>
-    {card.tags.length > 0 && <small className="knowledge-card-tags" title={card.tags.join(' · ')}>{card.tags.join(' · ')}</small>}{add && <button aria-label={`${t('addToBoard')} · ${card.title}`} onClick={() => add(card.file)}>{t('addToBoardShort')}</button>}
-  </article>; })}{limit < cards.length && <button onClick={() => setLimit(value => value + 40)}>{t('loadMore')}</button>}</div>;
+  return <div className={`knowledge-card-list${compact ? ' is-compact' : ''}`}>{cards.slice(0, limit).map(card => {
+    const pending = card.ai && reviewPendingHint(card.file);
+    const placedCardId = placedIds?.get(card.file.path);
+    return <article key={card.file.path} className={`${pending ? 'ai' : ''}${placedCardId ? ' is-placed' : ''}`.trim() || undefined} title={compact ? '拖拽到画布放入，点击预览' : undefined} draggable onDragStart={event => {
+      event.dataTransfer.setData('application/x-kos-card', card.file.path);
+      event.dataTransfer.effectAllowed = 'copy';
+      setDraggingCardPath(card.file.path);
+      const el = event.currentTarget;
+      requestAnimationFrame(() => el.classList.add('is-dragging'));
+    }} onDragEnd={event => {
+      event.currentTarget.classList.remove('is-dragging');
+      setDraggingCardPath(null);
+    }}>
+      {compact && <span className="shelf-drag-grip" aria-hidden="true"><Icon name="grip" width={12} height={12} /></span>}
+      {compact ? (
+        <div className="shelf-card-main">
+          <div role="button" tabIndex={0} className="knowledge-card-open" onClick={() => open(card.file)} onKeyDown={event => {
+            if (event.shiftKey && event.key === 'Enter' && onPlace) { event.preventDefault(); onPlace(card.file); return; }
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(card.file); }
+          }}>
+            <strong>{card.title}</strong>
+          </div>
+          <div className="shelf-card-meta">
+            <span className="meta">{pending && <span className="lamp" />}{pending ? t('aiReviewHint') : t(CARD_KIND_LABEL[card.kind])}</span>
+            {placedCardId && onFocusPlaced ? (
+              <button type="button" className="shelf-placed-link" title="定位到画布上的卡片" onClick={() => onFocusPlaced(placedCardId)}>
+                <i className="shelf-placed-dot" aria-hidden="true" />已在画布
+              </button>
+            ) : onPlace ? (
+              <button type="button" className="shelf-mobile-add" aria-label={`${t('addToBoard')} · ${card.title}`} onClick={() => onPlace(card.file)}>+ {t('addToBoardShort')}</button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <>
+          <button className="knowledge-card-open" onClick={() => open(card.file)}>
+            <span className="meta">{pending && <span className="lamp" />}{pending ? t('aiReviewHint') : t(CARD_KIND_LABEL[card.kind])}</span>
+            <strong>{card.title}</strong>
+            <CardSummary excerpt={card.file.excerpt} title={card.title} />
+          </button>
+          {card.tags.length > 0 && <small className="knowledge-card-tags" title={card.tags.join(' · ')}>{card.tags.join(' · ')}</small>}
+        </>
+      )}
+    </article>;
+  })}{limit < cards.length && <button onClick={() => setLimit(value => value + 40)}>{t('loadMore')}</button>}</div>;
 }
 function JournalWidgets({ cards, pending, review }: { cards: Card[]; pending: number; review(): void }) {
   const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

@@ -10,7 +10,7 @@ import { splitMarkdown, EDIT_MAX_BYTES } from '../documents';
 import { t } from '../messages';
 import { wikilinkLabel } from '../cards/links';
 
-export function CardPreview({ store, vaultId, file, page = 1 }: { store: LibraryModel; vaultId: string; file: VaultSummary; page?: number }) {
+export function CardPreview({ store, vaultId, file, page = 1, scrollable = false }: { store: LibraryModel; vaultId: string; file: VaultSummary; page?: number; scrollable?: boolean }) {
   const container = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false), [image, setImage] = useState(''), [failed, setFailed] = useState<'unavailable' | 'pageRange' | null>(null), [note, setNote] = useState('');
   const pendingText = store.getSnapshot().pending.findLast(edit => edit.vaultId === vaultId && edit.path === file.path)?.text;
@@ -51,8 +51,8 @@ export function CardPreview({ store, vaultId, file, page = 1 }: { store: Library
     return () => { alive = false; dispose(); };
   }, [store, vaultId, visible, file.path, file.hash, file.excerpt, pendingText, page]);
   const html = useMemo(() => DOMPurify.sanitize(marked.parse((note || file.excerpt || '').replace(/!?\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_, reference: string, label?: string) => `**${wikilinkLabel(reference.trim(), label?.trim())}**`), { async: false }), { FORBID_TAGS: ['script', 'iframe', 'object', 'form', 'style', 'img', 'video', 'audio', 'svg', 'image'], FORBID_ATTR: ['style'], ALLOW_DATA_ATTR: false }), [note, file.excerpt]);
-  if (!pdf && !picture) return <div ref={container} className="card-note-preview nowheel" onClick={event => { if ((event.target as Element).closest('a')) event.preventDefault(); }} dangerouslySetInnerHTML={{ __html: html }} />;
-  return <div ref={container} className="card-rich-preview nodrag nowheel">
+  if (!pdf && !picture) return <div ref={container} className={`card-note-preview${scrollable ? ' nowheel' : ''}`} onClick={event => { if ((event.target as Element).closest('a')) event.preventDefault(); }} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div ref={container} className="card-rich-preview nodrag">
     {failed ? <p>{t(failed === 'pageRange' ? 'previewPageOutOfRange' : 'previewUnavailable')}</p> : pdf ? <canvas ref={canvas} aria-label={`${t('pagePreview')} ${page}`} /> : image ? <img src={image} alt={file.path.split('/').at(-1)} /> : <small>{t('processing')}</small>}
   </div>;
 }

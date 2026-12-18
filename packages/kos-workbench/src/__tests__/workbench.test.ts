@@ -18,7 +18,8 @@ import { dispatchLibrary } from '../library/rpc';
 import { readerIdentity, restoreReaderContext } from '../reader/identity';
 import { resolveReference } from '../documents';
 import { CardRepository } from '../cards/repository';
-import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, isWhiteboard } from '../cards/model';
+import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, parseCanvas, serializeCanvas, isWhiteboard, type Placement } from '../cards/model';
+import { alignPlacements, computeSnapGuides, patchEdgeStyle, patchNodeStyle, readEdgeStyle, readNodeStyle, reorderPlacement } from '../ui/whiteboardStyle';
 import { movePlacements, selectedCards } from '../cards/geometry';
 import { prepareCardAiAction, prepareReadingAiAction, validCardAiRequest } from '../cards/actions';
 import { bookshelfBooks, bookshelfReading } from '../bookshelf/model';
@@ -1381,5 +1382,48 @@ describe('legacy work retirement', () => {
     expect(result.retired).toEqual([]);
     expect(service.files('notes').map(file => file.path)).toEqual(['32_任务/漂移.md']);
     service.dispose();
+  });
+});
+
+describe('whiteboard style persistence, snapping, and layout helpers', () => {
+  it('round-trips Excalidraw-style node/edge attributes cleanly through JSON Canvas', () => {
+    const nodeExtra = patchNodeStyle(undefined, { color: '5', strokeStyle: 'dashed', strokeWidth: 2, opacity: 80 });
+    const edgeExtra = patchEdgeStyle({ fromSide: 'right', toSide: 'left' }, { color: '1', strokeStyle: 'dashed', strokeWidth: 2.5, edgeType: 'step', fromEnd: 'arrow', toEnd: 'arrow', opacity: 90 });
+    const text = serializeCanvas({
+      version: 1,
+      items: [
+        { id: 'a', kind: 'text', x: 0, y: 0, width: 200, height: 100, text: 'A', extra: nodeExtra },
+        { id: 'b', kind: 'text', x: 320, y: 0, width: 200, height: 100, text: 'B' },
+      ],
+      links: [{ id: 'e1', from: 'a', to: 'b', label: '依赖', extra: edgeExtra }],
+    });
+    const parsed = parseCanvas(text);
+    expect(readNodeStyle(parsed.items[0].extra)).toEqual({ color: '5', strokeStyle: 'dashed', strokeWidth: 2, opacity: 80 });
+    expect(readEdgeStyle(parsed.links[0].extra)).toEqual({ color: '1', strokeStyle: 'dashed', strokeWidth: 2.5, edgeType: 'step', fromEnd: 'arrow', toEnd: 'arrow', opacity: 90 });
+    expect(parsed.links[0].extra?.fromSide).toBe('right');
+    // Resetting back to defaults strips style overrides while preserving non-style extra keys.
+    expect(patchNodeStyle(parsed.items[0].extra, { color: undefined, strokeStyle: 'solid', strokeWidth: 1, opacity: 100 })).toBeUndefined();
+    expect(patchEdgeStyle(parsed.links[0].extra, { color: undefined, strokeStyle: 'solid', strokeWidth: 1.5, edgeType: 'bezier', fromEnd: 'none', toEnd: 'arrow', opacity: 100 })).toEqual({ fromSide: 'right', toSide: 'left' });
+  });
+
+  it('snaps dragged nodes to sibling edges/centers and keeps sections behind cards when reordering layers', () => {
+    const snapped = computeSnapGuides(
+      { id: 'm', x: 104, y: 203, width: 200, height: 100 },
+      [{ id: 's', x: 100, y: 200, width: 200, height: 100 }],
+      6,
+    );
+    expect(snapped.x).toBe(100);
+    expect(snapped.y).toBe(200);
+    expect(snapped.guides).toHaveLength(2);
+
+    const items: Placement[] = [
+      { id: 'sec1', kind: 'section', x: 0, y: 0, width: 400, height: 300 },
+      { id: 'c1', kind: 'text', x: 20, y: 40, width: 120, height: 80 },
+      { id: 'c2', kind: 'text', x: 200, y: 120, width: 120, height: 80 },
+    ];
+    expect(reorderPlacement(items, 'c1', 'front').map(item => item.id)).toEqual(['sec1', 'c2', 'c1']);
+    expect(reorderPlacement(items, 'sec1', 'front').map(item => item.id)).toEqual(['sec1', 'c1', 'c2']);
+    const aligned = alignPlacements(items, ['c1', 'c2'], 'left');
+    expect(aligned.find(item => item.id === 'c2')?.x).toBe(20);
   });
 });

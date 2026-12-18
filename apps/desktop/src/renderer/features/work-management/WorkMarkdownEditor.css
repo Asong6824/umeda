@@ -1,7 +1,7 @@
 /* Scoped Obsidian-style live-preview overrides for the Work detail pane editor.
  * Keeps PlaintextEditor's full-screen file-viewer chrome untouched while giving
- * the embedded Markdown body crisp active-line emphasis, accent syntax markers,
- * and clean rendered wikilinks without dashed wireframe boxes or floating toolbars. */
+ * the embedded Markdown body a quiet active-line wash, accent syntax markers,
+ * and clean rendered wikilinks without focus rings, dashed boxes, or floating toolbars. */
 .work-md-editor {
   min-height: 140px;
 }
@@ -10,6 +10,10 @@
   height: auto;
   font-size: 14px;
   color: var(--text-primary);
+}
+
+.work-md-editor .cm-editor.cm-focused {
+  outline: none;
 }
 
 .work-md-editor .cm-scroller {
@@ -34,16 +38,15 @@
 .work-md-editor .cm-line {
   line-height: 1.65;
   padding: 2px 0;
-  border-left: 2.5px solid transparent;
 }
 
-.work-md-editor .cm-md-active-line {
-  background-color: var(--surface-elevated-soft);
-  border-left: 2.5px solid var(--accent-emphasis);
-  border-radius: 4px;
-  padding: 4px 8px;
-  margin-left: -10px;
-  margin-right: -8px;
+.work-md-editor .cm-md-active-line:not(.cm-md-quote-line):not(.cm-md-fence-line) {
+  background-color: var(--surface-hover-soft);
+  border-radius: 8px;
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-left: -6px;
+  margin-right: -6px;
 }
 
 .work-md-editor .cm-md-syntax-marker {
@@ -61,12 +64,19 @@
   margin-right: 3px;
 }
 
-.work-md-editor .cm-md-wikilink {
+.work-md-editor .cm-md-wikilink,
+.work-md-editor .cm-md-extlink {
   color: var(--msg-link);
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   text-decoration-color: color-mix(in srgb, var(--msg-link) 38%, transparent);
+}
+
+.work-md-editor .cm-md-strikethrough,
+.work-md-editor .cm-md-task-done {
+  color: var(--text-secondary);
+  text-decoration: line-through;
 }
 
 .work-md-editor .cm-md-heading-line {

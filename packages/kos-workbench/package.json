@@ -30,7 +30,12 @@
     "./library/model": "./src/library/model.ts",
     "./library/ports": "./src/library/ports.ts",
     "./reader/runtime": "./src/reader/runtime.ts",
-    "./cards/actions": "./src/cards/actions.ts"
+    "./cards/actions": "./src/cards/actions.ts",
+    "./editor/docSearchRanges": "./src/editor/docSearchRanges.ts",
+    "./editor/markdownFenceLines": "./src/editor/markdownFenceLines.ts",
+    "./editor/markdownTableLivePreview": "./src/editor/markdownTableLivePreview.ts",
+    "./editor/markdownLivePreview": "./src/editor/markdownLivePreview.ts",
+    "./editor/markdownTheme": "./src/editor/markdownTheme.ts"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -39,6 +44,12 @@
   },
   "dependencies": {
     "@cindy/device-link": "workspace:*",
+    "@codemirror/commands": "^6.10.3",
+    "@codemirror/lang-markdown": "^6.5.0",
+    "@codemirror/language": "^6.12.3",
+    "@codemirror/state": "^6.6.0",
+    "@codemirror/view": "^6.41.1",
+    "@lezer/highlight": "^1.2.3",
     "@noble/hashes": "1.8.0",
     "@xyflow/react": "^12.12.1",
     "d3-force": "^3.0.1",

@@ -175,7 +175,7 @@ function makeEditorTheme(c: typeof githubLightColors, isDark: boolean) {
         padding: '28px 30px 28px 14px',
         caretColor: c.text,
       },
-      '.cm-focused': { outline: 'none' },
+      '&.cm-focused': { outline: 'none' },
       '.cm-line': {
         // CodeMirror baseTheme 默认 .cm-line 有 padding: 0 2px,会让左右多出
         // 2px 内边距,这里强制归零让外层容器统一控制。
@@ -272,7 +272,7 @@ function makePlainEditorTheme(isDark: boolean) {
         padding: '28px 40px',
         caretColor: text,
       },
-      '.cm-focused': { outline: 'none' },
+      '&.cm-focused': { outline: 'none' },
       '.cm-line': {
         // baseTheme 默认 .cm-line padding: 0 2px + font-family: monospace,
         // 显式覆盖,理由同代码主题。
@@ -323,7 +323,7 @@ function makeMarkdownEditorTheme(isDark: boolean) {
         margin: '0 auto',
         width: '100%',
       },
-      '.cm-focused': { outline: 'none' },
+      '&.cm-focused': { outline: 'none' },
       '.cm-line': {
         padding: '0',
         fontFamily: PLAIN_FONT_STACK,

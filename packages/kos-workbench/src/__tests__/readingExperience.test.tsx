@@ -16,6 +16,7 @@ import { summaryFromText } from '../documents';
 import { setLocale } from '../messages';
 import { DocumentReader } from '../ui/DocumentReader';
 import { KnowledgeApp } from '../ui/KnowledgeApp';
+import { LiveMarkdownEditor } from '../ui/LiveMarkdownEditor';
 import { BookshelfApp } from '../ui/BookshelfApp';
 import { DashboardApp } from '../ui/DashboardApp';
 import type { DashboardWorkSource } from '../dashboard/work';
@@ -475,7 +476,9 @@ it('adapts KOS document editor and graph controls cleanly between phone and iPad
     await act(async () => container.querySelector<HTMLButtonElement>('.knowledge-card-open')!.click());
     expect(shell?.dataset.reading).toBe('true');
 
-    await click('实时预览');
+    // Direct inline editing without mode-switch tabs (mirrors Work Management detail editor).
+    expect(container.querySelector('.reader-mode-switch')).toBeNull();
+    expect(container.querySelector('.cm-editor')).not.toBeNull();
     const phonePropsToggle = container.querySelector<HTMLButtonElement>('.obsidian-properties-toggle');
     expect(phonePropsToggle?.getAttribute('aria-expanded')).toBe('false');
     expect(phonePropsToggle?.textContent).toContain('展开');
@@ -504,7 +507,7 @@ it('adapts KOS document editor and graph controls cleanly between phone and iPad
     await act(async () => root.render(null));
     await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
     await act(async () => container.querySelector<HTMLButtonElement>('.knowledge-card-open')!.click());
-    await click('实时预览');
+    expect(container.querySelector('.reader-mode-switch')).toBeNull();
     const padPropsToggle = container.querySelector<HTMLButtonElement>('.obsidian-properties-toggle');
     expect(padPropsToggle?.getAttribute('aria-expanded')).toBe('true');
     expect(padPropsToggle?.textContent).toContain('Properties');
@@ -514,4 +517,46 @@ it('adapts KOS document editor and graph controls cleanly between phone and iPad
     if (prevLayout === undefined) delete document.documentElement.dataset.mobileLayout;
     else document.documentElement.dataset.mobileLayout = prevLayout;
   }
+});
+
+// Unit / unified CodeMirror 6 LiveMarkdownEditor: KOS shares the same CM6 live-preview core
+// as Desktop PlaintextEditor. Verifies continuous multi-line doc rendering, wikilink click
+// navigation without raw brackets, checkbox toggle, and mobile toolbar edits.
+it('runs KOS LiveMarkdownEditor on the unified CodeMirror 6 core with wikilinks, checkboxes and toolbar', async () => {
+  const targetNote = file('20_卡片/目标笔记.md', '---\ntitle: 目标笔记\ntype: note\n---\n内容');
+  const currentNote = file('20_卡片/当前笔记.md', '');
+  const onOpenLink = vi.fn();
+  let value = '- [ ] 待办事项\n参考 [[20_卡片/目标笔记.md]]\n普通段落';
+  const renderEditor = async () => {
+    await act(async () => {
+      root.render(createElement(LiveMarkdownEditor, {
+        value,
+        onValueChange: (next) => { value = next; },
+        files: () => [currentNote, targetNote],
+        currentPath: currentNote.path,
+        onOpenLink,
+      }));
+    });
+  };
+  await renderEditor();
+
+  expect(container.querySelector('.cm-editor')).not.toBeNull();
+  const wikilink = container.querySelector<HTMLElement>('.cm-md-wikilink');
+  expect(wikilink?.textContent).toBe('目标笔记');
+  await act(async () => {
+    wikilink!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  });
+  expect(onOpenLink).toHaveBeenCalledWith('20_卡片/目标笔记.md', undefined);
+
+  const checkbox = container.querySelector<HTMLElement>('.cm-md-marker-unchecked');
+  expect(checkbox).not.toBeNull();
+  await act(async () => {
+    checkbox!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  });
+  expect(value).toContain('- [x] 待办事项');
+
+  const headingBtn = [...container.querySelectorAll<HTMLButtonElement>('.live-md-mobile-bar button')].find((b) => b.textContent === 'H');
+  expect(headingBtn).toBeDefined();
+  await act(async () => headingBtn!.click());
+  expect(value.startsWith('### ')).toBe(true);
 });
