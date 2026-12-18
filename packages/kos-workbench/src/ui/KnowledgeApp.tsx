@@ -205,28 +205,15 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
         </nav>
       </div>
       <div className="knowledge-topbar-right">
-        <nav className="knowledge-sub-nav" aria-label="知识库快捷过滤">
-          {SECONDARY_NAV.map(([id, icon]) => (
-            <button key={id} className="knowledge-sub-pill" aria-current={view === id ? 'page' : undefined}
-              onClick={() => { setView(id); setTag(''); setQuery(''); }}>
-              <Icon name={icon} width={14} height={14} />
-              <span>{t(id)}</span>
-              {id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}
-            </button>
-          ))}
-        </nav>
         {snapshot.catalog.vaults.length > 1 && (
           <select className="knowledge-vault-select" aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}>
             {snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}
           </select>
         )}
-        <div className="status-row knowledge-sync-pill" role="status">
-          <span className={`glyph${snapshot.loading ? ' live' : syncWarn ? ' warn' : ''}`} aria-hidden="true">
-            {[0, 1, 2, 3, 4].map(index => <i key={index} className={snapshot.loading || index < (syncWarn ? 2 : 5) ? 'on' : undefined} />)}
-          </span>
+        <button type="button" className="knowledge-sync-btn" role="status" aria-label={t('refresh')} title={t('refresh')} onClick={() => void store.refresh().catch(() => setNotice(t('readError')))}>
+          <i className={`knowledge-sync-dot${snapshot.loading ? ' live' : syncWarn ? ' warn' : ''}`} aria-hidden="true" />
           <span>{syncLabel}</span>
-          <button onClick={() => void store.refresh().catch(() => setNotice(t('readError')))}>{t('refresh')}</button>
-        </div>
+        </button>
         {view === 'whiteboards' && (
           <button className={`knowledge-shelf-toggle${shelfOpen ? ' active' : ''}`} aria-pressed={shelfOpen} onClick={() => setShelfOpen(v => !v)}>
             {t('cardLibrary')}
@@ -238,6 +225,19 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
         </button>
       </div>
     </header>
+
+    <div className="knowledge-subbar">
+      <nav className="knowledge-sub-nav" aria-label="知识库快捷过滤">
+        {SECONDARY_NAV.map(([id, icon]) => (
+          <button key={id} className="knowledge-sub-pill" aria-current={view === id ? 'page' : undefined}
+            onClick={() => { setView(id); setTag(''); setQuery(''); }}>
+            <Icon name={icon} width={14} height={14} />
+            <span>{t(id)}</span>
+            {id === 'reviewQueue' && pendingHints > 0 && <span className="nav-count" aria-hidden="true">{pendingHints}</span>}
+          </button>
+        ))}
+      </nav>
+    </div>
 
     {/* Compact inline whiteboard switcher strip when on Whiteboards view */}
     <div ref={boardDirectory} className="whiteboard-directory whiteboard-strip" hidden={view !== 'whiteboards' && !createBoard}>

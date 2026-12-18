@@ -190,8 +190,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
           </label>
           {snapshot.catalog.vaults.length > 1 && <select aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}><option value="all">{t('allLibraries')}</option>{snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}</select>}
           {findBooks && <button ref={finderOpener} className="bookshelf-find-btn" onClick={() => setFinder(true)}><Icon name="search" />{t('zlibFind')}</button>}
-          <span className="bookshelf-sync-status" role="status"><i className={`bookshelf-sync-dot${snapshot.offline || snapshot.pending.length ? ' warn' : ''}`} aria-hidden="true" />{snapshot.loading ? t('syncing') : snapshot.offline ? t('offline') : snapshot.pending.length ? `${snapshot.pending.length} ${t('pending')}` : t('synced')}</span>
-          <button className="bookshelf-icon-btn" aria-label={t('refresh')} title={t('refresh')} onClick={() => void refresh()}><Icon name="refresh" /></button>
+          <button type="button" className="bookshelf-sync-btn" role="status" aria-label={t('refresh')} title={t('refresh')} onClick={() => void refresh()}><i className={`bookshelf-sync-dot${snapshot.offline || snapshot.pending.length ? ' warn' : ''}`} aria-hidden="true" /><span>{snapshot.loading ? t('syncing') : snapshot.offline ? t('offline') : snapshot.pending.length ? `${snapshot.pending.length} ${t('pending')}` : t('synced')}</span></button>
           <button className="bookshelf-exit" onClick={() => void leave()}><Icon name="back" />{t('back')}</button>
         </div>
       </header>

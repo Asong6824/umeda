@@ -475,9 +475,9 @@
                 "surface-hover-soft": "semantic.umeda.paper.rgba-e1ddd2-0_28",
                 "surface-on-card": "semantic.umeda.paper.hex-fffdf8",
                 "switch-track-off": "semantic.umeda.paper.hex-6b675e",
-                "switch-track-on": "semantic.umeda.paper.hex-c0603a",
+                "switch-track-on": "semantic.umeda.paper.hex-b4502c",
                 "status-badge-fg": "semantic.umeda.paper.hex-1b1a17",
-                "border-default": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "border-default": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "text-primary": "semantic.umeda.paper.hex-1b1a17",
                 "text-primary-on-dark": "semantic.umeda.paper.hex-fffdf8",
                 "text-primary-emphasis": "semantic.umeda.paper.hex-1b1a17",
@@ -498,20 +498,20 @@
                 "accent-hover": "semantic.umeda.paper.hex-3a3833",
                 "accent-pure-cta-fg": "semantic.umeda.paper.hex-fffdf8",
                 "accent": "semantic.umeda.paper.triplet-e1ddd2-0_42",
-                "agent-actions-rail": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "agent-actions-rail": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "ask-checkbox-border": "semantic.umeda.paper.hex-3a3833",
                 "ask-option-list-bg": "semantic.umeda.paper.hex-fffdf8",
                 "background": "semantic.umeda.paper.triplet-f6f4ee",
                 "chat-input-bg": "semantic.umeda.paper.hex-fffdf8",
                 "chat-input-border-focus": "semantic.umeda.paper.rgba-d9825c-0_45",
-                "chat-input-chip-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "chat-input-chip-border": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "chat-input-text": "semantic.umeda.paper.hex-1b1a17",
                 "color-primary": "semantic.umeda.paper.hex-1b1a17",
-                "caret-accent": "semantic.umeda.paper.hex-c0603a",
+                "caret-accent": "semantic.umeda.paper.hex-b4502c",
                 "confirm-bg": "semantic.umeda.paper.hex-fffdf8",
                 "confirm-btn-primary-bg": "semantic.umeda.paper.hex-1b1a17",
                 "confirm-btn-primary-text": "semantic.umeda.paper.hex-fffdf8",
-                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "confirm-btn-secondary-hover": "semantic.umeda.paper.rgba-e1ddd2-0_50",
                 "confirm-btn-secondary-text": "semantic.umeda.paper.hex-1b1a17",
                 "confirm-title": "semantic.umeda.paper.hex-1b1a17",
@@ -567,16 +567,16 @@
                 "ring": "semantic.umeda.paper.triplet-d9825c-0_45",
                 "settings-theme-auto-light": "semantic.umeda.paper.hex-f6f4ee",
                 "foreground": "semantic.umeda.paper.triplet-1b1a17",
-                "border": "semantic.umeda.paper.triplet-5e574a-0_18",
-                "input": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "border": "semantic.umeda.paper.triplet-5e574a-0_11",
+                "input": "semantic.umeda.paper.triplet-5e574a-0_11",
                 "secondary-foreground": "semantic.umeda.paper.triplet-1b1a17",
                 "popover-foreground": "semantic.umeda.paper.triplet-1b1a17",
                 "titlebar": "semantic.umeda.paper.triplet-f6f4ee",
-                "titlebar-border": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "titlebar-border": "semantic.umeda.paper.triplet-5e574a-0_11",
                 "titlebar-button-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
                 "titlebar-control-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
                 "sidebar": "semantic.umeda.paper.triplet-efece4",
-                "sidebar-border": "semantic.umeda.paper.triplet-5e574a-0_18",
+                "sidebar-border": "semantic.umeda.paper.triplet-5e574a-0_11",
                 "sidebar-item-hover": "semantic.umeda.paper.triplet-e1ddd2-0_42",
                 "sidebar-search-bg": "semantic.umeda.paper.triplet-f6f4ee",
                 "sidebar-search-input-bg": "semantic.umeda.paper.rgba-fffdf8-0_55",
@@ -591,12 +591,12 @@
                 "send-btn-disabled-icon": "semantic.umeda.paper.hex-fffdf8",
                 "ask-header-chip-bg": "semantic.umeda.paper.rgba-5e574a-0_18",
                 "create-agent-control-bg": "semantic.umeda.paper.hex-fffdf8",
-                "create-agent-control-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "create-agent-control-border": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "create-agent-control-icon": "semantic.umeda.paper.hex-1b1a17",
                 "create-agent-control-text": "semantic.umeda.paper.hex-1b1a17",
                 "create-agent-quick-card-bg": "semantic.umeda.paper.hex-fffdf8",
                 "create-agent-quick-card-bg-hover": "semantic.umeda.paper.rgba-e1ddd2-0_42",
-                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-5e574a-0_18",
+                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "create-agent-quick-card-icon": "semantic.umeda.paper.hex-1b1a17",
                 "create-agent-quick-card-icon-bg": "semantic.umeda.paper.hex-f6f4ee",
                 "create-agent-quick-card-text": "semantic.umeda.paper.hex-1b1a17",
@@ -615,7 +615,7 @@
                 "create-agent-control-bg-pressed": "semantic.umeda.paper.rgba-cfcabd-0_78",
                 "create-agent-send-icon": "semantic.umeda.paper.hex-fffdf8",
                 "slider-track": "semantic.umeda.paper.hex-9d988c",
-                "slider-fill": "semantic.umeda.paper.hex-c0603a",
+                "slider-fill": "semantic.umeda.paper.hex-b4502c",
                 "slider-thumb": "semantic.umeda.paper.hex-fffdf8",
                 "segmented-selected-bg": "semantic.umeda.paper.hex-fffdf8",
                 "segmented-selected-border": "semantic.umeda.paper.hex-e1ddd2",
@@ -639,7 +639,7 @@
                 "switch-track-off": "semantic.umeda.paper.hex-7d786d",
                 "switch-track-on": "semantic.umeda.paper.hex-c0603a",
                 "status-badge-fg": "semantic.umeda.paper.hex-171613",
-                "border-default": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "border-default": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "text-primary": "semantic.umeda.paper.hex-f1eee6",
                 "text-primary-on-dark": "semantic.umeda.paper.hex-fffdf8",
                 "text-primary-emphasis": "semantic.umeda.paper.hex-f1eee6",
@@ -660,20 +660,20 @@
                 "accent-hover": "semantic.umeda.paper.hex-d6d2c8",
                 "accent-pure-cta-fg": "semantic.umeda.paper.hex-171613",
                 "accent": "semantic.umeda.paper.triplet-f1eee6-0_06",
-                "agent-actions-rail": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "agent-actions-rail": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "ask-checkbox-border": "semantic.umeda.paper.hex-d6d2c8",
                 "ask-option-list-bg": "semantic.umeda.paper.hex-24221e",
                 "background": "semantic.umeda.paper.triplet-171613",
                 "chat-input-bg": "semantic.umeda.paper.hex-1d1b18",
                 "chat-input-border-focus": "semantic.umeda.paper.rgba-e0805c-0_45",
-                "chat-input-chip-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "chat-input-chip-border": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "chat-input-text": "semantic.umeda.paper.hex-f1eee6",
                 "color-primary": "semantic.umeda.paper.hex-f1eee6",
                 "caret-accent": "semantic.umeda.paper.hex-e0805c",
                 "confirm-bg": "semantic.umeda.paper.hex-1d1b18",
                 "confirm-btn-primary-bg": "semantic.umeda.paper.hex-f1eee6",
                 "confirm-btn-primary-text": "semantic.umeda.paper.hex-171613",
-                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "confirm-btn-secondary-border": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "confirm-btn-secondary-hover": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "confirm-btn-secondary-text": "semantic.umeda.paper.hex-f1eee6",
                 "confirm-title": "semantic.umeda.paper.hex-f1eee6",
@@ -729,16 +729,16 @@
                 "ring": "semantic.umeda.paper.triplet-e0805c-0_45",
                 "settings-theme-auto-light": "semantic.umeda.paper.hex-f6f4ee",
                 "foreground": "semantic.umeda.paper.triplet-f1eee6",
-                "border": "semantic.umeda.paper.triplet-f1eee6-0_10",
-                "input": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "border": "semantic.umeda.paper.triplet-f1eee6-0_08",
+                "input": "semantic.umeda.paper.triplet-f1eee6-0_08",
                 "secondary-foreground": "semantic.umeda.paper.triplet-f1eee6",
                 "popover-foreground": "semantic.umeda.paper.triplet-f1eee6",
                 "titlebar": "semantic.umeda.paper.triplet-171613",
-                "titlebar-border": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "titlebar-border": "semantic.umeda.paper.triplet-f1eee6-0_08",
                 "titlebar-button-hover": "semantic.umeda.paper.triplet-f1eee6-0_06",
                 "titlebar-control-hover": "semantic.umeda.paper.triplet-f1eee6-0_06",
                 "sidebar": "semantic.umeda.paper.triplet-1d1b18",
-                "sidebar-border": "semantic.umeda.paper.triplet-f1eee6-0_10",
+                "sidebar-border": "semantic.umeda.paper.triplet-f1eee6-0_08",
                 "sidebar-item-hover": "semantic.umeda.paper.triplet-f1eee6-0_09",
                 "sidebar-search-bg": "semantic.umeda.paper.triplet-171613",
                 "sidebar-search-input-bg": "semantic.umeda.paper.rgba-000000-0_25",
@@ -753,12 +753,12 @@
                 "send-btn-disabled-icon": "semantic.umeda.paper.hex-4d4a43",
                 "ask-header-chip-bg": "semantic.umeda.paper.rgba-f1eee6-0_10",
                 "create-agent-control-bg": "semantic.umeda.paper.hex-24221e",
-                "create-agent-control-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "create-agent-control-border": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "create-agent-control-icon": "semantic.umeda.paper.hex-f1eee6",
                 "create-agent-control-text": "semantic.umeda.paper.hex-f1eee6",
                 "create-agent-quick-card-bg": "semantic.umeda.paper.hex-1d1b18",
                 "create-agent-quick-card-bg-hover": "semantic.umeda.paper.rgba-f1eee6-0_06",
-                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "create-agent-quick-card-border": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "create-agent-quick-card-icon": "semantic.umeda.paper.hex-f1eee6",
                 "create-agent-quick-card-icon-bg": "semantic.umeda.paper.hex-171613",
                 "create-agent-quick-card-text": "semantic.umeda.paper.hex-f1eee6",
@@ -798,21 +798,21 @@
                 "surfaceTranslucent": "semantic.umeda.paper.rgba-f6f4ee-0_78",
                 "surfaceTranslucentSidebar": "semantic.umeda.paper.rgba-efece4-0_85",
                 "chatHeaderSurface": "semantic.umeda.paper.rgba-f6f4ee-0_90",
-                "chatHeaderDivider": "semantic.umeda.paper.hex-cfcabd",
+                "chatHeaderDivider": "semantic.umeda.paper.hex-e1ddd2",
                 "surfaceGlassPanel": "semantic.umeda.paper.hex-fffdf8",
                 "surfaceListRow": "semantic.umeda.paper.hex-fffdf8",
                 "surfaceListExpanded": "semantic.umeda.paper.hex-e1ddd2",
                 "activeGlyph": "semantic.umeda.paper.hex-b4502c",
                 "chatCodeSurface": "semantic.umeda.paper.hex-f3f0e8",
-                "chatCodeBorder": "semantic.umeda.paper.hex-cfcabd",
+                "chatCodeBorder": "semantic.umeda.paper.hex-e1ddd2",
                 "chatInlineCodeText": "semantic.umeda.paper.hex-5e574a",
-                "inputCaret": "semantic.umeda.paper.hex-c0603a",
+                "inputCaret": "semantic.umeda.paper.hex-b4502c",
                 "sheetSurface": "semantic.umeda.paper.rgba-f6f4ee-0_96",
                 "sheetActionSurface": "semantic.umeda.paper.hex-fffdf8",
-                "sheetActionBorder": "semantic.umeda.paper.hex-cfcabd",
+                "sheetActionBorder": "semantic.umeda.paper.hex-e1ddd2",
                 "surfaceChip": "semantic.umeda.paper.hex-e1ddd2",
-                "border": "semantic.umeda.paper.hex-cfcabd",
-                "borderTranslucent": "semantic.umeda.paper.rgba-cfcabd-0_62",
+                "border": "semantic.umeda.paper.hex-e1ddd2",
+                "borderTranslucent": "semantic.umeda.paper.rgba-5e574a-0_11",
                 "borderStrong": "semantic.umeda.paper.hex-6b675e",
                 "textPrimary": "semantic.umeda.paper.hex-1b1a17",
                 "groupMentionText": "semantic.umeda.paper.hex-b4502c",
@@ -821,7 +821,7 @@
                 "textPlaceholder": "semantic.umeda.paper.hex-6b675e",
                 "cta": "semantic.umeda.paper.hex-1b1a17",
                 "ctaText": "semantic.umeda.paper.hex-fffdf8",
-                "permAutoAccent": "semantic.umeda.paper.hex-c0603a",
+                "permAutoAccent": "semantic.umeda.paper.hex-b4502c",
                 "homeListFab": "semantic.umeda.paper.hex-1b1a17",
                 "errorText": "semantic.umeda.paper.hex-1b1a17",
                 "errorBorder": "semantic.umeda.paper.hex-6b675e",
@@ -839,15 +839,15 @@
                 "surfaceListExpanded": "semantic.umeda.paper.hex-171613",
                 "activeGlyph": "semantic.umeda.paper.hex-e0805c",
                 "chatCodeSurface": "semantic.umeda.paper.hex-1a1916",
-                "chatCodeBorder": "semantic.umeda.paper.hex-45413a",
+                "chatCodeBorder": "semantic.umeda.paper.rgba-f1eee6-0_10",
                 "chatInlineCodeText": "semantic.umeda.paper.hex-9b968a",
                 "inputCaret": "semantic.umeda.paper.hex-e0805c",
                 "sheetSurface": "semantic.umeda.paper.rgba-1d1b18-0_96",
                 "sheetActionSurface": "semantic.umeda.paper.hex-24221e",
-                "sheetActionBorder": "semantic.umeda.paper.hex-45413a",
+                "sheetActionBorder": "semantic.umeda.paper.rgba-f1eee6-0_10",
                 "surfaceChip": "semantic.umeda.paper.hex-24221e",
-                "border": "semantic.umeda.paper.hex-45413a",
-                "borderTranslucent": "semantic.umeda.paper.rgba-45413a-0_62",
+                "border": "semantic.umeda.paper.rgba-f1eee6-0_10",
+                "borderTranslucent": "semantic.umeda.paper.rgba-f1eee6-0_08",
                 "borderStrong": "semantic.umeda.paper.hex-7d786d",
                 "textPrimary": "semantic.umeda.paper.hex-f1eee6",
                 "groupMentionText": "semantic.umeda.paper.hex-e0805c",
@@ -3455,6 +3455,26 @@
             }
           }
         },
+        "rgba-5e574a-0_11": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.368627,
+              0.341176,
+              0.290196
+            ],
+            "alpha": 0.11
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "rgb",
+              "uppercase": false,
+              "alpha": true,
+              "precision": 2
+            }
+          }
+        },
         "rgba-5e574a-0_18": {
           "$type": "color",
           "$value": {
@@ -4061,6 +4081,29 @@
             }
           }
         },
+        "triplet-5e574a-0_11": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              39.0,
+              11.9,
+              32.9
+            ],
+            "alpha": 0.11
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
         "triplet-5e574a-0_18": {
           "$type": "color",
           "$value": {
@@ -4333,6 +4376,29 @@
               92.4
             ],
             "alpha": 0.09
+          },
+          "$extensions": {
+            "com.cindy.desktop": {
+              "format": "triplet",
+              "precision": [
+                1,
+                1,
+                1
+              ],
+              "alphaPrecision": 2
+            }
+          }
+        },
+        "triplet-f1eee6-0_08": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "hsl",
+            "components": [
+              43.6,
+              28.2,
+              92.4
+            ],
+            "alpha": 0.08
           },
           "$extensions": {
             "com.cindy.desktop": {
@@ -5015,6 +5081,10 @@
           "$type": "color",
           "$value": "{reference.umeda.paper.rgba-45413a-0_62}"
         },
+        "rgba-5e574a-0_11": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.rgba-5e574a-0_11}"
+        },
         "rgba-5e574a-0_18": {
           "$type": "color",
           "$value": "{reference.umeda.paper.rgba-5e574a-0_18}"
@@ -5135,6 +5205,10 @@
           "$type": "color",
           "$value": "{reference.umeda.paper.triplet-5a4419}"
         },
+        "triplet-5e574a-0_11": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-5e574a-0_11}"
+        },
         "triplet-5e574a-0_18": {
           "$type": "color",
           "$value": "{reference.umeda.paper.triplet-5e574a-0_18}"
@@ -5186,6 +5260,10 @@
         "triplet-f1eee6-0_09": {
           "$type": "color",
           "$value": "{reference.umeda.paper.triplet-f1eee6-0_09}"
+        },
+        "triplet-f1eee6-0_08": {
+          "$type": "color",
+          "$value": "{reference.umeda.paper.triplet-f1eee6-0_08}"
         },
         "triplet-f1eee6-0_10": {
           "$type": "color",

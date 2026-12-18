@@ -69,7 +69,7 @@ vi.mock('@/theme', async () => {
     ...tokens.lightColors,
     surface: 'white', surfaceElevated: 'white', surfaceChip: '#eee', border: '#ccc',
     textPrimary: '#111', textSecondary: '#555', textTertiary: '#777', textPlaceholder: '#999',
-    cta: '#111', ctaText: '#fff', statusAccent: '#e76', surfaceTranslucentSidebar: '#fafafa',
+    cta: '#111', ctaText: '#fff', activeGlyph: '#b45', statusAccent: '#e76', surfaceTranslucentSidebar: '#fafafa',
   };
   return { ...tokens, useTheme: () => ({ colors, mode: 'light' }), useThemedStyles: (factory: any) => factory(colors) };
 });
@@ -168,7 +168,7 @@ it('boots the embedded workbench with mobile colors and the iPad layout hint', a
     '--mobile-text-placeholder:#999',
     '--mobile-cta:#111',
     '--mobile-cta-text:#fff',
-    '--mobile-status-accent:#e76',
+    '--mobile-status-accent:#b45',
   ]) {
     expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining(cssVar));
   }

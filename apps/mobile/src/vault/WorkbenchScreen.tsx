@@ -61,7 +61,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     textPlaceholder: colors.textPlaceholder,
     cta: colors.cta,
     ctaText: colors.ctaText,
-    statusAccent: colors.statusAccent,
+    statusAccent: colors.activeGlyph,
     ...(colors.statusDone ? { statusDone: colors.statusDone } : {}),
     ...(colors.destructive ? { destructive: colors.destructive } : {}),
   }), [colors, mode]);
@@ -231,7 +231,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
           onPress={toggleBookshelfPhoneSearch}
           testID="bookshelf.phoneSearchToggle"
         >
-          <Search color={bookshelfSearchActive ? colors.statusAccent : colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
+          <Search color={bookshelfSearchActive ? colors.activeGlyph : colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
         </HomeHeaderGlassButton>
       </View>
     ) : isDashboardPhone ? (

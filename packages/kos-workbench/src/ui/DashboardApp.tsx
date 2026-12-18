@@ -307,11 +307,7 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   return <div className="dashboard-shell" data-dashboard-tier={layoutTier}>
     {showToolbar && <header className="dashboard-toolbar">
       <div className="dashboard-brand">
-        <span className="dashboard-dot-logo" aria-hidden="true">
-          <i /><i /><i className="accent" />
-          <i /><i className="muted" /><i />
-          <i /><i /><i />
-        </span>
+        <span className="dashboard-brand-dot" aria-hidden="true" />
         <div className="dashboard-brand-copy">
           <h1>{copy.title}</h1>
           {!isMobile && <span className="dashboard-subtitle">{copy.subtitle}</span>}

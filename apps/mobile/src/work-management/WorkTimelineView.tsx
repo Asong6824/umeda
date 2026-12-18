@@ -1165,7 +1165,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.medium,
-    color: colors.statusAccent,
+    color: colors.textSecondary,
   },
 
   /* Mini calendar */

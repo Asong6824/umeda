@@ -63,7 +63,7 @@ export function PrimaryNavigationMenu({
               ]}
             >
               <Icon
-                color={selected ? colors.textPrimary : colors.textSecondary}
+                color={selected ? colors.activeGlyph : colors.textSecondary}
                 size={compact ? iconSize.lg : iconSize.md}
                 strokeWidth={iconStroke.regular}
               />
@@ -106,7 +106,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   selected: {
     backgroundColor: colors.surfaceChip,
-    borderColor: colors.border,
+    borderColor: colors.borderTranslucent,
   },
   pressed: {
     backgroundColor: colors.surfaceChip,

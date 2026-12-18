@@ -245,9 +245,9 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
       <li
         key={value.id}
         className={cn(
-          'flex min-h-[52px] items-center gap-2 border-b border-[var(--border-default)] border-l-2 px-5 py-2 transition-colors',
+          'flex min-h-[48px] items-center gap-2.5 border-l-2 px-4 py-2 transition-colors',
           isSelected
-            ? 'border-l-[var(--accent-emphasis)] bg-[var(--surface-elevated-soft)]'
+            ? 'border-l-[var(--accent-emphasis)] bg-[var(--surface-hover-soft)]'
             : 'border-l-transparent hover:bg-[var(--surface-hover-soft)]',
         )}
       >
@@ -261,7 +261,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--accent-emphasis)] disabled:opacity-60 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
             onClick={() => { void toggle(value); }}
           >
-            {busyIds.has(value.id) ? <Spinner size={14} /> : isDone ? <Check size={16} /> : <Circle size={16} />}
+            {busyIds.has(value.id) ? <Spinner size={14} /> : isDone ? <Check size={15} /> : <Circle size={15} />}
           </button>
         ) : leadingColor ? (
           <span
@@ -287,7 +287,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
               </span>
             )}
             <span
-              className="inline-flex items-center rounded bg-[var(--surface-chip)] px-2 py-0.5 text-12 font-medium"
+              className="inline-flex items-center rounded-md bg-[var(--surface-elevated-soft)] px-2 py-0.5 text-11 font-medium"
               style={{ color: STATUS_COLOR_VAR[value.status] }}
             >
               {t(`umedaWork.state.${value.status}`)}
@@ -300,7 +300,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
 
   return <section className="flex h-full min-h-0 flex-col bg-[var(--surface)] text-[var(--text-primary)]" aria-label={t('umedaWork.title')}>
     {/* Single-row editorial header: title + sync status + underline object tabs on left; view switch + search + CTA on right */}
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--surface)] px-6 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--surface)] px-7 py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="shrink-0 text-18 font-semibold tracking-tight text-[var(--text-primary)]">{t('umedaWork.title')}</h1>
@@ -377,58 +377,20 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
 
     {available && <WorkSyncBanner sync={sync} />}
     {availability === null ? <div className="flex justify-center p-8"><Spinner /></div> : !available ? <div className="p-6 text-14 text-[var(--text-secondary)]">{t('umedaWork.unavailable')}</div> : <>
-      {/* Slim contextual strip: status filter pills + completed toggle in List mode; 40px micro-toolbar in Timeline mode */}
-      <div className={cn(
-        'flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--surface)] px-6',
-        view === 'timeline' ? 'py-1' : 'py-1.5',
-      )}>
-        {view === 'timeline' ? (
+      {/* Slim contextual micro-toolbar only in Timeline mode; List mode keeps filters quiet inline */}
+      {view === 'timeline' && (
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--surface)] px-7 py-1">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <div ref={setTimelineLeadingEl} className="contents" />
             <div ref={setTimelineToolbarEl} className="flex min-w-0 flex-1 flex-wrap items-center gap-2" />
           </div>
-        ) : (
-          <>
-            <div role="group" aria-label={t('umedaWork.timeline.filterStatus')} className="flex flex-wrap items-center gap-1">
-              {LIST_STATUS_FILTERS.map(option => {
-                const active = listStatusFilter === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setListStatusFilter(option)}
-                    className={cn(
-                      'rounded-lg px-2.5 py-1 text-12 transition-colors focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
-                      active
-                        ? 'bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
-                        : 'font-normal text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]',
-                    )}
-                  >
-                    {option === 'all' ? t('umedaWork.timeline.filterAll') : t(`umedaWork.state.${option}`)}
-                  </button>
-                );
-              })}
-            </div>
-            {kind === 'task' && finished > 0 && (
-              <label className="ml-auto inline-flex min-h-7 cursor-pointer select-none items-center gap-2 px-1 text-12 text-[var(--text-secondary)]">
-                <input
-                  type="checkbox"
-                  className="accent-[var(--accent-emphasis)]"
-                  checked={showCompleted}
-                  onChange={event => setShowCompleted(event.target.checked)}
-                />
-                <span className="tabular-nums">{t('umedaWork.showCompleted', { count: finished })}</span>
-              </label>
-            )}
-          </>
-        )}
-      </div>
+        </div>
+      )}
 
-      {error && <div role="alert" className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] px-6 py-2.5 text-14 text-[var(--error-fg)]">{error}<Button variant="secondary" onClick={refresh}><RefreshCw size={14} />{t('umedaWork.retry')}</Button></div>}
+      {error && <div role="alert" className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] px-7 py-2.5 text-14 text-[var(--error-fg)]">{error}<Button variant="secondary" onClick={refresh}><RefreshCw size={14} />{t('umedaWork.retry')}</Button></div>}
 
       <div ref={workScroll} className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-hidden', detailResize.isDragging && 'select-none cursor-col-resize')}>
-        <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', view === 'timeline' ? 'px-5 pb-4' : '', selectedId && 'hidden xl:block')}>
+        <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', view === 'timeline' ? 'px-5 pb-4' : 'px-7 pb-8 pt-4', selectedId && 'hidden xl:block')}>
           {view === 'timeline' ? (
             <WorkTimeline
               kind={kind}
@@ -441,6 +403,41 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
             />
           ) : (
             <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div role="group" aria-label={t('umedaWork.timeline.filterStatus')} className="flex flex-wrap items-center gap-1">
+                  {LIST_STATUS_FILTERS.map(option => {
+                    const active = listStatusFilter === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setListStatusFilter(option)}
+                        className={cn(
+                          'rounded-lg px-2.5 py-1 text-12 transition-colors focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
+                          active
+                            ? 'bg-[var(--surface-elevated)] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border-default)]'
+                            : 'font-normal text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]',
+                        )}
+                      >
+                        {option === 'all' ? t('umedaWork.timeline.filterAll') : t(`umedaWork.state.${option}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {kind === 'task' && finished > 0 && (
+                  <label className="ml-auto inline-flex min-h-7 cursor-pointer select-none items-center gap-2 px-1 text-12 text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      className="accent-[var(--accent-emphasis)]"
+                      checked={showCompleted}
+                      onChange={event => setShowCompleted(event.target.checked)}
+                    />
+                    <span className="tabular-nums">{t('umedaWork.showCompleted', { count: finished })}</span>
+                  </label>
+                )}
+              </div>
+
               {loading && catalog[kind].length === 0 ? (
                 <div className="flex justify-center p-8"><Spinner /></div>
               ) : displayed.length === 0 ? (
@@ -451,30 +448,35 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
                   <p className="mt-2 text-13 text-[var(--text-secondary)]">{t('umedaWork.emptyHint')}</p>
                 </div>
               ) : kind === 'task' ? (
-                <div className="flex flex-col" aria-label={t(`umedaWork.tabs.${kind}`)}>
+                <div className="flex flex-col gap-5" aria-label={t(`umedaWork.tabs.${kind}`)}>
                   {groupedTasks.map(group => (
-                    <div key={group.key} className="flex flex-col">
-                      <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--surface-elevated-soft)] px-6 py-2">
+                    <div key={group.key} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between px-1">
                         <div className="flex min-w-0 items-center gap-2">
                           <span
-                            className="h-3.5 w-1.5 shrink-0 rounded-full"
+                            className="h-3 w-1 shrink-0 rounded-full"
                             style={{ backgroundColor: group.color }}
                             aria-hidden="true"
                           />
-                          <span className={cn('truncate text-13 font-semibold', group.ungrouped ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>
+                          <span className={cn('truncate text-13 font-medium', group.ungrouped ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>
                             {group.title}
                           </span>
                         </div>
-                        <span className="shrink-0 font-mono text-12 tabular-nums text-[var(--text-secondary)]">
+                        <span className="shrink-0 font-mono text-11 tabular-nums text-[var(--text-tertiary)]">
                           {group.items.length}
                         </span>
                       </div>
-                      <ul>{group.items.map(value => renderRow(value))}</ul>
+                      <ul className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
+                        {group.items.map(value => renderRow(value))}
+                      </ul>
                     </div>
                   ))}
                 </div>
               ) : (
-                <ul aria-label={t(`umedaWork.tabs.${kind}`)}>
+                <ul
+                  aria-label={t(`umedaWork.tabs.${kind}`)}
+                  className="divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-elevated)]"
+                >
                   {displayed.map(value => {
                     const slot = kind === 'project'
                       ? workProjectPaletteSlot(value.id, projectSlotMap)

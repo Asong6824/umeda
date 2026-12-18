@@ -367,7 +367,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
       ? [styles.splitRow, isSelected && styles.splitRowSelected]
       : [
           styles.cardRow,
-          !row.grouped && row.isFirstInGroup && styles.cardRowFirst,
+          row.isFirstInGroup && styles.cardRowFirst,
           row.isLastInGroup && styles.cardRowLast,
           isSelected && styles.cardRowSelected,
         ];
@@ -602,7 +602,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                           onPress={() => setSelected(id)}
                           style={({ pressed }) => [styles.metaLinkPill, pressed && styles.rowPressed]}
                         >
-                          <Link2 size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.statusAccent} />
+                          <Link2 size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.activeGlyph} />
                           <Text numberOfLines={1} style={styles.metaLinkText}>{resolved}</Text>
                         </Pressable>
                       );
@@ -620,7 +620,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                         styles.progressFill,
                         {
                           width: `${Math.max(0, Math.min(100, item.progress.percent))}%`,
-                          backgroundColor: item.progress.percent >= 100 ? colors.statusDone : colors.statusAccent,
+                          backgroundColor: item.progress.percent >= 100 ? colors.statusDone : colors.activeGlyph,
                         },
                       ]} />
                     </View>
@@ -900,7 +900,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                     <View style={styles.syncInline}>
                       <View style={[
                         styles.syncDot,
-                        { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.statusAccent : colors.statusDone },
+                        { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.activeGlyph : colors.statusDone },
                       ]} />
                       <Text numberOfLines={1} style={styles.syncStatusText}>{syncLabel}</Text>
                     </View>
@@ -924,7 +924,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                     onPress={() => setPhoneSearchOpen(v => !v)}
                     testID="work.phoneSearchToggle"
                   >
-                    <Search color={phoneSearchOpen || query.length > 0 ? colors.statusAccent : colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
+                    <Search color={phoneSearchOpen || query.length > 0 ? colors.activeGlyph : colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
                   </HomeHeaderGlassButton>
                 </View>
               </View>
@@ -942,7 +942,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                       <View style={styles.syncInline}>
                         <View style={[
                           styles.syncDot,
-                          { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.statusAccent : colors.statusDone },
+                          { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.activeGlyph : colors.statusDone },
                         ]} />
                         <Text numberOfLines={1} style={styles.syncStatusText}>{syncLabel}</Text>
                       </View>
@@ -1149,7 +1149,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                     <View style={styles.syncInline}>
                       <View style={[
                         styles.syncDot,
-                        { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.statusAccent : colors.statusDone },
+                        { backgroundColor: syncTone === 'error' ? colors.statusError : syncTone === 'queued' ? colors.activeGlyph : colors.statusDone },
                       ]} />
                     </View>
                   ) : null}
@@ -1471,7 +1471,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   timelineDetailDrawer: {
     borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.borderStrong,
+    borderLeftColor: colors.border,
     backgroundColor: colors.surfaceElevated,
   },
 
@@ -1577,8 +1577,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: colors.surfaceChip,
     borderRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
     padding: spacing.xs,
     gap: spacing.xs,
   },
@@ -1586,8 +1584,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: colors.surfaceChip,
     borderRadius: radius.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
     padding: 2,
     gap: 2,
   },
@@ -1641,8 +1637,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   segmentCountActive: {
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.regular,
-    color: colors.statusAccent,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
     fontFamily: monoFont,
     fontVariant: ['tabular-nums'],
   },
@@ -1689,9 +1685,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     height: 32,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: 'transparent',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1740,14 +1736,10 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    marginTop: spacing.xs,
-    backgroundColor: colors.chatCodeSurface,
-    borderTopLeftRadius: radius.container,
-    borderTopRightRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+    backgroundColor: 'transparent',
   },
   splitGroupHeader: {
     flexDirection: 'row',
@@ -1755,10 +1747,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.chatCodeSurface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+    backgroundColor: colors.surface,
   },
   groupHeaderLeft: {
     flex: 1,
@@ -1836,7 +1827,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 2,
-    backgroundColor: colors.cta,
+    backgroundColor: colors.activeGlyph,
   },
   checkTarget: {
     width: 44,
@@ -2109,7 +2100,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.container,
     backgroundColor: colors.chatCodeSurface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.borderTranslucent,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
@@ -2171,7 +2162,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: typeScale.footnote,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.medium,
-    color: colors.statusAccent,
+    color: colors.textPrimary,
   },
   progressSlot: {
     flex: 1,
