@@ -606,7 +606,11 @@
     "cancelRename": "Cancelar cambio de nombre",
     "backToMenu": "Volver al menú de sesión",
     "archiveScheduleConfirmBody_many": "Las automatizaciones vinculadas {{names}} seguirán ejecutándose y restaurarán esta sesión.",
-    "archiveScheduleBulkNotice_many": "{{count}} de estas sesiones tienen automatizaciones vinculadas que las restaurarán cuando se ejecuten."
+    "archiveScheduleBulkNotice_many": "{{count}} de estas sesiones tienen automatizaciones vinculadas que las restaurarán cuando se ejecuten.",
+    "compactContext": "Compact Context",
+    "compactConfirmTitle": "Compact context?",
+    "compactConfirmMessage": "The Agent will summarize prior conversation history to free up context space.",
+    "thinkingToggle": "Thinking"
   },
   "messageMenu": {
     "addToChat": "Añadir al chat",

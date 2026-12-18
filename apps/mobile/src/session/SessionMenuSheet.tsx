@@ -25,6 +25,7 @@ import {
   Archive,
   ArchiveRestore,
   Copy,
+  GitBranch,
   Link2,
   LogOut,
   Pencil,
@@ -93,6 +94,7 @@ import {
 import { SheetModal } from '@/session/SheetModal';
 import { SheetSurface } from '@/session/SheetSurface';
 import { SessionDetailsNative, SessionDetailsNativeActions } from './SessionDetailsNative';
+import { NativeSwitch } from '@/platform/chrome/NativeSwitch';
 import type { RemoteSession } from '@/session/types';
 import { iconSize, iconStroke, monoFont, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { fontWeight, lineHeight, motionDuration, motionEasing, radius, spacing, typeScale } from '@/theme/tokens';
@@ -137,6 +139,11 @@ export interface SessionMenuSheetProps {
   messageOnly?: boolean;
   onOpenSearch?: () => void;
   onOpenSideChats?: () => void;
+  onOpenBranches?: () => void;
+  onCompactContext?: () => void;
+  compactDisabled?: boolean;
+  thinkingEnabled?: boolean;
+  onToggleThinkingEnabled?: (enabled: boolean) => void;
   accountProvider?: OpenAiAccountProvider;
   usageReader: SessionMenuUsageReader & Pick<MobileMakerTransport, 'getContextUsage'>;
   /**
@@ -199,6 +206,11 @@ export function SessionMenuSheet({
   messageOnly = false,
   onOpenSearch,
   onOpenSideChats,
+  onOpenBranches,
+  onCompactContext,
+  compactDisabled = false,
+  thinkingEnabled,
+  onToggleThinkingEnabled,
   usageReader,
   accountUsageReader = usageReader,
   accountProvider,
@@ -746,6 +758,13 @@ export function SessionMenuSheet({
               <MenuActionRow icon={MessageSquarePlus} label={t('session.sideChat.title')} onPress={onOpenSideChats} testID="session.sideChat.entry" />
             </View>
           ) : null}
+          {onOpenBranches ? (
+            Platform.OS === 'ios' ? <SessionDetailsNativeActions actions={[{
+              label: t('session.menu.branches'), onPress: onOpenBranches, testID: 'session.branches.entry',
+            }]} /> : <View style={styles.actionGroup}>
+              <MenuActionRow icon={GitBranch} label={t('session.menu.branches')} onPress={onOpenBranches} testID="session.branches.entry" />
+            </View>
+          ) : null}
           {Platform.OS === 'ios' ? (
             <SessionDetailsNativeActions actions={listedActions.map(action => ({
               label: action.id === 'copyLink' ? copyLabel(action.label, 'copyLink', t('session.menu.linkCopied')) : action.label,
@@ -886,6 +905,43 @@ export function SessionMenuSheet({
             {usage.rows.map((row) => (
               <InfoRow key={`${row.label}:${row.value}`} label={row.label} value={row.value} />
             ))}
+          </View>
+        ) : null}
+        {onCompactContext ? (
+          <View style={styles.infoActionRow}>
+            <MenuPillButton
+              disabled={busy || compactDisabled}
+              label={t('session.menu.compactContext')}
+              onPress={() => {
+                Alert.alert(
+                  t('session.menu.compactConfirmTitle'),
+                  t('session.menu.compactConfirmMessage'),
+                  [
+                    { style: 'cancel', text: t('common.cancel') },
+                    {
+                      text: t('session.menu.compactContext'),
+                      onPress: () => {
+                        onCompactContext();
+                      },
+                    },
+                  ],
+                );
+              }}
+              testID="session.compactContextButton"
+            />
+          </View>
+        ) : null}
+        {onToggleThinkingEnabled && typeof thinkingEnabled === 'boolean' ? (
+          <View style={styles.infoSectionHeader}>
+            <Text style={styles.infoSectionTitle}>{t('session.menu.thinkingToggle')}</Text>
+            <NativeSwitch
+              accessibilityLabel={t('session.menu.thinkingToggle')}
+              disabled={busy}
+              onValueChange={onToggleThinkingEnabled}
+              seedColor={colors.inputCaret}
+              testID="session.thinkingToggleSwitch"
+              value={thinkingEnabled}
+            />
           </View>
         ) : null}
       </View>

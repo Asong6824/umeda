@@ -340,7 +340,7 @@ export function LiveMarkdownEditor({
             {mention && mentionOptions.length > 0 && <div className="live-md-mentions" role="listbox">
               {mentionOptions.map((item, i) => (
                 <button key={item.file.path} type="button" role="option" aria-selected={i === mentionIdx % mentionOptions.length}
-                  onMouseDown={event => { event.preventDefault(); pickMention(item.file); }}>
+                  onPointerDown={event => { event.preventDefault(); pickMention(item.file); }}>
                   <span className="live-md-mention-title">{item.title}</span>
                   <span className="live-md-mention-kind">{item.kindLabel}</span>
                 </button>

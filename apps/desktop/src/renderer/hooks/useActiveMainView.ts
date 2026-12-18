@@ -87,7 +87,13 @@ export function useActiveMainView() {
     }
   }, [history, matchedKey, location.key, location.pathname, location.search, location.hash]);
 
-  const isGhostMainView = location.pathname === '/apps' || location.pathname.startsWith('/apps/') || location.pathname === '/work' || location.pathname === '/kos';
+  const isGhostMainView =
+    location.pathname === '/apps' ||
+    location.pathname.startsWith('/apps/') ||
+    location.pathname === '/work' ||
+    location.pathname === '/workbench' ||
+    location.pathname === '/kos' ||
+    location.pathname === '/bookshelf';
   const activeKey: MainViewKey | null =
     matchedKey ?? (isGhostMainView ? null : history.current.lastMatchedKey);
 

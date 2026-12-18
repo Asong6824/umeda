@@ -1,0 +1,814 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据看板 · KOS 工作台（Nothing 暖纸版） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .font-doto {
+      font-family: 'Doto', 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .nothing-card {
+      border-radius: 20px;
+      border: 1px solid rgba(94, 87, 74, 0.16);
+      background-color: #FFFDF8;
+      background-image: radial-gradient(rgba(94, 87, 74, 0.08) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+    .nothing-subpanel {
+      border-radius: 12px;
+      border: 1px solid rgba(94, 87, 74, 0.14);
+      background-color: #EFECE4;
+    }
+    .text-nothing-red { color: #B4502C; }
+    .bg-nothing-red { background-color: #B4502C; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col px-3xl py-xl max-w-[1440px] mx-auto gap-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 顶部清爽抬头栏 -->
+    <header class="flex flex-wrap items-center justify-between gap-xl pb-lg border-b border-outline">
+      <div class="flex items-center gap-lg">
+        <!-- 极简 3x3 点阵微标 -->
+        <div class="grid grid-cols-3 gap-0.5 p-sm rounded-md bg-surface-card border border-outline" aria-hidden="true">
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-nothing-red"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-outline"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+          <span class="w-1 h-1 rounded-full bg-on-surface"></span>
+        </div>
+
+        <div class="flex items-baseline gap-md">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tracking-tight">KOS 工作台</h1>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">个人工作与知识仪表盘</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-sm">
+        <button type="button" class="px-lg py-sm rounded-md bg-surface-card border border-outline font-body text-label-md text-on-surface hover:bg-surface-panel transition-colors duration-state-change">
+          <span data-design-text-token="label-md">工作管理</span>
+        </button>
+        <button type="button" class="px-lg py-sm rounded-md bg-surface-card border border-outline font-body text-label-md text-on-surface hover:bg-surface-panel transition-colors duration-state-change">
+          <span data-design-text-token="label-md">资料库</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="刷新仪表盘" class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline bg-surface-card text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 统一 12 列 Bento 精密卡片矩阵（横纵间距严格等宽 16px） -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+
+        <!-- 卡片 1「此刻」（4 列） -->
+        <article class="lg:col-span-4 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">此刻</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary tabular-nums">2026年12月15日 星期二</span>
+          </div>
+
+          <div class="flex flex-col gap-md">
+            <div class="flex items-baseline gap-sm">
+              <span id="doto-clock-hm" class="font-doto text-[56px] leading-none font-bold text-on-surface tracking-tight">12:35</span>
+              <span id="doto-clock-sec" class="font-doto text-[22px] leading-none font-semibold text-nothing-red">39</span>
+            </div>
+
+            <!-- 48 颗圆形半小时刻度轨 -->
+            <div class="flex flex-col gap-xs">
+              <div id="nothing-48-track" class="flex items-center justify-between gap-0.5" role="img" aria-label="48 刻度半小时节律轨道"></div>
+              <div class="flex items-center justify-between font-mono text-label-sm text-on-surface-secondary tabular-nums">
+                <span data-design-text-token="label-sm">00:00</span>
+                <span data-design-text-token="label-sm" class="text-nothing-red">12:00</span>
+                <span data-design-text-token="label-sm">24:00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部当前聚焦待办行 -->
+          <div class="nothing-subpanel px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface truncate">当前聚焦：补全摘录双向链接索引</span>
+            </div>
+            <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-card text-editorial-blue font-label text-label-sm shrink-0">进行中</span>
+          </div>
+        </article>
+
+        <!-- 卡片 2「未完成待办」（5 列） -->
+        <article class="lg:col-span-5 nothing-card p-xl flex flex-col justify-between gap-md">
+          <header class="flex items-center justify-between gap-md">
+            <div class="flex items-baseline gap-sm">
+              <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">未完成待办</h3>
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">4 项</span>
+            </div>
+            <button type="button" class="font-label text-label-md text-nothing-red hover:underline">
+              <span data-design-text-token="label-md">查看全部 →</span>
+            </button>
+          </header>
+
+          <ul class="divide-y divide-outline flex-1 flex flex-col justify-center">
+            <li class="py-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">补全 Reading companion 摘录双向链接索引</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-panel text-editorial-blue font-label text-label-sm shrink-0">进行中</span>
+            </li>
+            <li class="py-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-caramel-brown shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">重构个人网站归档页排版与字体回退规则</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-panel text-editorial-blue font-label text-label-sm shrink-0">进行中</span>
+            </li>
+            <li class="py-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">排查 macOS 沙盒下 EPUB 解析流超时问题</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-card border border-outline text-nothing-red font-label text-label-sm shrink-0">受阻</span>
+            </li>
+            <li class="py-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-moss-green shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">整理 2026 Q4 书单与年度十佳长文批注</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-panel text-on-surface-secondary font-label text-label-sm shrink-0">待开始</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- 卡片 3「时间进度」（3 列：20 格矩形机械分段进度条） -->
+        <article class="lg:col-span-3 nothing-card p-xl flex flex-col justify-between gap-md">
+          <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">时间进度</h3>
+
+          <div id="mechanical-time-bars" class="flex flex-col gap-md">
+            <!-- 由脚本渲染 4 行 20 格机械分段进度条 -->
+          </div>
+
+          <p data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">
+            时间已流逝比例，不是工作完成度
+          </p>
+        </article>
+
+        <!-- 卡片 4「工作脉动」（6 列） -->
+        <article class="lg:col-span-6 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">工作脉动</h3>
+
+            <div class="flex items-center gap-xl">
+              <div class="flex items-baseline gap-xs">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">新建</span>
+                <span class="font-doto text-[22px] leading-none font-bold text-on-surface">24</span>
+              </div>
+              <div class="flex items-baseline gap-xs">
+                <span class="w-2 h-2 rounded-full bg-moss-green" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">完成</span>
+                <span class="font-doto text-[22px] leading-none font-bold text-on-surface">18</span>
+              </div>
+              <div class="flex items-baseline gap-xs">
+                <span class="w-2 h-2 rounded-full bg-nothing-red" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">更新</span>
+                <span class="font-doto text-[22px] leading-none font-bold text-on-surface">47</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 近 12 周三色精密堆叠柱状图 -->
+          <div class="flex flex-col gap-xs">
+            <div id="nothing-pulse-chart" class="grid grid-cols-12 gap-sm items-end h-28 pt-sm border-b border-outline pb-sm"></div>
+            <div class="flex items-center justify-between font-mono text-label-sm text-on-surface-secondary tabular-nums">
+              <span data-design-text-token="label-sm">09/28</span>
+              <span data-design-text-token="label-sm">10/26</span>
+              <span data-design-text-token="label-sm">11/23</span>
+              <span data-design-text-token="label-sm" class="text-nothing-red">12/14</span>
+            </div>
+          </div>
+
+          <!-- 底部紧凑警示微条 -->
+          <div class="nothing-subpanel px-md py-sm flex items-center gap-sm">
+            <span class="w-2 h-2 rounded-full bg-nothing-red shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">
+              最久未更新的进行中工作 · 排查沙盒 EPUB 解析超时 · 9 天未更新
+            </span>
+          </div>
+        </article>
+
+        <!-- 卡片 5「目标概览」（3 列） -->
+        <article class="lg:col-span-3 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex items-center justify-between">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">目标概览</h3>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">2026 H2</span>
+          </div>
+
+          <div class="flex flex-col gap-lg">
+            <div class="flex flex-col gap-sm pb-md border-b border-outline">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">建立个人知识库与站点双端发布流</span>
+                <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-panel text-editorial-blue font-label text-label-sm shrink-0">推进中</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <div class="flex-1 h-1 bg-surface-panel rounded-full overflow-hidden">
+                  <div class="h-full bg-editorial-blue rounded-full" style="width: 40%;"></div>
+                </div>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">40%</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">完成 24 篇深度书评与长文精读笔记</span>
+                <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-panel text-moss-green font-label text-label-sm shrink-0">稳定</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <div class="flex-1 h-1 bg-surface-panel rounded-full overflow-hidden">
+                  <div class="h-full bg-moss-green rounded-full" style="width: 62%;"></div>
+                </div>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">62%</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡片 6「项目」（3 列） -->
+        <article class="lg:col-span-3 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex items-center justify-between">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">项目</h3>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">3 活跃</span>
+          </div>
+
+          <div class="flex flex-col gap-lg">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="flex items-center gap-sm min-w-0">
+                  <span class="w-1.5 h-3.5 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-label text-body-sm text-on-surface truncate">Reading companion</span>
+                </span>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">55%</span>
+              </div>
+              <div class="w-full h-1 bg-surface-panel rounded-full overflow-hidden">
+                <div class="h-full bg-editorial-blue rounded-full" style="width: 55%;"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="flex items-center gap-sm min-w-0">
+                  <span class="w-1.5 h-3.5 rounded-full bg-caramel-brown shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-label text-body-sm text-on-surface truncate">Personal site refresh</span>
+                </span>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">70%</span>
+              </div>
+              <div class="w-full h-1 bg-surface-panel rounded-full overflow-hidden">
+                <div class="h-full bg-caramel-brown rounded-full" style="width: 70%;"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="flex items-center gap-sm min-w-0">
+                  <span class="w-1.5 h-3.5 rounded-full bg-moss-green shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-label text-body-sm text-on-surface truncate">Native workbench</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary shrink-0">尚未报告进度</span>
+              </div>
+              <div class="w-full h-1 bg-surface-panel rounded-full"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡片 7「资料更新」（8 列：完整 52x7 365 天圆形点阵热力图） -->
+        <article class="lg:col-span-8 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex items-center justify-between gap-md">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">资料更新</h3>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">365 天 · 52 周</span>
+          </div>
+
+          <!-- 52周 x 7行 圆形点阵热力图 -->
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between pl-6 font-mono text-label-sm text-on-surface-secondary tabular-nums">
+              <span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span>
+              <span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span>
+            </div>
+            <div class="flex items-stretch gap-sm">
+              <div class="flex flex-col justify-between py-0.5 font-body text-label-sm text-on-surface-secondary">
+                <span>一</span>
+                <span>三</span>
+                <span>五</span>
+                <span>日</span>
+              </div>
+              <div id="heatmap-365" class="flex-1 grid gap-1" style="grid-template-columns: repeat(52, minmax(0, 1fr));" role="img" aria-label="365 天资料更新圆形点阵热力图"></div>
+            </div>
+          </div>
+
+          <!-- 底部选中日期详情 + 5 档图例 + 日期选择胶囊 -->
+          <div class="pt-md border-t border-outline flex flex-wrap items-center justify-between gap-md">
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface tabular-nums">2026年12月15日 · 文档数：4</span>
+
+            <div class="flex items-center gap-lg">
+              <div class="flex items-center gap-sm font-mono text-label-sm text-on-surface-secondary tabular-nums">
+                <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 rounded-full bg-surface-panel border border-outline"></span>0</span>
+                <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 rounded-full bg-moss-green/30"></span>1</span>
+                <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 rounded-full bg-moss-green/55"></span>2–3</span>
+                <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 rounded-full bg-moss-green"></span>4–7</span>
+                <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 rounded-full bg-ink-green"></span>8+</span>
+              </div>
+
+              <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-surface-panel border border-outline font-mono text-label-sm text-on-surface tabular-nums">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">calendar_today</span>
+                <span data-design-text-token="label-sm">2026-12-15</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡片 8「知识」（4 列：2x2 大号 Doto 点阵数字） -->
+        <article class="lg:col-span-4 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">知识</h3>
+
+          <div class="grid grid-cols-2 gap-md">
+            <div class="nothing-subpanel p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">笔记卡</span>
+              <span class="font-doto text-[32px] leading-none font-bold text-on-surface">128</span>
+            </div>
+            <div class="nothing-subpanel p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">白板</span>
+              <span class="font-doto text-[32px] leading-none font-bold text-on-surface">06</span>
+            </div>
+            <div class="nothing-subpanel p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">资料</span>
+              <span class="font-doto text-[32px] leading-none font-bold text-on-surface">42</span>
+            </div>
+            <div class="nothing-subpanel p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary">笔记</span>
+              <span class="font-doto text-[32px] leading-none font-bold text-on-surface">89</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-md">
+            <button type="button" class="py-sm rounded-md bg-surface-panel border border-outline font-body text-label-md text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+              <span data-design-text-token="label-md">卡片库</span>
+            </button>
+            <button type="button" class="py-sm rounded-md bg-surface-panel border border-outline font-body text-label-md text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+              <span data-design-text-token="label-md">白板</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 卡片 9「最近资料」（7 列） -->
+        <article class="lg:col-span-7 nothing-card p-xl flex flex-col justify-between gap-md">
+          <header class="flex items-center justify-between gap-md">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">最近资料</h3>
+            <button type="button" class="font-label text-label-md text-nothing-red hover:underline">
+              <span data-design-text-token="label-md">打开收件箱 →</span>
+            </button>
+          </header>
+
+          <ul class="divide-y divide-outline">
+            <li class="py-md flex items-center justify-between gap-lg">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-cyan-slate shrink-0" aria-hidden="true">menu_book</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">《Grid Systems in Graphic Design》第三章批注</span>
+              </div>
+              <div class="flex items-center gap-md shrink-0">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12月14日</span>
+                <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">chevron_right</span>
+              </div>
+            </li>
+            <li class="py-md flex items-center justify-between gap-lg">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-editorial-blue shrink-0" aria-hidden="true">article</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">OKLCH 色彩空间在长文阅读界面中的对比度实践</span>
+              </div>
+              <div class="flex items-center gap-md shrink-0">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12月12日</span>
+                <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">chevron_right</span>
+              </div>
+            </li>
+            <li class="py-md flex items-center justify-between gap-lg">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-caramel-brown shrink-0" aria-hidden="true">description</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">Local-first 桌面应用 CRDT 冲突合并备忘</span>
+              </div>
+              <div class="flex items-center gap-md shrink-0">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12月10日</span>
+                <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">chevron_right</span>
+              </div>
+            </li>
+          </ul>
+        </article>
+
+        <!-- 卡片 10「审阅」（5 列：AI 03 / 冲突 00） -->
+        <article class="lg:col-span-5 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">审阅</h3>
+
+          <div class="grid grid-cols-2 gap-md">
+            <div class="nothing-subpanel p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">AI 待审阅</span>
+                <span class="w-2 h-2 rounded-full bg-nothing-red" aria-hidden="true"></span>
+              </div>
+              <span class="font-doto text-[40px] leading-none font-bold text-on-surface">03</span>
+            </div>
+
+            <div class="nothing-subpanel p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">冲突</span>
+              </div>
+              <span class="font-doto text-[40px] leading-none font-bold text-on-surface-secondary">00</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-md">
+            <button type="button" class="py-sm rounded-md bg-surface-panel border border-outline font-body text-label-md text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+              <span data-design-text-token="label-md">打开审阅列表</span>
+            </button>
+            <button type="button" class="py-sm rounded-md bg-surface-panel border border-outline font-body text-label-md text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+              <span data-design-text-token="label-md">工作管理</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 卡片 11「服务状态」（4 列：上下双槽 5 格 Nothing 点阵信号灯） -->
+        <article class="lg:col-span-4 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">服务状态</h3>
+
+          <div class="flex flex-col gap-md flex-1 justify-center">
+            <!-- 资料库槽 -->
+            <div class="nothing-subpanel p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">资料库</span>
+                <div class="flex items-center gap-1" role="img" aria-label="信号强度 5 格">
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary tabular-nums">本机快照 · 待同步 0 · 冲突 0</span>
+            </div>
+
+            <!-- 工作管理槽 -->
+            <div class="nothing-subpanel p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">工作管理</span>
+                <div class="flex items-center gap-1" role="img" aria-label="信号强度 5 格">
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                  <span class="w-1.5 h-3 rounded-full bg-moss-green"></span>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary tabular-nums">最近云端联系 12:31 · 待同步 0 · 冲突 0</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡片 12「云端占用」（8 列：100 根放射状精细刻度环形表盘） -->
+        <article class="lg:col-span-8 nothing-card p-xl flex flex-col justify-between gap-lg">
+          <div class="flex items-center justify-between gap-md">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface">云端占用</h3>
+            <div class="flex items-center gap-sm">
+              <button type="button" class="px-md py-xs rounded-md bg-surface-panel border border-outline font-body text-label-md text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+                <span data-design-text-token="label-md">刷新</span>
+              </button>
+              <button type="button" class="px-md py-xs rounded-md bg-on-surface text-surface-card font-body text-label-md hover:bg-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">释放空间</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2xl items-center">
+            <!-- 左侧：100 根放射状精细刻度环形表盘 -->
+            <div class="relative w-56 h-56 mx-auto flex items-center justify-center">
+              <svg id="cloud-tick-dial" viewBox="0 0 240 240" class="w-full h-full" role="img" aria-label="云端占用 100 刻度环形表盘，当前总占用 142.8 MB"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="font-doto text-[26px] leading-none font-bold text-on-surface">142.8 MB</span>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary mt-xs">云端实际占用</span>
+              </div>
+            </div>
+
+            <!-- 右侧：整齐排布的明细图例 -->
+            <div class="flex flex-col gap-md">
+              <div class="nothing-subpanel p-md flex items-center justify-between gap-md">
+                <div class="flex items-center gap-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">有效内容</span>
+                </div>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">114.2 MB · 80.0%</span>
+              </div>
+
+              <div class="nothing-subpanel p-md flex items-center justify-between gap-md">
+                <div class="flex items-center gap-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-nothing-red shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">历史版本与已删内容</span>
+                </div>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">28.6 MB · 20.0% · 14 个已删文档</span>
+              </div>
+
+              <div class="px-md py-xs flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">文件数</span>
+                <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">386 / 5,000</span>
+              </div>
+
+              <p data-design-text-token="label-sm" class="px-md font-body text-label-sm text-on-surface-secondary">
+                1 格 = 1% · 删除文档不会减少云端占用，历史版本保留
+              </p>
+            </div>
+          </div>
+        </article>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      // 1. 卡片 1「此刻」48 颗圆形半小时刻度轨（12:35 对应 index 25）
+      var track = document.getElementById('nothing-48-track');
+      if (track) {
+        var currentSlot = 25;
+        for (var i = 0; i < 48; i++) {
+          var dot = document.createElement('span');
+          if (i === currentSlot) {
+            dot.className = 'w-2 h-2 rounded-full bg-nothing-red ring-2 ring-primary-soft shrink-0';
+          } else if (i < currentSlot) {
+            dot.className = 'w-1 h-1 rounded-full bg-on-surface-secondary shrink-0';
+          } else {
+            dot.className = 'w-1 h-1 rounded-full bg-outline shrink-0';
+          }
+          track.appendChild(dot);
+        }
+      }
+
+      // 2. 卡片 1 实时时钟微跳
+      var hmEl = document.getElementById('doto-clock-hm');
+      var secEl = document.getElementById('doto-clock-sec');
+      var h = 12, m = 35, s = 39;
+      setInterval(function () {
+        s++;
+        if (s >= 60) {
+          s = 0;
+          m++;
+          if (m >= 60) { m = 0; h = (h + 1) % 24; }
+          if (hmEl) hmEl.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        }
+        if (secEl) secEl.textContent = String(s).padStart(2, '0');
+      }, 1000);
+
+      // 3. 卡片 3「时间进度」4 行 20 格矩形机械分段进度条
+      var timeContainer = document.getElementById('mechanical-time-bars');
+      var timeRows = [
+        { label: '年', pct: '95.5%', filled: 19 },
+        { label: '月', pct: '46.9%', filled: 9 },
+        { label: '周', pct: '21.8%', filled: 4 },
+        { label: '日', pct: '52.4%', filled: 10 }
+      ];
+      if (timeContainer) {
+        timeRows.forEach(function (row) {
+          var wrap = document.createElement('div');
+          wrap.className = 'flex flex-col gap-xs';
+
+          var head = document.createElement('div');
+          head.className = 'flex items-baseline justify-between tabular-nums';
+          head.innerHTML = '<span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">' + row.label + '</span>' +
+            '<span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface">' + row.pct + '</span>';
+          wrap.appendChild(head);
+
+          var segRow = document.createElement('div');
+          segRow.className = 'grid gap-0.5';
+          segRow.style.gridTemplateColumns = 'repeat(20, minmax(0, 1fr))';
+          for (var j = 0; j < 20; j++) {
+            var seg = document.createElement('span');
+            if (j < row.filled - 1) {
+              seg.className = 'h-2.5 rounded-sm bg-on-surface';
+            } else if (j === row.filled - 1) {
+              seg.className = 'h-2.5 rounded-sm bg-nothing-red';
+            } else {
+              seg.className = 'h-2.5 rounded-sm bg-surface-panel';
+            }
+            segRow.appendChild(seg);
+          }
+          wrap.appendChild(segRow);
+          timeContainer.appendChild(wrap);
+        });
+      }
+
+      // 4. 卡片 4「工作脉动」12 周低饱和三色堆叠柱状图
+      var pulseChart = document.getElementById('nothing-pulse-chart');
+      var pulseData = [
+        [2, 3, 1], [3, 4, 2], [1, 2, 2], [4, 5, 2],
+        [2, 4, 3], [3, 3, 2], [5, 4, 3], [2, 3, 1],
+        [4, 6, 2], [3, 4, 3], [5, 5, 2], [3, 4, 2]
+      ];
+      if (pulseChart) {
+        pulseData.forEach(function (week) {
+          var col = document.createElement('div');
+          col.className = 'flex flex-col justify-end gap-0.5 h-full';
+          var scale = 7;
+
+          var bUpdate = document.createElement('div');
+          bUpdate.className = 'w-full rounded-sm bg-nothing-red';
+          bUpdate.style.height = (week[2] * scale) + 'px';
+
+          var bDone = document.createElement('div');
+          bDone.className = 'w-full rounded-sm bg-moss-green';
+          bDone.style.height = (week[1] * scale) + 'px';
+
+          var bNew = document.createElement('div');
+          bNew.className = 'w-full rounded-sm bg-editorial-blue';
+          bNew.style.height = (week[0] * scale) + 'px';
+
+          col.appendChild(bUpdate);
+          col.appendChild(bDone);
+          col.appendChild(bNew);
+          pulseChart.appendChild(col);
+        });
+      }
+
+      // 5. 卡片 7「资料更新」52 周 x 7 行 (365天) Nothing 圆形点阵热力图
+      var hmGrid = document.getElementById('heatmap-365');
+      var levelClasses = [
+        'bg-surface-panel',
+        'bg-moss-green/30',
+        'bg-moss-green/55',
+        'bg-moss-green',
+        'bg-ink-green'
+      ];
+      if (hmGrid) {
+        for (var w = 0; w < 52; w++) {
+          var col = document.createElement('div');
+          col.className = 'flex flex-col gap-1 items-center';
+          for (var d = 0; d < 7; d++) {
+            var dot = document.createElement('span');
+            // 确定性伪随机分布呈现自然节律
+            var val = (w * 7 + d * 3 + (w % 5)) % 11;
+            var lv = 0;
+            if (val === 1 || val === 2) lv = 1;
+            else if (val === 3 || val === 4) lv = 2;
+            else if (val === 5 || val === 6) lv = 3;
+            else if (val === 7) lv = 4;
+            if (w === 50 && d === 1) lv = 3; // 12月15日选中态
+            dot.className = 'w-2 h-2 rounded-full ' + levelClasses[lv] + (w === 50 && d === 1 ? ' ring-2 ring-nothing-red' : '');
+            col.appendChild(dot);
+          }
+          hmGrid.appendChild(col);
+        }
+      }
+
+      // 6. 卡片 12「云端占用」100 根放射状精细刻度环形表盘 (1格 = 1%)
+      var dial = document.getElementById('cloud-tick-dial');
+      if (dial) {
+        var cx = 120, cy = 120;
+        var svgNS = 'http://www.w3.org/2000/svg';
+        for (var k = 0; k < 100; k++) {
+          var angleDeg = k * 3.6 - 90; // 从 12 点顺时针排布
+          var angleRad = (angleDeg * Math.PI) / 180;
+          var isMajor = (k % 10 === 0);
+          // 细微有机刻度长短变化
+          var rInner = isMajor ? 82 : (k % 2 === 0 ? 86 : 88);
+          var rOuter = isMajor ? 108 : (k % 5 === 0 ? 105 : 101);
+
+          var x1 = cx + rInner * Math.cos(angleRad);
+          var y1 = cy + rInner * Math.sin(angleRad);
+          var x2 = cx + rOuter * Math.cos(angleRad);
+          var y2 = cy + rOuter * Math.sin(angleRad);
+
+          var line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(1));
+          line.setAttribute('y1', y1.toFixed(1));
+          line.setAttribute('x2', x2.toFixed(1));
+          line.setAttribute('y2', y2.toFixed(1));
+          line.setAttribute('stroke-linecap', 'round');
+          line.setAttribute('stroke-width', isMajor ? '2' : '1.4');
+
+          // 0..79 有效内容 (#4A6586)，80..99 历史版本与已删内容 (#B4502C)
+          if (k < 80) {
+            line.setAttribute('stroke', '#4A6586');
+          } else {
+            line.setAttribute('stroke', '#B4502C');
+          }
+          dial.appendChild(line);
+
+          // 每 10% 内圈微圆点
+          if (isMajor) {
+            var dotR = 74;
+            var dx = cx + dotR * Math.cos(angleRad);
+            var dy = cy + dotR * Math.sin(angleRad);
+            var circ = document.createElementNS(svgNS, 'circle');
+            circ.setAttribute('cx', dx.toFixed(1));
+            circ.setAttribute('cy', dy.toFixed(1));
+            circ.setAttribute('r', '1.8');
+            circ.setAttribute('fill', k < 80 ? '#4A6586' : '#B4502C');
+            dial.appendChild(circ);
+          }
+        }
+      }
+    })();
+  </script>
+
+
+</body></html>

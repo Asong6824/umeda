@@ -1,0 +1,409 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPadOS · 知识图谱（全幅触控星图 + 悬浮设置） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .paper-dot-grid {
+      background-color: #F6F4EE;
+      background-image: radial-gradient(rgba(94, 87, 74, 0.16) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    input[type="range"].umeda-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].umeda-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: #1B1A17;
+      border: 2px solid #FFFDF8;
+      box-shadow: 0 0 0 1px rgba(27, 26, 23, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- iPadOS 极简状态栏 -->
+    <div class="h-7 px-6 bg-surface border-b border-outline flex items-center justify-between text-label-sm font-mono text-on-surface-secondary tabular-nums shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-on-surface font-medium">12:36</span>
+        <span>12月15日 周二</span>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
+        <span>88%</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_5_bar</span>
+      </div>
+    </div>
+
+    <!-- 主体：56pt 收起态导航条 + 1138pt 全幅触控图谱 -->
+    <div class="flex-1 grid grid-cols-[56px_1fr] min-h-0">
+
+      <!-- 1. 最左侧 56pt 收起态主导航恢复条（知识库高亮） -->
+      <aside aria-label="主导航" class="bg-surface-panel border-r border-outline py-3 flex flex-col items-center justify-between">
+        <div class="flex flex-col items-center gap-2">
+          <button type="button" aria-label="展开侧栏" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card transition-colors">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dock_to_left</span>
+          </button>
+          <div class="w-6 h-px bg-outline my-1" aria-hidden="true"></div>
+          <a href="#workbench" aria-label="数据看板" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
+          </a>
+          <a href="#work" aria-label="工作管理" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">check_circle</span>
+          </a>
+          <a href="#kos" aria-current="page" aria-label="知识库" class="w-11 h-11 rounded-xl bg-surface-card border border-outline inline-flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">hub</span>
+          </a>
+          <a href="#bookshelf" aria-label="书架" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu_book</span>
+          </a>
+          <a href="#remote" aria-label="远程任务" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">terminal</span>
+          </a>
+        </div>
+        <a href="#settings" aria-label="设置" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+        </a>
+      </aside>
+
+      <!-- 2. 右侧 1138pt 全幅触控星图区域 -->
+      <div class="flex flex-col min-h-0">
+        <!-- 顶部轻量导航条 -->
+        <header class="h-12 px-5 border-b border-outline bg-surface flex items-center justify-between gap-4 shrink-0">
+          <div class="flex items-center gap-6">
+            <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface font-semibold">知识库</h1>
+            <nav aria-label="知识库空间" class="flex items-center gap-5">
+              <a href="#cards" class="pb-1 border-b-2 border-transparent font-body text-body-sm text-on-surface-secondary hover:text-on-surface">卡片</a>
+              <a href="#whiteboard" class="pb-1 border-b-2 border-transparent font-body text-body-sm text-on-surface-secondary hover:text-on-surface">白板</a>
+              <a href="#graph" aria-current="page" class="pb-1 border-b-2 border-primary font-body text-body-sm text-on-surface">图谱</a>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div role="tablist" aria-label="图谱范围" class="inline-flex items-center rounded-lg bg-surface-panel p-0.5 border border-outline">
+              <button role="tab" aria-selected="true" type="button" class="px-3 py-1 rounded-md bg-surface-card text-on-surface font-label text-label-sm">全局</button>
+              <button role="tab" aria-selected="false" type="button" class="px-3 py-1 rounded-md text-on-surface-secondary font-label text-label-sm">局部</button>
+            </div>
+            <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">259 节点 · 418 连线</span>
+          </div>
+        </header>
+
+        <!-- 全幅暖纸微点阵力导向星图 -->
+        <main class="relative flex-1 paper-dot-grid overflow-hidden">
+          <svg class="w-full h-full block select-none" viewBox="0 0 1138 756" preserveAspectRatio="xMidYMid slice" role="img" aria-label="iPadOS 知识图谱星图">
+            <!-- 远端星团（22% 淡化景深） -->
+            <g opacity="0.22">
+              <g stroke="#5E574A" stroke-width="1">
+                <line x1="175" y1="140" x2="115" y2="105"></line>
+                <line x1="175" y1="140" x2="125" y2="205"></line>
+                <line x1="175" y1="140" x2="245" y2="105"></line>
+                <line x1="175" y1="140" x2="235" y2="185"></line>
+                <line x1="150" y1="440" x2="95" y2="405"></line>
+                <line x1="150" y1="440" x2="110" y2="510"></line>
+                <line x1="150" y1="440" x2="215" y2="500"></line>
+                <line x1="480" y1="100" x2="415" y2="75"></line>
+                <line x1="480" y1="100" x2="545" y2="75"></line>
+                <line x1="480" y1="100" x2="545" y2="145"></line>
+                <line x1="740" y1="190" x2="685" y2="155"></line>
+                <line x1="740" y1="190" x2="795" y2="150"></line>
+                <line x1="740" y1="190" x2="795" y2="240"></line>
+                <line x1="510" y1="620" x2="445" y2="660"></line>
+                <line x1="510" y1="620" x2="575" y2="665"></line>
+              </g>
+              <circle cx="175" cy="140" r="10" fill="#7F536C"></circle>
+              <circle cx="115" cy="105" r="7" fill="#4A6586"></circle>
+              <circle cx="125" cy="205" r="6" fill="#5C6947"></circle>
+              <circle cx="245" cy="105" r="8" fill="#693D2D"></circle>
+              <circle cx="235" cy="185" r="7" fill="#4A6586"></circle>
+              <circle cx="150" cy="440" r="9" fill="#33514D"></circle>
+              <circle cx="95" cy="405" r="6" fill="#4A6586"></circle>
+              <circle cx="110" cy="510" r="5.5" fill="#5C6947"></circle>
+              <circle cx="215" cy="500" r="7" fill="#4A6586"></circle>
+              <circle cx="480" cy="100" r="9" fill="#693D2D"></circle>
+              <circle cx="415" cy="75" r="5.5" fill="#5C6947"></circle>
+              <circle cx="545" cy="75" r="5" fill="#4A6586"></circle>
+              <circle cx="545" cy="145" r="7" fill="#7F536C"></circle>
+              <circle cx="740" cy="190" r="10" fill="#693D2D"></circle>
+              <circle cx="685" cy="155" r="6" fill="#5C6947"></circle>
+              <circle cx="795" cy="150" r="5.5" fill="#4A6586"></circle>
+              <circle cx="795" cy="240" r="7" fill="#33514D"></circle>
+              <circle cx="510" cy="620" r="8" fill="#4A6586"></circle>
+              <circle cx="445" cy="660" r="5.5" fill="#5C6947"></circle>
+              <circle cx="575" cy="665" r="5" fill="#F6F4EE" stroke="#8A8478" stroke-width="1.2"></circle>
+            </g>
+
+            <!-- 前景聚焦层 -->
+            <g>
+              <g stroke="#8C523C" stroke-opacity="0.48" stroke-width="1.6">
+                <line x1="415" y1="360" x2="285" y2="265"></line>
+                <line x1="415" y1="360" x2="555" y2="270"></line>
+                <line x1="415" y1="360" x2="265" y2="440"></line>
+                <line x1="415" y1="360" x2="385" y2="220"></line>
+                <line x1="415" y1="360" x2="615" y2="355"></line>
+                <line x1="415" y1="360" x2="345" y2="505"></line>
+              </g>
+
+              <circle cx="285" cy="265" r="10" fill="#33514D" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="270" y="250" text-anchor="end" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">AI Agent学习与实践</text>
+
+              <circle cx="555" cy="270" r="9.5" fill="#4A6586" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="570" y="274" text-anchor="start" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">Agent 评测方法调研</text>
+
+              <circle cx="265" cy="440" r="9" fill="#4A6586" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="250" y="444" text-anchor="end" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">Local-first CRDT 同步</text>
+
+              <circle cx="385" cy="220" r="8" fill="#7F536C" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="398" y="224" text-anchor="start" fill="#1B1A17" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">#context-engineering</text>
+
+              <circle cx="615" cy="355" r="9" fill="#693D2D" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="630" y="359" text-anchor="start" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">《Grid Systems》批注</text>
+
+              <circle cx="345" cy="505" r="8.5" fill="#5C6947" stroke="#FFFDF8" stroke-width="1.5"></circle>
+              <text x="330" y="510" text-anchor="end" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">记忆召回评测</text>
+
+              <!-- 中心聚焦节点 -->
+              <circle cx="415" cy="360" r="26" fill="rgba(180, 80, 44, 0.11)"></circle>
+              <circle cx="415" cy="360" r="20" fill="none" stroke="#B4502C" stroke-width="2"></circle>
+              <circle cx="415" cy="360" r="14" fill="#4A6586" stroke="#FFFDF8" stroke-width="2"></circle>
+              <text x="415" y="333" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" font-weight="600" stroke="#F6F4EE" stroke-width="5" paint-order="stroke">Context Engineering 实战</text>
+            </g>
+          </svg>
+
+          <!-- 轻盈节点微预览浮卡 -->
+          <aside aria-label="节点微预览" class="absolute bg-surface-card border border-outline rounded-xl p-4 w-[264px] flex flex-col gap-2" style="left: 468px; top: 404px; box-shadow: 0 6px 20px rgba(27, 26, 23, 0.06);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-editorial-blue">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue"></span>
+                <span>笔记卡</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">6 出链 · 4 反链</span>
+            </div>
+            <h2 class="font-headline text-title-sm text-on-surface font-semibold">Context Engineering 实战</h2>
+            <p class="font-body text-body-sm text-on-surface-secondary line-clamp-2">严格区分 session lifecycle、scratchpad 与跨会话持久记忆边界。</p>
+            <div class="pt-1.5 border-t border-outline flex justify-end">
+              <a href="#open" class="font-label text-label-md text-primary hover:underline">打开文档 →</a>
+            </div>
+          </aside>
+
+          <!-- 左下角触控友好 44pt 缩放微控与图例 -->
+          <div class="absolute left-4 bottom-4 flex items-center gap-2.5">
+            <div class="h-10 inline-flex items-center rounded-xl bg-surface-card border border-outline overflow-hidden">
+              <button type="button" aria-label="缩小" class="w-10 h-full inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface border-r border-outline font-mono">−</button>
+              <span class="px-3 font-mono text-label-sm text-on-surface tabular-nums">100%</span>
+              <button type="button" aria-label="放大" class="w-10 h-full inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface border-l border-r border-outline font-mono">+</button>
+              <button type="button" class="px-3 h-full font-body text-label-sm text-on-surface-secondary hover:text-on-surface">适应</button>
+            </div>
+
+            <div class="h-10 px-3 inline-flex items-center gap-3 rounded-xl bg-surface-card border border-outline font-body text-label-sm text-on-surface-secondary">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-editorial-blue"></span>笔记</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-caramel-brown"></span>资料</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-moss-green"></span>摘录</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-lotus-pink"></span>标签</span>
+            </div>
+          </div>
+
+          <!-- 右侧轻盈悬浮 268pt「图谱设置」抽屉 -->
+          <aside aria-label="图谱设置" class="absolute top-3.5 right-3.5 bottom-3.5 w-[268px] bg-surface-card border border-outline rounded-xl flex flex-col overflow-hidden" style="box-shadow: 0 4px 18px rgba(27, 26, 23, 0.04);">
+            <div class="px-4 py-2.5 border-b border-outline flex items-center justify-between shrink-0">
+              <h2 class="font-headline text-title-sm text-on-surface">图谱设置</h2>
+              <button type="button" aria-label="收起设置" class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            <div class="flex-1 px-4 py-3 flex flex-col justify-between gap-2.5 overflow-y-auto">
+              <!-- 筛选 -->
+              <section class="flex flex-col gap-2">
+                <span class="font-body text-label-md text-on-surface font-medium">筛选</span>
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-body text-label-sm text-on-surface-secondary">标签</span>
+                    <button type="button" role="switch" aria-checked="true" aria-label="标签" class="w-7 h-4 rounded-full bg-primary p-0.5 flex items-center justify-end"><span class="w-3 h-3 rounded-full bg-surface-card"></span></button>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-body text-label-sm text-on-surface-secondary">附件</span>
+                    <button type="button" role="switch" aria-checked="true" aria-label="附件" class="w-7 h-4 rounded-full bg-primary p-0.5 flex items-center justify-end"><span class="w-3 h-3 rounded-full bg-surface-card"></span></button>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-body text-label-sm text-on-surface-secondary">孤立节点</span>
+                    <button type="button" role="switch" aria-checked="true" aria-label="孤立节点" class="w-7 h-4 rounded-full bg-primary p-0.5 flex items-center justify-end"><span class="w-3 h-3 rounded-full bg-surface-card"></span></button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="h-px bg-outline" aria-hidden="true"></div>
+
+              <!-- 分组 -->
+              <section class="flex flex-col gap-1.5">
+                <span class="font-body text-label-md text-on-surface font-medium">分组</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="flex-1 h-7 px-2 rounded-sm bg-surface-panel-alt border border-outline inline-flex items-center font-mono text-label-sm text-on-surface truncate">tag:#ai-agent</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-editorial-blue shrink-0"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="flex-1 h-7 px-2 rounded-sm bg-surface-panel-alt border border-outline inline-flex items-center font-mono text-label-sm text-on-surface truncate">kind:material</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-caramel-brown shrink-0"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="flex-1 h-7 px-2 rounded-sm bg-surface-panel-alt border border-outline inline-flex items-center font-mono text-label-sm text-on-surface truncate">kind:excerpt</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-moss-green shrink-0"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="flex-1 h-7 px-2 rounded-sm bg-surface-panel-alt border border-outline inline-flex items-center font-mono text-label-sm text-on-surface truncate">tag:#设计系统</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-lotus-pink shrink-0"></span>
+                </div>
+              </section>
+
+              <div class="h-px bg-outline" aria-hidden="true"></div>
+
+              <!-- 显示 -->
+              <section class="flex flex-col gap-2">
+                <span class="font-body text-label-md text-on-surface font-medium">显示</span>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between font-body text-label-sm text-on-surface-secondary">
+                    <span>文字淡出阈值</span>
+                    <span class="font-mono tabular-nums">65%</span>
+                  </div>
+                  <input type="range" min="0" max="100" value="65" aria-label="文字淡出阈值" class="umeda-slider" style="background: linear-gradient(to right, #8C523C 65%, #DFDBD2 65%);">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between font-body text-label-sm text-on-surface-secondary">
+                    <span>节点大小</span>
+                    <span class="font-mono tabular-nums">1.0×</span>
+                  </div>
+                  <input type="range" min="0" max="100" value="50" aria-label="节点大小" class="umeda-slider" style="background: linear-gradient(to right, #8C523C 50%, #DFDBD2 50%);">
+                </div>
+                <button type="button" class="h-8 rounded-sm bg-surface-panel hover:bg-surface-panel-alt border border-outline font-body text-label-sm text-on-surface inline-flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">play_arrow</span>
+                  <span>播放生长动画</span>
+                </button>
+              </section>
+
+              <div class="h-px bg-outline" aria-hidden="true"></div>
+
+              <button type="button" class="flex items-center gap-1 font-body text-label-sm text-on-surface-secondary hover:text-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_right</span>
+                <span>力学参数</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- iPadOS Home Indicator -->
+          <div class="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none">
+            <div class="w-36 h-1 rounded-full bg-on-surface opacity-80" aria-hidden="true"></div>
+          </div>
+        </main>
+      </div>
+
+    </div>
+  </div>
+
+
+</body></html>

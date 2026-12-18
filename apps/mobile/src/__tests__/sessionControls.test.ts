@@ -179,4 +179,10 @@ describe('sessionControls', () => {
       available: false,
     });
   });
+
+  // Regression: Antigravity sessions must not be coerced back to claude-code when reading context usage.
+  it('preserves antigravity agentKind in buildContextUsageCreateOpts', () => {
+    expect(buildContextUsageCreateOpts(session({ agentKind: 'antigravity', model: 'gemini-3-pro' })).agentKind)
+      .toBe('antigravity');
+  });
 });

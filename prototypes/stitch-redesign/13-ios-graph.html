@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iOS · 知识图谱（触控星图 + 原生半屏 Sheet） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .paper-dot-grid {
+      background-color: #F6F4EE;
+      background-image: radial-gradient(rgba(94, 87, 74, 0.16) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[884px] flex flex-col justify-between paper-dot-grid relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. 顶部浮动原生玻璃控制层（状态栏 + 44pt 圆形返回/分段/搜索设置） -->
+    <div class="relative z-10 shrink-0">
+      <div class="px-6 pt-3 pb-2 flex items-center justify-between">
+        <span class="font-headline text-[15px] font-semibold text-on-surface tabular-nums">12:36</span>
+        <div class="w-[116px] h-[32px] rounded-full bg-on-surface" aria-hidden="true"></div>
+        <div class="flex items-center gap-1.5 text-on-surface">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">battery_5_bar</span>
+        </div>
+      </div>
+
+      <header class="px-4 py-2 flex items-center justify-between gap-2">
+        <button type="button" aria-label="返回" class="w-11 h-11 rounded-full bg-surface-card border border-outline inline-flex items-center justify-center text-on-surface hover:bg-surface-panel shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </button>
+
+        <div role="tablist" aria-label="图谱范围" class="h-10 p-1 rounded-full bg-surface-card border border-outline inline-flex items-center gap-0.5">
+          <button role="tab" aria-selected="true" type="button" class="h-8 px-3.5 rounded-full bg-on-surface text-surface-card font-body text-label-sm font-medium">全局</button>
+          <button role="tab" aria-selected="false" type="button" class="h-8 px-3.5 rounded-full text-on-surface-secondary font-body text-label-sm">局部</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" aria-label="搜索节点" class="w-11 h-11 rounded-full bg-surface-card border border-outline inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="图谱筛选与设置" class="w-11 h-11 rounded-full bg-surface-card border border-outline inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">tune</span>
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <!-- 2. 上半屏沉浸式触控星图（30+ 节点，中心聚焦 + 5 个 1 跳高亮邻居 + 远端 22% 淡化） -->
+    <div class="relative flex-1 min-h-[370px] flex items-center justify-center">
+      <svg class="w-full h-[370px] block select-none" viewBox="0 0 393 370" role="img" aria-label="知识图谱触控星图">
+        <!-- 远端无关星团与连线（22% 景深淡化） -->
+        <g opacity="0.22">
+          <!-- 左上星团 -->
+          <g stroke="#5E574A" stroke-width="1">
+            <line x1="65" y1="68" x2="32" y2="42"></line>
+            <line x1="65" y1="68" x2="35" y2="108"></line>
+            <line x1="65" y1="68" x2="108" y2="48"></line>
+            <line x1="65" y1="68" x2="96" y2="112"></line>
+            <line x1="32" y1="42" x2="22" y2="75"></line>
+          </g>
+          <circle cx="65" cy="68" r="8" fill="#7F536C"></circle>
+          <circle cx="32" cy="42" r="5" fill="#4A6586"></circle>
+          <circle cx="35" cy="108" r="5" fill="#5C6947"></circle>
+          <circle cx="108" cy="48" r="6" fill="#693D2D"></circle>
+          <circle cx="96" cy="112" r="5" fill="#4A6586"></circle>
+          <circle cx="22" cy="75" r="4" fill="#F6F4EE" stroke="#8A8478" stroke-width="1.2"></circle>
+
+          <!-- 右上星团 -->
+          <g stroke="#5E574A" stroke-width="1">
+            <line x1="325" y1="65" x2="288" y2="42"></line>
+            <line x1="325" y1="65" x2="358" y2="46"></line>
+            <line x1="325" y1="65" x2="355" y2="105"></line>
+            <line x1="325" y1="65" x2="292" y2="105"></line>
+          </g>
+          <circle cx="325" cy="65" r="8" fill="#693D2D"></circle>
+          <circle cx="288" cy="42" r="5" fill="#5C6947"></circle>
+          <circle cx="358" cy="46" r="5" fill="#4A6586"></circle>
+          <circle cx="355" cy="105" r="6" fill="#33514D"></circle>
+          <circle cx="292" cy="105" r="5" fill="#7F536C"></circle>
+
+          <!-- 左下星团 -->
+          <g stroke="#5E574A" stroke-width="1">
+            <line x1="58" y1="275" x2="28" y2="245"></line>
+            <line x1="58" y1="275" x2="34" y2="312"></line>
+            <line x1="58" y1="275" x2="96" y2="315"></line>
+            <line x1="58" y1="275" x2="102" y2="262"></line>
+          </g>
+          <circle cx="58" cy="275" r="7.5" fill="#33514D"></circle>
+          <circle cx="28" cy="245" r="4.5" fill="#4A6586"></circle>
+          <circle cx="34" cy="312" r="5" fill="#693D2D"></circle>
+          <circle cx="96" cy="315" r="4.5" fill="#F6F4EE" stroke="#8A8478" stroke-width="1.2"></circle>
+          <circle cx="102" cy="262" r="5" fill="#5C6947"></circle>
+
+          <!-- 右下星团 -->
+          <g stroke="#5E574A" stroke-width="1">
+            <line x1="335" y1="268" x2="296" y2="298"></line>
+            <line x1="335" y1="268" x2="365" y2="242"></line>
+            <line x1="335" y1="268" x2="362" y2="306"></line>
+          </g>
+          <circle cx="335" cy="268" r="7.5" fill="#4A6586"></circle>
+          <circle cx="296" cy="298" r="5" fill="#5C6947"></circle>
+          <circle cx="365" cy="242" r="4.5" fill="#7F536C"></circle>
+          <circle cx="362" cy="306" r="5" fill="#693D2D"></circle>
+
+          <!-- 零散孤立节点 -->
+          <circle cx="195" cy="35" r="4" fill="#693D2D"></circle>
+          <circle cx="366" cy="175" r="4.5" fill="#4A6586"></circle>
+          <circle cx="24" cy="182" r="4" fill="#5C6947"></circle>
+          <circle cx="198" cy="336" r="4.5" fill="#7F536C"></circle>
+        </g>
+
+        <!-- 前景聚焦层：中心选中节点 + 5 个 1 跳高亮邻居 -->
+        <g>
+          <g stroke="#8C523C" stroke-opacity="0.52" stroke-width="1.5">
+            <line x1="196" y1="186" x2="108" y2="122"></line>
+            <line x1="196" y1="186" x2="288" y2="128"></line>
+            <line x1="196" y1="186" x2="212" y2="82"></line>
+            <line x1="196" y1="186" x2="112" y2="242"></line>
+            <line x1="196" y1="186" x2="278" y2="246"></line>
+          </g>
+
+          <!-- 1. AI Agent学习与实践 -->
+          <circle cx="108" cy="122" r="9.5" fill="#33514D" stroke="#FFFDF8" stroke-width="1.5"></circle>
+          <text x="108" y="106" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="11" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">AI Agent学习与实践</text>
+
+          <!-- 2. Agent 评测方法调研 -->
+          <circle cx="288" cy="128" r="9" fill="#4A6586" stroke="#FFFDF8" stroke-width="1.5"></circle>
+          <text x="288" y="112" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="11" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">Agent 评测方法调研</text>
+
+          <!-- 3. #context-engineering -->
+          <circle cx="212" cy="82" r="7.5" fill="#7F536C" stroke="#FFFDF8" stroke-width="1.5"></circle>
+          <text x="212" y="68" text-anchor="middle" fill="#1B1A17" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">#context-engineering</text>
+
+          <!-- 4. Local-first CRDT 同步 -->
+          <circle cx="112" cy="242" r="8.5" fill="#4A6586" stroke="#FFFDF8" stroke-width="1.5"></circle>
+          <text x="112" y="262" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="11" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">Local-first CRDT 同步</text>
+
+          <!-- 5. 记忆召回评测 -->
+          <circle cx="278" cy="246" r="8" fill="#5C6947" stroke="#FFFDF8" stroke-width="1.5"></circle>
+          <text x="278" y="266" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="11" font-weight="500" stroke="#F6F4EE" stroke-width="4" paint-order="stroke">记忆召回评测</text>
+
+          <!-- 核心点击选中节点：Context Engineering 实战 -->
+          <circle cx="196" cy="186" r="24" fill="rgba(180, 80, 44, 0.12)"></circle>
+          <circle cx="196" cy="186" r="18.5" fill="none" stroke="#B4502C" stroke-width="2"></circle>
+          <circle cx="196" cy="186" r="13" fill="#4A6586" stroke="#FFFDF8" stroke-width="2"></circle>
+          <text x="196" y="160" text-anchor="middle" fill="#1B1A17" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="600" stroke="#F6F4EE" stroke-width="5" paint-order="stroke">Context Engineering 实战</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 3. 下半屏 iOS 原生半屏 Sheet（Medium Detent，24px 顶圆角，象牙纸白 #FFFDF8） -->
+    <section aria-label="节点详情面板" class="relative z-10 bg-surface-card border-t border-outline rounded-t-3xl px-5 pt-2.5 pb-3 flex flex-col gap-3 shrink-0" style="box-shadow: 0 -8px 28px rgba(27, 26, 23, 0.06);">
+      <!-- 原生拖拽把手 Grabber -->
+      <div class="w-9 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+
+      <!-- 顶部紧凑分段：当前节点 | 筛选与分组 | 显示 -->
+      <div role="tablist" aria-label="图谱面板切换" class="grid grid-cols-3 rounded-xl bg-surface-panel p-1 border border-outline">
+        <button role="tab" aria-selected="true" type="button" class="h-8 rounded-lg bg-surface-card text-on-surface font-body text-label-sm font-medium">当前节点</button>
+        <button role="tab" aria-selected="false" type="button" class="h-8 rounded-lg text-on-surface-secondary font-body text-label-sm">筛选与分组</button>
+        <button role="tab" aria-selected="false" type="button" class="h-8 rounded-lg text-on-surface-secondary font-body text-label-sm">显示</button>
+      </div>
+
+      <!-- 节点详情预览 -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-editorial-blue">
+            <span class="w-2 h-2 rounded-full bg-editorial-blue" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">笔记卡</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">6 出链 · 4 反链</span>
+        </div>
+
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface font-semibold">Context Engineering 实战</h2>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary line-clamp-2 text-pretty">
+          严格区分 session lifecycle、scratchpad 与跨会话持久记忆的边界，提升模型单步推理信噪比。
+        </p>
+      </div>
+
+      <!-- 横向可滑关联邻居胶囊 -->
+      <div class="flex items-center gap-2 overflow-x-auto py-0.5">
+        <a href="#n1" class="h-8 px-3 rounded-full bg-surface-panel-alt border border-outline inline-flex items-center gap-1 font-label text-label-sm text-editorial-blue shrink-0">
+          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">link</span>
+          <span>AI Agent学习与实践</span>
+        </a>
+        <a href="#n2" class="h-8 px-3 rounded-full bg-surface-panel-alt border border-outline inline-flex items-center gap-1 font-label text-label-sm text-editorial-blue shrink-0">
+          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">link</span>
+          <span>Agent 评测方法调研</span>
+        </a>
+        <a href="#n3" class="h-8 px-3 rounded-full bg-surface-panel-alt border border-outline inline-flex items-center font-mono text-label-sm text-lotus-pink shrink-0">
+          #context-engineering
+        </a>
+      </div>
+
+      <!-- 底部全宽主按钮「打开文档」（44pt 高，深墨 #1B1A17） -->
+      <button type="button" class="w-full h-11 rounded-xl bg-on-surface text-surface-card font-label text-label-md font-medium hover:bg-primary transition-colors">
+        打开文档
+      </button>
+
+      <div class="w-32 h-1 rounded-full bg-on-surface mx-auto mt-1 opacity-80" aria-hidden="true"></div>
+    </section>
+
+  </div>
+
+
+</body></html>

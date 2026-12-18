@@ -18,6 +18,7 @@ const AGENTS: readonly { kind: MobileSessionAgentKind; label: string }[] = [
   { kind: 'claude-code', label: 'Claude' },
   { kind: 'codex', label: 'Codex' },
   { kind: 'pi', label: 'Pi' },
+  { kind: 'antigravity', label: 'Antigravity' },
 ];
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({

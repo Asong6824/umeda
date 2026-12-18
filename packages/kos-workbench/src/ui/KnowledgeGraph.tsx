@@ -17,6 +17,7 @@ import {
   type SimGraphNode,
 } from '../cards/graphLayout';
 import { t, tf } from '../messages';
+import type { KosLayoutTier } from './KnowledgeApp';
 import { stripWikiBrackets } from './LiveMarkdownEditor';
 
 type NodeKind = 'note' | 'material' | 'excerpt' | 'whiteboard' | 'tag' | 'ghost';
@@ -186,6 +187,19 @@ function truncateLabel(text: string, maxChars = 14): string {
   return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
 }
 
+function resolveGraphTier(explicit?: KosLayoutTier): KosLayoutTier {
+  if (explicit) return explicit;
+  if (typeof document !== 'undefined') {
+    const mobileHost = document.documentElement.dataset.platform === 'mobile' || window.__UMEDA_BOOT__?.platform === 'mobile';
+    if (mobileHost) {
+      const mobileLayout = document.documentElement.dataset.mobileLayout ?? window.__UMEDA_BOOT__?.mobileLayoutTier;
+      if (mobileLayout === 'phone' || mobileLayout === 'pad-portrait' || mobileLayout === 'pad-wide') return mobileLayout;
+      return typeof window !== 'undefined' && window.innerWidth < 651 ? 'phone' : 'pad-wide';
+    }
+  }
+  return typeof window !== 'undefined' && window.innerWidth < 680 ? 'phone' : 'desktop';
+}
+
 export function KnowledgeGraph({
   store,
   vaultId,
@@ -193,6 +207,7 @@ export function KnowledgeGraph({
   files,
   cards,
   selectedFile,
+  layoutTier,
   onOpen,
   notice,
 }: {
@@ -202,15 +217,19 @@ export function KnowledgeGraph({
   files: VaultSummary[];
   cards: Card[];
   selectedFile: VaultSummary | null;
+  layoutTier?: KosLayoutTier;
   onOpen(file: VaultSummary): void;
   notice(message: string): void;
 }) {
+  const effectiveTier = resolveGraphTier(layoutTier);
+  const isPhone = effectiveTier === 'phone';
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [scope, setScope] = useState<'global' | 'local'>(DEFAULT_SETTINGS.scope);
   const [localDepth, setLocalDepth] = useState(DEFAULT_SETTINGS.localDepth);
   const [localDirection, setLocalDirection] = useState<LocalDirection>(DEFAULT_SETTINGS.localDirection);
-  const [drawerOpen, setDrawerOpen] = useState(() => typeof window === 'undefined' ? true : window.innerWidth >= 960);
+  const [drawerOpen, setDrawerOpen] = useState(() => effectiveTier === 'desktop' || effectiveTier === 'pad-wide');
   const [mobileSheetTab, setMobileSheetTab] = useState<'node' | 'filters' | 'display'>('node');
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState(true);
   const [search, setSearch] = useState('');
   const [showTags, setShowTags] = useState(DEFAULT_SETTINGS.showTags);
   const [showAttachments, setShowAttachments] = useState(DEFAULT_SETTINGS.showAttachments);
@@ -237,6 +256,10 @@ export function KnowledgeGraph({
   const [creatingGhost, setCreatingGhost] = useState(false);
   const [viewport, setViewport] = useState({ width: 920, height: 640 });
   const [themeTick, setThemeTick] = useState(0);
+
+  useEffect(() => {
+    if (isPhone) setDrawerOpen(false);
+  }, [isPhone]);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1055,16 +1078,37 @@ export function KnowledgeGraph({
     ? tf(linkIndex.covered >= linkIndex.total ? 'graphFullCoverage' : 'graphPartialCoverage', { covered: linkIndex.covered, total: linkIndex.total })
     : '';
 
-  return <section className="kos-graph-shell" aria-label="知识图谱">
+  return <section className="kos-graph-shell" data-graph-tier={effectiveTier} aria-label="知识图谱">
     <div className="kos-graph-bar">
       <div className="kos-graph-scope" role="tablist" aria-label="图谱范围">
-        <button type="button" role="tab" aria-selected={scope === 'global'} onClick={() => setScope('global')}>全局图谱</button>
-        <button type="button" role="tab" aria-selected={scope === 'local'} onClick={() => setScope('local')}>局部图谱</button>
+        <button type="button" role="tab" aria-label="全局图谱" aria-selected={scope === 'global'} onClick={() => setScope('global')}>{isPhone ? '全局' : '全局图谱'}</button>
+        <button type="button" role="tab" aria-label="局部图谱" aria-selected={scope === 'local'} onClick={() => setScope('local')}>{isPhone ? '局部' : '局部图谱'}</button>
       </div>
-      <span className="kos-graph-stats">{rawGraph.nodes.length} 节点 · {rawGraph.edges.length} 连线{coverageText ? ` · ${coverageText}` : ''}</span>
-      <button type="button" className={`kos-graph-settings-btn${drawerOpen ? ' active' : ''}`} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(v => !v)}>
-        图谱设置
-      </button>
+      <span className="kos-graph-stats">{rawGraph.nodes.length} 节点 · {rawGraph.edges.length} 连线{!isPhone && coverageText ? ` · ${coverageText}` : ''}</span>
+      {isPhone ? (
+        <div className="kos-graph-bar-actions">
+          <button
+            type="button"
+            className={`kos-graph-settings-btn${mobileSheetExpanded && mobileSheetTab === 'filters' ? ' active' : ''}`}
+            aria-pressed={mobileSheetExpanded && mobileSheetTab === 'filters'}
+            onClick={() => { setMobileSheetTab('filters'); setMobileSheetExpanded(true); }}
+          >
+            筛选
+          </button>
+          <button
+            type="button"
+            className={`kos-graph-settings-btn${mobileSheetExpanded && mobileSheetTab === 'display' ? ' active' : ''}`}
+            aria-pressed={mobileSheetExpanded && mobileSheetTab === 'display'}
+            onClick={() => { setMobileSheetTab('display'); setMobileSheetExpanded(true); }}
+          >
+            显示
+          </button>
+        </div>
+      ) : (
+        <button type="button" className={`kos-graph-settings-btn${drawerOpen ? ' active' : ''}`} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(v => !v)}>
+          图谱设置
+        </button>
+      )}
     </div>
 
     <div className="kos-graph-stage">
@@ -1177,6 +1221,7 @@ export function KnowledgeGraph({
                   ensureSimLoop();
                 } else {
                   setSelectedNodeId(id);
+                  if (isPhone) { setMobileSheetTab('node'); setMobileSheetExpanded(true); }
                   const now = Date.now();
                   if (lastClickRef.current && lastClickRef.current.id === id && now - lastClickRef.current.time < 320) {
                     lastClickRef.current = null;
@@ -1260,14 +1305,22 @@ export function KnowledgeGraph({
         <div className="kos-graph-drawer-body">{renderSettingsContent('all')}</div>
       </aside>}
 
-      <aside className="kos-graph-mobile-sheet" aria-label="节点详情与图谱设置">
-        <div className="kos-sheet-grabber" aria-hidden="true" />
+      <aside className={`kos-graph-mobile-sheet${mobileSheetExpanded ? '' : ' is-collapsed'}`} aria-label="节点详情与图谱设置">
+        <button
+          type="button"
+          className="kos-sheet-grabber-btn"
+          aria-expanded={mobileSheetExpanded}
+          aria-label={mobileSheetExpanded ? '收起图谱面板' : '展开图谱面板'}
+          onClick={() => setMobileSheetExpanded(v => !v)}
+        >
+          <span className="kos-sheet-grabber" aria-hidden="true" />
+        </button>
         <div className="kos-sheet-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mobileSheetTab === 'node'} onClick={() => setMobileSheetTab('node')}>当前节点</button>
-          <button type="button" role="tab" aria-selected={mobileSheetTab === 'filters'} onClick={() => setMobileSheetTab('filters')}>筛选与分组</button>
-          <button type="button" role="tab" aria-selected={mobileSheetTab === 'display'} onClick={() => setMobileSheetTab('display')}>显示</button>
+          <button type="button" role="tab" aria-selected={mobileSheetTab === 'node'} onClick={() => { setMobileSheetTab('node'); setMobileSheetExpanded(true); }}>当前节点</button>
+          <button type="button" role="tab" aria-selected={mobileSheetTab === 'filters'} onClick={() => { setMobileSheetTab('filters'); setMobileSheetExpanded(true); }}>筛选与分组</button>
+          <button type="button" role="tab" aria-selected={mobileSheetTab === 'display'} onClick={() => { setMobileSheetTab('display'); setMobileSheetExpanded(true); }}>显示</button>
         </div>
-        <div className="kos-sheet-body">
+        {mobileSheetExpanded && <div className="kos-sheet-body">
           {mobileSheetTab === 'node' ? (activeNode ? <>
             <div className="kos-graph-preview-head">
               <span className="kos-graph-kind-pill"><i style={{ background: nodeColorVar(activeNode) }} aria-hidden="true" />{kindLabel(activeNode.kind)}</span>
@@ -1285,7 +1338,7 @@ export function KnowledgeGraph({
               </button>
             )}
           </> : <p>点击星图中的任意节点查看详情</p>) : renderSettingsContent(mobileSheetTab)}
-        </div>
+        </div>}
       </aside>
     </div>
   </section>;

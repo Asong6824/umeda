@@ -115,30 +115,37 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   Umeda；设置／关于页应用文案也已目检。未发送消息、保存资料或改主题，Dark 主界面和
   Mobile 本轮未实机目检。
 
-## 海獭吉祥物 D1 主标替换（2026-12-16）
+## 海獭侧影 S2-C1 全端主标统一（2026-12-17）
 
-- 主人确认将 Umeda 主图标与品牌形象从旧紫色折面 E3 替换为 **D1 陶土红大特写海獭**
-  （窑烧陶土红底 `#CE5732` → `#B24321`、大特写暖象牙白海獭 `#FFFDF9` → `#FAF6EE`、
-  加粗均匀炭墨简笔线条 `#1B1917`；深色模式头像与锁标采用更沉稳的 `#BA4C2A` → `#983B1E`
-  底配 `#F8F4EC` 暖象牙白），在 40px 实机 Dock 下保留清晰轮廓与高对比标识度，同时与
-  Umeda 当前 `paper` 方案的陶土强调色同源。
+- 主人确认将 Umeda 全端主图标与品牌图形统一为 **S2-C1 暖棉纸压凹陶土红海獭侧影**
+  （浅色母版：暖白棉纸底配压凹窑烧陶土红海獭侧影与纸白负空间单眼；深色母版：暖炭黑
+  棉纸底配陶土红海獭侧影与深纸负空间单眼），在 macOS Dock、应用内浅/深色头像、
+  横版锁标、Chrome Web Clipper 与 macOS 顶部状态栏之间实现 **100% 同一侧影轮廓**。
 - 真相源更新：`apps/desktop/resources/umeda-artwork/otter-master-{light,dark}.png`
-  （1024px 双模式母版）、`{light,dark}/mark.svg` 与同步改为炭墨 `#1B1A17`／暖纸白
-  `#F1EEE9` 并修正 `A` 字对称的 `{light,dark}/wordmark.svg`。内置十个伙伴的轮廓与
-  `bot-packages` 哈希保持不变。
-- `scripts/generate-umeda-artwork.mjs` 升级桌面图标裁切为 Apple 连续曲率超椭圆
-  （$n = 4.9$，256 点平滑轮廓）+ 顶部微高光与 1px 边缘收口；`icon.icns`（`ic09` 512px）
-  与开发版运行时 `icon-dock.png` 共用同一渲染缓冲，保证像素一致；Web Clipper
-  `16/32px` 采用去五官的 **S2 海獭侧影纯矢量轮廓**（窑烧陶土红超椭圆底 + 暖象牙白剪影与
-  单高光眼）以防小尺寸工具栏糊成色块，`48/128px` 与 Windows `icon.ico` 共用完整 D1
-  全幅超椭圆母版。所有派生 PNG／JPEG 均保留标准 `impeccable:prompt` 与 EXIF
-  `ImageDescription` 来源标记。
+  （1024px 双模式 S2-C1 棉纸压凹母版）、`{light,dark}/mark.svg`（纯矢量陶土红 S2
+  侧影）、`{light,dark}/wordmark.svg`（炭墨 `#1B1A17`／暖纸白 `#F1EEE9` 并修正
+  `A` 字对称），以及 `companions/{light,dark}/` 下的 10 位伙伴 S2-C1 暖棉纸压凹
+  陶土红母版（河狸、猫头鹰、狐狸、兔子、猫、雀鸟、螃蟹、虎、刺猬、鹿——全部去除旧紫色
+  折面，统一为平滑剪影与单负空间高光眼，并同步更新 `portrait-gallery-{light,dark}.png`、
+  `teammate-portrait-gallery.png`、Mobile 预设 JSON 与全部 10 个 `bot-packages` 的
+  简单不透明 VP8 SDR `avatar.webp` 及其 `manifest.json` 完整性哈希；伙伴身份与其余文件
+  保持不变）。
+- 同步归档 **S2-C2（炭墨点睛眼变体）** 完整源图与派生资产包至
+  `apps/desktop/resources/umeda-artwork/variants/s2-c2/`（含 `master-{light,dark}.png`、
+  `icon-1024.png`、`icon-dock-512.png`、`icon.icns`、`icon.ico`、
+  `mark-avatar-{light,dark}.png` 与 `web-clipper-{16,32,48,128}.png`），便于随时切换复用。
+- `scripts/generate-umeda-artwork.mjs` 采用 Apple 连续曲率超椭圆（$n = 4.9$，256 点
+  平滑轮廓）+ 顶部微高光与 1px 边缘收口；`icon.icns`（`ic09` 512px）与开发版运行时
+  `icon-dock.png` 共用同一渲染缓冲，保证像素一致；Web Clipper `16/32px` 采用同源
+  纯矢量 S2-C1 暖棉纸 + 陶土红海獭轮廓（配细边收口防浅色工具栏融底），`48/128px` 与
+  Windows `icon.ico` 共用全幅棉纸压凹超椭圆母版。所有派生 PNG／JPEG 均保留标准
+  `impeccable:prompt` 与 EXIF `ImageDescription` 来源标记。
 - macOS 顶部状态栏图标（`apps/desktop/native/menubar/macos-menubar-helper.swift` 及
-  `apps/desktop/resources/tools/menubar/xdt-macos-menubar-helper`）同步替换为同源的
-  `18×18pt` **S2 海獭侧影单色纯矢量剪影**，改用原生 CoreGraphics
-  `NSImage(size:flipped:drawingHandler:)` 绘制（彻底消除 SVG `<mask>` 在 AppKit 下降级
-  1x 栅格化发糊的问题，并保留远控态左上橙点与浅／深色栏适配），通过
-  `node apps/desktop/native/menubar/test.mjs` 原生 AppKit Light／Dark 测试。
-- 本轮已目检实际生成的 `icon-dock.png`、Web Clipper `16/32px`、Light／Dark 圆形头像
-  `mark-avatar.png` 及 Light／Dark 横版锁标 `lockup-*.png`；Mobile 原生冷更图标与
-  更新器图标按既有边界保持未改动。
+  `apps/desktop/resources/tools/menubar/xdt-macos-menubar-helper`）使用同源
+  `18×18pt` **S2 海獭侧影单色纯矢量剪影**，以原生 CoreGraphics
+  `NSImage(size:flipped:drawingHandler:)` 绘制（无 SVG `<mask>` 1x 糊化问题，保留
+  远控态左上橙点与浅／深色栏适配），通过 `node apps/desktop/native/menubar/test.mjs`
+  原生 AppKit Light／Dark 测试。
+- 本轮已目检实际生成的 S2-C1 与 S2-C2 `icon-dock.png`、Light／Dark 圆形头像
+  `mark-avatar-*.png`、Light／Dark 横版锁标 `lockup-*.png` 及 Web Clipper `16/32/48px`；
+  Mobile 原生冷更图标与更新器图标按既有边界保持未改动。

@@ -201,10 +201,22 @@
         "deleted": "Deleted"
       },
       "actions": {
-        "settings": { "label": "Settings", "a11y": "Open session settings" },
-        "usage": { "label": "Usage", "a11y": "View session usage" },
-        "files": { "label": "Files", "a11y": "Browse remote files" },
-        "queue": { "label": "Queue", "a11y": "Open queue panel" },
+        "settings": {
+          "label": "Settings",
+          "a11y": "Open session settings"
+        },
+        "usage": {
+          "label": "Usage",
+          "a11y": "View session usage"
+        },
+        "files": {
+          "label": "Files",
+          "a11y": "Browse remote files"
+        },
+        "queue": {
+          "label": "Queue",
+          "a11y": "Open queue panel"
+        },
         "search": {
           "label": "Search",
           "openA11y": "Search messages",
@@ -591,7 +603,11 @@
     "renameSubmit": "Rename",
     "confirm": "Rename",
     "cancelRename": "Cancel rename",
-    "backToMenu": "Back to session menu"
+    "backToMenu": "Back to session menu",
+    "compactContext": "Compact Context",
+    "compactConfirmTitle": "Compact context?",
+    "compactConfirmMessage": "The Agent will summarize prior conversation history to free up context space.",
+    "thinkingToggle": "Thinking"
   },
   "messageMenu": {
     "addToChat": "Add to chat",

@@ -56,7 +56,7 @@ vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => h.push }));
 vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
 vi.mock('expo-crypto', () => ({ randomUUID: vi.fn(() => 'fixture-command') }));
-vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Check', 'ChevronRight', 'Home', 'LayoutDashboard', 'Library', 'Link2', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'X'].map(name => [name, () => null])));
+vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Calendar', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Home', 'Laptop', 'LayoutDashboard', 'Library', 'Link2', 'List', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'X'].map(name => [name, () => null])));
 const translate = (key: string, options?: { kind?: string }) => key + (options?.kind ? ` ${options.kind}` : '');
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: translate }) }));
 vi.mock('@/theme', async () => {
@@ -234,4 +234,101 @@ it('groups tasks by project without raw wikilinks, renders compact FAB and shows
   // Return to list from detail on compact width
   await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Back')!.click());
   expect(host.querySelector('[data-testid="work.fabCreate"]')).not.toBeNull();
+});
+
+// Regression: WorkScreen supports switching to the native Timeline view backed by operation: 'timeline'.
+it('switches between list and timeline view and renders timeline items', async () => {
+  h.items = [
+    { schema_version: 1, id: 'proj-1', kind: 'project', title: 'Alpha Project', description: '', status: 'doing', project_ids: [], goal_ids: [], progress: null, revision: 1, created_at: 1700000000000, updated_at: 1700100000000 },
+    { schema_version: 1, id: 'task-1', kind: 'task', title: 'Ship timeline', description: '', status: 'doing', project_ids: ['proj-1'], goal_ids: [], progress: null, revision: 1, created_at: 1700000000000, updated_at: 1700100000000 },
+  ];
+  h.execute.mockImplementation(async request => {
+    if (request.operation === 'timeline') {
+      return {
+        timeline: {
+          items: h.items,
+          events: [{ sequence: 1, created_at: 1700050000000, actor: 'user', item_ids: ['task-1'] }],
+          truncated: false,
+        },
+      };
+    }
+    if (request.operation === 'get') return { item: h.items.find(item => item.id === request.id), records: [] };
+    return { items: h.items.filter(item => !request.kind || item.kind === request.kind) };
+  });
+
+  await render();
+  await click('[data-testid="work.viewMode.timeline"]');
+  expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'timeline' }));
+  expect(host.querySelector('[data-testid="work.timelineWorkspace"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="work.timeline"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="work.timeline.item.task-1"]')).not.toBeNull();
+
+  // Clicking a timeline item opens the preview inspector; opening detail shows the side drawer.
+  await click('[data-testid="work.timeline.item.task-1"]');
+  expect(host.querySelector('[data-testid="work.timeline.inspector"]')!.textContent).toContain('Ship timeline');
+  await click('[data-testid="work.timeline.openDetail"]');
+  expect(host.querySelector('[data-testid="work.timeline.detailDrawer"]')).not.toBeNull();
+  await click('[data-testid="work.timeline.closeDrawer"]');
+  expect(host.querySelector('[data-testid="work.timeline.detailDrawer"]')).toBeNull();
+});
+
+// Unit: iPad detail allows direct Markdown checklist toggling, while iPad portrait collapses
+// the timeline calendar sidebar by default and iPhone uses single-row collapsible search + bottom inspector.
+it('differentiates iPad wide, iPad portrait, and iPhone Work Management presentations and interactive checklist', async () => {
+  h.items = [
+    { schema_version: 1, id: 'proj-1', kind: 'project', title: 'Alpha Project', description: '', status: 'doing', project_ids: [], goal_ids: [], progress: null, revision: 1, created_at: 1700000000000, updated_at: 1700100000000 },
+    { schema_version: 1, id: 'task-1', kind: 'task', title: 'Checklist task', description: '- [ ] First step\n- [x] Done step', status: 'doing', project_ids: ['proj-1'], goal_ids: [], progress: null, revision: 3, created_at: 1700000000000, updated_at: 1700100000000 },
+  ];
+  h.execute.mockImplementation(async request => {
+    if (request.operation === 'timeline') {
+      return {
+        timeline: {
+          items: h.items,
+          events: [{ sequence: 1, created_at: 1700050000000, actor: 'agent', agent_kind: 'Claude Code', summary: 'Checked step', item_ids: ['task-1'] }],
+          truncated: false,
+        },
+      };
+    }
+    if (request.operation === 'get') return { item: h.items.find(item => item.id === request.id), records: [] };
+    if (request.operation === 'update') return { items: h.items };
+    return { items: h.items.filter(item => !request.kind || item.kind === request.kind) };
+  });
+
+  // 1. iPad wide (1194): no outer stack header in list mode, interactive checklist toggles markdown directly.
+  await render();
+  expect(host.querySelector('header')).toBeNull();
+  await click('[data-testid="work.item.task-1"]');
+  await click('[data-testid="work.checklist.0"]');
+  expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({
+    operation: 'update',
+    changes: [expect.objectContaining({
+      id: 'task-1',
+      expected_revision: 3,
+      description: '- [x] First step\n- [x] Done step',
+    })],
+  }));
+
+  // 2. iPad portrait (768x1024): timeline starts with collapsed mini-calendar that toggles open on demand.
+  h.window = { ...h.window, width: 768, height: 1024, regularWidth: true };
+  await render();
+  await click('[data-testid="work.viewMode.timeline"]');
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).toBeNull();
+  await click('[data-testid="work.timeline.toggleSidebar"]');
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).not.toBeNull();
+
+  // 3. iPhone compact (390x844): single-row phone header, search collapsed until toggled, timeline inspector drills into detail.
+  h.window = { ...h.window, width: 390, height: 844, regularWidth: false };
+  await render();
+  // Return to phone list/timeline surface from previously selected detail
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Back')!.click());
+  expect(host.querySelector('[data-testid="work.phoneHeader"]')).not.toBeNull();
+  expect(host.querySelector('input[aria-label="umedaWork.search"]')).toBeNull();
+  await click('[data-testid="work.phoneSearchToggle"]');
+  expect(host.querySelector('input[aria-label="umedaWork.search"]')).not.toBeNull();
+  // Currently on phone timeline: tap item shows bottom inspector, openDetail drills into detail.
+  await click('[data-testid="work.timeline.item.task-1"]');
+  expect(host.querySelector('[data-testid="work.timeline.inspector"]')!.textContent).toContain('Claude Code');
+  await click('[data-testid="work.timeline.openDetail"]');
+  expect(host.querySelector('[data-testid="work.detailPane"]')!.getAttribute('aria-hidden')).toBe('false');
 });

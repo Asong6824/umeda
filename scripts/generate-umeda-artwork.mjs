@@ -1,4 +1,4 @@
-/** Derive shipping assets from the owner-approved Umeda D1 terracotta sea otter mascot & profile vector sources. */
+/** Derive shipping assets from the owner-approved Umeda S2-C1 cotton-letterpress terracotta sea otter silhouette & companion sources (plus archived S2-C2 variant pack). */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -11,7 +11,7 @@ const sharp = createRequire(path.join(root, 'package.json'))('sharp');
 const source = 'apps/desktop/resources/umeda-artwork';
 const renderer = 'apps/desktop/src/renderer/assets';
 const mobile = 'apps/mobile/assets';
-const origin = 'Origin: Owner-approved Umeda D1 sea otter mascot (kiln terracotta ground, bold 1.6x close-up ivory sea otter with crisp charcoal monoline, Apple continuous squircle n=4.9) and companion profile artwork. Rasterized from repository sources with sharp.';
+const origin = 'Origin: Owner-approved Umeda S2-C1 sea otter side-profile silhouette (archival cotton linen letterpress ground, debossed kiln terracotta sea otter with negative-space paper eye, Apple continuous squircle n=4.9) and companion profile artwork. Rasterized from repository sources with sharp.';
 const withOrigin = image => image.withMetadata().withExifMerge({ IFD0: { ImageDescription: origin, Software: 'Umeda artwork generator' } });
 
 // Standard lossless PNG text/JPEG comment tags, compatible with provenance scans.
@@ -36,9 +36,9 @@ function tagOrigin(bytes) {
   return bytes;
 }
 
-// Companion portraits retain their existing disc palette; Umeda's D1 sea otter uses its kiln-terracotta master directly.
-const palettes = { light: { disc: '#EFEAF4', page: '#FAF9FB' }, dark: { disc: '#302938', page: '#25212D' } };
-const umedaDisc = { light: '#C04D2A', dark: '#A94424' };
+// Companion portraits and Umeda's S2-C1 sea otter share the unified warm archival cotton-linen palette.
+const palettes = { light: { disc: '#EFE9DC', page: '#FAF9F5' }, dark: { disc: '#24211D', page: '#1B1917' } };
+const umedaDisc = { light: '#EFE9DC', dark: '#24211D' };
 
 const body = xml => xml.replace(/^.*?<\/title>/s, '').replace(/<\/svg>\s*$/, '');
 const svg = (content, width = 100, height = width) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
@@ -73,14 +73,19 @@ const otterMasters = {
   dark: await readFile(path.join(root, `${source}/otter-master-dark.png`)),
 };
 
-async function buildSquircleMaster({ canvasSize = 1024, contentSize = 824 }) {
+const s2c2Masters = {
+  light: await readFile(path.join(root, `${source}/variants/s2-c2/master-light.png`)),
+  dark: await readFile(path.join(root, `${source}/variants/s2-c2/master-dark.png`)),
+};
+
+async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize = 1024, contentSize = 824 }) {
   const margin = Math.round((canvasSize - contentSize) / 2);
   const half = contentSize / 2;
   const cx = canvasSize / 2;
   const sq = squirclePath(cx, cx, half, 4.9, 256);
   const sqInner = squirclePath(cx, cx, half - 1.5, 4.9, 256);
 
-  const face = await sharp(otterMasters.light).resize(contentSize, contentSize, { fit: 'cover' }).png().toBuffer();
+  const face = await sharp(masterBuf).resize(contentSize, contentSize, { fit: 'cover' }).png().toBuffer();
 
   const placed = await sharp({
     create: { width: canvasSize, height: canvasSize, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
@@ -98,18 +103,18 @@ async function buildSquircleMaster({ canvasSize = 1024, contentSize = 824 }) {
     .png()
     .toBuffer();
 
-  // Subtle top specular inner rim + hairline edge tailored for rich kiln-terracotta surface.
+  // Subtle top specular inner rim + hairline edge tailored for warm archival cotton-linen tile.
   const rimBuf = await sharp(Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasSize}" height="${canvasSize}" viewBox="0 0 ${canvasSize} ${canvasSize}">
       <defs>
         <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="rgba(255,253,248,0.24)"/>
-          <stop offset="18%" stop-color="rgba(255,253,248,0)"/>
-          <stop offset="100%" stop-color="rgba(0,0,0,0.18)"/>
+          <stop offset="0%" stop-color="rgba(255,255,255,0.38)"/>
+          <stop offset="22%" stop-color="rgba(255,255,255,0.03)"/>
+          <stop offset="100%" stop-color="rgba(27,26,23,0.12)"/>
         </linearGradient>
       </defs>
       <path d="${sqInner}" fill="none" stroke="url(#rim)" stroke-width="3"/>
-      <path d="${sq}" fill="none" stroke="rgba(27,26,23,0.14)" stroke-width="2"/>
+      <path d="${sq}" fill="none" stroke="rgba(27,26,23,0.13)" stroke-width="2"/>
     </svg>`,
   )).resize(canvasSize, canvasSize).png().toBuffer();
 
@@ -118,20 +123,25 @@ async function buildSquircleMaster({ canvasSize = 1024, contentSize = 824 }) {
 
 const fullBleedAppIcon1024 = await buildSquircleMaster({ canvasSize: 1024, contentSize: 1024 });
 
-// Dedicated small-size S2 sea otter side-profile silhouette (pure faceless contour + crisp eye highlight)
-// shared conceptually with the 18pt macOS menu bar icon so 16px/32px Chrome toolbar icons never blur.
-const opticalSmallOtterSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+// Dedicated small-size S2-C1/S2-C2 sea otter side-profile silhouette (cotton-paper squircle + kiln terracotta
+// otter silhouette) shared with the 18pt macOS menu bar so 16px/32px Chrome toolbar icons stay razor-sharp.
+function makeOpticalSmallOtterSvg({ eyeFill = null } = {}) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
     <clipPath id="csq"><path d="${squirclePath(32, 32, 32, 4.9, 128)}"/></clipPath>
     <linearGradient id="cbg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#D45C36"/>
-      <stop offset="100%" stop-color="#B24321"/>
+      <stop offset="0%" stop-color="#F6F1E6"/>
+      <stop offset="100%" stop-color="#E7DFCE"/>
+    </linearGradient>
+    <linearGradient id="cfg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D2552F"/>
+      <stop offset="100%" stop-color="#B5411D"/>
     </linearGradient>
   </defs>
   <g clip-path="url(#csq)">
     <rect width="64" height="64" fill="url(#cbg)"/>
     <g transform="translate(5.9 5.9) scale(2.9)">
-      <path fill="#FFFDF9" fill-rule="evenodd" d="
+      <path fill="url(#cfg)" fill-rule="evenodd" d="
         M 9.25 2.02
         C 11.45 2.02, 12.95 2.68, 13.85 3.78
         C 14.55 4.24, 16.28 4.58, 16.28 5.62
@@ -145,13 +155,18 @@ const opticalSmallOtterSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="64"
         M 12.45 4.74
         A 0.70 0.70 0 1 0 11.05 4.74
         A 0.70 0.70 0 1 0 12.45 4.74 Z"/>
+      ${eyeFill ? `<circle cx="11.75" cy="4.74" r="0.70" fill="${eyeFill}"/>` : ''}
     </g>
+    <path d="${squirclePath(32, 32, 31.1, 4.9, 128)}" fill="none" stroke="rgba(27,26,23,0.18)" stroke-width="1.8"/>
   </g>
 </svg>`;
+}
+
+const opticalSmallOtterSvg = makeOpticalSmallOtterSvg();
 
 async function generateClipperIcons() {
-  // Chrome owns the toolbar theme; 16/32px use the S2 side-profile sea otter silhouette so small toolbar
-  // icons stay crisp and never blur facial features, while 48/128px keep the full D1 sea otter master.
+  // Chrome owns the toolbar theme; 16/32px use crisp pure-vector S2-C1 on warm cotton paper with hairline edge,
+  // while 48/128px use the full letterpress S2-C1 master.
   await Promise.all([16, 32, 48, 128].map(async size => {
     const src = size <= 32 ? Buffer.from(opticalSmallOtterSvg) : fullBleedAppIcon1024;
     const bytes = await withOrigin(sharp(src).resize(size, size).png()).toBuffer();
@@ -167,20 +182,26 @@ const circleMask256 = await sharp(Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><circle cx="128" cy="128" r="128" fill="#FFFFFF"/></svg>',
 )).png().toBuffer();
 
+const circleMask128 = await sharp(Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="#FFFFFF"/></svg>',
+)).png().toBuffer();
+
+const toCirclePng = (buf, size = 256) => withOrigin(
+  sharp(buf)
+    .resize(size, size, { fit: 'cover' })
+    .ensureAlpha()
+    .composite([{ input: size === 128 ? circleMask128 : circleMask256, blend: 'dest-in' }])
+    .png(),
+).toBuffer();
+
 const portraits = {};
 const packagePortraits = {};
 for (const mode of ['light', 'dark']) {
   const mark = body(await read(`${source}/${mode}/mark.svg`));
   const wordmark = body(await read(`${source}/${mode}/wordmark.svg`));
 
-  // Full-bleed circular D1 avatar (256x256 PNG with transparent corners)
-  const markAvatarPng = await withOrigin(
-    sharp(otterMasters[mode])
-      .resize(256, 256, { fit: 'cover' })
-      .ensureAlpha()
-      .composite([{ input: circleMask256, blend: 'dest-in' }])
-      .png(),
-  ).toBuffer();
+  // Full-bleed circular S2-C1 avatar (256x256 PNG with transparent corners)
+  const markAvatarPng = await toCirclePng(otterMasters[mode], 256);
 
   const lockup = svg(`<g transform="translate(0 6) scale(.88)">${mark}</g><g transform="translate(106 18)">${wordmark}</g>`, 375, 100);
   await output(`${renderer}/umeda-wordmark-${mode}.svg`, lockup);
@@ -193,26 +214,40 @@ for (const mode of ['light', 'dark']) {
   await png(`${mobile}/umeda/lockup-${mode}.png`, lockup, 750, 200);
   await output(`${mobile}/umeda/mark-avatar-${mode}.png`, markAvatarPng);
 
-  const avatars = await Promise.all(Array.from({ length: 8 }, (_, i) => read(`${source}/${mode}/avatar-${i + 1}.svg`)));
-  portraits[mode] = [otterMasters[mode], ...avatars];
+  // Unified S2-C1 cotton-letterpress terracotta companion masters (10 distinct animals)
+  const avatarMasters = await Promise.all(
+    Array.from({ length: 8 }, (_, i) => readFile(path.join(root, `${source}/companions/${mode}/avatar-${i + 1}.png`))),
+  );
+  portraits[mode] = [otterMasters[mode], ...avatarMasters];
   const supplementalNames = ['hedgehog', 'deer'];
-  const supplemental = await Promise.all(supplementalNames.map(name => read(`${source}/${mode}/supplemental-${name}.svg`)));
-  packagePortraits[mode] = [...avatars, ...supplemental];
-  for (let i = 0; i < supplemental.length; i++) {
-    await png(`${source}/${mode}/supplemental-${supplementalNames[i]}.png`, supplemental[i], 256);
+  const supplementalMasters = await Promise.all(
+    supplementalNames.map(name => readFile(path.join(root, `${source}/companions/${mode}/supplemental-${name}.png`))),
+  );
+  packagePortraits[mode] = [...avatarMasters, ...supplementalMasters];
+
+  for (let i = 0; i < supplementalMasters.length; i++) {
+    const circlePng = await toCirclePng(supplementalMasters[i], 256);
+    await output(`${source}/${mode}/supplemental-${supplementalNames[i]}.png`, circlePng);
   }
-  const gallery = svg(avatars.map((xml, i) => `<g transform="translate(${(i % 4) * 100} ${Math.floor(i / 4) * 100})">${body(xml)}</g>`).join(''), 400, 200);
-  await png(`${renderer}/umeda/portrait-gallery-${mode}.png`, gallery, 1024, 512);
-  if (mode === 'light') await png('apps/desktop/resources/teammate-portrait-gallery.png', gallery, 1024, 512);
+
+  const avatarCircles = await Promise.all(avatarMasters.map(buf => toCirclePng(buf, 256)));
   for (let i = 0; i < 8; i++) {
-    await png(`${renderer}/umeda/avatar-${i + 1}-${mode}.png`, avatars[i], 256);
-    await png(`${mobile}/umeda/avatar-${i + 1}-${mode}.png`, avatars[i], 256);
-    await png(`${source}/${mode}/avatar-${i + 1}.png`, avatars[i], 256);
+    await output(`${renderer}/umeda/avatar-${i + 1}-${mode}.png`, avatarCircles[i]);
+    await output(`${mobile}/umeda/avatar-${i + 1}-${mode}.png`, avatarCircles[i]);
+    await output(`${source}/${mode}/avatar-${i + 1}.png`, avatarCircles[i]);
   }
-  // Only the cat needs an optical version at small display sizes.
-  const buddyDisc = `<circle cx="50" cy="50" r="50" fill="${palettes[mode].disc}"/>`;
-  const smallCat = svg(buddyDisc + body(await read(`${source}/${mode}/companion-5-small.svg`)));
-  await png(`${renderer}/umeda/avatar-5-small-${mode}.png`, smallCat, 128);
+
+  // 4x2 circular companion gallery (1024x512, 256x256 per cell)
+  const galleryBytes = await withOrigin(
+    sharp({ create: { width: 1024, height: 512, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(avatarCircles.map((input, i) => ({ input, left: (i % 4) * 256, top: Math.floor(i / 4) * 256 })))
+      .png(),
+  ).toBuffer();
+  await output(`${renderer}/umeda/portrait-gallery-${mode}.png`, galleryBytes);
+  if (mode === 'light') await output('apps/desktop/resources/teammate-portrait-gallery.png', galleryBytes);
+
+  // Small display cat variant (128x128 circular S2-C1 cat)
+  await output(`${renderer}/umeda/avatar-5-small-${mode}.png`, await toCirclePng(avatarMasters[4], 128));
 
   const hero = svg(`<g transform="translate(20 16) scale(.6)">${mark}</g>`);
   await png(`${renderer}/umeda/login-hero-${mode}.png`, hero, 934);
@@ -245,8 +280,9 @@ const packages = { 'engineer-bot': 1, 'nightly-audit-engineer': 2, cooper: 3, 'p
 for (const [id, index] of Object.entries(packages)) {
   const base = `apps/desktop/resources/bot-packages/${id}/0.5.2`;
   // The package contract requires a simple opaque VP8 SDR image: no alpha,
-  // ICC/EXIF or extended VP8X chunks. Provenance lives in this generator and the source SVG.
-  const bytes = await sharp(Buffer.from(packagePortraits.light[index - 1])).resize(256, 256).flatten({ background: palettes.light.disc }).webp({ quality: 94, smartSubsample: true }).toBuffer();
+  // ICC/EXIF or extended VP8X chunks. Provenance lives in this generator and the companion masters.
+  const srcBuf = Buffer.isBuffer(packagePortraits.light[index - 1]) ? packagePortraits.light[index - 1] : Buffer.from(packagePortraits.light[index - 1]);
+  const bytes = await sharp(srcBuf).resize(256, 256).flatten({ background: palettes.light.disc }).webp({ quality: 94, smartSubsample: true }).toBuffer();
   await output(`${base}/assets/avatar.webp`, bytes);
   const manifest = JSON.parse(await read(`${base}/manifest.json`));
   manifest.integrity.files['assets/avatar.webp'] = createHash('sha256').update(bytes).digest('hex');
@@ -269,22 +305,63 @@ const macIcon1024 = await buildSquircleMaster({ canvasSize: 1024, contentSize: 8
 const macDock512 = await withOrigin(sharp(macIcon1024).resize(512, 512).png()).toBuffer();
 await output('apps/desktop/resources/icon-dock.png', macDock512);
 
-const icoSizes = [16, 24, 32, 48, 64, 128, 256];
-const icoImages = await Promise.all(icoSizes.map(size =>
-  withOrigin(sharp(fullBleedAppIcon1024).resize(size, size).png()).toBuffer().then(tagOrigin)));
-const icoHeader = Buffer.alloc(6 + icoSizes.length * 16); icoHeader.writeUInt16LE(1, 2); icoHeader.writeUInt16LE(icoSizes.length, 4);
-let offset = icoHeader.length;
-icoImages.forEach((bytes, i) => { const at = 6 + i * 16; icoHeader[at] = icoHeader[at + 1] = icoSizes[i] === 256 ? 0 : icoSizes[i]; icoHeader.writeUInt16LE(1, at + 4); icoHeader.writeUInt16LE(32, at + 6); icoHeader.writeUInt32LE(bytes.length, at + 8); icoHeader.writeUInt32LE(offset, at + 12); offset += bytes.length; });
-await output('apps/desktop/resources/icon.ico', Buffer.concat([icoHeader, ...icoImages]));
+async function writeIconContainers({ fullBleed1024, mac1024, dock512, icoPath, icnsPath }) {
+  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
+  const icoImages = await Promise.all(icoSizes.map(size =>
+    withOrigin(sharp(fullBleed1024).resize(size, size).png()).toBuffer().then(tagOrigin)));
+  const icoHeader = Buffer.alloc(6 + icoSizes.length * 16); icoHeader.writeUInt16LE(1, 2); icoHeader.writeUInt16LE(icoSizes.length, 4);
+  let offset = icoHeader.length;
+  icoImages.forEach((bytes, i) => { const at = 6 + i * 16; icoHeader[at] = icoHeader[at + 1] = icoSizes[i] === 256 ? 0 : icoSizes[i]; icoHeader.writeUInt16LE(1, at + 4); icoHeader.writeUInt16LE(32, at + 6); icoHeader.writeUInt32LE(bytes.length, at + 8); icoHeader.writeUInt32LE(offset, at + 12); offset += bytes.length; });
+  await output(icoPath, Buffer.concat([icoHeader, ...icoImages]));
 
-const icnsParts = await Promise.all([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024], ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512]].map(async ([type, size]) => {
-  const rawBytes = size === 512 ? macDock512 : await withOrigin(sharp(macIcon1024).resize(size, size).png()).toBuffer();
-  const bytes = tagOrigin(rawBytes);
-  const header = Buffer.alloc(8);
-  header.write(type);
-  header.writeUInt32BE(bytes.length + 8, 4);
-  return Buffer.concat([header, bytes]);
+  const icnsParts = await Promise.all([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024], ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512]].map(async ([type, size]) => {
+    const rawBytes = size === 512 ? dock512 : await withOrigin(sharp(mac1024).resize(size, size).png()).toBuffer();
+    const bytes = tagOrigin(rawBytes);
+    const header = Buffer.alloc(8);
+    header.write(type);
+    header.writeUInt32BE(bytes.length + 8, 4);
+    return Buffer.concat([header, bytes]);
+  }));
+  const icnsHeader = Buffer.alloc(8); icnsHeader.write('icns'); icnsHeader.writeUInt32BE(8 + icnsParts.reduce((sum, bytes) => sum + bytes.length, 0), 4);
+  await output(icnsPath, Buffer.concat([icnsHeader, ...icnsParts]));
+}
+
+await writeIconContainers({
+  fullBleed1024: fullBleedAppIcon1024,
+  mac1024: macIcon1024,
+  dock512: macDock512,
+  icoPath: 'apps/desktop/resources/icon.ico',
+  icnsPath: 'apps/desktop/resources/icon.icns',
+});
+
+// Synchronously build and archive the S2-C2 (charcoal-eye inlay) variant pack for instant reuse/switching.
+const s2c2Dir = `${source}/variants/s2-c2`;
+const s2c2Full1024 = await buildSquircleMaster({ masterBuf: s2c2Masters.light, canvasSize: 1024, contentSize: 1024 });
+const s2c2Mac1024 = await buildSquircleMaster({ masterBuf: s2c2Masters.light, canvasSize: 1024, contentSize: 824 });
+const s2c2Dock512 = await withOrigin(sharp(s2c2Mac1024).resize(512, 512).png()).toBuffer();
+await output(`${s2c2Dir}/icon-1024.png`, await withOrigin(sharp(s2c2Full1024).resize(1024, 1024).png()).toBuffer());
+await output(`${s2c2Dir}/icon-dock-512.png`, s2c2Dock512);
+await writeIconContainers({
+  fullBleed1024: s2c2Full1024,
+  mac1024: s2c2Mac1024,
+  dock512: s2c2Dock512,
+  icoPath: `${s2c2Dir}/icon.ico`,
+  icnsPath: `${s2c2Dir}/icon.icns`,
+});
+for (const mode of ['light', 'dark']) {
+  const avatarPng = await withOrigin(
+    sharp(s2c2Masters[mode])
+      .resize(256, 256, { fit: 'cover' })
+      .ensureAlpha()
+      .composite([{ input: circleMask256, blend: 'dest-in' }])
+      .png(),
+  ).toBuffer();
+  await output(`${s2c2Dir}/mark-avatar-${mode}.png`, avatarPng);
+}
+const s2c2SmallSvg = makeOpticalSmallOtterSvg({ eyeFill: '#1E1C19' });
+await Promise.all([16, 32, 48, 128].map(async size => {
+  const src = size <= 32 ? Buffer.from(s2c2SmallSvg) : s2c2Full1024;
+  const bytes = await withOrigin(sharp(src).resize(size, size).png()).toBuffer();
+  await output(`${s2c2Dir}/web-clipper-${size}.png`, bytes);
 }));
-const icnsHeader = Buffer.alloc(8); icnsHeader.write('icns'); icnsHeader.writeUInt32BE(8 + icnsParts.reduce((sum, bytes) => sum + bytes.length, 0), 4);
-await output('apps/desktop/resources/icon.icns', Buffer.concat([icnsHeader, ...icnsParts]));
-console.log('Generated Umeda D1 terracotta sea otter Light/Dark brand assets, nine portrait choices, ten bundled avatars and Desktop OS icons.');
+console.log('Generated Umeda S2-C1 cotton-letterpress terracotta sea otter assets, archived S2-C2 variant pack, nine portrait choices, ten bundled avatars and Desktop OS icons.');

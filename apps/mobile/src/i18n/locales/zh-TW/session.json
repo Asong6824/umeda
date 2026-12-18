@@ -201,10 +201,22 @@
         "deleted": "已刪除"
       },
       "actions": {
-        "settings": { "label": "設定", "a11y": "開啟任務設定" },
-        "usage": { "label": "用量", "a11y": "查看任務用量" },
-        "files": { "label": "檔案", "a11y": "瀏覽遠端檔案" },
-        "queue": { "label": "佇列", "a11y": "開啟佇列面板" },
+        "settings": {
+          "label": "設定",
+          "a11y": "開啟任務設定"
+        },
+        "usage": {
+          "label": "用量",
+          "a11y": "查看任務用量"
+        },
+        "files": {
+          "label": "檔案",
+          "a11y": "瀏覽遠端檔案"
+        },
+        "queue": {
+          "label": "佇列",
+          "a11y": "開啟佇列面板"
+        },
         "search": {
           "label": "搜尋",
           "openA11y": "搜尋訊息",
@@ -591,7 +603,11 @@
     "renameSubmit": "重新命名",
     "confirm": "重新命名",
     "cancelRename": "取消重新命名",
-    "backToMenu": "返回任務選單"
+    "backToMenu": "返回任務選單",
+    "compactContext": "壓縮上下文",
+    "compactConfirmTitle": "壓縮上下文？",
+    "compactConfirmMessage": "將由 Agent 總結歷史對話並釋放上下文空間。",
+    "thinkingToggle": "深度思考"
   },
   "messageMenu": {
     "addToChat": "新增到對話",

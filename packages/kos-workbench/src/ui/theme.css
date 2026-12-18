@@ -20,7 +20,7 @@
   --w-subpanel: color-mix(in srgb, var(--w-panel) 94%, var(--w-bg));
   --w-subpanel-line: color-mix(in srgb, var(--w-line) 92%, transparent);
   --w-warning: var(--w-clay); --w-success: var(--status-success, #3f6e4a);
-  --w-danger: var(--destructive, var(--mobile-destructive, var(--w-warning)));
+  --w-danger: var(--error-fg, var(--mobile-destructive, var(--w-warning)));
   --w-shadow: 0 1px 2px rgb(60 50 30 / .06), 0 8px 24px rgb(60 50 30 / .07);
   --w-scrim: rgb(40 32 20 / .32);
   --text-normal: var(--w-text);
@@ -48,6 +48,8 @@
   --w-clay: var(--mobile-status-accent, var(--w-clay));
   --w-clay-soft: color-mix(in srgb, var(--w-clay) 14%, var(--w-surface));
   --w-clay-line: color-mix(in srgb, var(--w-clay) 45%, var(--w-surface));
+  --w-success: var(--mobile-status-done, var(--w-success));
+  --w-danger: var(--mobile-destructive, var(--w-danger));
 }
 html[data-theme="dark"] {
   --w-accent: #E0805C;
@@ -655,28 +657,41 @@ progress::-webkit-progress-value { background: var(--w-text); }
 :root[data-platform="mobile"] .document-reader .reader-toolbar>button { flex-shrink: 0; }
 :root[data-platform="mobile"] .reader-loading { font-size: 13px; line-height: 18px; }
 :root[data-platform="mobile"] .reader-loading small { font-size: 13px; line-height: 18px; color: var(--w-text-2); }
-:root[data-platform="mobile"] .bookshelf-header h1,
+:root[data-platform="mobile"] .bookshelf-shell[data-shelf-tier="phone"] .bookshelf-header h1,
 :root[data-platform="mobile"] .bookshelf-exit,
-:root[data-platform="mobile"] .dashboard-toolbar>h1 { display: none; }
+:root[data-platform="mobile"] .dashboard-toolbar h1,
+:root[data-platform="mobile"] .knowledge-shell[data-kos-tier="phone"] .knowledge-topbar-left .kos-brand { display: none; }
 
-/* The native primary sidebar already owns app navigation. Keep library views
-   in a horizontal strip and spend the remaining width on list + reading. */
-:root[data-platform="mobile"] .knowledge-sidebar { width: 100%; max-height: 152px; padding: 8px 12px; gap: 8px; border-right: 0; border-bottom: 1px solid var(--w-line); }
-:root[data-platform="mobile"] .knowledge-sidebar>header { display: none; }
-:root[data-platform="mobile"] .knowledge-sidebar nav { flex-direction: row; overflow-x: auto; flex-shrink: 0; }
-:root[data-platform="mobile"] .knowledge-sidebar nav button { flex-shrink: 0; white-space: nowrap; }
-:root[data-platform="mobile"] .knowledge-sidebar footer { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; margin-top: 0; padding-top: 0; border: 0; }
+/* The native primary sidebar already owns app navigation on iPad; iPhone hides
+   the outer KOS topbar while editing/reading so the paper fills the viewport. */
+:root[data-platform="mobile"] .knowledge-topbar { padding: 4px 12px; gap: 6px 10px; min-height: 44px; }
+:root[data-platform="mobile"] .knowledge-topbar-left { width: 100%; overflow-x: auto; gap: 8px; }
+:root[data-platform="mobile"] .knowledge-space-tabs { flex-wrap: nowrap; }
+:root[data-platform="mobile"] .knowledge-shell .knowledge-space-tab { min-height: 44px; flex-shrink: 0; white-space: nowrap; }
+:root[data-platform="mobile"] .knowledge-topbar-right { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+:root[data-platform="mobile"] .knowledge-sub-nav { flex-wrap: nowrap; flex-shrink: 0; }
+:root[data-platform="mobile"] .knowledge-shell .knowledge-sub-pill,
+:root[data-platform="mobile"] .knowledge-shell .knowledge-shelf-toggle,
+:root[data-platform="mobile"] .knowledge-shell .knowledge-new-card-btn { flex-shrink: 0; white-space: nowrap; }
 :root[data-platform="mobile"] .knowledge-shell { flex-direction: column; position: relative; }
-:root[data-platform="mobile"] .knowledge-reader { position: absolute; inset: 0; z-index: 25; width: 100%; min-width: 0; height: 100%; box-shadow: none; }
+:root[data-platform="mobile"] .knowledge-shell[data-kos-tier="phone"][data-reading="true"] .knowledge-topbar { display: none; }
+:root[data-platform="mobile"] .knowledge-shell[data-kos-tier="phone"] .knowledge-sync-pill { display: none; }
+:root[data-platform="mobile"] .knowledge-shell[data-kos-tier="phone"][data-view="graph"] .knowledge-sub-nav { display: none; }
+:root[data-platform="mobile"] .knowledge-workspace-body > .knowledge-reader { position: absolute; inset: 0; z-index: 25; width: 100%; min-width: 0; height: 100%; border-left: 0; box-shadow: none; }
+:root[data-platform="mobile"] .knowledge-shell .live-md-check { width: 20px; height: 20px; min-width: 20px; min-height: 20px; border-radius: 4px; }
 :root[data-platform="mobile"] .card-library-tools>summary { min-height: 44px; line-height: 44px; }
+:root[data-platform="mobile"] .knowledge-shell:is([data-kos-tier="pad-wide"],[data-kos-tier="pad-portrait"]) .knowledge-topbar { flex-wrap: nowrap; padding: 0 20px; min-height: 52px; }
+:root[data-platform="mobile"] .knowledge-shell:is([data-kos-tier="pad-wide"],[data-kos-tier="pad-portrait"]) .knowledge-topbar-left,
+:root[data-platform="mobile"] .knowledge-shell:is([data-kos-tier="pad-wide"],[data-kos-tier="pad-portrait"]) .knowledge-topbar-right { width: auto; }
+:root[data-platform="mobile"] .knowledge-shell:is([data-kos-tier="pad-wide"],[data-kos-tier="pad-portrait"])[data-reading="true"]:is([data-view="cardLibrary"],[data-view="inbox"],[data-view="journal"],[data-view="tagsView"],[data-view="reviewQueue"]) .knowledge-workspace-body > .knowledge-main { flex: 0 0 320px; width: 320px; min-width: 280px; border-right: 1px solid var(--w-line); }
+:root[data-platform="mobile"] .knowledge-shell[data-kos-tier="pad-portrait"][data-reading="true"]:is([data-view="cardLibrary"],[data-view="inbox"],[data-view="journal"],[data-view="tagsView"],[data-view="reviewQueue"]) .knowledge-workspace-body > .knowledge-main { flex: 0 0 280px; width: 280px; min-width: 260px; }
+:root[data-platform="mobile"] .knowledge-shell:is([data-kos-tier="pad-wide"],[data-kos-tier="pad-portrait"]):is([data-view="cardLibrary"],[data-view="inbox"],[data-view="journal"],[data-view="tagsView"],[data-view="reviewQueue"]) .knowledge-workspace-body > .knowledge-reader { position: static; inset: auto; z-index: auto; flex: 1; width: auto; min-width: 0; height: auto; border-left: 0; }
 @media (min-width: 760px) {
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"]) { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"])[data-reading] { grid-template-columns: minmax(320px,1fr) minmax(400px,1.25fr); }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"])>.knowledge-sidebar { grid-column: 1 / -1; grid-row: 1; }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"])>.knowledge-main { grid-column: 1; grid-row: 2; min-width: 0; }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"])>.knowledge-reader { grid-column: 2; grid-row: 2; position: static; width: auto; min-width: 0; border-left: 1px solid var(--w-line); }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"]) .file-toolbar { flex-wrap: wrap; }
-  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"]) .search-field { flex-basis: 100%; }
+  :root[data-platform="mobile"] .knowledge-topbar { flex-wrap: nowrap; padding: 0 20px; }
+  :root[data-platform="mobile"] .knowledge-topbar-left,
+  :root[data-platform="mobile"] .knowledge-topbar-right { width: auto; }
+  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"],[data-view="journal"],[data-view="tagsView"],[data-view="reviewQueue"]) .file-toolbar { flex-wrap: wrap; }
+  :root[data-platform="mobile"] .knowledge-shell:is([data-view="cardLibrary"],[data-view="inbox"],[data-view="journal"],[data-view="tagsView"],[data-view="reviewQueue"]) .search-field { flex-basis: 100%; }
 }
 .library-tool { max-width: 640px; }
 .library-tool > p, .library-tool form > p { overflow-wrap: anywhere; color: var(--w-muted); }
@@ -761,7 +776,15 @@ progress::-webkit-progress-value { background: var(--w-text); }
 /* Workspace body (Main + Embedded Reader split) */
 .knowledge-workspace-body { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
 .knowledge-workspace-body > .knowledge-main { flex: 1; min-width: 0; }
-.knowledge-workspace-body > .knowledge-reader { width: min(50%, 640px); min-width: 360px; flex-shrink: 0; border-left: 1px solid var(--w-line); background: var(--w-surface); display: flex; flex-direction: column; overflow: hidden; }
+.knowledge-workspace-body > .knowledge-reader { width: min(52%, 720px); min-width: 360px; flex-shrink: 0; border-left: 1px solid var(--w-line); background: var(--w-surface); display: flex; flex-direction: column; overflow: hidden; }
+.knowledge-reader > .document-reader { flex: 1; min-height: 0; }
+.knowledge-reader-links { flex-shrink: 0; max-height: 28%; overflow-y: auto; border-top: 1px solid var(--w-line); background: var(--w-bg); }
+.document-reader[data-reader-tier="phone"] .reader-header { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; }
+.document-reader[data-reader-tier="phone"] .reader-title { min-width: 0; flex: 1; }
+.document-reader[data-reader-tier="phone"] .reader-autosave-status > span { display: none; }
+.document-reader[data-reader-tier="phone"] .reader-mode-switch button { min-width: 0; min-height: 32px; padding: 0 8px; font-size: 11.5px; }
+.document-reader[data-reader-tier="phone"] .obsidian-canvas { padding: 14px 16px 64px; }
+.document-reader[data-reader-tier="phone"] .obsidian-h1 { font-size: 23px; line-height: 1.3; }
 
 /* Floating Whiteboard Card Shelf (270px, collapsible, gives canvas 90%+ space) */
 .whiteboard-workspace { position: relative; }
@@ -854,12 +877,12 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .kos-table tr:last-child td, .markdown-content tr:last-child td { border-bottom: 0; }
 
 /* Mobile Markdown 44pt accessory bar (shown only on mobile/coarse pointer) */
-.live-md-mobile-bar { display: none; }
-:root[data-platform="mobile"] .live-md-mobile-bar,
+.live-md-mobile-bar { display: none; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--w-line); background: var(--w-subpanel); position: sticky; bottom: 0; margin: 12px -20px -24px; overflow-x: auto; }
+.live-md-mobile-bar button { min-width: 40px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text); font: 500 13px/1 var(--font-text); flex-shrink: 0; }
+.live-md-mobile-bar .live-md-mobile-dismiss { margin-left: auto; }
+:root[data-platform="mobile"] .live-md-mobile-bar { display: flex; }
 @media (pointer: coarse) {
-  .live-md-mobile-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--w-line); background: var(--w-subpanel); position: sticky; bottom: 0; margin: 12px -20px -24px; overflow-x: auto; }
-  .live-md-mobile-bar button { min-width: 40px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text); font: 500 13px/1 var(--font-text); flex-shrink: 0; }
-  .live-md-mobile-bar .live-md-mobile-dismiss { margin-left: auto; }
+  .live-md-mobile-bar { display: flex; }
 }
 
 /* 3. Obsidian Knowledge Graph (Desktop / iPad floating drawer + iOS half-sheet) */
@@ -910,7 +933,7 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .link-panel-toolbar { display: flex; align-items: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
 .link-panel-search { flex: 1 1 130px; min-width: 0; min-height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text); font-size: 12px; }
 .link-panel-sort { min-height: 28px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-2); font-size: 11.5px; }
-.link-panel-toggle-ctx { margin: 0 !important; min-height: 28px !important; padding: 0 8px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-subpanel); color: var(--w-text-2); font-size: 11.5px; cursor: pointer; }
+.link-panel-toggle-ctx { margin: 0; min-height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-subpanel); color: var(--w-text-2); font-size: 11.5px; cursor: pointer; }
 .link-panel-empty { margin: 6px 0; font-size: 12px; color: var(--w-muted); }
 .link-panel-coverage { display: block; margin-top: 8px; font-size: 11.5px; color: var(--w-muted); }
 .backlink-group-list, .unlinked-list, .outgoing-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
@@ -934,7 +957,7 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .unlinked-open { flex: 1; min-width: 0; margin: 0 !important; padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer; }
 .unlinked-open strong { font-size: 12px; color: var(--w-text); }
 .unlinked-open small { font-size: 11.5px; color: var(--w-text-2); line-height: 1.45; white-space: normal; word-break: break-word; }
-.unlinked-convert-btn { flex-shrink: 0; margin: 0 !important; min-height: 26px !important; padding: 0 8px; border-radius: 6px; border: 1px solid var(--w-accent); background: var(--w-clay-soft); color: var(--w-accent); font: 500 11.5px/1 var(--font-text); cursor: pointer; }
+.unlinked-convert-btn { flex-shrink: 0; margin: 0; min-height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--w-accent); background: var(--w-clay-soft); color: var(--w-accent); font: 500 11.5px/1 var(--font-text); cursor: pointer; }
 .unlinked-convert-btn:hover { background: var(--w-accent); color: var(--w-surface); }
 .outgoing-row { width: 100%; margin: 0 !important; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--w-line); background: var(--w-surface); display: flex; align-items: center; gap: 6px; text-align: left; color: var(--w-text); cursor: pointer; }
 .outgoing-row:hover { background: var(--w-subpanel); }
@@ -999,7 +1022,30 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .graph-forces-body { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
 
 /* iOS compact native-style bottom half-sheet for Knowledge Graph */
+.kos-graph-bar-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .kos-graph-mobile-sheet { display: none; }
+.kos-sheet-grabber-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 24px !important; padding: 6px 0 4px; border: 0; background: transparent; cursor: pointer; flex-shrink: 0; }
+.kos-sheet-grabber { width: 36px; height: 4px; border-radius: 99px; background: var(--w-line-strong); display: block; }
+:root[data-platform="mobile"] .kos-graph-shell:is([data-graph-tier="pad-wide"],[data-graph-tier="pad-portrait"]) .kos-graph-zoom button { min-height: 38px; min-width: 38px; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-bar { padding: 8px 12px; gap: 8px; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-scope button,
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-bar-actions button { min-height: 36px; min-width: 0; padding: 0 11px; font-size: 12.5px; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-stats { font-size: 11px; white-space: nowrap; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-drawer,
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-preview,
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-legend { display: none; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-controls { bottom: auto; top: 10px; left: 10px; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-mobile-sheet { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; bottom: 0; max-height: 48%; border-radius: 22px 22px 0 0; border-top: 1px solid var(--w-line); background: var(--w-surface); box-shadow: var(--w-shadow); z-index: 15; overflow: hidden; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-graph-mobile-sheet.is-collapsed { max-height: none; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px 10px; padding: 3px; border-radius: 10px; background: var(--w-subpanel); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-tabs button { min-height: 34px; min-width: 0; border: 0; border-radius: 7px; background: transparent; color: var(--w-text-2); font: 500 12px/1 var(--font-text); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-tabs button[aria-selected="true"] { background: var(--w-surface); color: var(--w-text); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-body { flex: 1; overflow-y: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-body h3 { margin: 0; font: 600 16px/1.3 var(--font-text); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-body p { margin: 0; font: 400 13px/1.5 var(--font-text); color: var(--w-text-2); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-neighbors { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-neighbors button { flex-shrink: 0; min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 8px; border: 1px solid var(--w-line); background: var(--w-subpanel); color: var(--w-cat-blue); font: 500 12px/1 var(--font-text); }
+.kos-graph-shell[data-graph-tier="phone"] .kos-sheet-primary { width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; border: 0; background: var(--w-strong); color: var(--w-on-strong); font: 600 14px/1 var(--font-text); }
 @media (max-width: 679px) {
   .knowledge-topbar { padding: 6px 14px; }
   .knowledge-topbar-left { gap: 10px; }
@@ -1009,14 +1055,14 @@ progress::-webkit-progress-value { background: var(--w-text); }
   .kos-graph-drawer, .kos-graph-preview, .kos-graph-legend { display: none; }
   .kos-graph-controls { bottom: auto; top: 10px; left: 10px; }
   .kos-graph-mobile-sheet { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; bottom: 0; max-height: 48%; border-radius: 22px 22px 0 0; border-top: 1px solid var(--w-line); background: var(--w-surface); box-shadow: var(--w-shadow); z-index: 15; overflow: hidden; }
-  .kos-sheet-grabber { width: 36px; height: 4px; border-radius: 99px; background: var(--w-line-strong); margin: 8px auto 6px; flex-shrink: 0; }
-  .kos-sheet-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px 8px; padding: 3px; border-radius: 10px; background: var(--w-subpanel); }
-  .kos-sheet-tabs button { min-height: 32px; border: 0; border-radius: 7px; background: transparent; color: var(--w-text-2); font: 500 12px/1 var(--font-text); }
+  .kos-graph-mobile-sheet.is-collapsed { max-height: none; }
+  .kos-sheet-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px 10px; padding: 3px; border-radius: 10px; background: var(--w-subpanel); }
+  .kos-sheet-tabs button { min-height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--w-text-2); font: 500 12px/1 var(--font-text); }
   .kos-sheet-tabs button[aria-selected="true"] { background: var(--w-surface); color: var(--w-text); }
   .kos-sheet-body { flex: 1; overflow-y: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
   .kos-sheet-body h3 { margin: 0; font: 600 16px/1.3 var(--font-text); }
   .kos-sheet-body p { margin: 0; font: 400 13px/1.5 var(--font-text); color: var(--w-text-2); }
   .kos-sheet-neighbors { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; }
-  .kos-sheet-neighbors button { flex-shrink: 0; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--w-line); background: var(--w-subpanel); color: var(--w-cat-blue); font: 500 12px/1 var(--font-text); }
+  .kos-sheet-neighbors button { flex-shrink: 0; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--w-line); background: var(--w-subpanel); color: var(--w-cat-blue); font: 500 12px/1 var(--font-text); }
   .kos-sheet-primary { width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; border: 0; background: var(--w-strong); color: var(--w-on-strong); font: 600 14px/1 var(--font-text); }
 }

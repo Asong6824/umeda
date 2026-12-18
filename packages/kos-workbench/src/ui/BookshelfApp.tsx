@@ -16,11 +16,26 @@ import type { CardAiReceipt } from '../cards/actions';
 
 type Reading = Awaited<ReturnType<typeof bookshelfReading>>;
 type OpenBook = { vaultId: string; file: VaultSummary; location?: string };
+type ShelfLayoutTier = 'desktop' | 'pad-wide' | 'pad-portrait' | 'phone';
+
+function resolveShelfLayout(): ShelfLayoutTier {
+  if (typeof window === 'undefined') return 'desktop';
+  const boot = window.__UMEDA_BOOT__;
+  if (boot?.platform !== 'mobile') return 'desktop';
+  const domTier = document.documentElement.dataset.mobileLayout;
+  if (domTier === 'phone' || domTier === 'pad-portrait' || domTier === 'pad-wide') return domTier;
+  if (boot.mobileLayoutTier) return boot.mobileLayoutTier;
+  if (boot.mobileLayout === 'compact') return 'phone';
+  return window.innerWidth <= 650 ? 'phone' : window.innerWidth >= 901 ? 'pad-wide' : 'pad-portrait';
+}
 
 /** A projection of the existing library. The host still owns all content and reading state. */
 export function BookshelfApp({ store }: { store: LibraryModel }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const books = useMemo(() => bookshelfBooks(store), [store, snapshot]);
+  const [layoutTier, setLayoutTier] = useState<ShelfLayoutTier>(resolveShelfLayout);
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(''), [tab, setTab] = useState('all'), [vaultId, setVaultId] = useState('all');
   const [classification, setClassification] = useState<BookshelfClassification | null>(null), [categoryError, setCategoryError] = useState('');
   const [categoryForm, setCategoryForm] = useState<'create' | 'manage' | null>(null), [categoryName, setCategoryName] = useState('');
@@ -37,6 +52,29 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
     ? (request => store.host.call<Record<string, unknown>>('zlibrary', request)) : null) as BookFinderCall | null;
   const focusBook = useRef(''), shell = useRef<HTMLDivElement>(null);
   const lastOpened = opened.at(-1);
+  const isPhone = layoutTier === 'phone';
+  const isMobile = layoutTier !== 'desktop';
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncLayout = () => setLayoutTier(resolveShelfLayout());
+    const toggleSearch = () => {
+      setPhoneSearchOpen(prev => {
+        const next = !prev;
+        if (next) setTimeout(() => searchInput.current?.focus(), 0);
+        return next;
+      });
+    };
+    window.addEventListener('umeda-layout-change', syncLayout);
+    window.addEventListener('resize', syncLayout);
+    window.addEventListener('umeda-bookshelf-toggle-search', toggleSearch);
+    return () => {
+      window.removeEventListener('umeda-layout-change', syncLayout);
+      window.removeEventListener('resize', syncLayout);
+      window.removeEventListener('umeda-bookshelf-toggle-search', toggleSearch);
+    };
+  }, []);
+
   useEffect(() => { let alive = true; void store.initialize().catch(() => { if (alive) setInitError(true); }); return () => { alive = false; }; }, [store]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(timer); }, [notice]);
   useEffect(() => { setLimit(18); if (shelfScroll.current) shelfScroll.current.scrollTop = 0; }, [query, tab, vaultId]);
@@ -120,25 +158,35 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
         if (!(bookId in prev)) return prev;
         const copy = { ...prev }; delete copy[bookId]; return copy;
       }
-      if (prev[bookId]?.progress === value.progress && prev[bookId]?.annotations === value.annotations) return prev;
+      if (prev[bookId]?.progress === value.progress && prev[bookId]?.annotations === value.annotations && prev[bookId]?.updatedAt === value.updatedAt) return prev;
       return { ...prev, [bookId]: value };
     });
   };
+  const isBookOffline = (book: ShelfBook) => !!snapshot.downloads?.some(item => item.vaultId === book.vaultId && item.status === 'ready' && item.hash === book.file.hash
+    && (book.file.documentId ? item.documentId === book.file.documentId : item.path === book.file.path));
+
   const readingHero = useMemo(() => {
-    if (term || tab !== 'all') return [];
-    return shown.filter(b => activeReadings[b.id]?.started).slice(0, 2);
-  }, [shown, activeReadings, term, tab]);
-  return <div ref={shell} className={`bookshelf-shell${lastOpened ? ' bookshelf-reading' : ''}`}>
+    if (term || tab !== 'all' || vaultId !== 'all') return [];
+    return shown
+      .filter(b => activeReadings[b.id]?.started)
+      .sort((a, b) => (activeReadings[b.id]?.updatedAt ?? '').localeCompare(activeReadings[a.id]?.updatedAt ?? ''))
+      .slice(0, isPhone ? 1 : 2);
+  }, [shown, activeReadings, term, tab, vaultId, isPhone]);
+
+  const showPhoneSearch = !isPhone || phoneSearchOpen || query.length > 0;
+
+  return <div ref={shell} className={`bookshelf-shell${lastOpened ? ' bookshelf-reading' : ''}`} data-shelf-tier={layoutTier}>
     <div className="bookshelf-browser" hidden={!!lastOpened || finder}>
-      <header className="bookshelf-header">
+      <header className="bookshelf-header" data-phone-search-open={showPhoneSearch ? 'true' : 'false'}>
         <div className="bookshelf-header-title">
           <h1>{t('bookshelf')}</h1>
-          <p>{tf('bookshelfCount', { n: books.length })} · {t('bookshelfHint')}</p>
+          <p>{isMobile ? tf('bookshelfCount', { n: books.length }) : `${tf('bookshelfCount', { n: books.length })} · ${t('bookshelfHint')}`}</p>
         </div>
         <div className="bookshelf-header-actions">
           <label className="bookshelf-search">
             <Icon name="search" />
-            <input aria-label={t('bookshelfSearch')} placeholder={t('bookshelfSearch')} maxLength={200} value={query} onChange={event => setQuery(event.target.value)} />
+            <input ref={searchInput} aria-label={t('bookshelfSearch')} placeholder={t('bookshelfSearch')} maxLength={200} value={query} onChange={event => setQuery(event.target.value)} />
+            {query.length > 0 && <button type="button" className="bookshelf-search-clear" aria-label={t('close')} onClick={() => setQuery('')}><Icon name="close" width={14} height={14} /></button>}
           </label>
           {snapshot.catalog.vaults.length > 1 && <select aria-label={t('files')} value={vaultId} onChange={event => setVaultId(event.target.value)}><option value="all">{t('allLibraries')}</option>{snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}</select>}
           {findBooks && <button ref={finderOpener} className="bookshelf-find-btn" onClick={() => setFinder(true)}><Icon name="search" />{t('zlibFind')}</button>}
@@ -178,26 +226,38 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
       {categoryError && <div className="bookshelf-category-error" role="alert"><span>{categoryError}</span><button onClick={() => void refresh()} disabled={categoryBusy}>{t('retry')}</button></div>}
       <div ref={shelfScroll} className="bookshelf-scroll" id="bookshelf-results" role="tabpanel" aria-label={selectedCategory?.name ?? (tab === 'unclassified' ? t('shelfUnclassified') : t('filterAll'))}>
         {(snapshot.error || initError) && !!books.length && <p className="error-notice" role="alert">{t('readError')}</p>}
-{(snapshot.error || initError) && !books.length ? <div className="bookshelf-empty" role="alert"><h2>{t('readError')}</h2><button onClick={() => void refresh()}><Icon name="refresh" />{t('retry')}</button></div> : snapshot.loading && !books.length ? <p className="empty">{t('loading')}</p> : !shown.length ? <div className="bookshelf-empty"><Icon name="book" width={32} height={32} /><h2>{t(term || tab !== 'all' || vaultId !== 'all' ? 'noSearchResult' : 'bookshelfEmpty')}</h2><p>{t(term || tab !== 'all' || vaultId !== 'all' ? 'bookshelfSearchHint' : 'bookshelfEmptyHint')}</p></div> : <>
-          {readingHero.length > 0 && <section className="bookshelf-hero-strip" aria-label="正在阅读">
-            {readingHero.map(book => {
-              const rec = activeReadings[book.id];
-              const pct = rec?.progress != null ? Math.round(rec.progress * 100) : 0;
-              return <button key={`hero:${book.id}`} className="bookshelf-hero-card" onClick={() => { focusBook.current = book.id; setOpened([{ vaultId: book.vaultId, file: book.file }]); }}>
-                <BookCover store={store} book={book} enabled={!lastOpened} compact />
-                <div className="bookshelf-hero-info">
-                  <span className="bookshelf-hero-eyebrow">{t('continueReading')}</span>
-                  <strong>{book.title}</strong>
-                  <span className="bookshelf-hero-author">{book.author || t('bookAuthorUnknown')}</span>
-                  <div className="bookshelf-hero-meter" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
-                  <div className="bookshelf-hero-foot">
-                    <span>{pct}%{rec?.annotations ? ` · ${tf('bookMarks', { n: rec.annotations })}` : ''}</span>
-                    <span className="bookshelf-hero-cta">{t('continueReading')} →</span>
+        {(snapshot.error || initError) && !books.length ? <div className="bookshelf-empty" role="alert"><h2>{t('readError')}</h2><button onClick={() => void refresh()}><Icon name="refresh" />{t('retry')}</button></div> : snapshot.loading && !books.length ? <p className="empty">{t('loading')}</p> : !shown.length ? <div className="bookshelf-empty"><Icon name="book" width={32} height={32} /><h2>{t(term || tab !== 'all' || vaultId !== 'all' ? 'noSearchResult' : 'bookshelfEmpty')}</h2><p>{t(term || tab !== 'all' || vaultId !== 'all' ? 'bookshelfSearchHint' : 'bookshelfEmptyHint')}</p></div> : <>
+          {readingHero.length > 0 && <section className="bookshelf-hero-section" aria-label={t('currentlyReading')}>
+            {!isPhone && <div className="bookshelf-section-head"><h2>{t('currentlyReading')}</h2></div>}
+            <div className="bookshelf-hero-strip">
+              {readingHero.map(book => {
+                const rec = activeReadings[book.id];
+                const pct = rec?.progress != null ? Math.round(rec.progress * 100) : 0;
+                const tone = coverTone(book.id || book.title);
+                const offline = isBookOffline(book);
+                return <button key={`hero:${book.id}`} className="bookshelf-hero-card" onClick={() => { focusBook.current = book.id; setOpened([{ vaultId: book.vaultId, file: book.file }]); }}>
+                  <BookCover store={store} book={book} enabled={!lastOpened} progress={pct} compact />
+                  <div className="bookshelf-hero-info">
+                    <div className="bookshelf-hero-top">
+                      <span className="bookshelf-hero-eyebrow">{t('currentlyReading')}</span>
+                      {offline && !isPhone && <span className="bookshelf-hero-offline">{t('availableOffline')}</span>}
+                    </div>
+                    <strong>{book.title}</strong>
+                    <span className="bookshelf-hero-author">{book.author || t('bookAuthorUnknown')}</span>
+                    <div className="bookshelf-hero-meter" aria-hidden="true"><i className={`tone-${tone}`} style={{ width: `${pct}%` }} /></div>
+                    <div className="bookshelf-hero-foot">
+                      <span>{pct}%{rec?.annotations ? ` · ${tf('bookMarks', { n: rec.annotations })}` : ''}</span>
+                      <span className="bookshelf-hero-cta">{t('continueReading')} →</span>
+                    </div>
                   </div>
-                </div>
-              </button>;
-            })}
+                </button>;
+              })}
+            </div>
           </section>}
+          {readingHero.length > 0 && !isPhone && <div className="bookshelf-section-head">
+            <h2>{t('allBooks')}</h2>
+            <span>{tf('bookshelfCount', { n: shown.length })}</span>
+          </div>}
           <div className="bookshelf-grid">{shown.slice(0, limit).map(book => <BookTile key={`${book.id}:${book.file.hash}`} store={store} book={book} active={!lastOpened} onReading={value => reportReading(book.id, value)} categories={(classification?.tabs ?? []).filter(item => classification?.memberships[book.id]?.includes(item.id)).map(item => item.name)} classify={<div className="bookshelf-book-categories">
             <button disabled={!categoryReady || categoryBusy} aria-label={t('shelfClassifyBook')} title={t('shelfClassifyBook')} aria-expanded={classifying === book.id} onClick={event => {
               if (classifying === book.id) { closeClassification(); return; }
@@ -221,7 +281,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
 function coverTone(seed: string): number {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  return Math.abs(h) % 6;
+  return Math.abs(h) % 8;
 }
 
 function BookTile({ store, book, open, active, categories, classify, onReading }: { store: LibraryModel; book: ShelfBook; open(): void; active: boolean; categories: string[]; classify: React.ReactNode; onReading(value: Reading | null): void }) {

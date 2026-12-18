@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPadOS · 书架（常驻导航 + 4 列书房） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- iPadOS 极简状态栏 -->
+    <div class="h-7 px-6 bg-surface border-b border-outline flex items-center justify-between text-label-sm font-mono text-on-surface-secondary tabular-nums shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-on-surface font-medium">12:36</span>
+        <span>12月15日 周二</span>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
+        <span>88%</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_5_bar</span>
+      </div>
+    </div>
+
+    <!-- 双栏主体：220pt 常驻主导航 + 974pt 私人书房主区 -->
+    <div class="flex-1 grid grid-cols-[220px_1fr] min-h-0">
+
+      <!-- 左栏：220pt 常驻主导航（书架高亮） -->
+      <aside aria-label="主导航" class="bg-surface-panel border-r border-outline p-4 flex flex-col justify-between gap-6">
+        <div class="flex flex-col gap-5">
+          <div class="flex items-center justify-between pl-2">
+            <span class="font-headline text-[18px] font-semibold text-on-surface tracking-tight">Umeda</span>
+            <button type="button" aria-label="收起侧栏" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card transition-colors">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dock_to_left</span>
+            </button>
+          </div>
+
+          <nav class="flex flex-col gap-1">
+            <a href="#workbench" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">space_dashboard</span>
+              <span>数据看板</span>
+            </a>
+            <a href="#work" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span>工作管理</span>
+            </a>
+            <a href="#kos" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hub</span>
+              <span>知识库</span>
+            </a>
+            <a href="#bookshelf" aria-current="page" class="min-h-[44px] px-3 rounded-xl bg-surface-card border border-outline text-on-surface font-body text-body-sm font-medium flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">menu_book</span>
+              <span>书架</span>
+            </a>
+            <a href="#remote" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">terminal</span>
+              <span>远程任务</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="pt-3 border-t border-outline flex flex-col gap-2">
+          <a href="#settings" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span>设置</span>
+          </a>
+          <div class="px-3 py-1 flex items-center justify-between">
+            <span class="font-body text-label-sm text-on-surface-secondary">本机已同步</span>
+            <div class="flex items-center gap-0.5" role="img" aria-label="信号 5 格满">
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右栏：974pt 私人书房主区 -->
+      <main class="bg-surface px-6 py-4 flex flex-col justify-between gap-4 overflow-y-auto">
+        <div class="flex flex-col gap-4">
+          <!-- 单行清爽顶栏（无桌面 Z-Library 入口） -->
+          <header class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tracking-tight">书架</h1>
+              <span class="font-mono text-label-md text-on-surface-secondary tabular-nums">18 本</span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <div class="relative">
+                <span class="material-symbols-outlined text-[15px] text-on-surface-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input type="search" placeholder="搜索书名或作者…" aria-label="搜索书名或作者" class="w-56 h-9 pl-9 pr-3 rounded-xl bg-surface-card border border-outline font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+              </div>
+
+              <span class="inline-flex items-center gap-1.5 font-body text-label-sm text-on-surface-secondary px-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-moss-green" aria-hidden="true"></span>
+                <span>已同步</span>
+              </span>
+
+              <button type="button" aria-label="刷新书架" class="w-9 h-9 rounded-full bg-surface-card border border-outline inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">refresh</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- 单行横向分类胶囊 -->
+          <div class="flex items-center gap-2 overflow-x-auto">
+            <button type="button" class="h-8 px-3.5 rounded-full bg-on-surface text-surface-card font-label text-label-sm shrink-0 tabular-nums">全部 18</button>
+            <button type="button" class="h-8 px-3.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0 tabular-nums">设计排版 5</button>
+            <button type="button" class="h-8 px-3.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0 tabular-nums">认知与方法 6</button>
+            <button type="button" class="h-8 px-3.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0 tabular-nums">技术架构 4</button>
+            <button type="button" class="h-8 px-3.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0 tabular-nums">未分类 3</button>
+            <button type="button" class="h-8 px-3 rounded-full border border-dashed border-outline text-on-surface-secondary hover:text-primary hover:border-primary font-label text-label-sm shrink-0">+ 新建分类</button>
+          </div>
+
+          <!-- 顶部 2 张并排「正在阅读」横向续读大卡 -->
+          <section aria-label="正在阅读" class="grid grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-surface-card border border-outline p-4 flex items-center gap-4">
+              <div class="w-20 aspect-[2/3] rounded-lg bg-editorial-blue text-surface-card p-2.5 flex flex-col justify-between shrink-0 relative overflow-hidden">
+                <span class="font-mono text-[8px] tracking-wider uppercase">EPUB</span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-headline text-[11px] leading-tight font-semibold truncate">GRID SYSTEMS</span>
+                  <span class="font-body text-[8px] truncate">Müller-Brockmann</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/30">
+                  <div class="h-full bg-surface-card" style="width: 64%;"></div>
+                </div>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-2">
+                <span class="font-label text-label-sm text-primary">正在阅读</span>
+                <div class="flex flex-col gap-0.5">
+                  <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">Grid Systems in Graphic Design</h2>
+                  <p class="font-body text-label-sm text-on-surface-secondary truncate">Josef Müller-Brockmann</p>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="h-1 rounded-full bg-surface-panel overflow-hidden">
+                    <div class="h-full rounded-full bg-editorial-blue" style="width: 64%;"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-mono text-label-sm text-on-surface-secondary tabular-nums">
+                    <span>64% · 12 批注</span>
+                    <a href="#r1" class="font-label text-label-sm text-primary hover:underline">继续阅读 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-surface-card border border-outline p-4 flex items-center gap-4">
+              <div class="w-20 aspect-[2/3] rounded-lg bg-cyan-slate text-surface-card p-2.5 flex flex-col justify-between shrink-0 relative overflow-hidden">
+                <span class="font-mono text-[8px] tracking-wider uppercase">EPUB</span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-headline text-[11px] leading-tight font-semibold truncate">DDIA</span>
+                  <span class="font-body text-[8px] truncate">Martin Kleppmann</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/30">
+                  <div class="h-full bg-surface-card" style="width: 42%;"></div>
+                </div>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-2">
+                <span class="font-label text-label-sm text-primary">正在阅读</span>
+                <div class="flex flex-col gap-0.5">
+                  <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">数据密集型应用系统设计</h2>
+                  <p class="font-body text-label-sm text-on-surface-secondary truncate">Martin Kleppmann</p>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="h-1 rounded-full bg-surface-panel overflow-hidden">
+                    <div class="h-full rounded-full bg-cyan-slate" style="width: 42%;"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-mono text-label-sm text-on-surface-secondary tabular-nums">
+                    <span>42% · 8 批注</span>
+                    <a href="#r2" class="font-label text-label-sm text-primary hover:underline">继续阅读 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 下方 4 列等高 2:3 低饱和纯色排版书封网格（无多余按钮） -->
+          <section aria-label="藏书网格" class="grid grid-cols-4 gap-4">
+            <a href="#b1" class="rounded-2xl bg-surface-card border border-outline p-3 flex flex-col gap-2.5 hover:border-primary transition-colors">
+              <div class="w-full aspect-[2/3] rounded-lg bg-caramel-brown text-surface-card p-3 flex flex-col justify-between relative overflow-hidden">
+                <span class="font-mono text-[9px] tracking-wider uppercase">PDF · 设计排版</span>
+                <div class="flex flex-col gap-1">
+                  <span class="font-headline text-[14px] leading-snug font-semibold">The Timeless Way of Building</span>
+                  <span class="font-body text-[10px]">Christopher Alexander</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/25">
+                  <div class="h-full bg-surface-card" style="width: 85%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-body text-body-sm text-on-surface font-medium truncate">建筑的永恒之道</span>
+                <span class="font-body text-label-sm text-on-surface-secondary truncate">Christopher Alexander</span>
+              </div>
+            </a>
+
+            <a href="#b2" class="rounded-2xl bg-surface-card border border-outline p-3 flex flex-col gap-2.5 hover:border-primary transition-colors">
+              <div class="w-full aspect-[2/3] rounded-lg bg-moss-green text-surface-card p-3 flex flex-col justify-between relative overflow-hidden">
+                <span class="font-mono text-[9px] tracking-wider uppercase">EPUB · 认知方法</span>
+                <div class="flex flex-col gap-1">
+                  <span class="font-headline text-[14px] leading-snug font-semibold">Thinking in Systems</span>
+                  <span class="font-body text-[10px]">Donella H. Meadows</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/25">
+                  <div class="h-full bg-surface-card" style="width: 18%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-body text-body-sm text-on-surface font-medium truncate">系统之美</span>
+                <span class="font-body text-label-sm text-on-surface-secondary truncate">Donella H. Meadows</span>
+              </div>
+            </a>
+
+            <a href="#b3" class="rounded-2xl bg-surface-card border border-outline p-3 flex flex-col gap-2.5 hover:border-primary transition-colors">
+              <div class="w-full aspect-[2/3] rounded-lg bg-lotus-pink text-surface-card p-3 flex flex-col justify-between relative overflow-hidden">
+                <span class="font-mono text-[9px] tracking-wider uppercase">EPUB · 设计排版</span>
+                <div class="flex flex-col gap-1">
+                  <span class="font-headline text-[14px] leading-snug font-semibold">The Elements of Typographic Style</span>
+                  <span class="font-body text-[10px]">Robert Bringhurst</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/25">
+                  <div class="h-full bg-surface-card" style="width: 100%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-body text-body-sm text-on-surface font-medium truncate">字体排印的要素</span>
+                <span class="font-body text-label-sm text-on-surface-secondary truncate">Robert Bringhurst</span>
+              </div>
+            </a>
+
+            <a href="#b4" class="rounded-2xl bg-surface-card border border-outline p-3 flex flex-col gap-2.5 hover:border-primary transition-colors">
+              <div class="w-full aspect-[2/3] rounded-lg bg-ink-green text-surface-card p-3 flex flex-col justify-between relative overflow-hidden">
+                <span class="font-mono text-[9px] tracking-wider uppercase">PDF · 认知方法</span>
+                <div class="flex flex-col gap-1">
+                  <span class="font-headline text-[14px] leading-snug font-semibold">How to Take Smart Notes</span>
+                  <span class="font-body text-[10px]">Sönke Ahrens</span>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/25">
+                  <div class="h-full bg-surface-card" style="width: 52%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-body text-body-sm text-on-surface font-medium truncate">卡片笔记写作法</span>
+                <span class="font-body text-label-sm text-on-surface-secondary truncate">Sönke Ahrens</span>
+              </div>
+            </a>
+          </section>
+        </div>
+
+        <!-- iPadOS Home Indicator -->
+        <div class="w-36 h-1 rounded-full bg-on-surface mx-auto opacity-80 shrink-0" aria-hidden="true"></div>
+      </main>
+
+    </div>
+  </div>
+
+
+</body></html>

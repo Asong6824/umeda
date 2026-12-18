@@ -397,7 +397,8 @@
         "all": "Tous",
         "cc": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "filterLastActivityHeading": "Dernière activité",
       "filterLastActivity": {
@@ -456,7 +457,8 @@
           "all": "Tous",
           "cc": "Claude Code",
           "codex": "Codex",
-          "pi": "Pi"
+          "pi": "Pi",
+          "antigravity": "Antigravity"
         },
         "lastActivity": {
           "1d": "1 j",

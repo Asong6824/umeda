@@ -29,6 +29,7 @@ import {
 import { deleteSecureItem, getSecureItem, setSecureItem } from '@/auth/secureStorage';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import { UMEDA_STANDALONE } from '@/config/standalone';
+import globalEndpointManifest from '../../../../config/endpoint.global.json';
 
 import {
   getActiveSelfHostedRelay,
@@ -210,7 +211,12 @@ export async function configureStandaloneRelay(deviceId: string): Promise<void> 
     const previous = await AsyncStorage.getItem(configKey(owner.accountKey));
     let metadata: { baseUrl?: string; relayId?: string; name?: string } = {};
     try { metadata = previous ? JSON.parse(previous) : {}; } catch { /* URL can still come from the personal build. */ }
-    const baseUrl = normalizeRelayBaseUrl(process.env.EXPO_PUBLIC_UMEDA_RELAY_URL || metadata.baseUrl || '');
+    const manifestDefault = typeof globalEndpointManifest?.deviceLinkApiBaseUrl === 'string'
+      ? globalEndpointManifest.deviceLinkApiBaseUrl
+      : '';
+    const baseUrl = normalizeRelayBaseUrl(
+      process.env.EXPO_PUBLIC_UMEDA_RELAY_URL || metadata.baseUrl || manifestDefault,
+    );
     if (!isMobileAuthOwnerCurrent(owner)) return;
     setActiveSelfHostedRelay(baseUrl ? {
       relayId: metadata.relayId ?? 'umeda', name: metadata.name ?? 'Umeda', baseUrl,

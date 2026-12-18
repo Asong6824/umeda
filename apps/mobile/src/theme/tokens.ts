@@ -217,6 +217,19 @@ export interface ThemeColors {
   swipeActionArchive: string;
   /** swipe 按钮上的文字/图标色:两个主题都是白(按钮底色恒为深色系,不能用会反相的 ctaText) */
   swipeActionText: string;
+  /** 工作管理项目色系（对齐桌面 --work-project-1..5 / --work-project-neutral，仅用于色条、圆点与边框） */
+  workProject1: string;
+  workProject2: string;
+  workProject3: string;
+  workProject4: string;
+  workProject5: string;
+  workProjectNeutral: string;
+  /** 工作管理状态色（对齐桌面 --work-status-*，仅用于状态点与图元，不作正文文字色） */
+  workStatusTodo: string;
+  workStatusDoing: string;
+  workStatusDone: string;
+  workStatusBlocked: string;
+  workStatusCancelled: string;
   /** 登录皮肤色板(light/dark 二态;暗色实现 PR 起随主题切换,见 LoginSkinColors) */
   login: LoginSkinColors;
 }
@@ -515,6 +528,17 @@ const baselineLightColors: ThemeColors = {
   swipeActionNeutral: '#8e8e93',
   swipeActionArchive: '#3b82f6',
   swipeActionText: '#fbfbfa',
+  workProject1: '#4A6586',
+  workProject2: '#693D2D',
+  workProject3: '#5C6947',
+  workProject4: '#33514D',
+  workProject5: '#7F536C',
+  workProjectNeutral: '#423C31',
+  workStatusTodo: '#423C31',
+  workStatusDoing: '#4A6586',
+  workStatusDone: '#3D503D',
+  workStatusBlocked: '#7E5B34',
+  workStatusCancelled: '#895059',
   login: loginPalettes.light,
 };
 
@@ -613,6 +637,17 @@ const baselineDarkColors: ThemeColors = {
   swipeActionNeutral: '#636366',
   swipeActionArchive: '#3b82f6',
   swipeActionText: '#fbfbfa',
+  workProject1: '#9AB2D0',
+  workProject2: '#E2C5BA',
+  workProject3: '#A9B597',
+  workProject4: '#BFD1CE',
+  workProject5: '#CAA2B8',
+  workProjectNeutral: '#ABA495',
+  workStatusTodo: '#ABA495',
+  workStatusDoing: '#9AB2D0',
+  workStatusDone: '#C4D0C4',
+  workStatusBlocked: '#C9A988',
+  workStatusCancelled: '#D4A0A6',
   login: loginPalettes.dark,
 };
 

@@ -1,5 +1,5 @@
 const en = {
-  title: 'KOS workbench', work: 'Work', library: 'Library', edit: 'Edit layout', finish: 'Finish editing', reset: 'Restore default layout',
+  title: 'KOS workbench', subtitle: 'Personal work and knowledge overview', work: 'Work', library: 'Library', edit: 'Edit layout', finish: 'Finish editing', reset: 'Restore default layout',
   undo: 'Undo', redo: 'Redo', refresh: 'Refresh', loading: 'Loading…', failed: 'Could not load. Refresh to retry.', saveFailed: 'Layout was not saved. Retry saving.', retry: 'Retry saving',
   schedule: 'Work now', goals: 'Goals', progress: 'Time progress', heatmap: 'Library updates', today: 'Open to-dos', action: 'Projects', input: 'Recent materials', knowledge: 'Knowledge', review: 'Review', system: 'Service status',
   task: 'To-dos', project: 'Projects', goal: 'Goals', todo: 'To do', doing: 'In progress', blocked: 'Blocked', done: 'Done', cancelled: 'Cancelled',
@@ -53,7 +53,7 @@ export function dashboardDateLocale(locale: string): string {
   return locale;
 }
 const zh: Copy = {
-  title: 'KOS 工作台', work: '工作管理', library: '资料库', edit: '编辑布局', finish: '完成编辑', reset: '恢复默认布局', undo: '撤销', redo: '重做', refresh: '刷新', loading: '正在读取…', failed: '读取失败，请刷新重试。', saveFailed: '布局尚未保存，请重试保存。', retry: '重试保存',
+  title: 'KOS 工作台', subtitle: '个人工作与知识仪表盘', work: '工作管理', library: '资料库', edit: '编辑布局', finish: '完成编辑', reset: '恢复默认布局', undo: '撤销', redo: '重做', refresh: '刷新', loading: '正在读取…', failed: '读取失败，请刷新重试。', saveFailed: '布局尚未保存，请重试保存。', retry: '重试保存',
   schedule: '此刻', goals: '目标概览', progress: '时间进度', heatmap: '资料更新', today: '未完成待办', action: '项目', input: '最近资料', knowledge: '知识', review: '审阅', system: '服务状态',
   task: '待办', project: '项目', goal: '目标', todo: '待开始', doing: '进行中', blocked: '受阻', done: '已完成', cancelled: '已取消', empty: '这里还没有内容。', noSchedule: '当前工作对象没有排期字段。这里只显示进行中和受阻待办，不是日程。',
   reported: '报告进度 · 依据见下方', unreported: '尚未报告进度', partial: '只展示已读取对象，仍有更多。', more: '读取更多', year: '年', month: '月', week: '周', day: '日', elapsed: '时间已流逝比例，不是工作完成度', updatesHint: '365 天 · 当前文档最近一次修改的分布，并非完整活动历史',

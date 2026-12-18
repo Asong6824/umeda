@@ -253,6 +253,7 @@ import {
   normalizeRemoteDirectoryDrives,
   shouldRetryRemoteBrowseDrives,
   normalizeCreateSessionResult,
+  normalizeExtraDirs,
   isNewSessionDraftMissingPayloadOnly,
   parseNewSessionDeviceOptions,
   pickAgentDefaultRuntime,
@@ -2035,7 +2036,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         setAvailableAgentKinds(
           new Set(
             (Array.isArray(agents) ? agents : []).filter(
-              (a): a is NewSessionAgentKind => a === 'claude-code' || a === 'codex' || a === 'pi',
+              (a): a is NewSessionAgentKind => a === 'claude-code' || a === 'codex' || a === 'pi' || a === 'antigravity',
             ),
           ),
         );
@@ -2351,6 +2352,27 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     initialWorkspaceKeyRef,
     loadBrowsePath,
   });
+
+  const [browsePurpose, setBrowsePurpose] = useState<'workspace' | 'extraDir'>('workspace');
+  const draftExtraDirs = useMemo(() => normalizeExtraDirs(draft.extraDirs), [draft.extraDirs]);
+  const openExtraDirBrowse = useCallback(() => {
+    setBrowsePurpose('extraDir');
+    openProjectBrowse();
+  }, [openProjectBrowse]);
+  const handleBrowseSelectDir = useCallback((path: string) => {
+    if (browsePurpose === 'extraDir') {
+      const next = normalizeExtraDirs([...draftExtraDirs, path]);
+      patchDraft({ extraDirs: next });
+      setBrowseOpen(false);
+      setBrowsePurpose('workspace');
+      return;
+    }
+    chooseWorkingDir(path);
+  }, [browsePurpose, chooseWorkingDir, draftExtraDirs, patchDraft]);
+  const removeDraftExtraDir = useCallback((path: string) => {
+    const next = draftExtraDirs.filter((item) => item !== path);
+    patchDraft({ extraDirs: next.length > 0 ? next : undefined });
+  }, [draftExtraDirs, patchDraft]);
 
   // 选回被控电脑自己的模型:不再在下次打开时恢复这个 agent 选过的其他电脑 / 分享来的模型。
   const forgetRemoteAgentPick = useCallback((agentKind: NewSessionAgentKind) => {
@@ -5460,6 +5482,47 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                 // 也不会被顶起；同时作为选择器与输入框之间的留白。
                 <View style={styles.worktreeSlotPlaceholder} testID="newSession.worktreeSlot" />
               )}
+              {draft.workspaceKind === 'project' && draft.workingDir.trim().length > 0 ? (
+                <View style={styles.extraDirsWrap} testID="newSession.extraDirsSection">
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.extraDirsRow}
+                  >
+                    <Pressable
+                      accessibilityLabel={t('session.menu.extraDirsSection')}
+                      accessibilityRole="button"
+                      disabled={creating}
+                      onPress={openExtraDirBrowse}
+                      style={({ pressed }) => [styles.extraDirAddPill, pressed && styles.pressed, creating && styles.disabled]}
+                      testID="newSession.addExtraDirButton"
+                    >
+                      <FolderPlus color={colors.textSecondary} size={iconSize.sm} strokeWidth={iconStroke.regular} />
+                      <Text style={styles.extraDirAddLabel} numberOfLines={1}>
+                        {t('session.menu.extraDirsSection')}
+                      </Text>
+                    </Pressable>
+                    {draftExtraDirs.map((dir) => {
+                      const shortName = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
+                      return (
+                        <View key={dir} style={styles.extraDirChip} testID="newSession.extraDirChip">
+                          <Text style={styles.extraDirChipText} numberOfLines={1}>{shortName}</Text>
+                          <Pressable
+                            accessibilityLabel={`${t('session.menu.remove')} ${shortName}`}
+                            accessibilityRole="button"
+                            disabled={creating}
+                            hitSlop={6}
+                            onPress={() => removeDraftExtraDir(dir)}
+                            style={styles.extraDirChipRemove}
+                          >
+                            <X color={colors.textTertiary} size={iconSize.xs} strokeWidth={iconStroke.regular} />
+                          </Pressable>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              ) : null}
             </View>
 
             {!nativeSelectionSheet && browseOpen ? (
@@ -5485,7 +5548,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                         accessibilityRole="button"
                         disabled={creating}
                         key={workspace.workingDir}
-                        onPress={() => chooseWorkingDir(workspace.workingDir)}
+                        onPress={() => handleBrowseSelectDir(workspace.workingDir)}
                         style={({ pressed }) => [styles.workspaceQuickPick, pressed && styles.pressed]}
                         testID="newSession.workspaceQuickPick"
                       >
@@ -5513,7 +5576,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                     accessibilityLabel={t('session.new.useCurrentRemoteDir')}
                     accessibilityRole="button"
                     disabled={!browsePath || browseLoading}
-                    onPress={() => browsePath && chooseWorkingDir(browsePath)}
+                    onPress={() => browsePath && handleBrowseSelectDir(browsePath)}
                     style={({ pressed }) => [
                       styles.browseActionButton,
                       (!browsePath || browseLoading) && styles.disabled,
@@ -5594,7 +5657,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                       disabled={creating || browseLoading}
                       entry={item}
                       onEnter={() => void loadBrowsePath(item.path)}
-                      onSelect={() => chooseWorkingDir(item.path)}
+                      onSelect={() => handleBrowseSelectDir(item.path)}
                     />
                   )}
                   nestedScrollEnabled
@@ -6021,15 +6084,15 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         loading={browseLoading}
         error={browseError}
         showHidden={showHiddenDirectories}
-        onClose={() => { setDevicePickerOpen(false); setWorkspacePickerOpen(false); setBrowseOpen(false); }}
-        onBack={() => { setBrowseOpen(false); setWorkspacePickerOpen(true); }}
+        onClose={() => { setDevicePickerOpen(false); setWorkspacePickerOpen(false); setBrowseOpen(false); setBrowsePurpose('workspace'); }}
+        onBack={() => { setBrowseOpen(false); if (browsePurpose === 'extraDir') setBrowsePurpose('workspace'); else setWorkspacePickerOpen(true); }}
         onDevice={(id) => { const option = deviceOptions.find(
               (device) => device.deviceId === id); if (option && !deviceSelectorDisabled) selectDevice(option); }}
         onDialogue={selectDialogueWorkspace}
         onProject={selectRecentProject}
-        onBrowse={openProjectBrowse}
+        onBrowse={() => { setBrowsePurpose('workspace'); openProjectBrowse(); }}
         onEnter={(path) => void loadBrowsePath(path)}
-        onChoose={chooseWorkingDir}
+        onChoose={handleBrowseSelectDir}
         onShowHidden={setShowHiddenDirectories}
       />
       ) : null}
@@ -6495,6 +6558,56 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   workspaceSelectorWrap: {
     position: 'relative',
     zIndex: 20,
+  },
+  extraDirsWrap: {
+    marginTop: spacing.xs,
+  },
+  extraDirsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  extraDirAddPill: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
+  },
+  extraDirAddLabel: {
+    color: colors.textSecondary,
+    fontSize: typeScale.caption,
+    fontWeight: fontWeight.regular,
+    lineHeight: lineHeight.caption,
+  },
+  extraDirChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceChip,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    maxWidth: 180,
+    minHeight: 32,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xs,
+  },
+  extraDirChipText: {
+    color: colors.textPrimary,
+    flexShrink: 1,
+    fontSize: typeScale.caption,
+    fontWeight: fontWeight.regular,
+    lineHeight: lineHeight.caption,
+  },
+  extraDirChipRemove: {
+    alignItems: 'center',
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
   },
   workspacePickerPanel: {
     // Positioned within the visible content host, outside the page ScrollView.

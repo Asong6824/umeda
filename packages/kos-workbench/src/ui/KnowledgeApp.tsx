@@ -21,8 +21,22 @@ import { KnowledgeGraph } from './KnowledgeGraph';
 import { BacklinksPanel, OutgoingLinksPanel } from './LinkPanels';
 
 export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'graph' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
+export type KosLayoutTier = 'desktop' | 'pad-wide' | 'pad-portrait' | 'phone';
 type View = KnowledgeView;
 type KindFilter = 'all' | Card['kind'] | 'ai';
+
+function resolveKosTier(): KosLayoutTier {
+  if (typeof document !== 'undefined') {
+    const mobileHost = document.documentElement.dataset.platform === 'mobile' || window.__UMEDA_BOOT__?.platform === 'mobile';
+    if (!mobileHost) return 'desktop';
+    const explicit = document.documentElement.dataset.mobileLayout ?? window.__UMEDA_BOOT__?.mobileLayoutTier;
+    if (explicit === 'phone' || explicit === 'pad-portrait' || explicit === 'pad-wide') return explicit;
+  }
+  if (typeof window === 'undefined') return 'desktop';
+  if (window.innerWidth >= 901) return 'pad-wide';
+  if (window.innerWidth >= 651) return 'pad-portrait';
+  return 'phone';
+}
 const PRIMARY_NAV: Array<[View, string, string]> = [
   ['cardLibrary', 'cards', '卡片与资料'],
   ['whiteboards', 'board', '白板'],
@@ -39,6 +53,7 @@ const SECONDARY_NAV: Array<[View, string]> = [
 const DAY = 86_400_000;
 export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultId = '' }: { store: LibraryModel; initialView?: KnowledgeView; initialVaultId?: string }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [layoutTier, setLayoutTier] = useState<KosLayoutTier>(resolveKosTier);
   const [vaultId, setVaultId] = useState(initialVaultId), [view, setView] = useState<View>(initialView);
   const [boardReady, setBoardReady] = useState(false);
   const [boardPath, setBoardPath] = useState(''), [selected, setSelected] = useState<VaultSummary | null>(null);
@@ -66,6 +81,16 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const activePath = activeBoard?.path;
   const repository = useMemo(() => new CardRepository(store, vaultId), [store, vaultId]);
   const boardLock = useRef(false);
+  useEffect(() => {
+    const syncLayout = () => setLayoutTier(resolveKosTier());
+    syncLayout();
+    window.addEventListener('umeda-layout-change', syncLayout);
+    window.addEventListener('resize', syncLayout);
+    return () => {
+      window.removeEventListener('umeda-layout-change', syncLayout);
+      window.removeEventListener('resize', syncLayout);
+    };
+  }, []);
   useEffect(() => {
     void store.initialize().catch(() => setNotice(t('readError')));
     if (window.__UMEDA_BOOT__?.hostLibrary) return;
@@ -166,7 +191,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     }
   };
   const canManageBoards = snapshot.catalog.capabilities?.includes('vault-library-v1') === true;
-  return <div ref={setShell} className="knowledge-shell knowledge-topbar-layout" data-view={view} data-reading={selected ? 'true' : undefined}>
+  return <div ref={setShell} className="knowledge-shell knowledge-topbar-layout" data-view={view} data-kos-tier={layoutTier} data-reading={selected ? 'true' : undefined}>
     <header className="knowledge-topbar">
       <div className="knowledge-topbar-left">
         <span className="kos-brand"><strong aria-label="KOS">知识库</strong></span>
@@ -241,7 +266,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {snapshot.error && <div className="error-notice" role="alert">{snapshot.error}</div>}
       {!snapshot.loading && !snapshot.catalog.vaults.length ? <div className="empty"><h1>{t('noVault')}</h1><p>{t('noVaultHint')}</p></div> : <>
       {view === 'graph' ? (
-        <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} onOpen={open} notice={setNotice} />
+        <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} layoutTier={layoutTier} onOpen={open} notice={setNotice} />
       ) : view === 'whiteboards' ? <div className="whiteboard-workspace">
         {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
         {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><strong>{t('cardLibrary')}</strong><button onClick={() => setCompose(true)}><Icon name="plus" width={16} height={16} />{t('newCard')}</button></header><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} />
@@ -260,10 +285,12 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {compose && (view === 'whiteboards' || view === 'cardLibrary' || view === 'graph') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
-    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
-      {!selected.deleted && <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
-      {!selected.deleted && /\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
-      {!selected.deleted && <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />}
+    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
+      {!selected.deleted && <div className="knowledge-reader-links">
+        <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />
+        {/\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
+        <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />
+      </div>}
     </aside>}
     </div>
     {boardToDelete && <DeleteWhiteboard name={displayTitle(boardToDelete)} deleteBoard={() => deleteBoard(boardToDelete)} onClose={() => setBoardToDelete(null)} />}

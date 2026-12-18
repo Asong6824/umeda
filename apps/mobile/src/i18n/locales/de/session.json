@@ -603,7 +603,11 @@
     "renameSubmit": "Umbenennen",
     "confirm": "Umbenennen",
     "cancelRename": "Umbenennen abbrechen",
-    "backToMenu": "Zurück zum Sitzungsmenü"
+    "backToMenu": "Zurück zum Sitzungsmenü",
+    "compactContext": "Compact Context",
+    "compactConfirmTitle": "Compact context?",
+    "compactConfirmMessage": "The Agent will summarize prior conversation history to free up context space.",
+    "thinkingToggle": "Thinking"
   },
   "messageMenu": {
     "addToChat": "Zum Chat hinzufügen",

@@ -272,7 +272,7 @@ export function PluginTaskSettings({
         unified={{
           localOnlyReason: "plugin-task-local-route",
           scope: JSON.stringify([owner.accountKey, deviceId]),
-          agents: ["claude-code", "codex", "pi"],
+          agents: ["claude-code", "codex", "pi", "antigravity"],
           loadCapabilities: async (kind) => {
             const caps = normalizeMobileAgentCapabilities(
               await maker.getCapabilities(kind),

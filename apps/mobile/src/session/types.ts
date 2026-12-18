@@ -124,7 +124,7 @@ export interface RemoteSession {
 }
 
 export interface RemoteSessionRuntimeProfile {
-  agentKind: 'claude-code' | 'codex' | 'pi';
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity';
   model: string;
   providerId: string | null;
   effort: string | null;
@@ -248,7 +248,7 @@ export interface QueuedRemoteMessage {
   /** Interface language of this phone. The desktop stamps it only for a remote turn. */
   uiLanguage?: string;
   createOpts: {
-    agentKind: 'claude-code' | 'codex' | 'pi';
+    agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity';
     workingDir: string;
     model: string;
     effort?: string;

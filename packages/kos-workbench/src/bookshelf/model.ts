@@ -20,5 +20,6 @@ export function bookshelfBooks(store: LibraryModel): ShelfBook[] {
 export async function bookshelfReading(store: LibraryModel, book: ShelfBook) {
   const { record } = await restoreReaderContext(store, book.vaultId, book.file, store.files(book.vaultId), { drafts: false });
   return { progress: record?.documentHash === book.file.hash ? clampReaderProgress(record?.progress?.progress) : null,
-    started: !!record?.progress, annotations: record?.annotations.length ?? 0 };
+    started: !!record?.progress, annotations: record?.annotations.length ?? 0,
+    updatedAt: record?.progress?.updatedAt ?? '' };
 }

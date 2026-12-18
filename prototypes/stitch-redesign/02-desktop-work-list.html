@@ -1,0 +1,488 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作管理 · 列表与详情 — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@300;400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. 清爽单层顶栏（单行整合） -->
+    <header class="px-3xl py-lg border-b border-outline bg-surface flex flex-wrap items-center justify-between gap-xl">
+      <!-- 左侧：标题 + 同步微状态 + 编辑风下划线对象切换 Tab -->
+      <div class="flex flex-wrap items-center gap-2xl">
+        <div class="flex items-center gap-md">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tracking-tight">工作管理</h1>
+          <span class="inline-flex items-center gap-xs font-body text-label-md text-on-surface-secondary">
+            <span class="w-1.5 h-1.5 rounded-full bg-moss-green shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">已保存在本机</span>
+          </span>
+        </div>
+
+        <nav aria-label="工作管理对象类型" class="flex items-center gap-xl">
+          <a href="#todos" aria-current="page" class="pb-xs border-b-2 border-primary font-body text-body-sm text-on-surface flex items-center gap-xs">
+            <span data-design-text-token="body-sm">待办</span>
+            <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-primary tabular-nums">12</span>
+          </a>
+          <a href="#projects" class="pb-xs border-b-2 border-transparent font-body text-body-sm text-on-surface-secondary hover:text-on-surface flex items-center gap-xs transition-colors duration-state-change">
+            <span data-design-text-token="body-sm">项目</span>
+            <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">3</span>
+          </a>
+          <a href="#goals" class="pb-xs border-b-2 border-transparent font-body text-body-sm text-on-surface-secondary hover:text-on-surface flex items-center gap-xs transition-colors duration-state-change">
+            <span data-design-text-token="body-sm">目标</span>
+            <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">2</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- 右侧：视图切换器（列表 | 时间轴）+ 搜索框 + 主按钮 -->
+      <div class="flex items-center gap-md">
+        <div role="tablist" aria-label="工作管理视图" class="inline-flex items-center rounded-md bg-surface-panel p-xs border border-outline">
+          <button role="tab" aria-selected="true" type="button" class="px-md py-xs rounded-sm bg-surface-card text-on-surface font-label text-label-md transition-colors duration-tab-switch">
+            <span data-design-text-token="label-md">列表</span>
+          </button>
+          <button role="tab" aria-selected="false" type="button" class="px-md py-xs rounded-sm text-on-surface-secondary font-label text-label-md transition-colors duration-tab-switch hover:text-on-surface">
+            <span data-design-text-token="label-md">时间轴</span>
+          </button>
+        </div>
+
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-secondary absolute left-md pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" aria-label="搜索待办或项目" placeholder="搜索待办、项目…" class="w-48 pl-3xl pr-md py-xs rounded-md bg-surface-card border border-outline font-body text-body-sm text-on-surface placeholder:text-on-surface-tertiary focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-xs rounded-md bg-on-surface text-surface-card px-lg py-sm font-label text-label-md transition-colors duration-state-change hover:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md">新建待办</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 左右分栏主工作区（左 52% 分组列表 + 右 48% 文档式详情面板） -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-[52fr_48fr] min-h-0">
+
+      <!-- 左栏：分组列表区 (52%) -->
+      <section class="flex flex-col border-b lg:border-b-0 lg:border-r border-outline bg-surface">
+        <!-- 顶部极轻筛选栏 -->
+        <div class="px-3xl py-md border-b border-outline flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-xs">
+            <button type="button" class="px-md py-xs rounded-sm bg-surface-panel text-on-surface font-label text-label-md">
+              <span data-design-text-token="label-md">全部</span>
+            </button>
+            <button type="button" class="px-md py-xs rounded-sm text-on-surface-secondary hover:bg-surface-panel font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">进行中</span>
+            </button>
+            <button type="button" class="px-md py-xs rounded-sm text-on-surface-secondary hover:bg-surface-panel font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">受阻</span>
+            </button>
+            <button type="button" class="px-md py-xs rounded-sm text-on-surface-secondary hover:bg-surface-panel font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">未开始</span>
+            </button>
+          </div>
+
+          <label class="inline-flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" class="w-3.5 h-3.5 rounded-sm border-outline text-primary focus:ring-primary bg-surface-card">
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary tabular-nums">显示已完成 (4)</span>
+          </label>
+        </div>
+
+        <!-- 分组任务列表 -->
+        <div class="flex-1 flex flex-col divide-y divide-outline">
+
+          <!-- 分组 1：Reading companion (#4A6586) -->
+          <div class="flex flex-col">
+            <div class="px-3xl py-sm bg-surface-panel-alt flex items-center justify-between border-b border-outline">
+              <div class="flex items-center gap-sm">
+                <span class="w-1.5 h-3.5 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Reading companion</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">3 项</span>
+            </div>
+
+            <ul class="divide-y divide-outline">
+              <!-- 选中行 -->
+              <li class="px-3xl py-md bg-surface-panel-alt border-l-2 border-primary flex items-center justify-between gap-lg cursor-pointer">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：补全 Reading companion 摘录双向链接索引" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">补全 Reading companion 摘录双向链接索引</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">55%</span>
+                  <span data-component-id="badge-status-progress" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-editorial-blue font-label text-label-md">
+                    <span data-design-text-token="label-md">进行中</span>
+                  </span>
+                </div>
+              </li>
+
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：排查 macOS 沙盒下 EPUB 解析流超时问题" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">排查 macOS 沙盒下 EPUB 解析流超时问题</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">30%</span>
+                  <span data-component-id="badge-status-blocked" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-amber font-label text-label-md">
+                    <span data-design-text-token="label-md">受阻</span>
+                  </span>
+                </div>
+              </li>
+
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：设计长文批注导出 Markdown 模板" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">设计长文批注导出 Markdown 模板</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-component-id="badge-status-todo" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-on-surface-secondary font-label text-label-md">
+                    <span data-design-text-token="label-md">未开始</span>
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 分组 2：Personal site refresh (#693D2D) -->
+          <div class="flex flex-col">
+            <div class="px-3xl py-sm bg-surface-panel-alt flex items-center justify-between border-b border-outline">
+              <div class="flex items-center gap-sm">
+                <span class="w-1.5 h-3.5 rounded-full bg-caramel-brown shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Personal site refresh</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">2 项</span>
+            </div>
+
+            <ul class="divide-y divide-outline">
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：重构个人网站归档页排版与字体回退规则" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">重构个人网站归档页排版与字体回退规则</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">70%</span>
+                  <span data-component-id="badge-status-progress" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-editorial-blue font-label text-label-md">
+                    <span data-design-text-token="label-md">进行中</span>
+                  </span>
+                </div>
+              </li>
+
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：补齐 RSS 全文输出与脚注样式" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">补齐 RSS 全文输出与脚注样式</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-component-id="badge-status-todo" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-on-surface-secondary font-label text-label-md">
+                    <span data-design-text-token="label-md">未开始</span>
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 分组 3：未关联项目 -->
+          <div class="flex flex-col">
+            <div class="px-3xl py-sm bg-surface-panel-alt flex items-center justify-between border-b border-outline">
+              <div class="flex items-center gap-sm">
+                <span class="w-1.5 h-3.5 rounded-full bg-on-surface-tertiary shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface-secondary">未关联项目</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">2 项</span>
+            </div>
+
+            <ul class="divide-y divide-outline">
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：整理 2026 Q4 书单与年度十佳长文批注" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">整理 2026 Q4 书单与年度十佳长文批注</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-component-id="badge-status-todo" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-on-surface-secondary font-label text-label-md">
+                    <span data-design-text-token="label-md">未开始</span>
+                  </span>
+                </div>
+              </li>
+
+              <li class="px-3xl py-md hover:bg-surface-panel-alt flex items-center justify-between gap-lg cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <button type="button" role="checkbox" aria-checked="false" aria-label="完成：归档本地 Obsidian 附件冗余图片" class="w-4 h-4 rounded-full border border-on-surface-secondary bg-surface-card shrink-0 hover:border-primary"></button>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">归档本地 Obsidian 附件冗余图片</span>
+                </div>
+                <div class="flex items-center gap-md shrink-0">
+                  <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface-secondary tabular-nums">40%</span>
+                  <span data-component-id="badge-status-progress" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-sm py-xs rounded-sm bg-surface-panel text-editorial-blue font-label text-label-md">
+                    <span data-design-text-token="label-md">进行中</span>
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 右栏：象牙纸白 #FFFDF8 三段式详情流 (48%) -->
+      <aside class="bg-surface-card p-2xl flex flex-col gap-xl">
+
+        <!-- 段落 1：抬头与紧凑 2x2 元数据网格 -->
+        <div class="flex flex-col gap-lg">
+          <div class="flex items-start justify-between gap-lg">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="inline-flex items-center self-start px-sm py-xs rounded-sm bg-surface-panel text-on-surface-secondary font-label text-label-md">待办</span>
+              <h2 data-design-text-token="headline-lg" class="font-body text-headline-lg text-on-surface text-balance">补全 Reading companion 摘录双向链接索引</h2>
+            </div>
+
+            <div class="flex items-center gap-sm shrink-0">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">已保存</span>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="关闭详情面板" class="inline-flex items-center justify-center w-8 h-8 rounded-md border border-outline bg-surface-card text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 紧凑 2x2 元数据网格 -->
+          <div class="rounded-card bg-surface-panel-alt border border-outline p-lg grid grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">状态</span>
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-editorial-blue">进行中</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">所属项目</span>
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-label text-body-sm text-on-surface">Reading companion</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">关联目标</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">建立个人知识库与站点双端发布流</span>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary">进度</span>
+                <div class="flex items-center gap-sm">
+                  <span data-design-text-token="mono-metric" class="font-mono text-mono-metric text-on-surface tabular-nums">55%</span>
+                  <button type="button" class="font-label text-label-md text-primary hover:underline">
+                    <span data-design-text-token="label-md">更新</span>
+                  </button>
+                </div>
+              </div>
+              <div class="w-full h-1 bg-surface-panel rounded-full overflow-hidden">
+                <div class="h-full bg-editorial-blue rounded-full" style="width: 55%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 段落 2：Markdown 正文区 -->
+        <section class="flex flex-col gap-md pt-md border-t border-outline">
+          <div class="flex items-center justify-between">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">说明与验收清单</h3>
+            <button type="button" class="inline-flex items-center gap-xs rounded-sm px-sm py-xs font-label text-label-md text-on-surface-secondary hover:text-primary hover:bg-surface-panel transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">edit</span>
+              <span data-design-text-token="label-md">编辑</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-md max-w-prose">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary text-pretty">
+              为阅读伴侣中的每条高亮摘录建立稳定的双向引用索引，支持从笔记卡片直接回跳至原书章节位置，并在本地增量同步时保持引用关系不丢失。
+            </p>
+            <ul class="flex flex-col gap-sm">
+              <li class="flex items-center gap-sm font-body text-body-sm text-on-surface-secondary">
+                <span class="material-symbols-outlined text-[16px] text-moss-green" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-sm" class="line-through">完成 SQLite FTS5 索引表结构迁移与中文分词测试</span>
+              </li>
+              <li class="flex items-center gap-sm font-body text-body-sm text-on-surface">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm">补全跨文档引用解析器与悬停预览数据接口</span>
+              </li>
+              <li class="flex items-center gap-sm font-body text-body-sm text-on-surface">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm">验证 500+ 摘录规模下的冷启动索引构建耗时（&lt; 200ms）</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 段落 3：底部关联与进展时间流 -->
+        <section class="flex flex-col gap-lg pt-md border-t border-outline">
+          <!-- 关联项 -->
+          <div class="flex flex-col gap-sm">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">关联项</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <a href="#project" class="rounded-md bg-surface-panel-alt border border-outline px-md py-sm flex items-center justify-between gap-sm hover:bg-surface-panel transition-colors duration-state-change">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Reading companion</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary shrink-0">项目</span>
+              </a>
+
+              <a href="#doc" class="rounded-md bg-surface-panel-alt border border-outline px-md py-sm flex items-center justify-between gap-sm hover:bg-surface-panel transition-colors duration-state-change">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-secondary shrink-0" aria-hidden="true">description</span>
+                  <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface truncate">摘录索引 Schema 设计.md</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-secondary shrink-0">文档</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- 进展记录竖向微时间线（空心圆点 ○ = 本人，实心圆点 ● = Agent） -->
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">进展记录</h3>
+              <div class="flex items-center gap-md font-body text-label-sm text-on-surface-secondary">
+                <span class="inline-flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full border border-on-surface bg-surface-card" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">本人</span>
+                </span>
+                <span class="inline-flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-on-surface" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Agent</span>
+                </span>
+              </div>
+            </div>
+
+            <ol class="flex flex-col gap-md border-l border-outline ml-xs pl-lg">
+              <li class="relative flex flex-col gap-xs">
+                <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full border border-on-surface bg-surface-card" aria-hidden="true"></span>
+                <div class="flex items-center gap-sm">
+                  <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">12月14日 19:20</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-panel text-on-surface-secondary font-body text-label-sm">本人</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">完成本地 SQLite FTS5 索引表结构迁移，确认中文分词检索延迟低于 18ms。</p>
+              </li>
+
+              <li class="relative flex flex-col gap-xs">
+                <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-on-surface" aria-hidden="true"></span>
+                <div class="flex items-center gap-sm">
+                  <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">12月14日 14:05</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-panel text-editorial-blue font-label text-label-sm">Claude Code</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">生成双向链接解析单元测试 14 项并修复循环引用边界情况。</p>
+              </li>
+
+              <li class="relative flex flex-col gap-xs">
+                <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-on-surface" aria-hidden="true"></span>
+                <div class="flex items-center gap-sm">
+                  <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">12月12日 21:40</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-0.5 rounded-sm bg-surface-panel text-moss-green font-label text-label-sm">Codex</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">梳理摘录卡片 URI 映射规范，输出 link-resolver 模块草案。</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+      </aside>
+    </main>
+
+  </div>
+
+
+</body></html>

@@ -184,6 +184,7 @@ import { useMobileMakerTransport } from '@/device-link/useMobileMakerTransport';
 import { findRemoteHistoryView, useRemoteHistoryView } from '@/session/remoteHistoryView';
 import { HistoryViewHandoff, historyAfter, isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
 import { SideChatsSheet } from '@/session/SideChatsSheet';
+import { PiSessionTreeSheet } from '@/session/PiSessionTreeSheet';
 import { useSideChatCount } from '@/session/useSideChatCount';
 import { SessionTaskLayout, type SessionTaskChrome } from '@/session/SessionTaskLayout';
 import { buildMobileSessionRenderWindow } from '@/session/mobileHistoryRender';
@@ -1547,10 +1548,16 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   const [menuInitialView, setMenuInitialView] = useState<SessionMenuView>('menu');
   const [sideChatsOpen, setSideChatsOpen] = useState(false);
   const [sideChatsPendingOpen, setSideChatsPendingOpen] = useState(false);
+  const [piTreeOpen, setPiTreeOpen] = useState(false);
+  const [piTreePendingOpen, setPiTreePendingOpen] = useState(false);
+  const [piThinkingOverride, setPiThinkingOverride] = useState<boolean | null>(null);
   const sideChatCreatingRef = useRef(false);
   useEffect(() => {
     setSideChatsOpen(false);
     setSideChatsPendingOpen(false);
+    setPiTreeOpen(false);
+    setPiTreePendingOpen(false);
+    setPiThinkingOverride(null);
   }, [deviceId, sessionId]);
   const [sessionSearchPendingOpen, setSessionSearchPendingOpen] = useState(false);
   // inline 排队区:展开操作行的条目(同时只展开一条;null=全收起)。
@@ -3261,11 +3268,15 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
       setSideChatsPendingOpen(false);
       setSideChatsOpen(true);
     }
+    if (piTreePendingOpen) {
+      setPiTreePendingOpen(false);
+      setPiTreeOpen(true);
+    }
     if (sessionSearchPendingOpen) {
       setSessionSearchPendingOpen(false);
       setSearchOpen(true);
     }
-  }, [sessionSearchPendingOpen, sideChatsPendingOpen]);
+  }, [piTreePendingOpen, sessionSearchPendingOpen, sideChatsPendingOpen]);
   const measureSendButtonTarget = useCallback(() => {
     sendButtonRef.current?.measureInWindow((x, y, width, height) => {
       sendButtonFrameRef.current = { x, y, width, height };
@@ -10540,6 +10551,28 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
               setSideChatsPendingOpen(true);
               setSettingsOpen(false);
             } : undefined}
+            onOpenBranches={currentSession.agentKind === 'pi' && !currentSession.remoteHostId && !sessionManagedByHost && !currentSession.pendingLocalCreation ? () => {
+              setPiTreePendingOpen(true);
+              setSettingsOpen(false);
+            } : undefined}
+            onCompactContext={
+              !sessionManagedByHost && !currentSession.pendingLocalCreation && !isSharedTaskPeer(deviceId)
+              && (currentSession.agentKind === 'cc' || (currentSession.agentKind === 'pi' && !currentSession.remoteHostId))
+                ? () => {
+                    void runControlAction(
+                      () => currentSession.agentKind === 'pi'
+                        ? maker.compactSession(sessionId).then(() => undefined)
+                        : maker.input.compact(sessionId).then(() => undefined),
+                    );
+                  }
+                : undefined
+            }
+            compactDisabled={controlBusy || (currentSession.agentKind === 'pi' && remoteSessionStore.isSessionRunning(sessionId))}
+            thinkingEnabled={currentSession.agentKind === 'pi' ? (piThinkingOverride ?? currentSession.effort !== 'off') : undefined}
+            onToggleThinkingEnabled={currentSession.agentKind === 'pi' && !sessionManagedByHost && !currentSession.pendingLocalCreation ? (enabled) => {
+              setPiThinkingOverride(enabled);
+              void runControlAction(() => maker.setThinkingEnabled(sessionId, enabled));
+            } : undefined}
             tagDeviceId={deviceId}
             onLeaveSharing={() => void sharedTaskExit.leave()}
             leavingSharing={sharedTaskExit.busy}
@@ -10619,6 +10652,23 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
           session={currentSession} maker={maker} onClose={() => setSideChatsOpen(false)}
           onCreate={() => createSideChat()} onSelect={openSideChat} />
           ) : null}
+        {currentSession?.agentKind === 'pi' && !currentSession.remoteHostId ? (
+          <PiSessionTreeSheet
+            key={`pi-tree:${deviceId}:${sessionId}`}
+            visible={piTreeOpen}
+            sessionId={sessionId}
+            maker={maker}
+            disabledReason={remoteSessionStore.isSessionRunning(sessionId) ? t('session.menu.branchRunningBlocked') : null}
+            onClose={() => setPiTreeOpen(false)}
+            onNavigated={async (draftText) => {
+              setPiTreeOpen(false);
+              if (draftText && draftText.trim()) {
+                applyComposerDocument(textComposerDocument(draftText));
+              }
+              await requestSync({ reason: 'manual', replaceMessages: true });
+            }}
+          />
+        ) : null}
         <SessionSearchSheet
           activeIndex={activeSearchIndex}
           hasOlderMessages={hasOlderMessages && !isScheduleDetail}
@@ -10827,7 +10877,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
               currentSelection: { agentKind: sessionAgentKind, activeModelId: currentSession.model, selectedProviderId: currentSession.providerId ?? null, selectedEffort: currentSession.effort ?? '', selectedFastMode: currentSession.fastMode ?? false,
                     },
               scope: JSON.stringify([auth.user?.id, deviceId, orcaRemoteAgentDeviceId]),
-              agents: sessionAgentSwitchSupported ? ['claude-code','codex','pi'] : [sessionAgentKind],
+              agents: sessionAgentSwitchSupported ? ['claude-code','codex','pi','antigravity'] : [sessionAgentKind],
               loadCapabilities: async (agent) => {
                 const result = normalizeMobileAgentCapabilities(await loadComposerAgentCapabilities(agent));
                 if (!result) throw new Error('Capabilities unavailable');

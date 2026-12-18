@@ -191,3 +191,11 @@ it('keeps the selected shared location in the complete route', async () => {
   await h.picker.unified.onSelect({ agent: 'codex', modelId: 'gpt-6', providerId: 'openai:second', effort: 'high', fast: true }, { deviceId: 'share:one' });
   expect(select).toHaveBeenCalledWith({ ...route, agentDeviceId: 'share:one' });
 });
+
+// Regression: Antigravity routes configured on Desktop must round-trip without emptying the companion chain.
+it('preserves antigravity routes in CompanionModelChain without dropping the chain', async () => {
+  const agyRoute = { harness: 'antigravity' as const, model: 'gemini-3-pro', providerId: 'antigravity', effort: 'high', fastMode: false };
+  await render('remote-mac', [agyRoute]);
+  expect(node.textContent).toContain('gemini-3-pro');
+  expect(node.textContent).toContain('Antigravity');
+});

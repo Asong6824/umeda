@@ -394,7 +394,8 @@
         "all": "すべて",
         "cc": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "filterLastActivityHeading": "最終アクティビティ",
       "filterLastActivity": {
@@ -453,7 +454,8 @@
           "all": "すべて",
           "cc": "Claude Code",
           "codex": "Codex",
-          "pi": "Pi"
+          "pi": "Pi",
+          "antigravity": "Antigravity"
         },
         "lastActivity": {
           "1d": "1日",

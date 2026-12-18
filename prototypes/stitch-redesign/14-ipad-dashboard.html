@@ -1,0 +1,546 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPadOS · 数据看板（常驻导航 + Nothing 暖纸版） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .font-doto {
+      font-family: 'Doto', 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .paper-dot-subtle {
+      background-image: radial-gradient(rgba(94, 87, 74, 0.1) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- iPadOS 极简状态栏 -->
+    <div class="h-7 px-6 bg-surface border-b border-outline flex items-center justify-between text-label-sm font-mono text-on-surface-secondary tabular-nums shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-on-surface font-medium">12:36</span>
+        <span>12月15日 周二</span>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
+        <span>88%</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_5_bar</span>
+      </div>
+    </div>
+
+    <!-- iPadOS 双栏主体：左侧 220pt 常驻主导航 + 右侧 974pt Nothing 暖纸 Bento 矩阵 -->
+    <div class="flex-1 grid grid-cols-[220px_1fr] min-h-0">
+
+      <!-- 左栏：220pt 常驻主导航（暖石面 #EFECE4 + 1px 右分割线） -->
+      <aside aria-label="主导航" class="bg-surface-panel border-r border-outline p-4 flex flex-col justify-between gap-6">
+        <div class="flex flex-col gap-5">
+          <div class="flex items-center justify-between pl-2">
+            <span class="font-headline text-[18px] font-semibold text-on-surface tracking-tight">Umeda</span>
+            <button type="button" aria-label="收起侧栏" title="收起侧栏" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card transition-colors">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dock_to_left</span>
+            </button>
+          </div>
+
+          <nav class="flex flex-col gap-1">
+            <a href="#workbench" aria-current="page" class="min-h-[44px] px-3 rounded-xl bg-surface-card border border-outline text-on-surface font-body text-body-sm font-medium flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">space_dashboard</span>
+              <span>数据看板</span>
+            </a>
+            <a href="#work" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span>工作管理</span>
+            </a>
+            <a href="#kos" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hub</span>
+              <span>知识库</span>
+            </a>
+            <a href="#bookshelf" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+              <span>书架</span>
+            </a>
+            <a href="#remote" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">terminal</span>
+              <span>远程任务</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="pt-3 border-t border-outline flex flex-col gap-2">
+          <a href="#settings" class="min-h-[44px] px-3 rounded-xl text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/60 font-body text-body-sm flex items-center gap-3 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span>设置</span>
+          </a>
+          <div class="px-3 py-1 flex items-center justify-between">
+            <span class="font-body text-label-sm text-on-surface-secondary">本机已同步</span>
+            <div class="flex items-center gap-0.5" role="img" aria-label="信号 5 格满">
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧主画布：无分区标题，严格等宽 14px 间距，18px 圆角 Nothing 暖纸 Bento 矩阵 -->
+      <main class="bg-surface p-5 flex flex-col justify-between gap-4 overflow-y-auto">
+        <div class="grid grid-cols-12" style="gap: 14px;">
+
+          <!-- 第 1 行：此刻 (4) + 未完成待办 (4) + 时间进度 (4) -->
+          <section class="col-span-4 bg-surface-card border border-outline p-4 paper-dot-subtle flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">此刻</span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">W51</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-doto text-[38px] leading-none font-bold text-on-surface">12:36</span>
+              <span class="font-doto text-[20px] leading-none font-semibold text-on-surface-secondary">31</span>
+            </div>
+            <div id="ipad-halfhour-track" class="flex flex-col gap-1.5"></div>
+            <div class="rounded-xl bg-surface-panel px-3 py-2 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #B4502C;" aria-hidden="true"></span>
+              <span class="font-body text-label-sm text-on-surface truncate">聚焦：补全摘录双向链接索引</span>
+            </div>
+          </section>
+
+          <section class="col-span-4 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-2" style="border-radius: 18px;">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">未完成待办</span>
+              <a href="#work" class="font-label text-label-sm text-primary hover:underline">全部 12 →</a>
+            </div>
+            <div class="flex flex-col divide-y divide-outline">
+              <a href="#t1" class="min-h-[44px] py-1.5 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0"></span>
+                  <span class="font-body text-body-sm text-on-surface truncate">补全摘录双向链接索引</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-surface-panel font-label text-label-sm text-editorial-blue shrink-0">进行中</span>
+              </a>
+              <a href="#t2" class="min-h-[44px] py-1.5 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-editorial-blue shrink-0"></span>
+                  <span class="font-body text-body-sm text-on-surface truncate">排查沙盒 EPUB 解析超时</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-surface-card border border-outline font-label text-label-sm text-primary shrink-0">受阻</span>
+              </a>
+              <a href="#t3" class="min-h-[44px] py-1.5 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-caramel-brown shrink-0"></span>
+                  <span class="font-body text-body-sm text-on-surface truncate">重构归档页排版与字体回退</span>
+                </span>
+                <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums shrink-0">70%</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="col-span-4 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">时间进度</span>
+            <div id="ipad-time-beads" class="flex flex-col gap-3"></div>
+          </section>
+
+          <!-- 第 2 行：工作脉动 (7) + 目标概览 & 活跃项目 (5) -->
+          <section class="col-span-7 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">工作脉动 · 近 10 周</span>
+              <span class="px-2 py-0.5 rounded-md bg-surface-panel font-label text-label-sm text-primary">1 项停滞 &gt; 5 天</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-xl bg-surface-panel-alt px-3 py-2 flex items-baseline justify-between">
+                <span class="font-body text-label-sm text-on-surface-secondary">新建</span>
+                <span class="font-doto text-[24px] font-bold text-editorial-blue">24</span>
+              </div>
+              <div class="rounded-xl bg-surface-panel-alt px-3 py-2 flex items-baseline justify-between">
+                <span class="font-body text-label-sm text-on-surface-secondary">完成</span>
+                <span class="font-doto text-[24px] font-bold text-moss-green">18</span>
+              </div>
+              <div class="rounded-xl bg-surface-panel-alt px-3 py-2 flex items-baseline justify-between">
+                <span class="font-body text-label-sm text-on-surface-secondary">更新</span>
+                <span class="font-doto text-[24px] font-bold text-primary">47</span>
+              </div>
+            </div>
+            <div id="ipad-pulse-bars" class="h-20 grid grid-cols-10 gap-2 items-end"></div>
+          </section>
+
+          <section class="col-span-5 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">目标概览 &amp; 活跃项目</span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">H2 · 62%</span>
+            </div>
+            <div class="rounded-xl bg-surface-panel-alt p-3 flex flex-col gap-1.5">
+              <span class="font-body text-body-sm text-on-surface font-medium">建立个人知识库与站点双端发布流</span>
+              <div class="h-1.5 rounded-full bg-surface-panel overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 62%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-label-sm">
+                  <span class="text-on-surface">Reading companion</span>
+                  <span class="font-mono text-on-surface-secondary tabular-nums">55%</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-surface-panel overflow-hidden">
+                  <div class="h-full rounded-full bg-editorial-blue" style="width: 55%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-label-sm">
+                  <span class="text-on-surface">Personal site refresh</span>
+                  <span class="font-mono text-on-surface-secondary tabular-nums">70%</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-surface-panel overflow-hidden">
+                  <div class="h-full rounded-full bg-caramel-brown" style="width: 70%;"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 第 3 行：资料更新 (6) + 知识 (3) + 审阅 (3) -->
+          <section class="col-span-6 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-2.5" style="border-radius: 18px;">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">资料更新 · 近 24 周</span>
+              <span class="font-mono text-label-sm text-primary tabular-nums">12月14日 · 4 篇</span>
+            </div>
+            <div id="ipad-heatmap"></div>
+          </section>
+
+          <section class="col-span-3 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">知识资产</span>
+            <div class="grid grid-cols-2 gap-y-3 gap-x-2">
+              <div class="flex flex-col">
+                <span class="font-doto text-[24px] leading-none font-bold text-on-surface">128</span>
+                <span class="font-body text-label-sm text-on-surface-secondary mt-1">卡片</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-doto text-[24px] leading-none font-bold text-on-surface">06</span>
+                <span class="font-body text-label-sm text-on-surface-secondary mt-1">白板</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-doto text-[24px] leading-none font-bold text-on-surface">42</span>
+                <span class="font-body text-label-sm text-on-surface-secondary mt-1">资料</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-doto text-[24px] leading-none font-bold text-on-surface">89</span>
+                <span class="font-body text-label-sm text-on-surface-secondary mt-1">日记</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="col-span-3 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">审阅队列</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-on-surface-secondary">AI 待审</span>
+                <span class="font-doto text-[28px] leading-tight font-bold" style="color: #B4502C;">03</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-on-surface-secondary">冲突</span>
+                <span class="font-doto text-[28px] leading-tight font-bold text-on-surface">00</span>
+              </div>
+            </div>
+            <a href="#review" class="h-9 rounded-xl bg-surface-panel hover:bg-primary-soft font-label text-label-sm text-on-surface flex items-center justify-center transition-colors">处理队列 →</a>
+          </section>
+
+          <!-- 第 4 行：服务状态 (4) + 云端占用 (8) -->
+          <section class="col-span-4 bg-surface-card border border-outline p-4 flex flex-col justify-between gap-3" style="border-radius: 18px;">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">服务状态</span>
+              <div class="flex items-center gap-0.5" role="img" aria-label="信号 5 格满">
+                <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+                <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+                <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+                <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+                <span class="w-1 h-2.5 rounded-full bg-moss-green"></span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5 font-body text-label-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface-secondary">本地 SQLite</span>
+                <span class="font-mono text-moss-green">14 ms</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface-secondary">双链全文索引</span>
+                <span class="font-mono text-moss-green">就绪</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface-secondary">iCloud 增量同步</span>
+                <span class="font-mono text-on-surface-secondary tabular-nums">13:24</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="col-span-8 bg-surface-card border border-outline p-4 flex items-center gap-6" style="border-radius: 18px;">
+            <div id="ipad-storage-gauge" class="w-24 h-24 shrink-0 relative flex items-center justify-center">
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span class="font-doto text-[16px] leading-none font-bold text-on-surface">142.8</span>
+                <span class="font-mono text-[10px] text-on-surface-secondary mt-0.5">MB</span>
+              </div>
+            </div>
+            <div class="flex-1 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">云端占用 · 100 刻度表盘</span>
+                <button type="button" class="px-3 py-1.5 rounded-full bg-surface-panel hover:bg-primary-soft font-label text-label-sm text-primary transition-colors">释放空间</button>
+              </div>
+              <div class="grid grid-cols-2 gap-4 font-body text-label-sm pt-1">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 text-on-surface-secondary"><span class="w-2 h-2 rounded-full bg-editorial-blue"></span>有效数据</span>
+                  <span class="font-mono text-on-surface tabular-nums">118.4 MB</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 text-on-surface-secondary"><span class="w-2 h-2 rounded-full bg-primary"></span>历史快照</span>
+                  <span class="font-mono text-on-surface tabular-nums">24.4 MB</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- iPadOS Home Indicator -->
+        <div class="w-36 h-1 rounded-full bg-on-surface mx-auto opacity-80 shrink-0" aria-hidden="true"></div>
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var track = document.getElementById('ipad-halfhour-track');
+      if (track) {
+        var nowIdx = 25;
+        for (var r = 0; r < 2; r++) {
+          var rowEl = document.createElement('div');
+          rowEl.className = 'grid gap-1 items-center';
+          rowEl.style.gridTemplateColumns = 'repeat(24, minmax(0, 1fr))';
+          for (var c = 0; c < 24; c++) {
+            var idx = r * 24 + c;
+            var dot = document.createElement('span');
+            if (idx === nowIdx) {
+              dot.className = 'w-2 h-2 rounded-full mx-auto ring-2 ring-primary-soft';
+              dot.style.backgroundColor = '#B4502C';
+            } else if (idx < nowIdx) {
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-on-surface-secondary mx-auto';
+            } else {
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-outline mx-auto';
+            }
+            rowEl.appendChild(dot);
+          }
+          track.appendChild(rowEl);
+        }
+      }
+
+      var beads = document.getElementById('ipad-time-beads');
+      if (beads) {
+        var rows = [
+          { label: '年', pct: 88, filled: 14 },
+          { label: '月', pct: 48, filled: 8 },
+          { label: '周', pct: 28, filled: 4 },
+          { label: '日', pct: 52, filled: 8 }
+        ];
+        rows.forEach(function (r) {
+          var line = document.createElement('div');
+          line.className = 'flex items-center justify-between gap-2';
+          var lbl = document.createElement('span');
+          lbl.className = 'font-body text-label-sm text-on-surface-secondary w-4 shrink-0';
+          lbl.textContent = r.label;
+          line.appendChild(lbl);
+
+          var grid = document.createElement('div');
+          grid.className = 'flex-1 grid gap-1 items-center';
+          grid.style.gridTemplateColumns = 'repeat(16, minmax(0, 1fr))';
+          for (var i = 0; i < 16; i++) {
+            var b = document.createElement('span');
+            b.className = 'w-1.5 h-1.5 rounded-full mx-auto ' + (i < r.filled ? 'bg-on-surface' : 'bg-outline');
+            grid.appendChild(b);
+          }
+          line.appendChild(grid);
+
+          var pct = document.createElement('span');
+          pct.className = 'font-mono text-label-sm text-on-surface-secondary tabular-nums w-8 text-right shrink-0';
+          pct.textContent = r.pct + '%';
+          line.appendChild(pct);
+          beads.appendChild(line);
+        });
+      }
+
+      var pulse = document.getElementById('ipad-pulse-bars');
+      if (pulse) {
+        var weeks = [
+          { w: 'W43', n: 2, c: 2, u: 4 },
+          { w: 'W44', n: 3, c: 2, u: 5 },
+          { w: 'W45', n: 3, c: 2, u: 5 },
+          { w: 'W46', n: 4, c: 3, u: 6 },
+          { w: 'W47', n: 2, c: 2, u: 4 },
+          { w: 'W48', n: 5, c: 4, u: 7 },
+          { w: 'W49', n: 3, c: 3, u: 8 },
+          { w: 'W50', n: 4, c: 2, u: 5 },
+          { w: 'W51', n: 2, c: 1, u: 6 },
+          { w: 'W52', n: 4, c: 3, u: 6 }
+        ];
+        weeks.forEach(function (wk) {
+          var col = document.createElement('div');
+          col.className = 'flex flex-col items-center gap-1 h-full justify-end';
+          var stack = document.createElement('div');
+          stack.className = 'w-3.5 flex flex-col-reverse gap-0.5';
+          stack.innerHTML =
+            '<span class="w-full rounded-sm bg-editorial-blue" style="height:' + (wk.n * 3) + 'px"></span>' +
+            '<span class="w-full rounded-sm bg-moss-green" style="height:' + (wk.c * 3) + 'px"></span>' +
+            '<span class="w-full rounded-sm bg-primary" style="height:' + (wk.u * 2.5) + 'px"></span>';
+          var lbl = document.createElement('span');
+          lbl.className = 'font-mono text-[10px] text-on-surface-secondary tabular-nums';
+          lbl.textContent = wk.w;
+          col.appendChild(stack);
+          col.appendChild(lbl);
+          pulse.appendChild(col);
+        });
+      }
+
+      var hm = document.getElementById('ipad-heatmap');
+      if (hm) {
+        var svgNS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 432 108');
+        svg.setAttribute('class', 'w-full h-auto block');
+        var palette = ['#EFECE4', '#DFDBD2', '#C9A898', '#8C523C'];
+        for (var c = 0; c < 24; c++) {
+          for (var r = 0; r < 7; r++) {
+            var level = ((c * 7 + r * 3) % 5 === 0) ? 3 : (((c + r) % 4 === 0) ? 2 : (((c * r) % 3 === 1) ? 1 : 0));
+            if (c === 23 && r === 5) level = 3;
+            var circle = document.createElementNS(svgNS, 'circle');
+            circle.setAttribute('cx', String(9 + c * 18));
+            circle.setAttribute('cy', String(9 + r * 15));
+            circle.setAttribute('r', '4.5');
+            circle.setAttribute('fill', palette[level]);
+            if (c === 23 && r === 5) {
+              circle.setAttribute('stroke', '#1B1A17');
+              circle.setAttribute('stroke-width', '1.5');
+            }
+            svg.appendChild(circle);
+          }
+        }
+        hm.appendChild(svg);
+      }
+
+      var gauge = document.getElementById('ipad-storage-gauge');
+      if (gauge) {
+        var svgNS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('class', 'w-full h-full');
+        for (var i = 0; i < 100; i++) {
+          var angle = (i * 3.6 - 90) * Math.PI / 180;
+          var r1 = 38;
+          var r2 = (i % 10 === 0) ? 46 : 44;
+          var line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', (50 + r1 * Math.cos(angle)).toFixed(2));
+          line.setAttribute('y1', (50 + r1 * Math.sin(angle)).toFixed(2));
+          line.setAttribute('x2', (50 + r2 * Math.cos(angle)).toFixed(2));
+          line.setAttribute('y2', (50 + r2 * Math.sin(angle)).toFixed(2));
+          line.setAttribute('stroke-width', (i % 10 === 0) ? '1.3' : '0.9');
+          line.setAttribute('stroke', i < 58 ? '#4A6586' : (i < 72 ? '#8C523C' : '#DFDBD2'));
+          svg.appendChild(line);
+        }
+        gauge.insertBefore(svg, gauge.firstChild);
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -19,15 +19,21 @@ const h = vi.hoisted(() => ({
   back: vi.fn(), push: vi.fn(), replace: vi.fn(), inject: vi.fn(), storage: new Map<string, string>(),
   reload: vi.fn(), library: null as null | { call: (input: unknown) => Promise<unknown>; service: { subscribe: (listener: () => void) => () => void } },
   width: 390,
+  navPersistent: false,
+  openMenu: vi.fn(),
+  stackHeaderMounted: false,
   workExecute: vi.fn(), workReplica: vi.fn(), workChanged: undefined as undefined | (() => void),
 }));
-vi.mock('react-native', () => ({
-  View: ({ children }: { children: unknown }) => children,
-  StyleSheet: { create: (value: unknown) => value },
-  Linking: { openURL: vi.fn() },
-  AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
-  useWindowDimensions: () => ({ width: 1194, height: 812, scale: 1, fontScale: 1 }),
-}));
+vi.mock('react-native', async () => {
+  const { createElement: hEl } = await import('react');
+  return {
+    View: ({ children, testID }: { children?: any; testID?: string }) => hEl('div', { 'data-testid': testID }, children),
+    StyleSheet: { create: (value: unknown) => value },
+    Linking: { openURL: vi.fn() },
+    AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+    useWindowDimensions: () => ({ width: 1194, height: 812, scale: 1, fontScale: 1 }),
+  };
+});
 vi.mock('@/platform/AdaptiveWindowContext', () => ({ useAdaptiveWindow: () => ({ width: h.width }) }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 vi.mock('react-native-webview', async () => {
@@ -44,15 +50,29 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => h.hasHistory, back: h.back, push: h.push, replace: h.replace }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }) }));
-vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack }: { onBack: () => void }) => { h.onBack = onBack; return null; } }));
-vi.mock('@/navigation/PrimaryNavigationContext', () => ({ usePrimaryNavigation: () => ({ registerLeaveGuard: (guard: (leave: () => void) => void) => {
-  h.leaveGuard = guard; return () => { if (h.leaveGuard === guard) h.leaveGuard = undefined; };
-} }) }));
-vi.mock('@/theme', () => ({ useTheme: () => ({ colors: {
-  surface: 'white', surfaceElevated: 'white', surfaceChip: '#eee', border: '#ccc',
-  textPrimary: '#111', textSecondary: '#555', textTertiary: '#777', textPlaceholder: '#999',
-  cta: '#111', ctaText: '#fff', statusAccent: '#e76', surfaceTranslucentSidebar: '#fafafa',
-}, mode: 'light' }) }));
+vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack }: { onBack: () => void }) => { h.stackHeaderMounted = true; h.onBack = onBack; return null; } }));
+vi.mock('@/session/HomeHeaderGlassButton', async () => {
+  const { createElement: hEl } = await import('react');
+  return { HomeHeaderGlassButton: ({ children, onPress, testID, accessibilityLabel }: any) => hEl('button', { onClick: onPress, 'data-testid': testID, 'aria-label': accessibilityLabel }, children) };
+});
+vi.mock('lucide-react-native', () => Object.fromEntries(['ChevronLeft', 'Menu', 'RefreshCw', 'Search'].map(name => [name, () => null])));
+vi.mock('@/navigation/PrimaryNavigationContext', () => ({ usePrimaryNavigation: () => ({
+  persistent: h.navPersistent,
+  openMenu: h.openMenu,
+  registerLeaveGuard: (guard: (leave: () => void) => void) => {
+    h.leaveGuard = guard; return () => { if (h.leaveGuard === guard) h.leaveGuard = undefined; };
+  },
+}) }));
+vi.mock('@/theme', async () => {
+  const tokens = await import('@/theme/tokens');
+  const colors = {
+    ...tokens.lightColors,
+    surface: 'white', surfaceElevated: 'white', surfaceChip: '#eee', border: '#ccc',
+    textPrimary: '#111', textSecondary: '#555', textTertiary: '#777', textPlaceholder: '#999',
+    cta: '#111', ctaText: '#fff', statusAccent: '#e76', surfaceTranslucentSidebar: '#fafafa',
+  };
+  return { ...tokens, useTheme: () => ({ colors, mode: 'light' }), useThemedStyles: (factory: any) => factory(colors) };
+});
 vi.mock('@/components/AppText', () => ({ Text: () => null }));
 vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async () => ({ kind: 'cancel' })) }));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ getActiveSelfHostedRelay: () => h.route }));
@@ -77,14 +97,15 @@ vi.mock('../../../../packages/kos-workbench/generated/mobile', () => ({ KOS_WORK
 import WorkbenchScreen from '@/vault/WorkbenchScreen';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-let root: Root;
+let host: HTMLDivElement, root: Root;
 beforeEach(async () => {
   h.push.mockClear(); h.hasHistory = false; h.back.mockClear(); h.replace.mockClear(); h.inject.mockClear(); h.storage.clear();
   h.library = null; h.reload.mockClear();
-  h.width = 390;
+  h.width = 390; h.navPersistent = false; h.openMenu.mockClear(); h.stackHeaderMounted = false;
   h.workExecute.mockReset(); h.workReplica.mockReset(); h.workChanged = undefined;
   h.route = { authMode: 'none', baseUrl: 'https://relay.invalid', relayId: 'relay' };
-  root = createRoot(document.createElement('div'));
+  host = document.createElement('div');
+  root = createRoot(host);
   await act(async () => root.render(createElement(WorkbenchScreen)));
 });
 afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
@@ -268,4 +289,56 @@ it('invalidates current work without content and discards a late old-route work 
   h.route = { authMode: 'none', baseUrl: 'https://other.invalid', relayId: 'other' };
   await act(async () => resolve({ items: [], next_after: null }));
   expect(h.inject).not.toHaveBeenCalled(); expect(h.push).not.toHaveBeenCalled();
+});
+
+// Unit / Stitch Bookshelf chrome: iPhone renders single-row native menu + search toggle bar
+// dispatching collapsible search into the WebView; iPad with persistent sidebar omits duplicate stack header.
+it('renders single-row native menu/search header on iPhone bookshelf and omits outer stack header on persistent iPad', async () => {
+  h.width = 390; h.navPersistent = false; h.stackHeaderMounted = false; h.inject.mockClear();
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'bookshelf' })));
+  expect(h.stackHeaderMounted).toBe(false);
+  expect(host.querySelector('[data-testid="bookshelf.phoneHeader"]')).not.toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="home.primaryMenu"]')!.click());
+  expect(h.openMenu).toHaveBeenCalledOnce();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="bookshelf.phoneSearchToggle"]')!.click());
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('umeda-bookshelf-toggle-search'));
+
+  h.width = 1024; h.navPersistent = true; h.stackHeaderMounted = false;
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'bookshelf' })));
+  expect(h.stackHeaderMounted).toBe(false);
+  expect(host.querySelector('[data-testid="bookshelf.phoneHeader"]')).toBeNull();
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"pad-wide"');
+});
+
+// Unit / Stitch Dashboard chrome: iPhone renders native menu + refresh header dispatching
+// umeda-dashboard-refresh; iPad with persistent sidebar omits outer stack header.
+it('renders native menu/refresh header on iPhone dashboard and omits outer stack header on persistent iPad', async () => {
+  h.width = 390; h.navPersistent = false; h.stackHeaderMounted = false; h.inject.mockClear();
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'dashboard' })));
+  expect(h.stackHeaderMounted).toBe(false);
+  expect(host.querySelector('[data-testid="dashboard.phoneHeader"]')).not.toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="home.primaryMenu"]')!.click());
+  expect(h.openMenu).toHaveBeenCalledOnce();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="dashboard.phoneRefresh"]')!.click());
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('umeda-dashboard-refresh'));
+
+  h.width = 1024; h.navPersistent = true; h.stackHeaderMounted = false;
+  await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'dashboard' })));
+  expect(h.stackHeaderMounted).toBe(false);
+  expect(host.querySelector('[data-testid="dashboard.phoneHeader"]')).toBeNull();
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"pad-wide"');
+});
+
+// Unit / Stitch KOS chrome: persistent iPad sidebar omits the duplicate outer stack header
+// so KOS topbar renders edge-to-edge alongside the sidebar, while iPhone retains SimpleStackHeader.
+it('omits outer stack header for KOS on persistent iPad while keeping stack header on compact iPhone', async () => {
+  h.width = 1024; h.navPersistent = true; h.stackHeaderMounted = false;
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  expect(h.stackHeaderMounted).toBe(false);
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"pad-wide"');
+
+  h.width = 390; h.navPersistent = false; h.stackHeaderMounted = false;
+  await act(async () => root.render(createElement(WorkbenchScreen)));
+  expect(h.stackHeaderMounted).toBe(true);
+  expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"phone"');
 });

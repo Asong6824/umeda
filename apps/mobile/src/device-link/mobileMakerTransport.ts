@@ -618,6 +618,7 @@ export interface MobileMakerTransport {
    *  被控端武装 live 会话并持久化 planModeEnabled,一次性消耗后经 sessions:patched 回流。 */
   setPlanMode(sessionId: string, enabled: boolean): Promise<void>;
   setFastMode(sessionId: string, enabled: boolean | 'ultrafast'): Promise<void>;
+  setThinkingEnabled(sessionId: string, enabled: boolean): Promise<void>;
   setExtraDirs(sessionId: string, dirs: string[]): Promise<void>;
   /** 被控端视角的模型单价表(只读;老被控端 CHANNEL_NOT_ALLOWED → 调用方隐藏价格)。 */
   getModelPricing(): Promise<MobileModelPricingMap | null>;
@@ -1343,6 +1344,8 @@ export function createMobileMakerTransport({
       call("maker:set-plan-mode", [sessionId, enabled]),
     setFastMode: (sessionId, enabled) =>
       call("maker:set-fast-mode", [sessionId, enabled]),
+    setThinkingEnabled: (sessionId, enabled) =>
+      call("maker:set-thinking-enabled", [sessionId, enabled]),
     setExtraDirs: (sessionId, dirs) =>
       call("maker:set-extra-dirs", [sessionId, dirs]),
     getModelPricing: () => call("maker:usage:model-pricing"),

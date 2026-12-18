@@ -832,15 +832,17 @@ export default function SettingsScreen() {
           </SettingsGroup>
         ) : null}
 
-        <SettingsGroup title={t('sharedTask.title')}>
-          <ActionInfoRow
-            accessibilityLabel={t('sharedTask.manageSharing')}
-            label={t('sharedTask.manageSharing')}
-            value=""
-            onPress={() => router.push({ pathname: '/shared-session', params: { mode: 'manage' } })}
-            testID="settings.sharedTasks.row"
-          />
-        </SettingsGroup>
+        {!auth.isLocalMode ? (
+          <SettingsGroup title={t('sharedTask.title')}>
+            <ActionInfoRow
+              accessibilityLabel={t('sharedTask.manageSharing')}
+              label={t('sharedTask.manageSharing')}
+              value=""
+              onPress={() => router.push({ pathname: '/shared-session', params: { mode: 'manage' } })}
+              testID="settings.sharedTasks.row"
+            />
+          </SettingsGroup>
+        ) : null}
 
         {/* 显示模式:默认跟随系统,手动选择浅色 / 深色即持久化 override(恢复跟随系统 = 清除 override) */}
         <SettingsGroup title={t('settings.appearance.title')}>
@@ -928,42 +930,50 @@ export default function SettingsScreen() {
             testID="settings.userAgreement"
             value={t('settings.legal.view')}
           />
-          {AUTH_REGION === 'cn' ? (
-            <InfoRow
-              key="app-filing-number"
-              label={t('settings.legal.appFilingNumber')}
-              testID="settings.appFilingNumber"
-              value="沪ICP备11033765号-89A"
-            />
+          {!auth.isLocalMode ? (
+            <>
+              {AUTH_REGION === 'cn' ? (
+                <InfoRow
+                  key="app-filing-number"
+                  label={t('settings.legal.appFilingNumber')}
+                  testID="settings.appFilingNumber"
+                  value="沪ICP备11033765号-89A"
+                />
+              ) : null}
+            </>
           ) : null}
         </SettingsGroup>
 
-        <SettingsGroup
-          footer={t('settings.legal.analyticsHint')}
-          messages={[analyticsMessage ? { text: analyticsMessage, testID: 'settings.analyticsMessage' } : null]}
-        >
-          <SettingsSwitchRow
-            accessibilityLabel={t('settings.legal.analytics')}
-            disabled={analyticsBusy || !analyticsReady}
-            key="analytics-toggle"
-            label={t('settings.legal.analytics')}
-            onValueChange={() => void toggleAnalytics()}
-            switchTestID="settings.analyticsToggle"
-            testID="settings.analyticsToggleRow"
-            value={analyticsEnabled}
-          />
-        </SettingsGroup>
-        {analyticsCustomized ? (
-          <SettingsGroup>
-            <ActionInfoRow
-              accessibilityLabel={t('settings.legal.analyticsReset')}
-              chevron={false}
-              onPress={() => void resetAnalytics()}
-              label={t('settings.legal.analyticsReset')}
-              testID="settings.analyticsReset"
-              value={t('settings.legal.analyticsResetAction')}
-            />
-          </SettingsGroup>
+        {!auth.isLocalMode ? (
+          <>
+            <SettingsGroup
+              footer={t('settings.legal.analyticsHint')}
+              messages={[analyticsMessage ? { text: analyticsMessage, testID: 'settings.analyticsMessage' } : null]}
+            >
+              <SettingsSwitchRow
+                accessibilityLabel={t('settings.legal.analytics')}
+                disabled={analyticsBusy || !analyticsReady}
+                key="analytics-toggle"
+                label={t('settings.legal.analytics')}
+                onValueChange={() => void toggleAnalytics()}
+                switchTestID="settings.analyticsToggle"
+                testID="settings.analyticsToggleRow"
+                value={analyticsEnabled}
+              />
+            </SettingsGroup>
+            {analyticsCustomized ? (
+              <SettingsGroup>
+                <ActionInfoRow
+                  accessibilityLabel={t('settings.legal.analyticsReset')}
+                  chevron={false}
+                  onPress={() => void resetAnalytics()}
+                  label={t('settings.legal.analyticsReset')}
+                  testID="settings.analyticsReset"
+                  value={t('settings.legal.analyticsResetAction')}
+                />
+              </SettingsGroup>
+            ) : null}
+          </>
         ) : null}
 
         {/* 开发者:Debug 日志、Beta 渠道、标识与更新信息在二级页,按用途分组。 */}

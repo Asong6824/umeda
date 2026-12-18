@@ -1,9 +1,12 @@
-import type { WorkItemStatus, WorkItemSummary } from '@cindy/maker-shared/work-management';
+import { splitWorkDescription, type WorkItemStatus, type WorkItemSummary, type WorkProgressRecord } from '@cindy/maker-shared/work-management';
 import type { WorkSyncStatus } from '@cindy/maker-shared/work-replication';
+import type { ThemeColors } from '@/theme';
 
 export type WorkStatusFilter = 'all' | 'doing' | 'blocked' | 'todo' | 'done';
 
 export const WORK_STATUS_FILTERS: readonly WorkStatusFilter[] = ['all', 'doing', 'blocked', 'todo', 'done'];
+
+export type WorkProjectPaletteSlot = 1 | 2 | 3 | 4 | 5 | 'neutral';
 
 export type WorkListRow =
   | {
@@ -13,7 +16,7 @@ export type WorkListRow =
       title: string;
       count: number;
       avgPercent: number | null;
-      accentIndex: number;
+      paletteSlot: WorkProjectPaletteSlot;
     }
   | {
       id: string;
@@ -22,12 +25,12 @@ export type WorkListRow =
       isFirstInGroup: boolean;
       isLastInGroup: boolean;
       grouped: boolean;
-      accentIndex: number;
+      paletteSlot: WorkProjectPaletteSlot;
     };
 
 export type WorkBodyBlock =
   | { type: 'heading'; text: string }
-  | { type: 'checklist'; checked: boolean; text: string }
+  | { type: 'checklist'; checked: boolean; text: string; lineIndex: number }
   | { type: 'bullet'; text: string }
   | { type: 'paragraph'; text: string };
 
@@ -36,11 +39,63 @@ export function stripWikiLinks(text: string): string {
   return text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => (alias ?? target).trim());
 }
 
+/** Deterministic project/goal color-family slot map matching Desktop timelineModel.ts. */
+export function buildProjectSlotMap(
+  items: readonly (Pick<WorkItemSummary, 'id' | 'kind'> & { created_at?: number })[],
+  kind: 'project' | 'goal' = 'project',
+): Map<string, WorkProjectPaletteSlot> {
+  const matched = items
+    .filter(item => item.kind === kind)
+    .sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const map = new Map<string, WorkProjectPaletteSlot>();
+  matched.forEach((item, index) => {
+    map.set(item.id, ((index % 5) + 1) as 1 | 2 | 3 | 4 | 5);
+  });
+  return map;
+}
+
+export function workProjectPaletteSlot(
+  projectId: string | null | undefined,
+  slotMap?: ReadonlyMap<string, WorkProjectPaletteSlot>,
+): WorkProjectPaletteSlot {
+  if (!projectId) return 'neutral';
+  const mapped = slotMap?.get(projectId);
+  if (mapped) return mapped;
+  let hash = 2166136261;
+  for (let i = 0; i < projectId.length; i++) {
+    hash ^= projectId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (((hash >>> 0) % 5) + 1) as 1 | 2 | 3 | 4 | 5;
+}
+
+export function resolveWorkProjectColor(colors: ThemeColors, slot: WorkProjectPaletteSlot): string {
+  switch (slot) {
+    case 1: return colors.workProject1;
+    case 2: return colors.workProject2;
+    case 3: return colors.workProject3;
+    case 4: return colors.workProject4;
+    case 5: return colors.workProject5;
+    default: return colors.workProjectNeutral;
+  }
+}
+
+export function resolveWorkStatusColor(colors: ThemeColors, status: WorkItemStatus): string {
+  switch (status) {
+    case 'doing': return colors.workStatusDoing;
+    case 'done': return colors.workStatusDone;
+    case 'blocked': return colors.workStatusBlocked;
+    case 'cancelled': return colors.workStatusCancelled;
+    default: return colors.workStatusTodo;
+  }
+}
+
 /** Parse a work description into lightweight structured blocks for native detail preview. */
 export function parseWorkBodyBlocks(markdown: string): WorkBodyBlock[] {
   const blocks: WorkBodyBlock[] = [];
-  for (const rawLine of markdown.split(/\r?\n/)) {
-    const line = rawLine.trim();
+  const lines = markdown.split(/\r?\n/);
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex].trim();
     if (!line) continue;
     const heading = line.match(/^#{1,6}\s+(.+)$/);
     if (heading) {
@@ -49,7 +104,7 @@ export function parseWorkBodyBlocks(markdown: string): WorkBodyBlock[] {
     }
     const checklist = line.match(/^[-*]\s+\[([ xX])\]\s+(.+)$/);
     if (checklist) {
-      blocks.push({ type: 'checklist', checked: checklist[1].toLowerCase() === 'x', text: stripWikiLinks(checklist[2]) });
+      blocks.push({ type: 'checklist', checked: checklist[1].toLowerCase() === 'x', text: stripWikiLinks(checklist[2]), lineIndex });
       continue;
     }
     const bullet = line.match(/^[-*]\s+(.+)$/);
@@ -62,38 +117,66 @@ export function parseWorkBodyBlocks(markdown: string): WorkBodyBlock[] {
   return blocks;
 }
 
+/** Toggle a single Markdown checklist item (`- [ ]` ↔ `- [x]`) by its 0-based line index inside the body text. */
+export function toggleMarkdownChecklistLine(body: string, lineIndex: number): string | null {
+  const lines = body.split(/\r?\n/);
+  const target = lines[lineIndex];
+  if (typeof target !== 'string') return null;
+  const match = target.match(/^(\s*[-*]\s+\[)([ xX])(\]\s+.*)$/);
+  if (!match) return null;
+  const nextMark = match[2].toLowerCase() === 'x' ? ' ' : 'x';
+  lines[lineIndex] = `${match[1]}${nextMark}${match[3]}`;
+  return lines.join('\n');
+}
+
 export function buildWorkListRows(
   items: readonly WorkItemSummary[],
   options: {
     groupByProject: boolean;
     projectTitles: Readonly<Record<string, string>>;
+    projectOrder?: readonly string[];
+    projectSlotMap?: ReadonlyMap<string, WorkProjectPaletteSlot>;
+    goalSlotMap?: ReadonlyMap<string, WorkProjectPaletteSlot>;
     ungroupedLabel: string;
     statusFilter: WorkStatusFilter;
+    hideCompleted?: boolean;
   },
 ): WorkListRow[] {
-  const filtered = options.statusFilter === 'all'
-    ? items
-    : items.filter(item => item.status === options.statusFilter);
+  const filtered = items.filter(item => {
+    if (options.statusFilter !== 'all') return item.status === options.statusFilter;
+    if (options.hideCompleted && !isOpenWorkStatus(item.status)) return false;
+    return true;
+  });
 
   if (!filtered.length) return [];
 
   const hasAnyProject = options.groupByProject && filtered.some(item => (item.project_ids?.length ?? 0) > 0);
   if (!hasAnyProject) {
-    return filtered.map((item, idx) => ({
-      id: item.id,
-      rowType: 'item',
-      item,
-      isFirstInGroup: idx === 0,
-      isLastInGroup: idx === filtered.length - 1,
-      grouped: false,
-      accentIndex: 0,
-    }));
+    return filtered.map((item, idx) => {
+      const slot = item.kind === 'project'
+        ? workProjectPaletteSlot(item.id, options.projectSlotMap)
+        : item.kind === 'goal'
+          ? workProjectPaletteSlot(item.id, options.goalSlotMap)
+          : workProjectPaletteSlot(item.project_ids?.[0], options.projectSlotMap);
+      return {
+        id: item.id,
+        rowType: 'item',
+        item,
+        isFirstInGroup: idx === 0,
+        isLastInGroup: idx === filtered.length - 1,
+        grouped: false,
+        paletteSlot: slot,
+      };
+    });
   }
 
   const buckets = new Map<string, WorkItemSummary[]>();
   const ungrouped: WorkItemSummary[] = [];
+  const knownProjects = options.projectOrder ? new Set(options.projectOrder) : null;
   for (const item of filtered) {
-    const projectId = item.project_ids?.[0];
+    const projectId = knownProjects
+      ? (item.project_ids?.find(pid => knownProjects.has(pid)) ?? item.project_ids?.[0])
+      : item.project_ids?.[0];
     if (!projectId) {
       ungrouped.push(item);
       continue;
@@ -103,25 +186,38 @@ export function buildWorkListRows(
     buckets.set(projectId, list);
   }
 
-  const orderedGroups: Array<{ key: string; title: string; items: WorkItemSummary[] }> = [];
-  for (const [projectId, groupItems] of buckets.entries()) {
-    const rawTitle = options.projectTitles[projectId] ?? projectId;
-    orderedGroups.push({
-      key: projectId,
-      title: stripWikiLinks(rawTitle),
-      items: groupItems,
-    });
+  const orderedIds: string[] = [];
+  const seen = new Set<string>();
+  if (options.projectOrder) {
+    for (const id of options.projectOrder) {
+      if (buckets.has(id) && !seen.has(id)) {
+        seen.add(id);
+        orderedIds.push(id);
+      }
+    }
   }
+  for (const id of buckets.keys()) {
+    if (!seen.has(id)) orderedIds.push(id);
+  }
+
+  const orderedGroups: Array<{ key: string; title: string; items: WorkItemSummary[]; paletteSlot: WorkProjectPaletteSlot }> = orderedIds.map(projectId => ({
+    key: projectId,
+    title: stripWikiLinks(options.projectTitles[projectId] ?? projectId),
+    items: buckets.get(projectId) ?? [],
+    paletteSlot: workProjectPaletteSlot(projectId, options.projectSlotMap),
+  }));
+
   if (ungrouped.length) {
     orderedGroups.push({
       key: '__ungrouped__',
       title: options.ungroupedLabel,
       items: ungrouped,
+      paletteSlot: 'neutral',
     });
   }
 
   const rows: WorkListRow[] = [];
-  orderedGroups.forEach((group, groupIndex) => {
+  for (const group of orderedGroups) {
     const withProgress = group.items.filter(item => item.progress !== null);
     const avgPercent = withProgress.length
       ? Math.round(withProgress.reduce((sum, item) => sum + (item.progress?.percent ?? 0), 0) / withProgress.length)
@@ -133,7 +229,7 @@ export function buildWorkListRows(
       title: group.title,
       count: group.items.length,
       avgPercent,
-      accentIndex: groupIndex,
+      paletteSlot: group.paletteSlot,
     });
     group.items.forEach((item, idx) => {
       rows.push({
@@ -143,12 +239,82 @@ export function buildWorkListRows(
         isFirstInGroup: idx === 0,
         isLastInGroup: idx === group.items.length - 1,
         grouped: true,
-        accentIndex: groupIndex,
+        paletteSlot: group.paletteSlot,
       });
     });
-  });
+  }
 
   return rows;
+}
+
+/** Format a work progress record into Markdown with before → after field diffs and verification outcomes. */
+export function formatWorkRecordMarkdown(
+  record: WorkProgressRecord,
+  options: {
+    statusLabel: string;
+    progressLabel: string;
+    relatedLabel: string;
+    verificationLabel: string;
+    stateText(status: WorkItemStatus): string;
+    verificationStateText(outcome: string): string;
+    relatedTitles: Readonly<Record<string, string>>;
+  },
+): string {
+  const sections: string[] = [];
+  if (record.summary) sections.push(record.summary);
+
+  for (const change of record.changes) {
+    const lines: string[] = [];
+    const before = change.before;
+    const after = change.after;
+    if (before && before.title !== after.title) {
+      lines.push(`## ${before.title} → ${after.title}`);
+    } else {
+      lines.push(`## ${after.title}`);
+    }
+
+    if (before && before.status !== after.status) {
+      lines.push(`- **${options.statusLabel}**: ${options.stateText(before.status)} → ${options.stateText(after.status)}`);
+    } else {
+      lines.push(`- **${options.statusLabel}**: ${options.stateText(after.status)}`);
+    }
+
+    const beforePct = before?.progress ? `${before.progress.percent}%` : null;
+    const afterPct = after.progress ? `${after.progress.percent}%` : null;
+    if (beforePct !== afterPct && (beforePct || afterPct)) {
+      const basis = after.progress?.basis ? ` (${stripWikiLinks(after.progress.basis)})` : '';
+      lines.push(`- **${options.progressLabel}**: ${beforePct ?? '—'} → ${afterPct ?? '—'}${basis}`);
+    } else if (afterPct) {
+      const basis = after.progress?.basis ? ` (${stripWikiLinks(after.progress.basis)})` : '';
+      lines.push(`- **${options.progressLabel}**: ${afterPct}${basis}`);
+    }
+
+    const formatIds = (ids: readonly string[]) =>
+      ids.map(id => stripWikiLinks(options.relatedTitles[id] ?? id)).join(', ');
+    const beforeLinks = before ? [...before.project_ids, ...before.goal_ids] : [];
+    const afterLinks = [...after.project_ids, ...after.goal_ids];
+    if (before && beforeLinks.join('|') !== afterLinks.join('|')) {
+      lines.push(`- **${options.relatedLabel}**: ${formatIds(beforeLinks) || '—'} → ${formatIds(afterLinks) || '—'}`);
+    }
+
+    const body = splitWorkDescription(after.description).body.trim();
+    if (body) lines.push('', body);
+    sections.push(lines.join('\n'));
+  }
+
+  if (record.verification.length > 0) {
+    const verificationLines = [`### ${options.verificationLabel}`];
+    for (const entry of record.verification) {
+      const outcome = options.verificationStateText(entry.outcome);
+      verificationLines.push(`- **${outcome}** · ${entry.description}`);
+      if (entry.evidence?.trim()) {
+        verificationLines.push('', entry.evidence.trim());
+      }
+    }
+    sections.push(verificationLines.join('\n'));
+  }
+
+  return sections.join('\n\n');
 }
 
 export function resolveSyncTone(sync: WorkSyncStatus | null): 'error' | 'queued' | 'ready' {

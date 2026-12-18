@@ -1,0 +1,365 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPadOS · 知识库与文档编辑（双栏 Live Preview） — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- iPadOS 极简状态栏 -->
+    <div class="h-7 px-6 bg-surface border-b border-outline flex items-center justify-between text-label-sm font-mono text-on-surface-secondary tabular-nums shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-on-surface font-medium">12:36</span>
+        <span>12月15日 周二</span>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
+        <span>88%</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_5_bar</span>
+      </div>
+    </div>
+
+    <!-- 三栏专注写作布局：56pt 收起态导航条 + 300pt 知识卡片列表 + 838pt Live Preview 编辑器 -->
+    <div class="flex-1 grid grid-cols-[56px_300px_1fr] min-h-0">
+
+      <!-- 1. 最左侧 56pt 收起态主导航恢复条（知识库高亮） -->
+      <aside aria-label="主导航" class="bg-surface-panel border-r border-outline py-3 flex flex-col items-center justify-between">
+        <div class="flex flex-col items-center gap-2">
+          <button type="button" aria-label="展开侧栏" title="展开侧栏" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card transition-colors">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dock_to_left</span>
+          </button>
+          <div class="w-6 h-px bg-outline my-1" aria-hidden="true"></div>
+          <a href="#workbench" aria-label="数据看板" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
+          </a>
+          <a href="#work" aria-label="工作管理" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">check_circle</span>
+          </a>
+          <a href="#kos" aria-current="page" aria-label="知识库" class="w-11 h-11 rounded-xl bg-surface-card border border-outline inline-flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">hub</span>
+          </a>
+          <a href="#bookshelf" aria-label="书架" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu_book</span>
+          </a>
+          <a href="#remote" aria-label="远程任务" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">terminal</span>
+          </a>
+        </div>
+        <a href="#settings" aria-label="设置" class="w-11 h-11 rounded-xl inline-flex items-center justify-center text-on-surface-secondary hover:text-on-surface hover:bg-surface-card/70">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+        </a>
+      </aside>
+
+      <!-- 2. 中栏 300pt 知识卡片列表 -->
+      <section aria-label="知识卡片列表" class="bg-surface border-r border-outline flex flex-col">
+        <div class="p-3.5 border-b border-outline flex flex-col gap-2.5">
+          <!-- 空间切换 + 搜索/+ -->
+          <div class="flex items-center justify-between gap-2">
+            <div role="tablist" aria-label="知识库空间" class="flex-1 grid grid-cols-3 rounded-xl bg-surface-panel p-0.5 border border-outline">
+              <button role="tab" aria-selected="true" type="button" class="h-8 rounded-lg bg-surface-card text-on-surface font-body text-label-sm font-medium">卡片</button>
+              <button role="tab" aria-selected="false" type="button" class="h-8 rounded-lg text-on-surface-secondary font-body text-label-sm">白板</button>
+              <button role="tab" aria-selected="false" type="button" class="h-8 rounded-lg text-on-surface-secondary font-body text-label-sm">图谱</button>
+            </div>
+            <button type="button" aria-label="新建卡片" class="w-9 h-9 rounded-full bg-on-surface text-surface-card inline-flex items-center justify-center hover:bg-primary transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+
+          <div class="relative">
+            <span class="material-symbols-outlined text-[15px] text-on-surface-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="搜索卡片、双链或 #标签…" aria-label="搜索知识卡片" class="w-full h-8 pl-8 pr-2.5 rounded-lg bg-surface-card border border-outline font-body text-label-sm text-on-surface placeholder:text-on-surface-secondary focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+          </div>
+
+          <!-- 轻筛选胶囊 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto">
+            <button type="button" class="h-7 px-2.5 rounded-full bg-on-surface text-surface-card font-label text-label-sm shrink-0">全部</button>
+            <button type="button" class="h-7 px-2.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0">笔记</button>
+            <button type="button" class="h-7 px-2.5 rounded-full bg-surface-card border border-outline text-on-surface-secondary font-label text-label-sm shrink-0">摘录</button>
+            <button type="button" class="h-7 px-2.5 rounded-full bg-surface-card border border-outline text-primary font-label text-label-sm shrink-0 tabular-nums">AI 待审 3</button>
+          </div>
+        </div>
+
+        <!-- 象牙纸卡片列表 -->
+        <div class="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto">
+          <!-- 当前选中卡片 -->
+          <a href="#c1" class="rounded-xl bg-surface-panel-alt border border-primary border-l-2 p-3 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-editorial-blue">
+                <span class="w-1.5 h-1.5 rounded-full bg-editorial-blue"></span>
+                <span>笔记卡</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12-15</span>
+            </div>
+            <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">Context Engineering 实战</h2>
+            <p class="font-body text-label-sm text-on-surface-secondary line-clamp-2">严格区分 session lifecycle、scratchpad 与跨会话持久记忆边界…</p>
+            <span class="font-mono text-[10px] text-on-surface-secondary">#context-engineering</span>
+          </a>
+
+          <a href="#c2" class="rounded-xl bg-surface-card border border-outline p-3 flex flex-col gap-1.5 hover:border-primary transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-editorial-blue">
+                <span class="w-1.5 h-1.5 rounded-full bg-editorial-blue"></span>
+                <span>笔记卡</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12-14</span>
+            </div>
+            <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">Agent 评测方法调研</h2>
+            <p class="font-body text-label-sm text-on-surface-secondary line-clamp-2">长对话窗口压缩策略与多轮记忆召回率基准测试方案…</p>
+          </a>
+
+          <a href="#c3" class="rounded-xl bg-surface-card border border-outline p-3 flex flex-col gap-1.5 hover:border-primary transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-caramel-brown">
+                <span class="w-1.5 h-1.5 rounded-full bg-caramel-brown"></span>
+                <span>资料</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12-12</span>
+            </div>
+            <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">Local-first CRDT 同步架构</h2>
+            <p class="font-body text-label-sm text-on-surface-secondary line-clamp-2">离线优先本地 SQLite 与增量状态向量合并冲突策略…</p>
+          </a>
+
+          <a href="#c4" class="rounded-xl bg-surface-card border border-outline p-3 flex flex-col gap-1.5 hover:border-primary transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-moss-green">
+                <span class="w-1.5 h-1.5 rounded-full bg-moss-green"></span>
+                <span>摘录</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary tabular-nums">12-10</span>
+            </div>
+            <h2 class="font-headline text-title-sm text-on-surface font-semibold truncate">《Grid Systems》核心摘录</h2>
+            <p class="font-body text-label-sm text-on-surface-secondary line-clamp-2">网格秩序是视觉层级清晰与排版克制的基础结构…</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- 3. 右栏 838pt 沉浸式暖纸 Obsidian Live Preview 编辑器 -->
+      <main class="bg-surface-card flex flex-col justify-between overflow-y-auto">
+        <!-- 顶部极简栏 -->
+        <header class="h-12 px-6 border-b border-outline flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 font-body text-label-sm text-on-surface-secondary">
+              <span class="w-1.5 h-1.5 rounded-full bg-moss-green shrink-0" aria-hidden="true"></span>
+              <span>已自动保存</span>
+            </span>
+
+            <div role="tablist" aria-label="编辑模式" class="inline-flex items-center rounded-lg bg-surface-panel p-0.5 border border-outline">
+              <button role="tab" aria-selected="true" type="button" class="px-2.5 py-1 rounded-md bg-surface-card text-on-surface font-label text-label-sm">实时预览</button>
+              <button role="tab" aria-selected="false" type="button" class="px-2.5 py-1 rounded-md text-on-surface-secondary font-label text-label-sm">源码</button>
+              <button role="tab" aria-selected="false" type="button" class="px-2.5 py-1 rounded-md text-on-surface-secondary font-label text-label-sm">纯阅读</button>
+            </div>
+          </div>
+
+          <!-- 右上角 44pt 触控图标（点击以原生锚定 Popover 展开） -->
+          <div class="flex items-center gap-1">
+            <button type="button" class="h-10 px-2.5 rounded-lg hover:bg-surface-panel font-label text-label-sm text-on-surface-secondary hover:text-on-surface inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">toc</span>
+              <span>大纲</span>
+            </button>
+            <button type="button" class="h-10 px-2.5 rounded-lg hover:bg-surface-panel font-label text-label-sm text-on-surface-secondary hover:text-on-surface inline-flex items-center gap-1 tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">link</span>
+              <span>反链 4</span>
+            </button>
+            <button type="button" class="h-10 px-2.5 rounded-lg hover:bg-surface-panel font-label text-label-sm text-on-surface-secondary hover:text-on-surface inline-flex items-center gap-1 tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dashboard</span>
+              <span>白板 2</span>
+            </button>
+            <button type="button" aria-label="更多操作" class="w-10 h-10 rounded-lg hover:bg-surface-panel text-on-surface-secondary hover:text-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 正文画布 -->
+        <article class="flex-1 px-10 py-6 max-w-[700px] mx-auto w-full flex flex-col gap-5">
+          <h1 class="font-headline text-[24px] leading-snug font-semibold text-on-surface tracking-tight text-balance">
+            Context Engineering 实战：Session、Context 与 Memory
+          </h1>
+
+          <!-- 严格等高左缘对齐的可折叠文档属性 Properties 表 -->
+          <section aria-label="文档属性" class="rounded-xl bg-surface-panel-alt border border-outline p-3.5 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between pb-1 border-b border-outline">
+              <span class="inline-flex items-center gap-1 font-body text-label-sm text-on-surface-secondary">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+                <span>文档属性</span>
+              </span>
+              <span class="font-mono text-label-sm text-on-surface-secondary">Properties</span>
+            </div>
+
+            <div class="h-8 grid grid-cols-[80px_1fr] items-center gap-x-3">
+              <span class="font-body text-label-sm text-on-surface-secondary">类型</span>
+              <span class="font-body text-label-md text-on-surface">笔记卡</span>
+            </div>
+
+            <div class="h-8 grid grid-cols-[80px_1fr] items-center gap-x-3">
+              <span class="font-body text-label-sm text-on-surface-secondary">状态</span>
+              <div class="flex items-center">
+                <span class="-ml-2 h-6 inline-flex items-center gap-1.5 px-2 rounded-md bg-surface-card border border-outline font-label text-label-sm text-editorial-blue">
+                  <span class="w-1.5 h-1.5 rounded-full bg-editorial-blue"></span>
+                  <span>进行中</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="h-8 grid grid-cols-[80px_1fr] items-center gap-x-3">
+              <span class="font-body text-label-sm text-on-surface-secondary">所属项目</span>
+              <a href="#project" class="inline-flex items-center gap-1 font-label text-label-md text-editorial-blue underline justify-self-start" style="text-underline-offset: 3px; text-decoration-color: rgba(74, 101, 134, 0.35);">
+                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">link</span>
+                <span>AI Agent学习与实践</span>
+              </a>
+            </div>
+
+            <div class="h-8 grid grid-cols-[80px_1fr] items-center gap-x-3">
+              <span class="font-body text-label-sm text-on-surface-secondary">标签</span>
+              <div class="-ml-2 flex items-center gap-2">
+                <span class="h-6 inline-flex items-center px-2 rounded-md bg-surface-panel font-mono text-label-sm text-on-surface-secondary">#context-engineering</span>
+                <span class="h-6 inline-flex items-center px-2 rounded-md bg-surface-panel font-mono text-label-sm text-on-surface-secondary">#ai-agent</span>
+                <span class="h-6 inline-flex items-center px-2 rounded-md bg-surface-panel font-mono text-label-sm text-on-surface-secondary">#kos</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 渲染态正文（无悬浮黑条，双链无中括号） -->
+          <p class="font-body text-body-md text-on-surface leading-relaxed text-pretty">
+            在构建长周期运行的个人知识与 Agent 系统时，结合 <a href="#lance" class="text-editorial-blue hover:underline">Lance Martin ↗</a> 的工程实践与我们在 <a href="#project" class="inline-flex items-baseline gap-0.5 text-editorial-blue underline" style="text-underline-offset: 3px; text-decoration-color: rgba(74, 101, 134, 0.35);"><span class="material-symbols-outlined text-[13px] self-center" aria-hidden="true">link</span><span>AI Agent学习与实践</span></a> 中的落地经验，核心在于严格区分 <code class="px-1.5 py-0.5 rounded-sm bg-surface-panel font-mono text-body-sm text-caramel-brown">session lifecycle</code> 与 <code class="px-1.5 py-0.5 rounded-sm bg-surface-panel font-mono text-body-sm text-caramel-brown">scratchpad</code> 边界。
+          </p>
+
+          <!-- 清晰活动编辑行 -->
+          <h2 class="font-headline text-[18px] leading-snug font-semibold text-on-surface flex items-center" style="background: rgba(239, 236, 228, 0.85); border-left: 2.5px solid #B4502C; border-radius: 6px; padding: 4px 8px;">
+            <span class="font-mono text-[15px] text-primary font-semibold mr-2 select-none">###</span>
+            <span>Context Engineering 核心</span>
+            <span class="inline-block w-0.5 h-5 ml-0.5" style="background-color: #B4502C;" aria-label="编辑光标"></span>
+          </h2>
+
+          <!-- 引用块 -->
+          <blockquote class="border-l-2 border-primary bg-surface-panel-alt/70 px-4 py-3 rounded-r-md flex flex-col gap-1">
+            <p class="font-body text-body-sm text-on-surface leading-relaxed text-pretty">
+              &#34;...delicate art and science of filling the context window with just the right information for the next step.&#34;
+            </p>
+            <footer class="font-body text-label-sm text-on-surface-secondary">— Andrej Karpathy ↗</footer>
+          </blockquote>
+
+          <!-- 任务清单 -->
+          <ul class="flex flex-col gap-2">
+            <li class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-sm bg-moss-green flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[12px] text-surface-card">check</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface-secondary line-through">定义 Session 生命周期与本地快照压缩阈值（&lt; 24K tokens）</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-sm border border-on-surface-secondary bg-surface-card shrink-0" aria-hidden="true"></span>
+              <span class="font-body text-body-sm text-on-surface">在 Umeda 知识库中接入双链反向索引作为按需检索工具</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- iPadOS Home Indicator -->
+        <div class="py-2 flex justify-center shrink-0">
+          <div class="w-36 h-1 rounded-full bg-on-surface opacity-80" aria-hidden="true"></div>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+
+</body></html>

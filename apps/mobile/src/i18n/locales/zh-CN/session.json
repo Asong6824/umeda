@@ -195,12 +195,28 @@
       "pendingCount": "待处理 {{count}}",
       "readOnly": "只读",
       "queuePaused": "队列暂停",
-      "status": { "active": "活跃", "archived": "已归档", "deleted": "已删除" },
+      "status": {
+        "active": "活跃",
+        "archived": "已归档",
+        "deleted": "已删除"
+      },
       "actions": {
-        "settings": { "label": "设置", "a11y": "打开任务设置" },
-        "usage": { "label": "用量", "a11y": "查看任务用量" },
-        "files": { "label": "文件", "a11y": "浏览远程文件" },
-        "queue": { "label": "队列", "a11y": "打开队列面板" },
+        "settings": {
+          "label": "设置",
+          "a11y": "打开任务设置"
+        },
+        "usage": {
+          "label": "用量",
+          "a11y": "查看任务用量"
+        },
+        "files": {
+          "label": "文件",
+          "a11y": "浏览远程文件"
+        },
+        "queue": {
+          "label": "队列",
+          "a11y": "打开队列面板"
+        },
         "search": {
           "label": "搜索",
           "openA11y": "搜索消息",
@@ -587,7 +603,11 @@
     "renameSubmit": "重命名",
     "confirm": "重命名",
     "cancelRename": "取消重命名",
-    "backToMenu": "返回任务菜单"
+    "backToMenu": "返回任务菜单",
+    "compactContext": "压缩上下文",
+    "compactConfirmTitle": "压缩上下文？",
+    "compactConfirmMessage": "将由 Agent 总结历史对话并释放上下文空间。",
+    "thinkingToggle": "深度思考"
   },
   "messageMenu": {
     "addToChat": "添加到对话",

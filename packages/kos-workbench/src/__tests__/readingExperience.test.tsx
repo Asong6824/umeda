@@ -17,6 +17,8 @@ import { setLocale } from '../messages';
 import { DocumentReader } from '../ui/DocumentReader';
 import { KnowledgeApp } from '../ui/KnowledgeApp';
 import { BookshelfApp } from '../ui/BookshelfApp';
+import { DashboardApp } from '../ui/DashboardApp';
+import type { DashboardWorkSource } from '../dashboard/work';
 import { MoveDocument } from '../ui/LibraryTools';
 
 const reader = vi.hoisted(() => ({ mount: vi.fn() }));
@@ -48,6 +50,7 @@ beforeEach(() => {
     getSnapshot: () => snapshot, files: () => files, preference: async (_key: string, fallback: unknown) => fallback,
     savePreference: vi.fn(async () => {}), saveText: vi.fn(async () => {}), readText: vi.fn(async () => '# 正文'),
     readBytes: vi.fn(async () => new Uint8Array([1])),
+    linkIndex: vi.fn(async () => ({ documents: [], boardEdges: [], covered: 0, total: 0 })),
   } as unknown as LibraryModel;
   reader.mount.mockReset().mockImplementation(async (input: ReaderAdapterMount) => { input.container.textContent = '首屏正文'; return adapterHandle(); });
   container = document.createElement('div'); document.body.append(container); root = createRoot(container);
@@ -279,6 +282,102 @@ it('describes continuing a book from its saved reading record without fetching b
   expect(store.readBytes).not.toHaveBeenCalled();
 });
 
+// Unit / Stitch Bookshelf parity: phone collapses search until toggled and caps
+// the hero strip at 1 most-recently-read card, while iPad shows 2 sorted cards + section heads.
+it('adapts bookshelf hero strip count, recency ordering and collapsible search between phone and iPad', async () => {
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  const older = file('旧书.pdf'), newer = file('最近在读.epub'), unread = file('未读.pdf');
+  files = [older, newer, unread];
+  snapshot = { ...snapshot, catalog: { ...snapshot.catalog, files: { notes: files } } };
+  Object.assign(store, {
+    readBookshelf: async () => ({ tabs: [], memberships: {}, unavailableVaultIds: [] }),
+    preference: async (key: string, fallback: unknown) => {
+      if (!key.startsWith('reading:')) return fallback;
+      if ((older.hash && key.includes(older.hash)) || key.includes(older.path)) {
+        return { version: 1, path: older.path, documentHash: older.hash, annotations: [],
+          progress: { kind: 'pdf', location: 'page:4', progress: 0.2, updatedAt: '2026-12-01T00:00:00Z' } };
+      }
+      if ((newer.hash && key.includes(newer.hash)) || key.includes(newer.path)) {
+        return { version: 1, path: newer.path, documentHash: newer.hash, annotations: [{ id: 'a1' }],
+          progress: { kind: 'epub', location: 'cfi:1', progress: 0.64, updatedAt: '2026-12-15T10:00:00Z' } };
+      }
+      return fallback;
+    },
+  });
+
+  // 1. iPhone tier: search collapsed by default, toggled via host event; 1 hero card (most recent first).
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'mobile', theme: 'light', locale: 'zh-CN', mobileLayout: 'compact', mobileLayoutTier: 'phone' };
+  document.documentElement.dataset.mobileLayout = 'phone';
+  await act(async () => root.render(createElement(BookshelfApp, { store })));
+  expect(container.querySelector('.bookshelf-header')?.getAttribute('data-phone-search-open')).toBe('false');
+  expect(container.querySelectorAll('.bookshelf-hero-card')).toHaveLength(1);
+  expect(container.querySelector('.bookshelf-hero-card')?.textContent).toContain('最近在读');
+  await act(async () => { window.dispatchEvent(new Event('umeda-bookshelf-toggle-search')); });
+  expect(container.querySelector('.bookshelf-header')?.getAttribute('data-phone-search-open')).toBe('true');
+
+  // 2. Switch to iPad wide: 2 hero cards ordered most-recently-read first + section headings.
+  document.documentElement.dataset.mobileLayout = 'pad-wide';
+  await act(async () => { window.dispatchEvent(new CustomEvent('umeda-layout-change', { detail: { mobileLayout: 'regular', tier: 'pad-wide' } })); });
+  const heroCards = [...container.querySelectorAll('.bookshelf-hero-card')];
+  expect(heroCards).toHaveLength(2);
+  expect(heroCards[0].textContent).toContain('最近在读');
+  expect(heroCards[1].textContent).toContain('旧书');
+  expect(container.textContent).toContain('正在阅读');
+  expect(container.textContent).toContain('全部藏书');
+  delete document.documentElement.dataset.mobileLayout;
+});
+
+// Unit / Stitch Dashboard parity: phone orders paired cards without orphan half-widths,
+// uses 2x24 dot rail, 12 time beads, 8-week pulse & refresh event; iPad/Desktop scale up cleanly.
+it('adapts dashboard card ordering, time beads, pulse weeks and chrome across phone, iPad and desktop', async () => {
+  const workRead = vi.fn(async (kind: string) => ({
+    items: kind === 'task' ? [{ id: 't1', kind: 'task', title: 'Focus item', status: 'doing', revision: 1, progress: null }] : [],
+    next_after: null,
+  }));
+  const work: DashboardWorkSource = {
+    read: workRead as DashboardWorkSource['read'],
+    activity: vi.fn(async () => ({
+      records: [{ sequence: 1, created_at: Date.now() - 86400e3, operation: 'update' as const, actor: 'user' as const, changed_items: 1, created_items: 1, completed: 1, cancelled: 0, verification: { reported_passed: 0, reported_failed: 0, not_run: 0, unknown: 0 } }],
+      truncated: false,
+      stagnation: [],
+    })),
+    status: vi.fn(async () => ({ queued: 0, conflict_count: 0, last_contact: Date.now(), error: false })),
+    open: vi.fn(async () => {}),
+    subscribe: () => () => {},
+  };
+  Object.assign(store, { cloudUsage: vi.fn(async () => []) });
+
+  // 1. iPhone tier: paired half-cards adjacent, 2-row dot rail, 12 time beads, 8 pulse weeks, hidden toolbar, refresh event works.
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'mobile', theme: 'light', locale: 'zh-CN', mobileLayout: 'compact', mobileLayoutTier: 'phone' };
+  document.documentElement.dataset.mobileLayout = 'phone';
+  await act(async () => root.render(createElement(DashboardApp, { store, work, locale: 'zh-CN' })));
+  const phoneClasses = [...container.querySelectorAll('.dashboard-grid > .dashboard-card')].map(n => n.className.split(' ').find(c => c.startsWith('dashboard-') && c !== 'dashboard-card'));
+  expect(phoneClasses.slice(0, 7)).toEqual(['dashboard-schedule', 'dashboard-progress', 'dashboard-review', 'dashboard-today', 'dashboard-pulse', 'dashboard-knowledge', 'dashboard-action']);
+  expect(container.querySelector('.dashboard-toolbar')).toBeNull();
+  expect(container.querySelector('.dashboard-day-rail.is-two-row')).not.toBeNull();
+  expect(container.querySelectorAll('.dashboard-period[data-period="year"] .dashboard-beads i')).toHaveLength(12);
+  expect(container.querySelectorAll('.dashboard-pulse-week')).toHaveLength(8);
+  const readsBefore = workRead.mock.calls.length;
+  await act(async () => { window.dispatchEvent(new Event('umeda-dashboard-refresh')); });
+  expect(workRead.mock.calls.length).toBeGreaterThan(readsBefore);
+
+  // 2. iPad wide tier: 12-col order, 16 time beads, 10 pulse weeks.
+  document.documentElement.dataset.mobileLayout = 'pad-wide';
+  await act(async () => { window.dispatchEvent(new CustomEvent('umeda-layout-change', { detail: { mobileLayout: 'regular', tier: 'pad-wide' } })); });
+  const padClasses = [...container.querySelectorAll('.dashboard-grid > .dashboard-card')].map(n => n.className.split(' ').find(c => c.startsWith('dashboard-') && c !== 'dashboard-card'));
+  expect(padClasses.slice(0, 4)).toEqual(['dashboard-schedule', 'dashboard-today', 'dashboard-progress', 'dashboard-pulse']);
+  expect(container.querySelectorAll('.dashboard-period[data-period="year"] .dashboard-beads i')).toHaveLength(16);
+  expect(container.querySelectorAll('.dashboard-pulse-week')).toHaveLength(10);
+
+  // 3. Desktop tier: toolbar + subtitle, 20 mechanical segments + elapsed caption, 12 pulse weeks.
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'desktop', theme: 'light', locale: 'zh-CN' };
+  delete document.documentElement.dataset.mobileLayout;
+  await act(async () => { window.dispatchEvent(new Event('umeda-layout-change')); });
+  expect(container.querySelector('.dashboard-toolbar .dashboard-subtitle')?.textContent).toContain('个人工作与知识仪表盘');
+  expect(container.querySelectorAll('.dashboard-period[data-period="year"] .dashboard-segments i')).toHaveLength(20);
+  expect(container.querySelectorAll('.dashboard-pulse-week')).toHaveLength(12);
+});
+
 it('keeps code and emoji intact while suppressing executable markup in card summaries', async () => {
   files = [file('code.md', '---\ntitle: Code\n---\n```js\nconst x = 1 < 2;\n```\n\n<script>unwanted()</script>\n\n&copy; 👩🏽‍💻 [指南](https://example.com/doc)\n\n![图示](https://example.com/image.png)')];
   await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
@@ -354,4 +453,65 @@ it('shows review results incrementally, ignores download-only changes and retrie
   expect(container.querySelectorAll('.knowledge-card-open')).toHaveLength(2);
   expect(store.readText).toHaveBeenCalledTimes(3);
   expect(container.textContent).not.toContain('暂时无法检查');
+});
+
+// Unit / Stitch KOS responsive tiers: iPhone collapses document properties and uses
+// collapsible graph bottom-sheet controls; iPad wide keeps properties & floating graph drawer open.
+it('adapts KOS document editor and graph controls cleanly between phone and iPad wide tiers', async () => {
+  const prevPlatform = document.documentElement.dataset.platform;
+  const prevLayout = document.documentElement.dataset.mobileLayout;
+  const docText = '---\ntitle: 分层测试卡\ntype: knowledge\nstatus: active\ntags:\n  - 架构\n---\n正文内容';
+  const noteFile = file('tier-card.md', docText);
+  files = [noteFile];
+  vi.mocked(store.readText).mockResolvedValue(docText);
+
+  try {
+    document.documentElement.dataset.platform = 'mobile';
+    document.documentElement.dataset.mobileLayout = 'phone';
+    await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
+
+    const shell = container.querySelector<HTMLElement>('.knowledge-shell');
+    expect(shell?.dataset.kosTier).toBe('phone');
+    await act(async () => container.querySelector<HTMLButtonElement>('.knowledge-card-open')!.click());
+    expect(shell?.dataset.reading).toBe('true');
+
+    await click('实时预览');
+    const phonePropsToggle = container.querySelector<HTMLButtonElement>('.obsidian-properties-toggle');
+    expect(phonePropsToggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(phonePropsToggle?.textContent).toContain('展开');
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="返回"]')!.click());
+    await click('图谱');
+    const phoneGraph = container.querySelector<HTMLElement>('.kos-graph-shell');
+    expect(phoneGraph?.dataset.graphTier).toBe('phone');
+    expect(container.querySelector('.kos-graph-drawer')).toBeNull();
+    const grabber = container.querySelector<HTMLButtonElement>('.kos-sheet-grabber-btn');
+    expect(grabber?.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => grabber!.click());
+    expect(grabber?.getAttribute('aria-expanded')).toBe('false');
+    await click('筛选');
+    expect(grabber?.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector<HTMLButtonElement>('.kos-sheet-tabs button[aria-selected="true"]')?.textContent).toBe('筛选与分组');
+
+    document.documentElement.dataset.mobileLayout = 'pad-wide';
+    await act(async () => { window.dispatchEvent(new CustomEvent('umeda-layout-change', { detail: { tier: 'pad-wide' } })); });
+    expect(shell?.dataset.kosTier).toBe('pad-wide');
+    await act(async () => root.render(null));
+    await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'graph' })));
+    expect(container.querySelector<HTMLElement>('.kos-graph-shell')?.dataset.graphTier).toBe('pad-wide');
+    expect(container.querySelector('.kos-graph-drawer')).not.toBeNull();
+
+    await act(async () => root.render(null));
+    await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
+    await act(async () => container.querySelector<HTMLButtonElement>('.knowledge-card-open')!.click());
+    await click('实时预览');
+    const padPropsToggle = container.querySelector<HTMLButtonElement>('.obsidian-properties-toggle');
+    expect(padPropsToggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(padPropsToggle?.textContent).toContain('Properties');
+  } finally {
+    if (prevPlatform === undefined) delete document.documentElement.dataset.platform;
+    else document.documentElement.dataset.platform = prevPlatform;
+    if (prevLayout === undefined) delete document.documentElement.dataset.mobileLayout;
+    else document.documentElement.dataset.mobileLayout = prevLayout;
+  }
 });

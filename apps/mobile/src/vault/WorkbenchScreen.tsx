@@ -2,8 +2,9 @@ import { workbenchReplyScript } from './bridge';
 import { subscribeVaultChanges } from './events';
 import { vaultStorageScope } from './scope';
 import { mobileLibrary } from './runtime';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
+import { ChevronLeft, Menu, RefreshCw, Search } from 'lucide-react-native';
 import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,7 +15,8 @@ import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { useSelfHostedRelayRouteGeneration } from '@/device-link/selfHostedRelay';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { SimpleStackHeader } from '@/platform/chrome/SimpleStackHeader';
-import { useTheme } from '@/theme';
+import { HomeHeaderGlassButton } from '@/session/HomeHeaderGlassButton';
+import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { Text } from '@/components/AppText';
 import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { KOS_WORKBENCH_HTML } from '../../../../packages/kos-workbench/generated/mobile';
@@ -27,12 +29,13 @@ import type { NavigationLeaveGuard } from '@/navigation/PrimaryNavigationContext
 
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
 export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bookshelf' }) {
-  const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme();
+  const { t, i18n } = useTranslation(), router = useRouter(), { colors, mode } = useTheme(), themed = useThemedStyles(makeThemedStyles);
   const { view } = useLocalSearchParams<{ view?: string }>();
   const initialInbox = !screen && view === 'inbox';
   const insets = useSafeAreaInsets(), adaptiveWindow = useAdaptiveWindow(), { width } = adaptiveWindow;
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
+  const [bookshelfSearchActive, setBookshelfSearchActive] = useState(false);
   const route = getActiveSelfHostedRelay();
   const goHome = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
   const navigation = usePrimaryNavigation(), pendingLeave = useRef<(() => void) | null>(null), leaveCompleted = useRef(false);
@@ -59,14 +62,17 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     cta: colors.cta,
     ctaText: colors.ctaText,
     statusAccent: colors.statusAccent,
+    ...(colors.statusDone ? { statusDone: colors.statusDone } : {}),
+    ...(colors.destructive ? { destructive: colors.destructive } : {}),
   }), [colors, mode]);
   const mobileLayoutTier = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
   const mobileLayout: 'compact' | 'regular' = (adaptiveWindow.regularWidth ?? width >= 651) && width >= 651 ? 'regular' : 'compact';
   const themeAndLayoutScript = useMemo(() => {
     const variables = Object.entries(mobileColors)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)
       .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
       .join(';');
-    return `document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayoutTier)};document.documentElement.dataset.mobileSizeClass=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText+=${JSON.stringify(`;${variables}`)};window.dispatchEvent(new CustomEvent('umeda-layout-change',{detail:{mobileLayout:${JSON.stringify(mobileLayout)},tier:${JSON.stringify(mobileLayoutTier)}}}));true;`;
+    return `document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayoutTier)};document.documentElement.dataset.mobileSizeClass=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText=${JSON.stringify(variables)};window.dispatchEvent(new CustomEvent('umeda-layout-change',{detail:{mobileLayout:${JSON.stringify(mobileLayout)},tier:${JSON.stringify(mobileLayoutTier)}}}));true;`;
   }, [mobileColors, mode, mobileLayout, mobileLayoutTier]);
   const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, mobileLayout, mobileLayoutTier, screen, initialInbox })};true;`;
   useEffect(() => {
@@ -143,7 +149,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
           cancelLabel: typeof payload.cancelLabel === 'string' ? payload.cancelLabel : t('shared.cancel'),
           items: items.map(item => ({ key: String((item as { key: string }).key), label: String((item as { label: string }).label), disabled: Boolean((item as { disabled?: unknown }).disabled) })),
           userInterfaceStyle: mode,
-        }) : { kind: 'cancel' };
+        }) : { kind: 'fallback' };
       }
       else if (message.operation === 'info') result = { namespace: scope, platform: 'mobile' };
       else if (['get', 'set', 'remove'].includes(message.operation)) {
@@ -187,13 +193,83 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
       if (workTarget && valid()) router.push({ pathname: '/work', params: workTarget.id ? { item: workTarget.id } : {} });
     } catch (error) {
       const status = (error as { status?: unknown })?.status;
-      const message = error instanceof Error && error.message === 'LIBRARY_OFFLINE_SIZE_LIMIT' ? error.message : t('files.vault.readError');
+      const isKnownCode = error instanceof Error && /^(?:LIBRARY|BOOKSHELF|INVALID_BOOKSHELF|WEB_CLIP)_[A-Z0-9_]+$/.test(error.message);
+      const message = isKnownCode ? error.message : t('files.vault.readError');
       if (id && valid()) webview.current?.injectJavaScript(workbenchReplyScript({ id, error: message, ...(typeof status === 'number' && Number.isInteger(status) ? { status } : {}) }));
     }
   };
-  return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
+  const isBookshelfPhone = screen === 'bookshelf' && mobileLayout === 'compact';
+  const isDashboardPhone = screen === 'dashboard' && mobileLayout === 'compact';
+  const isStitchPhoneHeader = isBookshelfPhone || isDashboardPhone;
+  const isPersistentPadEdgeToEdge = mobileLayout === 'regular' && !!navigation?.persistent;
+  const toggleBookshelfPhoneSearch = () => {
+    setBookshelfSearchActive(prev => !prev);
+    webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-bookshelf-toggle-search'));true;");
+  };
+  const triggerDashboardRefresh = () => {
+    webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-dashboard-refresh'));true;");
+  };
+
+  return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom, paddingTop: isPersistentPadEdgeToEdge || isStitchPhoneHeader ? insets.top : 0 }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
-    <SimpleStackHeader title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')} onBack={() => requestLeave(goHome)} />
+    {isBookshelfPhone ? (
+      <View testID="bookshelf.phoneHeader" style={themed.phoneTopBar}>
+        <HomeHeaderGlassButton
+          accessibilityLabel={navigation?.openMenu && !navigation.persistent ? t('devices.list.a11y.openMenu') : t('umedaWork.back')}
+          onPress={navigation?.openMenu && !navigation.persistent ? navigation.openMenu : () => requestLeave(goHome)}
+          testID={navigation?.openMenu && !navigation.persistent ? 'home.primaryMenu' : 'bookshelf.phoneBack'}
+        >
+          {navigation?.openMenu && !navigation.persistent ? (
+            <Menu color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />
+          ) : (
+            <ChevronLeft color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />
+          )}
+        </HomeHeaderGlassButton>
+        <Text numberOfLines={1} style={themed.phoneHeaderTitle}>{t('umedaWork.bookshelf')}</Text>
+        <HomeHeaderGlassButton
+          accessibilityLabel={t('umedaWork.search')}
+          onPress={toggleBookshelfPhoneSearch}
+          testID="bookshelf.phoneSearchToggle"
+        >
+          <Search color={bookshelfSearchActive ? colors.statusAccent : colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
+        </HomeHeaderGlassButton>
+      </View>
+    ) : isDashboardPhone ? (
+      <View testID="dashboard.phoneHeader" style={themed.phoneTopBar}>
+        <HomeHeaderGlassButton
+          accessibilityLabel={navigation?.openMenu && !navigation.persistent ? t('devices.list.a11y.openMenu') : t('umedaWork.back')}
+          onPress={navigation?.openMenu && !navigation.persistent ? navigation.openMenu : () => requestLeave(goHome)}
+          testID={navigation?.openMenu && !navigation.persistent ? 'home.primaryMenu' : 'dashboard.phoneBack'}
+        >
+          {navigation?.openMenu && !navigation.persistent ? (
+            <Menu color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />
+          ) : (
+            <ChevronLeft color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />
+          )}
+        </HomeHeaderGlassButton>
+        <View style={themed.phoneTitleRow}>
+          <Text numberOfLines={1} style={themed.phoneTitleText}>{t('umedaWork.workbench')}</Text>
+          <View style={themed.phoneSyncDot} />
+        </View>
+        <HomeHeaderGlassButton
+          accessibilityLabel={t('umedaWork.retry')}
+          onPress={triggerDashboardRefresh}
+          testID="dashboard.phoneRefresh"
+        >
+          <RefreshCw color={colors.textPrimary} size={iconSize.md} strokeWidth={iconStroke.regular} />
+        </HomeHeaderGlassButton>
+      </View>
+    ) : !isPersistentPadEdgeToEdge ? (
+      <SimpleStackHeader
+        title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')}
+        onBack={() => requestLeave(goHome)}
+        leading={!initialInbox && navigation?.openMenu && !navigation.persistent ? (
+          <HomeHeaderGlassButton accessibilityLabel={t('devices.list.a11y.openMenu')} onPress={navigation.openMenu} testID="home.primaryMenu">
+            <Menu color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />
+          </HomeHeaderGlassButton>
+        ) : undefined}
+      />
+    ) : null}
     {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}:${initialInbox}`} ref={webview} source={source} style={styles.webview}
       onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; webview.current?.injectJavaScript(themeAndLayoutScript); }} onError={() => { ready.current = false; }}
       onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}
@@ -206,3 +282,43 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   </View>;
 }
 const styles = StyleSheet.create({ root: { flex: 1 }, webview: { flex: 1, backgroundColor: 'transparent' } });
+const makeThemedStyles = (colors: ThemeColors) => StyleSheet.create({
+  phoneTopBar: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.surface,
+  },
+  phoneHeaderTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: typeScale.subtitle,
+    lineHeight: lineHeight.subtitle,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  phoneTitleRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  phoneTitleText: {
+    fontSize: typeScale.subtitle,
+    lineHeight: lineHeight.subtitle,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  phoneSyncDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.statusDone,
+  },
+});

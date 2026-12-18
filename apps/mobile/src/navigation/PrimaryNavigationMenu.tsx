@@ -1,4 +1,4 @@
-import { BookOpen, Home, LayoutDashboard, Library, ListTodo, Monitor, Plug, Search, Settings, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, Home, Laptop, LayoutDashboard, Library, ListTodo, Monitor, Plug, Search, Settings, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
@@ -13,7 +13,7 @@ export const primaryNavigationEntries = [
   { path: '/devices', label: 'umedaWork.home.remoteTasks', icon: Monitor, group: 'computer' },
   { command: 'search', label: 'devices.list.menu.search', icon: Search, group: 'computer' },
   { path: '/plugins', label: 'plugins.title', icon: Plug, group: 'computer' },
-  { path: '/devices/manage', label: 'devices.management.title', icon: Monitor, group: 'settings' },
+  { path: '/devices/manage', label: 'devices.management.title', icon: Laptop, group: 'settings' },
   { path: '/settings', label: 'devices.list.menu.settings', icon: Settings, group: 'settings' },
 ] as const satisfies ReadonlyArray<({ path: string } | { command: 'search' }) & { label: string; icon: LucideIcon; group: string }>;
 export type PrimaryPath = Extract<typeof primaryNavigationEntries[number], { path: string }>['path'];
@@ -63,7 +63,7 @@ export function PrimaryNavigationMenu({
               ]}
             >
               <Icon
-                color={selected ? colors.statusAccent : colors.textSecondary}
+                color={selected ? colors.textPrimary : colors.textSecondary}
                 size={compact ? iconSize.lg : iconSize.md}
                 strokeWidth={iconStroke.regular}
               />
@@ -105,7 +105,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderColor: 'transparent',
   },
   selected: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surfaceChip,
     borderColor: colors.border,
   },
   pressed: {

@@ -21,15 +21,29 @@ import { LiveMarkdownEditor, stripWikiBrackets } from './LiveMarkdownEditor';
 import { findResourceNote } from '../cards/resourceNote';
 import { VersionHistory } from './VersionHistory';
 import { webClipImageResolver, webClipReference } from '../library/webClip';
+import type { KosLayoutTier } from './KnowledgeApp';
 
 const EMPTY_READER: ReaderAdapterState = { location: '', progress: null, positionLabel: '', canNext: false, canPrevious: false, toc: [] };
-export function DocumentReader({ store, vaultId, file, files, startEditing, initialLocation, onClose, onOpen, notice, embedded = false }: {
-  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; embedded?: boolean; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; notice(message: string): void;
+function resolveDocumentTier(explicit?: KosLayoutTier): KosLayoutTier {
+  if (explicit) return explicit;
+  if (typeof document !== 'undefined') {
+    const mobileHost = document.documentElement.dataset.platform === 'mobile' || window.__UMEDA_BOOT__?.platform === 'mobile';
+    if (mobileHost) {
+      const mobileLayout = document.documentElement.dataset.mobileLayout ?? window.__UMEDA_BOOT__?.mobileLayoutTier;
+      if (mobileLayout === 'phone' || mobileLayout === 'pad-portrait' || mobileLayout === 'pad-wide') return mobileLayout;
+      return typeof window !== 'undefined' && window.innerWidth < 651 ? 'phone' : 'pad-wide';
+    }
+  }
+  return typeof window !== 'undefined' && window.innerWidth < 680 ? 'phone' : 'desktop';
+}
+export function DocumentReader({ store, vaultId, file, files, startEditing, initialLocation, onClose, onOpen, notice, embedded = false, layoutTier }: {
+  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; notice(message: string): void;
 }) {
+  const effectiveTier = resolveDocumentTier(layoutTier);
   const [acceptedText, setAcceptedText] = useState<string | null>(null), [showChanges, setShowChanges] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<{ text: string; baseRevision: number } | null>(null);
   const [text, setText] = useState<string | null>(null), [draft, setDraft] = useState(''), [editing, setEditing] = useState(startEditing), [rawMode, setRawMode] = useState(false);
-  const [propsOpen, setPropsOpen] = useState(() => typeof window === 'undefined' ? true : window.innerWidth >= 680);
+  const [propsOpen, setPropsOpen] = useState(() => effectiveTier !== 'phone');
   const [autoSavedAt, setAutoSavedAt] = useState<string>('');
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [busy, setBusy] = useState(false), [draftBase, setDraftBase] = useState(file.revision);
   const [contextAttempt, setContextAttempt] = useState(0), [readerAttempt, setReaderAttempt] = useState(0);
@@ -304,7 +318,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
   const dialogRef = useModalDialog(close, !embedded);
   const loadingNotice = opening ? <div className="reader-loading" role="status" aria-live="polite"><span>{t(loadStatus!)}</span>{slowLoad && <small>{t('readerSlow')}</small>}</div> : null;
   const clip = webClipReference(file.frontmatter);
-  return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={() => { readerTouched.current = true; }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
+  return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={() => { readerTouched.current = true; }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" data-reader-tier={effectiveTier} style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
     <header className="reader-header">
       {embedded && <button className="icon-button" disabled={busy} aria-label={t('back')} onClick={() => void close()}><Icon name="back" /></button>}
       <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
@@ -351,7 +365,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
                 {typeof metadata.status === 'string' ? ` · ${stateLabel(metadata.status)}` : ''}
                 {Array.isArray(metadata.tags) && metadata.tags.length > 0 ? ` · ${metadata.tags.length} 标签` : ''}
               </span>}
-              <span className="obsidian-prop-en">Properties</span>
+              <span className="obsidian-prop-en">{effectiveTier === 'phone' ? (propsOpen ? '收起' : '展开') : 'Properties'}</span>
             </button>
             {propsOpen && <div className="obsidian-prop-rows">
               {typeof metadata.type === 'string' && <div className="obsidian-prop-row">

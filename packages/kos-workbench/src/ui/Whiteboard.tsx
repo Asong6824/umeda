@@ -247,9 +247,12 @@ function ToolMenu({ label, icon, className, disabled, nativeMenu, children }: { 
   }, [open]);
   const openMenu = async () => {
     if (nativeMenu && window.__UMEDA_BOOT__?.platform === 'mobile') {
-      const result = await nativeMenu.store.host.call<{ kind: 'action'; key: string } | { kind: 'cancel' }>('actionMenu', { title: label, cancelLabel: t('close'), items: nativeMenu.items });
-      if (result.kind === 'action') nativeMenu.choose(result.key);
-      return;
+      const result = await nativeMenu.store.host.call<{ kind: 'action'; key: string } | { kind: 'cancel' } | { kind: 'fallback' }>('actionMenu', { title: label, cancelLabel: t('close'), items: nativeMenu.items });
+      if (result.kind === 'action') {
+        nativeMenu.choose(result.key);
+        return;
+      }
+      if (result.kind === 'cancel') return;
     }
     setOpen(value => !value);
   };

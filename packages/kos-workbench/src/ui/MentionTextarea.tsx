@@ -56,7 +56,7 @@ export function MentionTextarea({ value, onValueChange, files, onKeyDown, ...res
       }} />
     {query && <div className="mention-menu" role="listbox" aria-label={t('mentionCard')}>
       {matches.length ? matches.map((item, index) => <button key={item.file.path} type="button" role="option" aria-selected={index === active}
-        onMouseDown={event => { event.preventDefault(); choose(item.file); }}><span>{item.title}</span><small>{item.kindLabel}</small></button>)
+        onPointerDown={event => { event.preventDefault(); choose(item.file); }}><span>{item.title}</span><small>{item.kindLabel}</small></button>)
         : <small>{t('mentionNoMatch')}</small>}
     </div>}
   </div>;

@@ -6,7 +6,7 @@ import { dashboardActivityWeeks, dashboardKnowledge, dashboardWorkRows, WORK_KIN
 import { dashboardCopy, dashboardDateLocale } from '../dashboard/copy';
 import { emptyWorkPages, type DashboardSync, type DashboardWorkSource } from '../dashboard/work';
 import { yearProgressSnapshot } from '../core/metrics';
-import { DashboardGrid, type DashboardGridCardId } from './DashboardGrid';
+import { DashboardGrid, type DashboardGridCardId, type DashboardLayoutTier } from './DashboardGrid';
 import { DashboardCloudUsage } from './DashboardCloudUsage';
 import { DashboardHeatmap } from './DashboardHeatmap';
 import { KnowledgeApp, type KnowledgeView } from './KnowledgeApp';
@@ -14,8 +14,24 @@ import { DocumentReader } from './DocumentReader';
 import { t } from '../messages';
 import { Icon } from './Icons';
 
+function resolveDashboardTier(): DashboardLayoutTier {
+  if (typeof window === 'undefined') return 'desktop';
+  const boot = window.__UMEDA_BOOT__;
+  if (boot?.platform !== 'mobile') return 'desktop';
+  const domTier = document.documentElement.dataset.mobileLayout;
+  if (domTier === 'phone' || domTier === 'pad-portrait' || domTier === 'pad-wide') return domTier;
+  if (boot.mobileLayoutTier) return boot.mobileLayoutTier;
+  if (boot.mobileLayout === 'compact') return 'phone';
+  return window.innerWidth <= 650 ? 'phone' : window.innerWidth >= 901 ? 'pad-wide' : 'pad-portrait';
+}
+
+function padTwo(value: number): string {
+  return value >= 0 && value < 10 ? `0${value}` : String(value);
+}
+
 export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryModel; work: DashboardWorkSource; locale?: string }) {
   const copy = dashboardCopy(locale), snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [layoutTier, setLayoutTier] = useState<DashboardLayoutTier>(resolveDashboardTier);
   const [vaultId, setVaultId] = useState(''), [now, setNow] = useState(() => new Date()), [notice, setNotice] = useState('');
   const [view, setView] = useState<KnowledgeView | null>(null), [selected, setSelected] = useState<VaultSummary | null>(null);
   const files = useMemo(() => store.files(vaultId), [store, snapshot, vaultId]), dayKey = localDay(now);
@@ -28,6 +44,27 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   const [cloud, setCloud] = useState<{ vaultId: string; usage: VaultUsage | null | undefined; loading: boolean; failed: boolean } | null>(null);
   const [cloudVersion, setCloudVersion] = useState(0);
   const reload = useCallback(() => setVersion(v => v + 1), []);
+  const isPhone = layoutTier === 'phone';
+  const isPad = layoutTier === 'pad-wide' || layoutTier === 'pad-portrait';
+  const isMobile = layoutTier !== 'desktop';
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncLayout = () => setLayoutTier(resolveDashboardTier());
+    const triggerRefresh = () => {
+      reload();
+      void store.refresh().catch(() => setNotice(copy.failed));
+    };
+    window.addEventListener('umeda-layout-change', syncLayout);
+    window.addEventListener('resize', syncLayout);
+    window.addEventListener('umeda-dashboard-refresh', triggerRefresh);
+    return () => {
+      window.removeEventListener('umeda-layout-change', syncLayout);
+      window.removeEventListener('resize', syncLayout);
+      window.removeEventListener('umeda-dashboard-refresh', triggerRefresh);
+    };
+  }, [reload, store, copy.failed]);
+
   useEffect(() => { void store.initialize().catch(() => setNotice(copy.failed)); }, [store]);
   useEffect(() => { if (!snapshot.catalog.vaults.some(vault => vault.id === vaultId)) setVaultId(snapshot.catalog.vaults[0]?.id ?? ''); }, [snapshot.catalog.vaults, vaultId]);
   useEffect(() => { const timer = setInterval(() => { if (document.visibilityState !== 'hidden') setNow(new Date()); }, 1000); return () => clearInterval(timer); }, []);
@@ -107,7 +144,7 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   const unfinishedProjects = dashboardWorkRows(pages.project.items).unfinished;
   const clock = now.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const currentSlot = now.getHours() * 2 + Math.floor(now.getMinutes() / 30);
-  const formattedDate = new Intl.DateTimeFormat(dashboardDateLocale(locale), { dateStyle: 'full' }).format(now);
+  const formattedDate = new Intl.DateTimeFormat(dashboardDateLocale(locale), isPhone ? { month: 'short', day: 'numeric', weekday: 'short' } : { dateStyle: 'full' }).format(now);
   const isZh = locale.toLowerCase().startsWith('zh');
   const signalBars = (healthy: boolean, warn: boolean) => {
     const lit = healthy ? 5 : warn ? 3 : 1;
@@ -124,36 +161,76 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
         <button type="button" className="dashboard-head-link" onClick={() => openWork()}>{copy.viewAll} →</button>
       </span>;
       case 'action': return unfinishedProjects.length > 0 ? <span className="dashboard-head-meta">{unfinishedProjects.length}</span> : null;
-      case 'heatmap': return <span className="dashboard-head-meta">{isZh ? '365 天 · 52 周' : '365d · 52w'}</span>;
+      case 'heatmap': return <span className="dashboard-head-meta">{isPhone ? (isZh ? '近 18 周' : '18w') : isPad ? (isZh ? '近 24 周' : '24w') : (isZh ? '365 天 · 52 周' : '365d · 52w')}</span>;
       case 'input': return <button type="button" className="dashboard-head-link" onClick={() => setView('inbox')}>{t('openInbox')} →</button>;
       default: return null;
     }
   };
   const render = (id: DashboardGridCardId) => {
     switch (id) {
-      case 'schedule': return <><time className="dashboard-clock" dateTime={now.toISOString()} aria-label={clock}><span aria-hidden="true">{clock.slice(0,5)}</span><span className="dashboard-seconds" aria-hidden="true">{clock.slice(-2)}</span></time><p className="dashboard-date sr-only">{formattedDate}</p><div className="dashboard-day-rail" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} className={index === currentSlot ? 'current' : index < currentSlot ? 'past' : undefined} />)}</div><div className="dashboard-day-scale" aria-hidden="true"><span>00:00</span><span className="mid">12:00</span><span>24:00</span></div><div className="dashboard-active-work">{workList('task', tasks.active, 1, false)}</div></>;
+      case 'schedule': return <>
+        <time className="dashboard-clock" dateTime={now.toISOString()} aria-label={clock}><span aria-hidden="true">{clock.slice(0,5)}</span><span className="dashboard-seconds" aria-hidden="true">{clock.slice(-2)}</span></time>
+        <p className="dashboard-date sr-only">{formattedDate}</p>
+        <div className={`dashboard-day-rail${isMobile ? ' is-two-row' : ''}`} aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} className={index === currentSlot ? 'current' : index < currentSlot ? 'past' : undefined} />)}</div>
+        {!isMobile && <div className="dashboard-day-scale" aria-hidden="true"><span>00:00</span><span className="mid">12:00</span><span>24:00</span></div>}
+        <div className="dashboard-active-work">{workList('task', tasks.active, 1, false)}</div>
+      </>;
       case 'goals': return workList('goal', unfinishedGoals, 2);
-      case 'progress': return <>{(['year','month','week','day'] as const).map(period => {
-        const filled = Math.max(0, Math.min(20, Math.round(time.progress[period] * 20)));
-        return <div className="dashboard-period" data-period={period} key={period}><span>{copy[period]}<strong>{(time.progress[period] * 100).toFixed(1)}%</strong></span><div className="dashboard-segments" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <i key={index} className={index === filled - 1 && filled > 0 ? 'on tip' : index < filled ? 'on' : undefined} />)}</div></div>;
-      })}</>;
+      case 'progress': {
+        const slots = isPhone ? 12 : isPad ? 16 : 20;
+        const beadMode = isMobile;
+        return <>
+          <div className={`dashboard-periods${beadMode ? ' is-beads' : ''}`}>
+            {(['year','month','week','day'] as const).map(period => {
+              const filled = Math.max(0, Math.min(slots, Math.round(time.progress[period] * slots)));
+              return <div className="dashboard-period" data-period={period} key={period}>
+                {beadMode ? <>
+                  <span className="dashboard-period-label">{copy[period]}</span>
+                  <div className="dashboard-beads" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }} aria-hidden="true">
+                    {Array.from({ length: slots }, (_, index) => <i key={index} className={index === filled - 1 && filled > 0 ? 'on tip' : index < filled ? 'on' : undefined} />)}
+                  </div>
+                  <strong className="dashboard-period-pct">{Math.round(time.progress[period] * 100)}%</strong>
+                </> : <>
+                  <span>{copy[period]}<strong>{(time.progress[period] * 100).toFixed(1)}%</strong></span>
+                  <div className="dashboard-segments" aria-hidden="true">{Array.from({ length: slots }, (_, index) => <i key={index} className={index === filled - 1 && filled > 0 ? 'on tip' : index < filled ? 'on' : undefined} />)}</div>
+                </>}
+              </div>;
+            })}
+          </div>
+          {!isPhone && <p className="dashboard-note">{copy.elapsed}</p>}
+        </>;
+      }
       case 'heatmap': return vaultId && Object.hasOwn(snapshot.catalog.files, vaultId)
         ? <DashboardHeatmap key={vaultId} days={knowledge.days} locale={locale} />
         : <p className="dashboard-empty">{snapshot.error ? copy.failed : snapshot.loading || snapshot.catalog.vaults.length ? copy.loading : copy.empty}</p>;
-      case 'today': return workList('task', tasks.unfinished, 4);
-      case 'action': return workList('project', unfinishedProjects, 3);
+      case 'today': return workList('task', tasks.unfinished, isPhone || layoutTier === 'pad-portrait' ? 3 : 4);
+      case 'action': return workList('project', unfinishedProjects, isPhone ? 2 : 3);
       case 'input': return <>{documents(knowledge.recentMaterials)}</>;
-      case 'knowledge': return <><dl className="dashboard-counts dashboard-tile-grid">{[[copy.cards,knowledge.cards.length],[copy.boards,knowledge.boards.length],[copy.materials,knowledge.materials.length],[copy.notes,knowledge.notes.length]].map(([label,count]) => <div key={label} className="dashboard-subpanel"><dt>{label}</dt><dd>{count}</dd></div>)}</dl><div className="dashboard-btn-pair"><button onClick={() => setView('cardLibrary')}>{copy.library}</button><button onClick={() => setView('whiteboards')}>{copy.boards}</button></div></>;
+      case 'knowledge': return <>
+        <dl className="dashboard-counts dashboard-tile-grid">{[[copy.cards,knowledge.cards.length],[copy.boards,knowledge.boards.length],[copy.materials,knowledge.materials.length],[copy.notes,knowledge.notes.length]].map(([label,count]) => <div key={label} className="dashboard-subpanel"><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+        {!isPhone && <div className="dashboard-btn-pair"><button onClick={() => setView('cardLibrary')}>{copy.library}</button><button onClick={() => setView('whiteboards')}>{copy.boards}</button></div>}
+      </>;
       case 'review': {
         const aiCount = knowledge.pendingReview.length;
         const conflictCount = snapshot.conflicts.length + (sync?.conflict_count ?? 0);
-        return <><dl className="dashboard-counts dashboard-tile-grid dashboard-review-grid"><div className="dashboard-subpanel"><dt><span>AI</span>{aiCount > 0 && <i className="dashboard-dot-alert" aria-hidden="true" />}</dt><dd className={aiCount > 0 ? 'accent' : 'muted'}>{aiCount}</dd></div><div className="dashboard-subpanel"><dt><span>{copy.conflicts}</span>{conflictCount > 0 && <i className="dashboard-dot-alert" aria-hidden="true" />}</dt><dd className={conflictCount > 0 ? 'accent' : 'muted'}>{conflictCount}</dd></div></dl><div className="dashboard-btn-pair"><button onClick={() => setView('reviewQueue')}>{copy.reviewQueue}</button><button onClick={() => openWork()}>{copy.work}</button></div></>;
+        return <>
+          <dl className="dashboard-counts dashboard-tile-grid dashboard-review-grid">
+            <div className="dashboard-subpanel"><dt><span>AI</span>{aiCount > 0 && <i className="dashboard-dot-alert" aria-hidden="true" />}</dt><dd className={aiCount > 0 ? 'accent' : 'muted'}>{padTwo(aiCount)}</dd></div>
+            <div className="dashboard-subpanel"><dt><span>{copy.conflicts}</span>{conflictCount > 0 && <i className="dashboard-dot-alert" aria-hidden="true" />}</dt><dd className={conflictCount > 0 ? 'accent' : 'muted'}>{padTwo(conflictCount)}</dd></div>
+          </dl>
+          <div className={isPhone ? 'dashboard-btn-single' : 'dashboard-btn-pair'}>
+            <button onClick={() => setView('reviewQueue')}>{copy.reviewQueue}</button>
+            {!isPhone && <button onClick={() => openWork()}>{copy.work}</button>}
+          </div>
+        </>;
       }
       case 'pulse': {
         if (activityError) return <p className="dashboard-empty" role="alert">{copy.failed}</p>;
         if (!activity) return <p className="dashboard-empty">{copy.loading}</p>;
         if (!activity.records.length && !activity.stagnation.length) return <p className="dashboard-empty">{copy.pulseEmpty}</p>;
-        const weeks = dashboardActivityWeeks(activity.records, now);
+        const allWeeks = dashboardActivityWeeks(activity.records, now);
+        const visibleCount = isPhone ? 8 : isPad ? 10 : 12;
+        const weeks = allWeeks.slice(-visibleCount);
         const metrics = [
           { key: 'created', label: copy.pulseCreated },
           { key: 'completed', label: copy.pulseCompleted },
@@ -165,21 +242,22 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
         const date = new Intl.DateTimeFormat(dashboardDateLocale(locale), { month: 'numeric', day: 'numeric' });
         const number = new Intl.NumberFormat(dashboardDateLocale(locale));
         const describe = weeks.map(week => [week.start, ...metrics.map(({ key, label }) => label + ' ' + number.format(week[key]))].join(' · '));
+        const axisIndices = visibleCount === 8 ? [0, 3, 5, 7] : visibleCount === 10 ? [0, 3, 6, 9] : [0, 4, 8, 11];
         return <>
-          <dl className="dashboard-counts dashboard-pulse-counts">{metrics.map(({ key, label }) => <div key={key}>
+          <dl className={`dashboard-counts dashboard-pulse-counts${isMobile ? ' is-pills' : ''}`}>{metrics.map(({ key, label }) => <div key={key} className={isMobile ? 'dashboard-subpanel' : undefined}>
             <dt><i className={'dashboard-pulse-key ' + key} aria-hidden="true" />{label}</dt>
-            <dd>{number.format(weeks.reduce((sum, week) => sum + week[key], 0))}</dd>
+            <dd className={isMobile ? key : undefined}>{number.format(weeks.reduce((sum, week) => sum + week[key], 0))}</dd>
           </div>)}</dl>
           <div className="dashboard-pulse-chart" role="img" aria-label={[copy.pulseHint, ...describe].join('; ')}>
-            <div className="dashboard-pulse-bars" aria-hidden="true">{weeks.map((week, index) => <div key={week.start} className="dashboard-pulse-week" title={describe[index]}>
+            <div className="dashboard-pulse-bars" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }} aria-hidden="true">{weeks.map((week, index) => <div key={week.start} className="dashboard-pulse-week" title={describe[index]}>
               <div className="dashboard-pulse-bar">
                 {metrics.map(({ key }) => week[key] > 0 && <i key={key} className={key} style={{ height: week[key] / peak * 100 + '%' }} />)}
                 {total(week) === 0 && <span className="dashboard-pulse-zero" />}
               </div>
             </div>)}</div>
-            <div className="dashboard-pulse-axis" aria-hidden="true">{[0, 4, 8, 11].map((index, pos) => <time key={weeks[index].start} dateTime={weeks[index].start} className={pos === 3 ? 'latest' : undefined}>
+            <div className="dashboard-pulse-axis" aria-hidden="true">{axisIndices.map((index, pos) => weeks[index] ? <time key={weeks[index].start} dateTime={weeks[index].start} className={pos === axisIndices.length - 1 ? 'latest' : undefined}>
               {date.format(new Date(weeks[index].start + 'T12:00:00'))}
-            </time>)}</div>
+            </time> : null)}</div>
           </div>
           {activity.stagnation.length > 0 && <button type="button" className="dashboard-subpanel dashboard-stale-pill" onClick={() => openWork(activity.stagnation[0].id)}>
             <i className="dashboard-dot-alert" aria-hidden="true" />
@@ -221,28 +299,36 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
         failed={!!cloud && cloud.vaultId === vaultId && cloud.failed} locale={locale} onRefresh={() => setCloudVersion(version => version + 1)} />;
     }
   };
-  return <div className="dashboard-shell">
-    <header className="dashboard-toolbar">
+
+  // On Mobile (iPhone & iPad), native shell owns top-level navigation; keep WebView toolbar
+  // visible only when drilled into a Knowledge subview or selecting among multiple vaults.
+  const showToolbar = !isMobile || !!view || snapshot.catalog.vaults.length > 1;
+
+  return <div className="dashboard-shell" data-dashboard-tier={layoutTier}>
+    {showToolbar && <header className="dashboard-toolbar">
       <div className="dashboard-brand">
         <span className="dashboard-dot-logo" aria-hidden="true">
           <i /><i /><i className="accent" />
           <i /><i className="muted" /><i />
           <i /><i /><i />
         </span>
-        <h1>{copy.title}</h1>
+        <div className="dashboard-brand-copy">
+          <h1>{copy.title}</h1>
+          {!isMobile && <span className="dashboard-subtitle">{copy.subtitle}</span>}
+        </div>
       </div>
       <nav aria-label={copy.title}>
         {view ? <button onClick={() => { setView(null); reload(); }}><Icon name="back" />{copy.title}</button> : <>
-          <button onClick={() => openWork()}>{copy.work}</button><button onClick={() => setView('whiteboards')}>{copy.library}</button>
+          {!isMobile && <><button onClick={() => openWork()}>{copy.work}</button><button onClick={() => setView('whiteboards')}>{copy.library}</button></>}
           {snapshot.catalog.vaults.length > 1 && <select aria-label={copy.library} value={vaultId} onChange={event => { setVaultId(event.target.value); setSelected(null); }}>{snapshot.catalog.vaults.map(vault => <option key={vault.id} value={vault.id}>{vault.name}</option>)}</select>}
           <button className="dashboard-icon-btn" aria-label={copy.refresh} title={copy.refresh} onClick={() => { reload(); void store.refresh().catch(() => setNotice(copy.failed)); }} disabled={loading}><Icon name="refresh" /></button>
         </>}
       </nav>
-    </header>
+    </header>}
     {notice && <div className="dashboard-alert" role="alert">{notice}<button aria-label={t('close')} onClick={() => setNotice('')}><Icon name="close" /></button></div>}
     {snapshot.error && <p className="dashboard-alert" role="alert">{copy.failed}</p>}
     {view ? <KnowledgeApp key={view} store={store} initialView={view} initialVaultId={vaultId} /> : <main className="dashboard-scroll">
-      <DashboardGrid render={render} headerExtra={headerExtra} copy={copy} />
+      <DashboardGrid render={render} headerExtra={headerExtra} copy={copy} tier={layoutTier} />
     </main>}
     {selected && !view && <div className="document-overlay"><DocumentReader key={`${vaultId}:${selected.path}`} store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} onClose={() => setSelected(null)} onOpen={setSelected} notice={setNotice} /></div>}
   </div>;

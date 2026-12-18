@@ -68,6 +68,19 @@ it.each(['preset', 'existing'] as const)('restores a public URL from %s without 
   expect(currentSelfHostedRelayFrameAuth()).toBeNull();
 });
 
+// Unit: a fresh Xcode/Release build without EXPO_PUBLIC_UMEDA_RELAY_URL in local .env and
+// empty device storage must fall back to config/endpoint.global.json's deviceLinkApiBaseUrl
+// instead of leaving every standalone feature disabled (route === null).
+it('falls back to the bundled global endpoint manifest when neither env nor storage sets a relay URL', async () => {
+  setMobileAuthOwner('local-v1', 'global');
+  vi.stubEnv('EXPO_PUBLIC_UMEDA_RELAY_URL', '');
+  await configureStandaloneRelay('phone');
+  expect(selfHostedRelayAuthorizationFor('https://umeda.asong.one'))
+    .toEqual({ kind: 'open', deviceId: 'phone' });
+  expect(getSecureItem).not.toHaveBeenCalled();
+  expect(currentSelfHostedRelayFrameAuth()).toBeNull();
+});
+
 // Unit: the explicit personal no-auth route sends no credentials and needs no signer.
 // Existing signed-route coverage could not distinguish a null credential from a broken install.
 it('uses the configured public relay without credentials, signatures or certificate fetches', async () => {

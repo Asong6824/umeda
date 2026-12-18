@@ -12,6 +12,8 @@ import { setLocale } from './messages';
 const boot = window.__UMEDA_BOOT__;
 // Host identity survives iPad window resizing and switching between touch/trackpad.
 document.documentElement.dataset.platform = boot?.platform ?? 'desktop';
+if (boot?.mobileLayoutTier) document.documentElement.dataset.mobileLayout = boot.mobileLayoutTier;
+if (boot?.mobileLayout) document.documentElement.dataset.mobileSizeClass = boot.mobileLayout;
 setLocale(boot?.locale ?? navigator.language);
 document.documentElement.dataset.theme = boot?.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 if (boot?.colors) {

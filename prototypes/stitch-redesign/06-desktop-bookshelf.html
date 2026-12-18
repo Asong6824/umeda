@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>书架 Bookshelf — Umeda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8C523C',
+        'on-primary': '#FFFDF8',
+        'primary-soft': '#F3E8E2',
+        'surface': '#F6F4EE',
+        'surface-card': '#FFFDF8',
+        'surface-panel': '#EFECE4',
+        'surface-panel-alt': '#F1EEE9',
+        'on-surface': '#1B1A17',
+        'on-surface-secondary': '#625E56',
+        'on-surface-tertiary': '#8A8478',
+        'outline': '#DFDBD2',
+        'editorial-blue': '#4A6586',
+        'caramel-brown': '#693D2D',
+        'moss-green': '#5C6947',
+        'ink-green': '#3D503D',
+        'cyan-slate': '#33514D',
+        'lotus-pink': '#7F536C',
+        'amber': '#7E5B34',
+        'dried-rose': '#895059',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'card': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'clock-display': ['48px', { lineHeight: '52px', letterSpacing: '-1.5px', fontWeight: '300' }],
+        'clock-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1px', fontWeight: '300' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-metric': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-switch': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@300;400;500&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-[1024px] flex flex-col px-3xl py-2xl max-w-[1392px] mx-auto gap-2xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. 清爽单层顶栏（3 行合 1） -->
+    <header class="flex flex-wrap items-center justify-between gap-xl pb-lg border-b border-outline">
+      <div class="flex items-baseline gap-md">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tracking-tight">书架</h1>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary tabular-nums">18 本藏书 · PDF / EPUB</span>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-secondary absolute left-md pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" aria-label="搜索书名或作者" placeholder="搜索书名或作者…" class="w-56 pl-3xl pr-md py-xs rounded-md bg-surface-card border border-outline font-body text-body-sm text-on-surface placeholder:text-on-surface-tertiary focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-xs rounded-md bg-on-surface text-surface-card px-lg py-sm font-label text-label-md transition-colors duration-state-change hover:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">travel_explore</span>
+          <span data-design-text-token="label-md">找书</span>
+        </button>
+
+        <span class="inline-flex items-center gap-xs font-body text-label-md text-on-surface-secondary pl-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-moss-green shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md">已同步</span>
+        </span>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="刷新书架" class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline bg-surface-card text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 轻量单行分类标签带 -->
+    <nav aria-label="藏书分类" class="flex flex-wrap items-center gap-sm">
+      <button type="button" class="px-md py-xs rounded-sm bg-on-surface text-surface-card font-body text-label-md tabular-nums">
+        <span data-design-text-token="label-md">全部 18</span>
+      </button>
+      <button type="button" class="px-md py-xs rounded-sm bg-surface-card border border-outline text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel font-body text-label-md tabular-nums transition-colors duration-state-change">
+        <span data-design-text-token="label-md">设计排版 5</span>
+      </button>
+      <button type="button" class="px-md py-xs rounded-sm bg-surface-card border border-outline text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel font-body text-label-md tabular-nums transition-colors duration-state-change">
+        <span data-design-text-token="label-md">认知与方法 6</span>
+      </button>
+      <button type="button" class="px-md py-xs rounded-sm bg-surface-card border border-outline text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel font-body text-label-md tabular-nums transition-colors duration-state-change">
+        <span data-design-text-token="label-md">技术架构 4</span>
+      </button>
+      <button type="button" class="px-md py-xs rounded-sm bg-surface-card border border-outline text-on-surface-secondary hover:text-on-surface hover:bg-surface-panel font-body text-label-md tabular-nums transition-colors duration-state-change">
+        <span data-design-text-token="label-md">未分类 3</span>
+      </button>
+
+      <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm text-primary hover:bg-primary-soft font-label text-label-md transition-colors duration-state-change">
+        <span data-design-text-token="label-md">+ 新建分类</span>
+      </button>
+    </nav>
+
+    <!-- 3. 「正在阅读」顶部精选横带 (Hero Strip) -->
+    <section class="flex flex-col gap-lg">
+      <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">正在阅读</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-xl items-stretch">
+        <!-- 正在阅读卡片 1 -->
+        <article class="rounded-card bg-surface-card border border-outline p-xl flex items-stretch gap-xl">
+          <!-- 锁定 2:3 书封（带微妙书脊压痕与纸边质感） -->
+          <div class="w-24 aspect-[2/3] rounded-sm bg-surface-panel border border-outline relative overflow-hidden shrink-0 flex flex-col justify-between p-sm">
+            <div class="absolute inset-y-0 left-1.5 w-px bg-outline" aria-hidden="true"></div>
+            <div class="pl-sm flex flex-col gap-xs">
+              <span class="w-6 h-0.5 bg-primary" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-headline text-label-sm text-on-surface leading-tight">Grid Systems</span>
+            </div>
+            <span data-design-text-token="label-sm" class="pl-sm font-mono text-label-sm text-on-surface-secondary">PDF</span>
+          </div>
+
+          <!-- 右侧信息与进度 -->
+          <div class="flex-1 flex flex-col justify-between gap-md min-w-0">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-md">
+                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface text-balance">Grid Systems in Graphic Design</h3>
+                <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-panel text-moss-green font-body text-label-sm shrink-0">离线可用</span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">Josef Müller-Brockmann</span>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <div class="w-full h-1 bg-surface-panel rounded-full overflow-hidden">
+                <div class="h-full bg-editorial-blue rounded-full" style="width: 64%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-md">
+                <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">64% · 12 条批注</span>
+                <button type="button" class="font-label text-label-md text-primary hover:underline">
+                  <span data-design-text-token="label-md">继续阅读 →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 正在阅读卡片 2 -->
+        <article class="rounded-card bg-surface-card border border-outline p-xl flex items-stretch gap-xl">
+          <!-- 锁定 2:3 书封 -->
+          <div class="w-24 aspect-[2/3] rounded-sm bg-cyan-slate border border-outline relative overflow-hidden shrink-0 flex flex-col justify-between p-sm">
+            <div class="absolute inset-y-0 left-1.5 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm flex flex-col gap-xs">
+              <span class="w-6 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-headline text-label-sm text-surface-card leading-tight">Data-Intensive Apps</span>
+            </div>
+            <span data-design-text-token="label-sm" class="pl-sm font-mono text-label-sm text-surface-card/85">EPUB</span>
+          </div>
+
+          <!-- 右侧信息与进度 -->
+          <div class="flex-1 flex flex-col justify-between gap-md min-w-0">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-md">
+                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface text-balance">Designing Data-Intensive Applications</h3>
+                <span data-design-text-token="label-sm" class="px-sm py-0.5 rounded-sm bg-surface-panel text-moss-green font-body text-label-sm shrink-0">离线可用</span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">Martin Kleppmann</span>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <div class="w-full h-1 bg-surface-panel rounded-full overflow-hidden">
+                <div class="h-full bg-cyan-slate rounded-full" style="width: 38%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-md">
+                <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">38% · 7 条批注</span>
+                <button type="button" class="font-label text-label-md text-primary hover:underline">
+                  <span data-design-text-token="label-md">继续阅读 →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. 「全部藏书」精致封面陈列网格（5 列等高对齐，封面严格锁定 2:3 比例） -->
+    <section class="flex flex-col gap-lg">
+      <div class="flex items-baseline justify-between">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">全部藏书</h2>
+        <span data-design-text-token="label-md" class="font-mono text-label-md text-on-surface-secondary tabular-nums">18 本</span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-xl gap-y-2xl">
+
+        <!-- 藏书 1（示意优雅的右上角悬停轻量归类图标态） -->
+        <article class="flex flex-col gap-md group">
+          <div class="aspect-[2/3] rounded-md bg-surface-panel border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-outline" aria-hidden="true"></div>
+            <!-- 悬停浮现的轻量归类图标按钮 -->
+            <button type="button" aria-label="管理归类" title="管理归类" class="absolute top-sm right-sm w-7 h-7 rounded-sm bg-surface-card border border-outline text-on-surface-secondary hover:text-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">drive_file_move</span>
+            </button>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-primary" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface leading-snug">Grid Systems in Graphic Design</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary tabular-nums">64% · PDF</span>
+            </div>
+            <!-- 封面底部极细 2px 进度线 -->
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-outline">
+              <div class="h-full bg-primary" style="width: 64%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface line-clamp-2">Grid Systems in Graphic Design</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Josef Müller-Brockmann</span>
+          </div>
+        </article>
+
+        <!-- 藏书 2：编辑蓝纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-editorial-blue border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-surface-card leading-snug">版式设计原理与视觉秩序</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">22% · EPUB</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 22%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface line-clamp-2">版式设计原理与视觉秩序</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">伊达千代</span>
+          </div>
+        </article>
+
+        <!-- 藏书 3：青黛纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-cyan-slate border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-surface-card leading-snug">Designing Data-Intensive Applications</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">38% · EPUB</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 38%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface line-clamp-2">Designing Data-Intensive Applications</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Martin Kleppmann</span>
+          </div>
+        </article>
+
+        <!-- 藏书 4：焦糖棕纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-caramel-brown border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-surface-card leading-snug">The Elements of Typographic Style</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">100% · PDF</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface line-clamp-2">The Elements of Typographic Style</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Robert Bringhurst</span>
+          </div>
+        </article>
+
+        <!-- 藏书 5：苔藓绿纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-moss-green border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-surface-card leading-snug">卡片笔记写作法</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">85% · EPUB</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 85%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface line-clamp-2">卡片笔记写作法</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">申克·阿伦斯</span>
+          </div>
+        </article>
+
+        <!-- 藏书 6：藕荷粉纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-lotus-pink border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-surface-card leading-snug">思考的艺术：如何阅读一本书</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85">EPUB</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface line-clamp-2">思考的艺术：如何阅读一本书</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">莫提默·艾德勒</span>
+          </div>
+        </article>
+
+        <!-- 藏书 7：墨绿纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-ink-green border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-surface-card leading-snug">A Pattern Language</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">15% · PDF</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 15%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface line-clamp-2">A Pattern Language</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Christopher Alexander</span>
+          </div>
+        </article>
+
+        <!-- 藏书 8：暖石排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-surface-panel border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-outline" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-editorial-blue" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface leading-snug">局部最优与全局架构</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-secondary">PDF</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface line-clamp-2">局部最优与全局架构</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Martin Fowler</span>
+          </div>
+        </article>
+
+        <!-- 藏书 9：干枯玫瑰纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-dried-rose border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-surface-card leading-snug">色彩互动学</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85 tabular-nums">48% · PDF</span>
+            </div>
+            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-surface-card/20">
+              <div class="h-full bg-surface-card" style="width: 48%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-on-surface line-clamp-2">色彩互动学</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">约瑟夫·阿尔伯斯</span>
+          </div>
+        </article>
+
+        <!-- 藏书 10：琥珀纯色排版书封 -->
+        <article class="flex flex-col gap-md">
+          <div class="aspect-[2/3] rounded-md bg-amber border border-outline relative overflow-hidden p-lg flex flex-col justify-between">
+            <div class="absolute inset-y-0 left-2 w-px bg-surface-card/25" aria-hidden="true"></div>
+            <div class="pl-sm pt-md flex flex-col gap-sm">
+              <span class="w-8 h-0.5 bg-surface-card/60" aria-hidden="true"></span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-surface-card leading-snug">Thinking in Systems</span>
+            </div>
+            <div class="pl-sm flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-surface-card/85">EPUB</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h3 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface line-clamp-2">Thinking in Systems</h3>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-secondary truncate">Donella H. Meadows</span>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </div>
+
+
+</body></html>

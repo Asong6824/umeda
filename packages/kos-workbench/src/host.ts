@@ -14,6 +14,9 @@ declare global {
       hostLibrary?: boolean;
       screen?: 'dashboard' | 'bookshelf';
       initialInbox?: boolean;
+      /** Mobile adaptive size class and geometry tier injected by WorkbenchScreen. */
+      mobileLayout?: 'compact' | 'regular';
+      mobileLayoutTier?: 'phone' | 'pad-portrait' | 'pad-wide';
       /** Mobile supplies its resolved semantic colors so the embedded view follows the RN theme. */
       colors?: Record<string, string>;
     };
