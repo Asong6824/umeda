@@ -1,4 +1,42 @@
 import { safeWindowRect, windowDivision, type WindowGeometry } from '@/platform/windowGeometry';
+import { taskListScreenAnimation } from '@/session/taskListNavigationPolicy';
+
+// Top-level destinations replaced by PrimaryNavigationShell are peer tabs, not
+// push/pop stack drills; running UIKit's default horizontal slide on replace
+// makes every iPad tab switch slide and flash across the content pane.
+const PRIMARY_NAVIGATION_ROUTE_NAMES: ReadonlySet<string> = new Set([
+  'index',
+  'work',
+  'workbench',
+  'vault',
+  'bookshelf',
+  'devices/index',
+  'plugins',
+  'devices/manage',
+  'settings',
+]);
+
+export function primaryPathToRouteName(path: string): string {
+  if (path === '/') return 'index';
+  if (path === '/devices') return 'devices/index';
+  return path.replace(/^\//, '');
+}
+
+export function isPrimaryNavigationRouteName(routeName: string): boolean {
+  return PRIMARY_NAVIGATION_ROUTE_NAMES.has(routeName);
+}
+
+export function primaryNavigationScreenAnimation(
+  routeName: string,
+  params: unknown,
+  preparing = false,
+  primaryNavigationEnabled = false,
+): 'none' | 'default' {
+  if (primaryNavigationEnabled && isPrimaryNavigationRouteName(routeName)) {
+    return 'none';
+  }
+  return taskListScreenAnimation(params, preparing);
+}
 
 // A labelled navigation column plus a useful work/read surface must both fit.
 const NAVIGATION_WIDTH = 248;

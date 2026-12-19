@@ -1,7 +1,7 @@
 import { WorkRuntimeBridge } from '@/work-management/WorkRuntimeBridge';
 import { UMEDA_STANDALONE } from '@/config/standalone';
 import { SharedTaskListProvider } from '@/session/SharedTaskList';
-import { taskListScreenAnimation } from '@/session/taskListNavigationPolicy';
+import { primaryNavigationScreenAnimation } from '@/navigation/primaryNavigationLayout';
 import { completePrecreatedWorktreeRecovery } from '@/session/completePrecreatedWorktreeRecovery';
 import { recentTaskKey } from '@/session/recentTasks';
 import { TaskListTransitionContext, useTaskListTransition } from '@/session/SessionDrawerNavigationContext';
@@ -120,7 +120,7 @@ function AdaptiveNavigationStack({ accountGeneration, statusBarTheme }: {
       key={accountGeneration}
       screenListeners={{ transitionEnd: finishTaskListSwitch, state: finishTaskListSwitch }}
       screenOptions={({ route }) => ({
-        animation: taskListScreenAnimation(route.params, instant),
+        animation: primaryNavigationScreenAnimation(route.name, route.params, instant, UMEDA_STANDALONE),
         headerShown: false,
         // Custom titles register after mount and clear on unmount. Never expose route names in between.
         title: '',

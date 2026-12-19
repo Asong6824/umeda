@@ -68,6 +68,8 @@ vi.mock('@/work-management/runtime', () => ({
   subscribeWorkChanges: (listener: () => void) => { h.listeners.add(listener); return () => h.listeners.delete(listener); },
 }));
 import { PrimaryNavigationShell } from '@/navigation/PrimaryNavigationShell';
+import { primaryNavigationEntries } from '@/navigation/PrimaryNavigationMenu';
+import { primaryNavigationScreenAnimation, primaryPathToRouteName } from '@/navigation/primaryNavigationLayout';
 import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
 import { randomUUID } from 'expo-crypto';
 import WorkScreen from '@/work-management/WorkScreen';
@@ -331,4 +333,25 @@ it('differentiates iPad wide, iPad portrait, and iPhone Work Management presenta
   expect(host.querySelector('[data-testid="work.timeline.inspector"]')!.textContent).toContain('Claude Code');
   await click('[data-testid="work.timeline.openDetail"]');
   expect(host.querySelector('[data-testid="work.detailPane"]')!.getAttribute('aria-hidden')).toBe('false');
+});
+
+// Regression: top-level PrimaryNavigationShell tab switches replace routes on the
+// root native Stack; default push/slide animation made iPad tab switches slide and flash.
+// Unit: verify every entry in primaryNavigationEntries uses instant switching when
+// primary navigation is enabled, while drill-down routes and legacy Cindy keep default.
+it('uses instant screen transitions for every primary navigation destination without affecting drill-downs', () => {
+  const paths = primaryNavigationEntries
+    .filter((entry): entry is Extract<typeof primaryNavigationEntries[number], { path: string }> => 'path' in entry)
+    .map(entry => entry.path);
+  expect(paths.length).toBeGreaterThan(0);
+  for (const path of paths) {
+    const routeName = primaryPathToRouteName(path);
+    expect(primaryNavigationScreenAnimation(routeName, undefined, false, true)).toBe('none');
+  }
+  expect(primaryNavigationScreenAnimation('sessions/[sessionId]', { sessionId: 's1' }, false, true)).toBe('default');
+  expect(primaryNavigationScreenAnimation('settings/developer', undefined, false, true)).toBe('default');
+  expect(primaryNavigationScreenAnimation('devices/manage/[deviceId]', { deviceId: 'd1' }, false, true)).toBe('default');
+  expect(primaryNavigationScreenAnimation('sessions/[sessionId]', { taskListEntry: 'sidebar' }, false, true)).toBe('none');
+  expect(primaryNavigationScreenAnimation('settings', undefined, false, false)).toBe('default');
+  expect(primaryNavigationScreenAnimation('plugins', undefined, false, false)).toBe('default');
 });
