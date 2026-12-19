@@ -9,7 +9,7 @@ import { t, tf } from '../messages';
 import { Icon } from './Icons';
 import { setDraggingCardPath } from './whiteboardStyle';
 import { DocumentReader } from './DocumentReader';
-import { Whiteboard } from './Whiteboard';
+import { HybridWhiteboard as Whiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import { LibraryFiles } from './LibraryFiles';
 import { VersionHistory } from './VersionHistory';
 import { MentionTextarea } from './MentionTextarea';
@@ -59,6 +59,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const [boardReady, setBoardReady] = useState(false);
   const [boardPath, setBoardPath] = useState(''), [selected, setSelected] = useState<VaultSummary | null>(null);
   const [location, setLocation] = useState<string | undefined>(), [focusCard, setFocusCard] = useState<string>();
+  const [openEditMode, setOpenEditMode] = useState(false), [openEditNonce, setOpenEditNonce] = useState(0);
   const [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [tag, setTag] = useState('');
   const [createBoard, setCreateBoard] = useState(false), [boardTitle, setBoardTitle] = useState(''), [creating, setCreating] = useState(false);
   const [boardToDelete, setBoardToDelete] = useState<VaultSummary | null>(null);
@@ -148,7 +149,15 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     })();
     return () => { alive = false; };
   }, [view, reviewVersion, store, vaultId, reviewAttempt]);
-  const open = (file: VaultSummary, target?: string) => { setLocation(target); setSelected(file); };
+  const open = (file: VaultSummary, target?: string, editMode = false) => {
+    setLocation(target);
+    setOpenEditMode(editMode);
+    if (editMode) {
+      setOpenEditNonce(n => n + 1);
+      if (view === 'whiteboards') setShelfOpen(false);
+    }
+    setSelected(file);
+  };
   const visibleCards = cards.filter(card => (!tag || card.tags.includes(tag)) && (!query || `${card.title} ${card.tags.join(' ')} ${card.file.excerpt}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || searchPaths?.has(card.file.path)) && (view !== 'reviewQueue' || reviewPaths.has(card.file.path)));
   const tags = [...new Set(cards.flatMap(card => card.tags))].sort();
   const pendingHints = cards.filter(card => card.ai && reviewPendingHint(card.file)).length;
@@ -288,7 +297,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {compose && (view === 'whiteboards' || view === 'cardLibrary' || view === 'graph') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
-    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
+    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={openEditMode} focusEditKey={openEditMode ? openEditNonce : 0} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
       {!selected.deleted && <div className="knowledge-reader-links">
         <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />
         {/\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}

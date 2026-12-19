@@ -17,7 +17,6 @@ import { scopeWorkbenchCss } from '@cindy/kos-workbench/ui/scopeCss';
 import workbenchCss from '@cindy/kos-workbench/theme.css?raw';
 import dashboardCss from '@cindy/kos-workbench/dashboard.css?raw';
 import bookshelfCss from '@cindy/kos-workbench/bookshelf.css?raw';
-import flowCss from '@xyflow/react/dist/base.css?raw';
 import i18n from '@/i18n';
 import { useKosAvailable } from './client';
 import { submitKosCardAi } from './cardAi';
@@ -30,7 +29,7 @@ function installStyle() {
   styleInstalled = true;
   const style = document.createElement('style');
   style.dataset.kosNative = 'true';
-  style.textContent = `${flowCss}\n${scopeWorkbenchCss(workbenchCss, SCOPE)}\n${scopeWorkbenchCss(dashboardCss, SCOPE)}\n${scopeWorkbenchCss(bookshelfCss, SCOPE)}\n${SCOPE} .knowledge-shell { height: 100%; }`;
+  style.textContent = `${scopeWorkbenchCss(workbenchCss, SCOPE)}\n${scopeWorkbenchCss(dashboardCss, SCOPE)}\n${scopeWorkbenchCss(bookshelfCss, SCOPE)}\n${SCOPE} .knowledge-shell { height: 100%; }`;
   document.head.append(style);
   // Heavy readers are bundled by the host and fetched only on first open.
   window.UmedaReadersLoader = () => import('./readers');

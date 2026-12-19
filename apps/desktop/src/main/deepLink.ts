@@ -120,6 +120,8 @@ export type DeepLinkPayload =
    * ghost id 白名单,不合法整条拒绝。
    */
   | { type: 'installed-plugin'; ghostId?: string }
+  /** 主进程内部入口(菜单栏快捷直达)打开个人 Umeda 页面;URL 深链不开放。 */
+  | { type: 'umeda-page'; page: 'work' | 'kos' | 'workbench'; itemId?: string }
   /**
    * 纯"把窗口拉回前台"意图,不携带导航语义 (典型来源:OAuth 授权成功页的
    * "打开 xdt-maker" 按钮 / 自动唤起)。main 进程内消化,不发给 renderer、
@@ -483,6 +485,15 @@ export function openMainWindowRemoteControlSettings(): void {
 /** 主进程内部入口(菜单栏余量面板)打开账单页的充值流程;URL 深链不开放这个 tab。 */
 export function openMainWindowBillingTopUp(): void {
   dispatchDeepLink({ type: 'settings', tab: 'billing', intent: 'topup' });
+}
+
+/** 主进程内部入口(菜单栏状态哨兵)打开个人 Umeda 页面;URL 深链不开放。 */
+export function openMainWindowUmedaPage(page: 'work' | 'kos' | 'workbench', itemId?: string): void {
+  dispatchDeepLink({
+    type: 'umeda-page',
+    page,
+    ...(page === 'work' && itemId ? { itemId } : {}),
+  });
 }
 
 /**

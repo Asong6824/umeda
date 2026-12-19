@@ -66,6 +66,8 @@ export class LibraryService {
   private parsedLinksCache = new Map<string, IndexedLinkRef[]>();
   private moving: string | null = null;
   private deleting = new Set<string>();
+  /** Short-lived single-step record of our own just-accepted write so a view-snapshot-lagged follow-up does not self-conflict. */
+  private localRevisions = new Map<string, { fromRevision: number; toRevision: number; acceptedAt: number }>();
   private bookIndexes: Record<string, BookIndex> = {};
   private bookSummary() { return Object.fromEntries(Object.entries(this.bookIndexes).map(([key, index]) => [key, { count: index.parts.length, complete: index.complete, bytes: index.bytes }])); }
   private downloading: Promise<void> | null = null;
@@ -276,8 +278,13 @@ export class LibraryService {
               throw new Error('资料库索引格式有误。');
             if (file.deleted) {
               changed = files.delete(file.path) || changed;
+              this.localRevisions.delete(`${vault.id}\0${file.path}`);
               if (file.movedTo) deleted.delete(file.path); else deleted.set(file.path, file);
             } else if (JSON.stringify(files.get(file.path)) !== JSON.stringify(file)) {
+              const tracked = this.localRevisions.get(`${vault.id}\0${file.path}`);
+              if (tracked && file.revision !== tracked.toRevision) {
+                this.localRevisions.delete(`${vault.id}\0${file.path}`);
+              }
               deleted.delete(file.path);
               files.set(file.path, file);
               changed = true;
@@ -499,7 +506,20 @@ export class LibraryService {
         (edit) => edit.vaultId === vaultId && edit.path === path && edit.id !== this.sending,
       );
     if (last >= 0) pending[last] = { ...pending[last], text };
-    else pending.push({ id: uniqueId(), vaultId, path, text, baseRevision, createdAt: Date.now() });
+    else {
+      // Only rebase a positive baseRevision that matches this service's single most recent
+      // accepted write within a brief snapshot-delivery window (never rebase create-if-absent `0`).
+      const key = `${vaultId}\0${path}`;
+      const tracked = baseRevision > 0 ? this.localRevisions.get(key) : undefined;
+      const catalogRev = (Object.hasOwn(this.snapshot.catalog.files, vaultId) ? this.snapshot.catalog.files[vaultId] : [])
+        .find((item) => item.path === path && !item.deleted)?.revision;
+      const withinWindow = !!tracked && Date.now() - tracked.acceptedAt <= 3_000;
+      const effectiveBase =
+        tracked && withinWindow && catalogRev === tracked.toRevision && baseRevision === tracked.fromRevision
+          ? tracked.toRevision
+          : baseRevision;
+      pending.push({ id: uniqueId(), vaultId, path, text, baseRevision: effectiveBase, createdAt: Date.now() });
+    }
     await this.persist(false, true, { ...this.snapshot, pending });
     this.publish({ pending });
   }
@@ -651,6 +671,16 @@ export class LibraryService {
           throw new Error('保存回执与原文不一致，本机草稿已保留。');
         await this.mutate(async () => {
         const accepted = file!;
+        const revKey = `${edit.vaultId}\0${edit.path}`;
+        if (conflicted || edit.baseRevision <= 0) {
+          this.localRevisions.delete(revKey);
+        } else {
+          this.localRevisions.set(revKey, {
+            fromRevision: edit.baseRevision,
+            toRevision: accepted.revision,
+            acceptedAt: Date.now(),
+          });
+        }
         const pending = this.snapshot.pending
           .filter((item) => item.id !== edit.id)
           .map((item) =>
@@ -1258,6 +1288,7 @@ export class LibraryService {
       for (const file of receipts) {
         if (!isVaultPath(file.path) || !Number.isSafeInteger(file.revision)) throw new Error('INVALID_LIBRARY_RECEIPT');
         if ((files.get(file.path)?.revision ?? deleted.get(file.path)?.revision ?? 0) > file.revision) continue;
+        this.localRevisions.delete(`${vaultId}\0${file.path}`);
         if (file.deleted) { files.delete(file.path); if (!file.movedTo) deleted.set(file.path, { ...file, frontmatter: '', excerpt: '' }); }
         else {
           const cached = await this.get<string | null>(`text:${vaultId}:${file.hash}`, null);

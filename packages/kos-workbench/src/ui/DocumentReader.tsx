@@ -36,8 +36,8 @@ function resolveDocumentTier(explicit?: KosLayoutTier): KosLayoutTier {
   }
   return typeof window !== 'undefined' && window.innerWidth < 680 ? 'phone' : 'desktop';
 }
-export function DocumentReader({ store, vaultId, file, files, startEditing, initialLocation, onClose, onOpen, notice, embedded = false, layoutTier }: {
-  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; notice(message: string): void;
+export function DocumentReader({ store, vaultId, file, files, startEditing, focusEditKey = 0, initialLocation, onClose, onOpen, notice, embedded = false, layoutTier }: {
+  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; focusEditKey?: number; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; notice(message: string): void;
 }) {
   const effectiveTier = resolveDocumentTier(layoutTier);
   const [acceptedText, setAcceptedText] = useState<string | null>(null), [showChanges, setShowChanges] = useState(false);
@@ -54,7 +54,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
   const [panel, setPanel] = useState<'toc' | 'search' | 'notes' | 'history' | null>(null), [query, setQuery] = useState(''), [results, setResults] = useState<Array<{ id: string; excerpt: string; location: string }>>([]);
   const [note, setNote] = useState(''), [color, setColor] = useState<ReaderAnnotationColor>('yellow'), [fontSize, setFontSize] = useState(17);
   const [record, setRecord] = useState<ReadingState>({ version: 1, path: file.path, documentId: file.documentId, documentHash: file.hash, annotations: [], deleted: {} });
-  const hostRef = useRef<HTMLElement>(null), handle = useRef<ReaderAdapterHandle | null>(null), currentRecord = useRef(record);
+  const hostRef = useRef<HTMLElement>(null), editorWrapRef = useRef<HTMLDivElement>(null), handle = useRef<ReaderAdapterHandle | null>(null), currentRecord = useRef(record);
   const restoringRecord = useRef(true), readerTouched = useRef(!!initialLocation);
   currentRecord.current = record;
   const { readingPath, draftKey, recordKey } = readerIdentity(vaultId, file);
@@ -161,6 +161,14 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     }).catch(() => undefined);
     return () => { alive = false; };
   }, [store, vaultId, loading, readingFile?.revision]);
+  useEffect(() => {
+    if (!startEditing || !editing || loading) return;
+    const frame = requestAnimationFrame(() => {
+      const target = editorWrapRef.current?.querySelector<HTMLElement>('.cm-content, .obsidian-raw-editor, .obsidian-h1');
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [startEditing, editing, loading, focusEditKey, file.path]);
   useEffect(() => {
     if (!editing || loading || !isText) return;
     if (draft === text) return;
@@ -370,7 +378,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
   const supportsHistory = store.getSnapshot().catalog.capabilities?.includes('vault-library-v1');
   return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={event => { readerTouched.current = true; handleEditorKeyDown(event); }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" data-reader-tier={effectiveTier} style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
     <header className="reader-header">
-      {embedded && <button className="icon-button" disabled={busy} aria-label={t('back')} onClick={() => void close()}><Icon name="back" /></button>}
+      {embedded && <button className="icon-button" disabled={busy} aria-label={t('back')} title={effectiveTier === 'phone' ? t('back') : '收起面板'} onClick={() => void close()}><Icon name={effectiveTier === 'phone' ? 'back' : 'collapseRight'} /></button>}
       <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
       {clip && <button className="icon-button" aria-label={t('openWebClipSource')} title={t('openWebClipSource')} onClick={() => void store.host.call('openExternal', { url: clip.url }).catch(() => notice(t('readError')))}><Icon name="link" /></button>}
       {readerState.progress !== null && <span className="reader-progress" role="img" aria-label={`${Math.round(readerState.progress * 100)}%`}>{Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.round(readerState.progress! * 10) ? 'on' : undefined} />)}</span>}
@@ -397,7 +405,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, init
     {error && <div className="error-notice" role="alert">{error}</div>}
     {loadError && <div className="error-notice" role="alert">{loadError}<button disabled={opening} onClick={retryRead}>{t('retry')}</button></div>}
     {loading && loadingNotice}
-    {loading ? null : isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div className="editor editor-obsidian">
+    {loading ? null : isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div ref={editorWrapRef} className="editor editor-obsidian">
       {panel === 'history' && <aside className="obsidian-history-drawer"><VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); setPanel(null); if (updated) onOpen(updated); }} /></aside>}
       <div className="obsidian-canvas">
         <div className="obsidian-page">

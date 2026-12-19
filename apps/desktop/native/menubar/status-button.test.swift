@@ -100,6 +100,13 @@ enum StatusButtonTests {
       button.writes = ButtonWrites()
       StatusButtonPresentation.update(button, view: nil)
       check(button.writes == ButtonWrites(), "repeated empty view is a no-op")
+
+      // Umeda minimal sentinel uses Umeda accessibility identity and truthful tooltip instead of Cindy empty-quota copy.
+      StatusButtonPresentation.update(button, view: try view(title: "", headline: "Nothing with a quota yet.", umedaNoticeTitle: nil, umeda: true))
+      check(button.accessibilityLabel() == "Umeda", "Umeda icon-only accessibility label")
+      check(button.toolTip == "Umeda", "Umeda idle tooltip avoids quota copy")
+      StatusButtonPresentation.update(button, view: try view(title: "", headline: "Nothing with a quota yet.", umedaNoticeTitle: "Work sync paused", umeda: true))
+      check(button.toolTip == "Work sync paused", "Umeda tooltip surfaces active sync notice")
     }
     print("PASS: status button updates in Light and Dark")
   }
@@ -110,8 +117,9 @@ enum StatusButtonTests {
   }
 
   static func view(title: String = "42%", attention: Int = 0, headline: String = "Quota available",
-                   controlled: Bool = false, preview: String = "Working", activityTime: Double = 1) throws -> MBView {
-    let json: [String: Any] = [
+                   controlled: Bool = false, preview: String = "Working", activityTime: Double = 1,
+                   umedaNoticeTitle: String? = nil, umeda: Bool = false) throws -> MBView {
+    var json: [String: Any] = [
       "locale": "en", "moneySymbol": "$", "strings": [:] as [String: String],
       "statusTextByMode": ["lowest": title], "attentionCount": attention,
       "remotelyControlled": controlled, "headlinePrimary": headline,
@@ -123,6 +131,17 @@ enum StatusButtonTests {
       "settings": ["enabled": true, "order": [], "hidden": [], "shown": [], "statusText": "lowest",
                    "lowAlert": false, "privacy": false, "scope": "local"] as [String: Any],
     ]
+    if umeda {
+      var notices: [[String: Any]] = []
+      if let noticeTitle = umedaNoticeTitle {
+        notices.append(["id": "n1", "level": "warn", "title": noticeTitle, "detail": "Saved locally", "target": "work"])
+      }
+      json["umeda"] = [
+        "enabled": true, "keepAwake": false, "todaySpend": "$0.00", "monthSpend": "$13.83",
+        "notices": notices, "focusItems": [] as [[String: Any]], "activeWorkCount": 0,
+        "workAvailable": true, "kosAvailable": true,
+      ] as [String: Any]
+    }
     return try JSONDecoder().decode(MBView.self, from: JSONSerialization.data(withJSONObject: json))
   }
 }

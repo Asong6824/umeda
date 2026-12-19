@@ -9,6 +9,9 @@
  */
 
 import { app, Notification } from 'electron';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import type { WorkItemSummary } from '@cindy/maker-shared/work-management';
+import type { WorkSyncStatus } from '@cindy/maker-shared/work-replication';
 
 import type {
   MenubarGate,
@@ -20,17 +23,15 @@ import type {
 import { getAgentIslandService } from '../agent-island/service.js';
 import { getActiveAppSession, isAppSessionBoundaryPending, onAppSessionInvalidated } from '../appSessionState.js';
 import { onAuthStateChange } from '../authManager.js';
-import {
-  focusMainWindow,
-  openMainWindowBillingTopUp,
-  openMainWindowSession,
-  openMainWindowRemoteControlSettings,
-  openMainWindowVoiceSettings,
-} from '../deepLink.js';
+import * as deepLink from '../deepLink.js';
 import { getActiveControllers } from '../device-link/dispatch.js';
+import * as deviceLink from '../device-link/index.js';
 import { getReceivedShares, onProviderShareReceivedChanged, providerShareAccessEpoch } from '../device-link/providerShareGuest.js';
 import { readReceivedProviderShareQuota } from '../device-link/providerShareRuntime.js';
+import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting.js';
+import { onDeviceLinkSettingChanged, readDeviceLinkSettings } from '../device-link/settings-store.js';
 import { getResolvedMainLocale, mainStringKeysUnder, rawMainString } from '../i18n.js';
+import { tryGetDbClient } from '../localDb/client/current.js';
 import { createLogger } from '../logger.js';
 import { inspectAppDefaultModel } from '../maker-ipc/appDefaultModelControl.js';
 import { applyNewMakerDraftRoute } from '../maker-ipc/register.js';
@@ -40,10 +41,16 @@ import { MENUBAR_HARNESS_LOGOS } from '../menubar/logos.js';
 import { buildMenubarActivities } from '../menubar/activity.js';
 import { buildMenubarView, isLowOnEverything, type MenubarBuildInput, type MenubarSubscriptionInput } from '../menubar/snapshot.js';
 import { buildMenubarUiStrings, createMenubarTranslate } from '../menubar/strings.js';
+import { buildUmedaSentinel } from '../menubar/umedaSentinel.js';
 import { currentLedgerCurrency } from '../usage/ledgerCurrency.js';
+import { getVaultSyncHealthSnapshot, subscribeVaultSyncHealth } from '../vault-sync/runtime.js';
+import { executeWorkManagementRequest, isWorkManagementAvailable, subscribeWorkManagementChanges } from '../work-management/service.js';
 import { getQuotaOverviewService, type QuotaOverviewBuild, type QuotaOverviewService } from './service.js';
 
 import { SharedQuotaReader } from '../menubar/sharedSubscriptions.js';
+
+const IS_UMEDA_CLIENT = APP_DISPLAY_NAME === 'Umeda';
+const UMEDA_WORK_LIST_MAX_PAGES = 4;
 
 const log = createLogger('quota-panel');
 
@@ -86,6 +93,12 @@ export class QuotaPanelController {
   private wasLow: boolean | null = null;
   private lowNotification: Notification | null = null;
   private disposers: (() => void)[] = [];
+  private workItems: WorkItemSummary[] = [];
+  private workSyncStatus: WorkSyncStatus | null = null;
+  private workOwnerId: string | null = null;
+  private workSessionGeneration: number | null = null;
+  private workReadSeq = 0;
+  private keepAwakeOverride: boolean | null = null;
 
   constructor(private readonly presenter: QuotaPanelPresenter, private readonly deps: QuotaPanelDeps) {
     this.overview = deps.overview ?? getQuotaOverviewService();
@@ -114,6 +127,27 @@ export class QuotaPanelController {
     this.disposers.push(this.overview.subscribe((build) => this.publish(build)));
     const island = getAgentIslandService();
     if (island) this.disposers.push(island.subscribeTaskOverview(() => this.publishTaskOverview()));
+    if (IS_UMEDA_CLIENT) {
+      const clearWorkCache = () => {
+        this.workReadSeq += 1;
+        this.workItems = [];
+        this.workSyncStatus = null;
+        this.workOwnerId = null;
+        this.workSessionGeneration = null;
+        this.refreshUmedaState();
+      };
+      this.disposers.push(onAppSessionInvalidated(() => { clearWorkCache(); }));
+      this.disposers.push(onAuthStateChange(() => {
+        clearWorkCache();
+        void this.refreshUmedaWorkState();
+      }));
+      this.disposers.push(onDeviceLinkSettingChanged((key) => {
+        if (key === 'keepAwake') this.refreshUmedaState();
+      }));
+      this.disposers.push(subscribeVaultSyncHealth(() => this.refreshUmedaState()));
+      this.disposers.push(subscribeWorkManagementChanges(() => { void this.refreshUmedaWorkState(); }));
+      void this.refreshUmedaWorkState();
+    }
     // Subscribed first, so the first build after acquiring reaches the presentation.
     this.disposers.push(this.overview.acquire());
     const current = this.overview.latest();
@@ -135,6 +169,12 @@ export class QuotaPanelController {
     this.sharedReader?.setOpen(false);
     this.overview.setInteractive(false);
     this.lastView = null;
+    this.workReadSeq += 1;
+    this.workItems = [];
+    this.workSyncStatus = null;
+    this.workOwnerId = null;
+    this.workSessionGeneration = null;
+    this.keepAwakeOverride = null;
     this.lowNotification?.close();
     this.lowNotification = null;
   }
@@ -157,30 +197,42 @@ export class QuotaPanelController {
           this.panelOpen = command.open;
           this.overview.setInteractive(command.open);
           this.setSharedOpen();
+          if (IS_UMEDA_CLIENT && command.open) void this.refreshUmedaWorkState();
         }
         return;
       case 'refresh':
         this.overview.refresh(true);
         this.sharedReader?.refresh();
+        if (IS_UMEDA_CLIENT) void this.refreshUmedaWorkState();
         return;
       case 'open-app':
         showMainWindow();
+        return;
+      case 'open-new-task':
+        showMainWindow();
+        this.deps.openNewTask();
+        return;
+      case 'open-umeda-page':
+        deepLink.openMainWindowUmedaPage?.(command.page, command.itemId);
+        return;
+      case 'toggle-keep-awake':
+        this.toggleKeepAwake(command.enabled);
         return;
       case 'open-session':
         if (this.lastView?.activities?.some(row => row.sessionId === command.sessionId)) {
           getAgentIslandService()?.openTaskOverviewSession(command.sessionId);
         } else {
-          openMainWindowSession(command.sessionId);
+          deepLink.openMainWindowSession(command.sessionId);
         }
         return;
       case 'detail-action':
         void this.runDetailAction(command.sourceId);
         return;
       case 'open-provider-settings':
-        openMainWindowVoiceSettings('providers');
+        deepLink.openMainWindowVoiceSettings('providers');
         return;
       case 'open-remote-control-settings':
-        openMainWindowRemoteControlSettings();
+        deepLink.openMainWindowRemoteControlSettings();
         return;
       case 'settings':
         this.updateSettings(command.patch);
@@ -204,7 +256,7 @@ export class QuotaPanelController {
         note: build.input.t(source.shared?.highestWeekly ? 'shared.highestWeeklyNote' : 'shared.note') },
     })) : [];
     const view = sources.length ? buildMenubarView({ ...build.input, nowMs: Date.now(), sources: [...build.input.sources, ...sources] }) : build.view;
-    this.show({ ...view, ...this.taskOverview(gate), ...controlState(gate) });
+    this.show({ ...view, ...this.taskOverview(gate), ...controlState(gate), ...this.umedaProjection(view, gate) });
     if (gate) {
       // The first real build after signing in counts as a first build again.
       this.wasLow = null;
@@ -257,7 +309,118 @@ export class QuotaPanelController {
       ...(!getActiveAppSession().dataOwnerId ? { gate: 'sign-in' as const } : {}),
     });
     this.wasLow = null;
-    this.show({ ...view, ...this.taskOverview('sign-in'), ...controlState('sign-in') });
+    this.show({ ...view, ...this.taskOverview('sign-in'), ...controlState('sign-in'), ...this.umedaProjection(view, 'sign-in') });
+  }
+
+  private umedaProjection(view: MenubarView, gate?: MenubarGate): Pick<MenubarView, 'umeda'> {
+    if (!IS_UMEDA_CLIENT) return {};
+    const locale = getResolvedMainLocale();
+    const t = createMenubarTranslate(locale, (key) => rawMainString(key, locale));
+    const session = getActiveAppSession();
+    const sessionReady = !gate && !isAppSessionBoundaryPending() && !!session.dataOwnerId;
+    const personalRelay = activeSelfHostedRelay()?.authMode === 'none';
+    const workAvailable = sessionReady && personalRelay && isWorkAvailableSafely();
+    const kosAvailable = sessionReady && personalRelay;
+    const workMatchesSession =
+      workAvailable
+      && this.workOwnerId === session.dataOwnerId
+      && this.workSessionGeneration === session.generation;
+    return {
+      umeda: buildUmedaSentinel({
+        keepAwake: this.keepAwakeOverride ?? readKeepAwakeSafely(),
+        moneySymbol: view.moneySymbol,
+        tasks: view.tasks,
+        usage: view.usage,
+        scope: view.settings.scope,
+        privacy: view.settings.privacy,
+        workAvailable,
+        kosAvailable,
+        workItems: workMatchesSession ? this.workItems : [],
+        workSync: workMatchesSession ? this.workSyncStatus : null,
+        vaultSync: kosAvailable ? getVaultSyncHealthSnapshot() : null,
+        t,
+      }),
+    };
+  }
+
+  private refreshUmedaState(): void {
+    if (!IS_UMEDA_CLIENT || !this.started || !this.lastView) return;
+    const next = this.umedaProjection(this.lastView, this.lastView.gate);
+    if (JSON.stringify(this.lastView.umeda) === JSON.stringify(next.umeda)) return;
+    this.show({ ...this.lastView, ...next });
+  }
+
+  private toggleKeepAwake(enabled: boolean): void {
+    this.keepAwakeOverride = enabled;
+    this.refreshUmedaState();
+    const setter = deviceLink.setKeepAwakeEnabled;
+    if (typeof setter !== 'function') {
+      this.keepAwakeOverride = null;
+      return;
+    }
+    void setter(enabled)
+      .catch((error) => {
+        log.warn('menubar keep-awake toggle failed', { error: errorMessage(error) });
+      })
+      .finally(() => {
+        this.keepAwakeOverride = null;
+        this.refreshUmedaState();
+      });
+  }
+
+  private async refreshUmedaWorkState(): Promise<void> {
+    if (!IS_UMEDA_CLIENT || !this.started) return;
+    const seq = ++this.workReadSeq;
+    const sessionAtStart = getActiveAppSession();
+    const isCurrentSession = () => {
+      if (!this.started || seq !== this.workReadSeq || isAppSessionBoundaryPending()) return false;
+      const active = getActiveAppSession();
+      return !!sessionAtStart.dataOwnerId
+        && active.dataOwnerId === sessionAtStart.dataOwnerId
+        && active.generation === sessionAtStart.generation;
+    };
+    if (!isCurrentSession() || activeSelfHostedRelay()?.authMode !== 'none' || !isWorkAvailableSafely()) {
+      this.workItems = [];
+      this.workSyncStatus = null;
+      this.workOwnerId = null;
+      this.workSessionGeneration = null;
+      this.refreshUmedaState();
+      return;
+    }
+    const items: WorkItemSummary[] = [];
+    let syncStatus: WorkSyncStatus | null = null;
+    try {
+      let after: string | undefined;
+      for (let page = 0; page < UMEDA_WORK_LIST_MAX_PAGES; page += 1) {
+        if (!isCurrentSession()) return;
+        const result = await executeWorkManagementRequest(
+          { kind: 'user' },
+          { operation: 'list', limit: 50, ...(after ? { after } : {}) },
+        );
+        if (!isCurrentSession()) return;
+        if (result.ok === false || !Array.isArray(result.items)) break;
+        items.push(...(result.items as WorkItemSummary[]));
+        after = typeof result.next_after === 'string' && result.next_after.length > 0 ? result.next_after : undefined;
+        if (!after) break;
+      }
+      const db = tryGetDbClient();
+      if (db && isCurrentSession()) {
+        const rawSync = await db.tx('umedaWork.replica', { operation: 'status' });
+        if (!isCurrentSession()) return;
+        if (rawSync && typeof rawSync === 'object' && typeof (rawSync as { conflict_count?: unknown }).conflict_count === 'number') {
+          syncStatus = rawSync as unknown as WorkSyncStatus;
+        }
+      }
+    } catch (error) {
+      log.debug?.('menubar work sentinel read skipped', { error: errorMessage(error) });
+      return;
+    }
+    if (!isCurrentSession()) return;
+    this.workItems = items;
+    this.workSyncStatus = syncStatus;
+    this.workOwnerId = sessionAtStart.dataOwnerId;
+    this.workSessionGeneration = sessionAtStart.generation;
+    this.refreshUmedaState();
   }
 
   /** Unread changes must not wait for quota/history/network reads to finish. */
@@ -316,10 +479,10 @@ export class QuotaPanelController {
         await this.openTaskWith(action.providerId);
         return;
       case 'open-billing':
-        openMainWindowBillingTopUp();
+        deepLink.openMainWindowBillingTopUp();
         return;
       case 'open-settings':
-        openMainWindowVoiceSettings('providers');
+        deepLink.openMainWindowVoiceSettings('providers');
         return;
       case 'open-app':
         showMainWindow();
@@ -354,7 +517,23 @@ function controlState(gate?: MenubarGate): Pick<MenubarView, 'remotelyControlled
 }
 
 function showMainWindow(): void {
-  if (!focusMainWindow()) app.focus({ steal: true });
+  if (!deepLink.focusMainWindow?.()) app.focus({ steal: true });
+}
+
+function readKeepAwakeSafely(): boolean {
+  try {
+    return readDeviceLinkSettings().keepAwake;
+  } catch {
+    return false;
+  }
+}
+
+function isWorkAvailableSafely(): boolean {
+  try {
+    return isWorkManagementAvailable();
+  } catch {
+    return false;
+  }
 }
 
 function errorMessage(error: unknown): string {

@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react';
 export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: string }) {
   const paths: Record<string, string> = {
-    plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M6 18L18 6', back: 'M15 5l-7 7 7 7',
+    plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M6 18L18 6', back: 'M15 5l-7 7 7 7', collapseRight: 'M9 5l7 7-7 7',
     search: 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0', edit: 'M16 3l5 5-12 12H4v-5z',
     refresh: 'M20 8a8 8 0 1 0 0 8M20 3v5h-5', check: 'M4 12l5 5L20 6',
     book: 'M3 3h7c2 0 2 2 2 2s0-2 2-2h7v17h-7c-2 0-2 2-2 2s0-2-2-2H3zM12 5v17',

@@ -1959,7 +1959,37 @@
       "showSource": "{{name}} im Menü anzeigen",
       "reorderHint": "Zum Neuordnen ziehen oder das Aktionsmenü verwenden",
       "moveUp": "Nach oben verschieben",
-      "moveDown": "Nach unten verschieben"
+      "moveDown": "Nach unten verschieben",
+      "sentinelKeepAwake": "Wach halten",
+      "sentinelKeepAwakeHelp": "Mac für Fernsteuerung und Hintergrundaufgaben wach halten",
+      "sentinelAgentSection": "Agent-Aktivität",
+      "sentinelWorkSection": "Im Fokus",
+      "sentinelWorkAll": "Alle",
+      "sentinelQuietTitle": "Alles bereit",
+      "sentinelQuietBody": "Keine laufenden Aufgaben oder offenen Fokuspunkte",
+      "sentinelSpendToday": "Heute",
+      "sentinelSpendMonth": "30 Tage",
+      "sentinelNavWork": "Arbeit",
+      "sentinelNavKos": "Bibliothek",
+      "sentinelNavNewTask": "Neue Aufgabe",
+      "sentinelManageRemote": "Fernsteuerung verwalten"
+    },
+    "sentinel": {
+      "workConflictTitle_one": "1 Konflikt bei der Arbeitssynchronisierung",
+      "workConflictTitle_other": "{{count}} Konflikte bei der Arbeitssynchronisierung",
+      "workConflictDetail": "Arbeit öffnen, um Konflikte zu prüfen",
+      "workSyncPausedTitle": "Arbeitssynchronisierung pausiert",
+      "workSyncPausedDetail": "Lokale Änderungen bleiben gespeichert",
+      "workSyncQueuedDetail_one": "1 lokale Änderung wartet auf Synchronisierung",
+      "workSyncQueuedDetail_other": "{{count}} lokale Änderungen warten auf Synchronisierung",
+      "kosConflictTitle_one": "1 Bibliothekskonflikt",
+      "kosConflictTitle_other": "{{count}} Bibliothekskonflikte",
+      "kosConflictDetail": "Bibliothek öffnen, um Kopien zu prüfen",
+      "kosSyncPausedTitle": "Bibliothekssynchronisierung pausiert",
+      "kosSyncPausedDetail": "Lokale Bearbeitungen bleiben bis zur Verbindung erhalten",
+      "statusBlocked": "Blockiert",
+      "privateBlockedItem": "Blockierter Arbeitspunkt",
+      "privateDoingItem": "Laufender Arbeitspunkt"
     }
   },
   "settings": {

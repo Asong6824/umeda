@@ -18,17 +18,21 @@ export interface ColorSwatch {
 }
 
 /**
- * JSON Canvas 1.0 preset color IDs ('1'..'6') mapped onto KOS semantic tokens so
- * cards, sections, and edges adapt automatically to Light & Dark themes and stay
- * interoperable with external `.canvas` tools.
+ * JSON Canvas 1.0 preset color IDs ('1'..'6') plus Umeda shared low-saturation
+ * palette tokens so cards, sections, shapes, and edges adapt automatically to
+ * Light & Dark themes while staying interoperable with external `.canvas` tools.
  */
 export const BOARD_COLORS: readonly ColorSwatch[] = [
   { id: undefined, label: '默认', token: 'var(--w-line-strong)' },
   { id: '1', label: '陶红', token: 'var(--w-clay)' },
+  { id: 'brown', label: '栗棕', token: 'var(--w-cat-brown)' },
   { id: '2', label: '琥珀', token: 'var(--w-cat-amber)' },
   { id: '4', label: '苔绿', token: 'var(--w-cat-moss)' },
+  { id: 'ink-green', label: '墨绿', token: 'var(--w-cat-ink-green)' },
+  { id: 'teal', label: '青黛', token: 'var(--w-cat-teal)' },
   { id: '5', label: '岩蓝', token: 'var(--w-cat-blue)' },
   { id: '6', label: '藕紫', token: 'var(--w-cat-lotus)' },
+  { id: 'rose', label: '莓粉', token: 'var(--w-cat-rose)' },
 ];
 
 export function boardColorToken(color: unknown): string | undefined {

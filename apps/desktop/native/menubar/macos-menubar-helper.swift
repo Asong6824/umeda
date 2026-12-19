@@ -146,6 +146,35 @@ struct MBManageRow: Decodable, Identifiable, Equatable {
   let hidden: Bool
 }
 
+struct MBUmedaWorkItem: Decodable, Identifiable, Equatable {
+  let id: String
+  let kind: String
+  let title: String
+  let status: String
+  let meta: String?
+  let projectColorSlot: Int?
+}
+
+struct MBUmedaNotice: Decodable, Identifiable, Equatable {
+  let id: String
+  let level: String
+  let title: String
+  let detail: String
+  let target: String
+}
+
+struct MBUmedaSentinel: Decodable, Equatable {
+  let enabled: Bool
+  let keepAwake: Bool
+  let todaySpend: String
+  let monthSpend: String
+  let notices: [MBUmedaNotice]
+  let focusItems: [MBUmedaWorkItem]
+  let activeWorkCount: Int
+  let workAvailable: Bool
+  let kosAvailable: Bool
+}
+
 struct MBView: Decodable, Equatable {
   let locale: String
   let moneySymbol: String
@@ -169,11 +198,16 @@ struct MBView: Decodable, Equatable {
   let settings: MBSettings
   /// "sign-in" until the user signs in or skips sign-in; nothing was read.
   let gate: String?
+  /// Personal Umeda minimal status sentinel mode (Plan B).
+  let umeda: MBUmedaSentinel?
+
+  var isUmeda: Bool { umeda?.enabled == true }
 
   /// The real item and its settings preview always use the same text.
   var statusTitle: String {
     guard gate == nil else { return "" }
-    let usage = (statusTextByMode[settings.statusText] ?? nil) ?? ""
+    let mode = isUmeda && settings.statusText == "lowest" ? "icon" : settings.statusText
+    let usage = (statusTextByMode[mode] ?? nil) ?? ""
     guard let count = attentionCount, count > 0 else { return usage }
     return usage.isEmpty ? String(count) : "\(count) · \(usage)"
   }
@@ -277,6 +311,22 @@ enum Palette {
   static let claude3 = Color(nsColor: hex(0xF2C9B6))
   static let codex = Color(nsColor: hex(0x7A9DFF))
   static let pi = dynamic(hex(0x14B8A6), hex(0x2DD4BF))
+  /// Umeda shared low-saturation palette (Light 700/800 on warm paper, Dark 300/400 on dark surface).
+  static let umedaAccent = dynamic(hex(0x8C523C), hex(0xD7A18E))
+  static let umedaAccentSoft = dynamic(hex(0x8C523C, 0.13), hex(0xD7A18E, 0.16))
+  static let workBlocked = dynamic(hex(0x7E5B34), hex(0xC9A988))
+  static let workProject: [Color] = [
+    dynamic(hex(0x4A6586), hex(0x9AB2D0)),
+    dynamic(hex(0x693D2D), hex(0xE2C5BA)),
+    dynamic(hex(0x5C6947), hex(0xA9B597)),
+    dynamic(hex(0x33514D), hex(0xBFD1CE)),
+    dynamic(hex(0x7F536C), hex(0xCAA2B8)),
+  ]
+
+  static func workProjectColor(_ slot: Int?) -> Color {
+    guard let slot, slot >= 1, slot <= workProject.count else { return ink3 }
+    return workProject[slot - 1]
+  }
 
   static func named(_ name: String?) -> Color {
     switch name {
@@ -618,7 +668,9 @@ final class MenubarStore: ObservableObject {
     }
     if case .detail(let id) = page, next.details[id] == nil { page = .main }
     if next.gate != nil, page == .usage { page = .main }
-    let width = Self.narrowWidth(tubes: next.gate == nil ? next.sources.filter { $0.fill != nil }.count : 0)
+    let width = next.isUmeda
+      ? 320
+      : Self.narrowWidth(tubes: next.gate == nil ? next.sources.filter { $0.fill != nil }.count : 0)
     if width != narrowWidth { narrowWidth = width }
   }
 
@@ -725,9 +777,23 @@ enum StatusButtonPresentation {
     }
     let position: NSControl.ImagePosition = text.isEmpty ? .imageOnly : .imageLeading
     if button.imagePosition != position { button.imagePosition = position }
-    let label = text.isEmpty ? "Cindy" : "Cindy, \(text)"
+    let brandName = view?.isUmeda == true ? "Umeda" : "Cindy"
+    let label = text.isEmpty ? brandName : "\(brandName), \(text)"
     if button.accessibilityLabel() != label { button.setAccessibilityLabel(label) }
-    let tooltip = view?.headlinePrimary
+    let tooltip: String?
+    if let view, view.isUmeda {
+      if let notice = view.umeda?.notices.first {
+        tooltip = notice.title
+      } else if view.remotelyControlled == true {
+        tooltip = view.strings["remoteControlTitle"] ?? "Umeda"
+      } else if let count = view.attentionCount, count > 0 {
+        tooltip = "Umeda · \(count)"
+      } else {
+        tooltip = "Umeda"
+      }
+    } else {
+      tooltip = view?.headlinePrimary
+    }
     if button.toolTip != tooltip { button.toolTip = tooltip }
   }
 
@@ -1194,12 +1260,21 @@ struct PanelRoot: View {
             removal: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity)
           ))
       } else if store.page == .main {
-        MainPage(store: store, view: view, controller: controller)
-          .frame(width: store.narrowWidth)
-          .transition(.asymmetric(
-            insertion: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity),
-            removal: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity)
-          ))
+        if let sentinel = view.umeda, sentinel.enabled {
+          UmedaSentinelMainPage(store: store, view: view, sentinel: sentinel, controller: controller)
+            .frame(width: store.narrowWidth)
+            .transition(.asymmetric(
+              insertion: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity),
+              removal: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity)
+            ))
+        } else {
+          MainPage(store: store, view: view, controller: controller)
+            .frame(width: store.narrowWidth)
+            .transition(.asymmetric(
+              insertion: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity),
+              removal: .offset(x: -store.narrowWidth * 0.3).combined(with: .opacity)
+            ))
+        }
       }
       if case .detail(let id) = store.page, let detail = view.details[id] {
         DetailPage(store: store, detail: detail, controller: controller)
@@ -1945,8 +2020,9 @@ struct GatePage: View {
   let controller: StatusController
 
   var body: some View {
+    let isUmeda = store.view?.isUmeda == true
     VStack(alignment: .leading, spacing: 0) {
-      Wordmark().frame(height: 13)
+      Wordmark(umeda: isUmeda).frame(height: 13)
         .padding(EdgeInsets(top: 18, leading: 18, bottom: 0, trailing: 18))
 
       if store.view?.remotelyControlled == true {
@@ -1979,7 +2055,7 @@ struct GatePage: View {
         .padding(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
 
       HStack(spacing: 6) {
-        InkPillButton(title: store.s("openApp"), shortcut: "⌘O", brandMark: true, replayToken: store.fillToken) { controller.openApp() }
+        InkPillButton(title: store.s("openApp"), shortcut: "⌘O", brandMark: !isUmeda, replayToken: store.fillToken) { controller.openApp() }
         Spacer(minLength: 0)
         IconButton(systemName: "gearshape", label: store.s("settings"), help: store.s("settings") + " ⌘,") {
           store.go(.manage)
@@ -2003,11 +2079,68 @@ struct GatePage: View {
   }
 }
 
+/// Pure-vector Umeda wordmark matching `resources/umeda-artwork/*/wordmark.svg` (255x65).
+struct UmedaWordmarkShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let sx = rect.width / 255
+    let sy = rect.height / 65
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy)
+    }
+    var p = Path()
+    // U
+    p.move(to: pt(4, 9))
+    p.addLine(to: pt(4, 48))
+    p.addQuadCurve(to: pt(16, 58), control: pt(4, 58))
+    p.addLine(to: pt(26, 58))
+    p.addQuadCurve(to: pt(38, 48), control: pt(38, 58))
+    p.addLine(to: pt(38, 9))
+    // M
+    p.move(to: pt(57, 58))
+    p.addLine(to: pt(57, 9))
+    p.addLine(to: pt(75, 35))
+    p.addLine(to: pt(93, 9))
+    p.addLine(to: pt(93, 58))
+    // E
+    p.move(to: pt(113, 9))
+    p.addLine(to: pt(143, 9))
+    p.move(to: pt(113, 9))
+    p.addLine(to: pt(113, 58))
+    p.addLine(to: pt(143, 58))
+    p.move(to: pt(113, 33))
+    p.addLine(to: pt(138, 33))
+    // D
+    p.move(to: pt(162, 9))
+    p.addLine(to: pt(162, 58))
+    p.addLine(to: pt(181, 58))
+    p.addQuadCurve(to: pt(196, 43), control: pt(196, 58))
+    p.addLine(to: pt(196, 24))
+    p.addQuadCurve(to: pt(181, 9), control: pt(196, 9))
+    p.closeSubpath()
+    // A
+    p.move(to: pt(214, 58))
+    p.addLine(to: pt(231, 9))
+    p.addLine(to: pt(248, 58))
+    p.move(to: pt(221, 40))
+    p.addLine(to: pt(241, 40))
+    return p
+  }
+}
+
 struct Wordmark: View {
+  var umeda = false
   @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
-    if let image = WordmarkAsset.image(dark: colorScheme == .dark) {
+    if umeda {
+      GeometryReader { g in
+        let stroke = max(1.15, (g.size.height / 65) * 6.0)
+        UmedaWordmarkShape()
+          .stroke(Palette.ink, style: StrokeStyle(lineWidth: stroke, lineCap: .round, lineJoin: .round))
+      }
+      .aspectRatio(255.0 / 65.0, contentMode: .fit)
+      .accessibilityLabel("Umeda")
+    } else if let image = WordmarkAsset.image(dark: colorScheme == .dark) {
       Image(nsImage: image)
         .resizable()
         .interpolation(.high)
@@ -2016,6 +2149,433 @@ struct Wordmark: View {
     } else {
       Text("Cindy").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.ink)
     }
+  }
+}
+
+// MARK: - Umeda minimal status sentinel (Plan B)
+
+struct UmedaSentinelMainPage: View {
+  @ObservedObject var store: MenubarStore
+  let view: MBView
+  let sentinel: MBUmedaSentinel
+  let controller: StatusController
+  @State private var offset: CGFloat = 0
+  @State private var contentHeight: CGFloat = 0
+  @State private var topHeight: CGFloat = 0
+  @State private var footHeight: CGFloat = 0
+  @State private var viewportHeight: CGFloat = 0
+
+  /// Urgent items (needs-interaction / error) first, then running, then unread completed.
+  private var sentinelActivities: [MBActivity] {
+    let all = view.activities ?? []
+    let urgent = all.filter { $0.phase == "needs-interaction" || $0.phase == "error" }
+    let running = all.filter { $0.phase == "running" }
+    let unreadCompleted = all.filter { $0.attention && $0.phase != "needs-interaction" && $0.phase != "error" && $0.phase != "running" }
+    return urgent + running + unreadCompleted
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      topBar
+        .background(GeometryReader { g in
+          Color.clear
+            .onAppear { topHeight = g.size.height }
+            .onChange(of: g.size.height) { _, h in topHeight = h }
+        })
+      EdgeLine(visible: offset > 2)
+      TrackedScroll(offset: $offset, contentHeight: $contentHeight) {
+        content
+      }
+      .background(GeometryReader { g in
+        Color.clear
+          .onAppear { viewportHeight = g.size.height }
+          .onChange(of: g.size.height) { _, h in viewportHeight = h }
+      })
+      EdgeLine(visible: offset + viewportHeight < contentHeight - 2)
+      foot
+        .background(GeometryReader { g in
+          Color.clear
+            .onAppear { footHeight = g.size.height }
+            .onChange(of: g.size.height) { _, h in footHeight = h }
+        })
+    }
+    .onChange(of: contentHeight) { report() }
+    .onChange(of: topHeight) { report() }
+    .onChange(of: footHeight) { report() }
+  }
+
+  private func report() {
+    guard contentHeight > 0 else { return }
+    let natural = (topHeight + contentHeight + footHeight + 1).rounded(.up)
+    if abs(store.mainContentHeight - natural) > 0.5 { store.mainContentHeight = natural }
+  }
+
+  private var topBar: some View {
+    let hasBanner = view.remotelyControlled == true || !sentinel.notices.isEmpty
+    return VStack(spacing: 0) {
+      HStack(spacing: 6) {
+        Wordmark(umeda: true).frame(height: 13)
+        Spacer(minLength: 4)
+        KeepAwakePill(
+          active: sentinel.keepAwake,
+          label: store.s("sentinelKeepAwake"),
+          help: store.s("sentinelKeepAwakeHelp")
+        ) {
+          Bridge.emit(["type": "toggle-keep-awake", "enabled": !sentinel.keepAwake])
+        }
+        RefreshButton(store: store)
+      }
+      .padding(EdgeInsets(top: 14, leading: 18, bottom: hasBanner ? 6 : 8, trailing: 10))
+
+      if view.remotelyControlled == true {
+        RemoteControlStatus(
+          title: store.s("remoteControlTitle"), detail: store.s("remoteControlBody"),
+          names: view.remoteControllerNames ?? [], actionLabel: store.s("settings")
+        ) { controller.emitAndClose(["type": "open-remote-control-settings"]) }
+          .padding(EdgeInsets(top: 0, leading: 8, bottom: 4, trailing: 8))
+      }
+
+      if !sentinel.notices.isEmpty {
+        VStack(spacing: 2) {
+          ForEach(sentinel.notices) { notice in
+            SentinelNoticeRow(notice: notice) {
+              controller.emitAndClose(["type": "open-umeda-page", "page": notice.target])
+            }
+          }
+        }
+        .padding(EdgeInsets(top: 0, leading: 8, bottom: 4, trailing: 8))
+      }
+
+      if hasBanner {
+        Hairline().padding(.horizontal, 16)
+      }
+    }
+  }
+
+  private var content: some View {
+    let activities = sentinelActivities
+    let showActivities = !activities.isEmpty
+    let showFocus = sentinel.workAvailable && !sentinel.focusItems.isEmpty
+    let limit = store.short ? 2 : 3
+    let shownActivities = store.tasksExpanded ? activities : Array(activities.prefix(limit))
+
+    return VStack(alignment: .leading, spacing: 0) {
+      if showActivities {
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(alignment: .firstTextBaseline) {
+            Text(store.s("sentinelAgentSection"))
+              .font(.system(size: 11.5, weight: .semibold))
+              .foregroundStyle(Palette.ink2)
+            Spacer(minLength: 0)
+            Text(String(activities.count))
+              .font(.system(size: 11))
+              .foregroundStyle(Palette.ink3)
+              .monospacedDigit()
+          }
+          .padding(.horizontal, 18)
+
+          VStack(spacing: 0) {
+            ForEach(shownActivities) { row in
+              ActivityRow(store: store, activity: row) {
+                controller.emitAndClose(["type": "open-session", "sessionId": row.sessionId])
+              }
+            }
+            if activities.count > limit {
+              MoreRow(
+                label: store.s(store.tasksExpanded ? "collapseTasks" : "allTasks"),
+                value: String(activities.count)
+              ) {
+                store.tasksExpanded.toggle()
+              }
+              .padding(.horizontal, 10)
+            }
+          }
+          .padding(.horizontal, 8)
+        }
+        .padding(.top, 8)
+        .padding(.bottom, showFocus ? 10 : 8)
+      }
+
+      if showActivities && showFocus {
+        Hairline().padding(.horizontal, 16)
+      }
+
+      if showFocus {
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(alignment: .firstTextBaseline) {
+            Text(store.s("sentinelWorkSection"))
+              .font(.system(size: 11.5, weight: .semibold))
+              .foregroundStyle(Palette.ink2)
+            Spacer(minLength: 0)
+            Button {
+              controller.emitAndClose(["type": "open-umeda-page", "page": "work"])
+            } label: {
+              HStack(spacing: 2) {
+                Text(sentinel.activeWorkCount > sentinel.focusItems.count
+                     ? "\(store.s("sentinelWorkAll")) \(sentinel.activeWorkCount)"
+                     : store.s("sentinelWorkAll"))
+                Image(systemName: "chevron.right").font(.system(size: 8.5, weight: .semibold))
+              }
+              .font(.system(size: 11, weight: .medium))
+              .foregroundStyle(Palette.ink3)
+              .monospacedDigit()
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+          }
+          .padding(.horizontal, 18)
+
+          VStack(spacing: 1) {
+            ForEach(sentinel.focusItems) { item in
+              SentinelWorkRow(item: item) {
+                controller.emitAndClose(["type": "open-umeda-page", "page": "work", "itemId": item.id])
+              }
+            }
+          }
+          .padding(.horizontal, 8)
+        }
+        .padding(.top, showActivities ? 10 : 6)
+        .padding(.bottom, 8)
+      }
+
+      if !showActivities && !showFocus {
+        HStack(spacing: 10) {
+          Image(systemName: "checkmark.circle")
+            .font(.system(size: 15, weight: .regular))
+            .foregroundStyle(Palette.ink3)
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(store.s("sentinelQuietTitle"))
+              .font(.system(size: 12.5, weight: .semibold))
+              .foregroundStyle(Palette.ink)
+            Text(store.s("sentinelQuietBody"))
+              .font(.system(size: 11))
+              .foregroundStyle(Palette.ink3)
+              .lineLimit(1)
+          }
+          Spacer(minLength: 0)
+        }
+        .padding(EdgeInsets(top: 12, leading: 18, bottom: 14, trailing: 18))
+      }
+    }
+    .frame(width: store.narrowWidth, alignment: .leading)
+  }
+
+  private var foot: some View {
+    VStack(spacing: 0) {
+      Hairline().padding(.horizontal, 16)
+      SentinelSpendStrip(
+        todayLabel: store.s("sentinelSpendToday"),
+        todaySpend: sentinel.todaySpend,
+        monthLabel: store.s("sentinelSpendMonth"),
+        monthSpend: sentinel.monthSpend,
+        expandLabel: store.s("expandUsage")
+      ) {
+        store.usageList = .models
+        store.go(.usage)
+      }
+      .padding(EdgeInsets(top: 4, leading: 8, bottom: 2, trailing: 8))
+
+      HStack(spacing: 4) {
+        InkPillButton(title: store.s("openApp"), shortcut: "⌘O", brandMark: false, replayToken: store.fillToken) {
+          controller.openApp()
+        }
+        Spacer(minLength: 0)
+        if sentinel.workAvailable {
+          IconButton(systemName: "checklist", label: store.s("sentinelNavWork")) {
+            controller.emitAndClose(["type": "open-umeda-page", "page": "work"])
+          }
+        }
+        if sentinel.kosAvailable {
+          IconButton(systemName: "books.vertical", label: store.s("sentinelNavKos")) {
+            controller.emitAndClose(["type": "open-umeda-page", "page": "kos"])
+          }
+        }
+        IconButton(systemName: "square.and.pencil", label: store.s("sentinelNavNewTask")) {
+          controller.emitAndClose(["type": "open-new-task"])
+        }
+        IconButton(systemName: "gearshape", label: store.s("settings"), help: store.s("settings") + " ⌘,") {
+          store.go(.manage)
+        }
+      }
+      .padding(EdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 10))
+    }
+  }
+}
+
+struct KeepAwakePill: View {
+  let active: Bool
+  let label: String
+  let help: String
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 4) {
+        Image(systemName: active ? "bolt.fill" : "moon.zzz")
+          .font(.system(size: 10, weight: .semibold))
+        Text(label)
+          .font(.system(size: 11, weight: .medium))
+          .lineLimit(1)
+      }
+      .padding(.horizontal, 9)
+      .frame(height: 24)
+      .foregroundStyle(active ? Palette.umedaAccent : (hovering ? Palette.ink : Palette.ink2))
+      .background(Capsule().fill(active ? Palette.umedaAccentSoft : (hovering ? Palette.ink5 : .clear)))
+      .overlay(
+        Capsule().strokeBorder(active ? Palette.umedaAccent.opacity(0.38) : Palette.line, lineWidth: 0.5)
+      )
+      .contentShape(Capsule())
+    }
+    .buttonStyle(PressScaleStyle())
+    .onHover { hovering in withAnimation(Motion.quick) { self.hovering = hovering } }
+    .help(help)
+    .accessibilityLabel(label)
+    .accessibilityAddTraits(active ? .isSelected : [])
+  }
+}
+
+struct SentinelNoticeRow: View {
+  let notice: MBUmedaNotice
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    let tone = notice.level == "error" ? Palette.error : Palette.warn
+    Button(action: action) {
+      HStack(alignment: .center, spacing: 10) {
+        Circle()
+          .fill(tone)
+          .frame(width: 7, height: 7)
+          .padding(.leading, 4)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(notice.title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Palette.ink)
+            .lineLimit(1)
+          Text(notice.detail)
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.ink2)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "chevron.right")
+          .font(.system(size: 10, weight: .medium))
+          .foregroundStyle(hovering ? Palette.ink2 : Palette.ink3)
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 7)
+      .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Palette.ink5 : Palette.tile))
+      .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.line, lineWidth: 0.5))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(PressScaleStyle())
+    .onHover { hovering in withAnimation(Motion.quick) { self.hovering = hovering } }
+    .accessibilityLabel("\(notice.title), \(notice.detail)")
+  }
+}
+
+struct SentinelWorkRow: View {
+  let item: MBUmedaWorkItem
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    let blocked = item.status == "blocked"
+    let dotColor = blocked ? Palette.workBlocked : Palette.workProjectColor(item.projectColorSlot)
+    Button(action: action) {
+      HStack(alignment: .center, spacing: 10) {
+        ZStack {
+          if blocked {
+            Circle()
+              .strokeBorder(dotColor, style: StrokeStyle(lineWidth: 1.5, dash: [2.2, 1.8]))
+              .frame(width: 9, height: 9)
+          } else {
+            Circle()
+              .fill(dotColor)
+              .frame(width: 7, height: 7)
+          }
+        }
+        .frame(width: 16, height: 16)
+        .accessibilityHidden(true)
+
+        VStack(alignment: .leading, spacing: 2) {
+          Text(item.title)
+            .font(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(Palette.ink)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          if let meta = item.meta, !meta.isEmpty {
+            Text(meta)
+              .font(.system(size: 11))
+              .foregroundStyle(blocked ? Palette.workBlocked : Palette.ink3)
+              .lineLimit(1)
+          }
+        }
+        Image(systemName: "chevron.right")
+          .font(.system(size: 9.5, weight: .medium))
+          .foregroundStyle(Palette.ink3)
+          .opacity(hovering ? 1 : 0)
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 6)
+      .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hovering ? Palette.ink5 : .clear))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .onHover { hovering in withAnimation(Motion.quick) { self.hovering = hovering } }
+    .accessibilityLabel(item.meta.map { "\(item.title), \($0)" } ?? item.title)
+  }
+}
+
+struct SentinelSpendStrip: View {
+  let todayLabel: String
+  let todaySpend: String
+  let monthLabel: String
+  let monthSpend: String
+  let expandLabel: String
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Text(todayLabel)
+          .font(.system(size: 11))
+          .foregroundStyle(Palette.ink3)
+        Text(todaySpend)
+          .font(NumFont.font(14, .semibold))
+          .foregroundStyle(Palette.ink)
+          .monospacedDigit()
+        Text("·")
+          .font(.system(size: 11))
+          .foregroundStyle(Palette.ink3)
+        Text(monthLabel)
+          .font(.system(size: 11))
+          .foregroundStyle(Palette.ink3)
+        Text(monthSpend)
+          .font(NumFont.font(14, .medium))
+          .foregroundStyle(Palette.ink2)
+          .monospacedDigit()
+        Spacer(minLength: 4)
+        Image(systemName: "chevron.right")
+          .font(.system(size: 9.5, weight: .semibold))
+          .foregroundStyle(hovering ? Palette.ink2 : Palette.ink3)
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, 10)
+      .frame(height: 30)
+      .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hovering ? Palette.ink5 : .clear))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .onHover { hovering in withAnimation(Motion.quick) { self.hovering = hovering } }
+    .accessibilityLabel("\(todayLabel) \(todaySpend), \(monthLabel) \(monthSpend), \(expandLabel)")
   }
 }
 
@@ -3557,32 +4117,48 @@ struct ManagePage: View {
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      section(store.s("sources"), store.s("sourcesShown", [
-        "a": String(view.manage.filter { !$0.hidden }.count),
-        "b": String(view.manage.count),
-      ]))
-      sourceList
+    let isUmeda = view.isUmeda
+    let statusModes = isUmeda ? ["icon", "today", "task"] : ["icon", "lowest", "today", "task"]
+    let selectedMode = isUmeda && view.settings.statusText == "lowest" ? "icon" : view.settings.statusText
+    return VStack(alignment: .leading, spacing: 0) {
+      if !isUmeda {
+        section(store.s("sources"), store.s("sourcesShown", [
+          "a": String(view.manage.filter { !$0.hidden }.count),
+          "b": String(view.manage.count),
+        ]))
+        sourceList
+      }
 
       section(store.s("statusIcon"), nil)
       StatusPreview(store: store, view: view)
         .padding(.horizontal, 12)
-      // Four labels never fit one segmented row in every language; two columns always do.
+      // Labels never fit one segmented row in every language; two columns always do.
       ChoiceGrid(
         label: store.s("statusIcon"),
-        options: ["icon", "lowest", "today", "task"].map { ($0, store.s("statusIconMode." + $0)) },
-        selected: view.settings.statusText
+        options: statusModes.map { ($0, store.s("statusIconMode." + $0)) },
+        selected: selectedMode
       ) { Bridge.emitSettings(["statusText": $0]) }
       .padding(EdgeInsets(top: 8, leading: 12, bottom: 0, trailing: 12))
 
       section(store.s("other"), nil)
       Tile {
         VStack(spacing: 0) {
-          settingRow(store.s("lowAlert"), nil) {
-            Toggle("", isOn: Binding(get: { view.settings.lowAlert }, set: { Bridge.emitSettings(["lowAlert": $0]) }))
+          if let sentinel = view.umeda, sentinel.enabled {
+            settingRow(store.s("sentinelKeepAwake"), nil) {
+              Toggle("", isOn: Binding(
+                get: { sentinel.keepAwake },
+                set: { Bridge.emit(["type": "toggle-keep-awake", "enabled": $0]) }
+              ))
               .toggleStyle(.switch).controlSize(.small).labelsHidden()
+            }
+            Hairline()
+          } else {
+            settingRow(store.s("lowAlert"), nil) {
+              Toggle("", isOn: Binding(get: { view.settings.lowAlert }, set: { Bridge.emitSettings(["lowAlert": $0]) }))
+                .toggleStyle(.switch).controlSize(.small).labelsHidden()
+            }
+            Hairline()
           }
-          Hairline()
           settingRow(store.s("privacy"), nil) {
             Toggle("", isOn: Binding(get: { view.settings.privacy }, set: { Bridge.emitSettings(["privacy": $0]) }))
               .toggleStyle(.switch).controlSize(.small).labelsHidden()
@@ -3604,15 +4180,29 @@ struct ManagePage: View {
       }
       .padding(.horizontal, 12)
 
-      Button { controller.emitAndClose(["type": "open-provider-settings"]) } label: {
-        Text(store.s("manageFoot"))
-          .font(.system(size: 11))
-          .foregroundStyle(Palette.ink3)
-          .lineSpacing(3)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: 14) {
+        Button { controller.emitAndClose(["type": "open-provider-settings"]) } label: {
+          Text(store.s("manageFoot"))
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.ink3)
+            .lineSpacing(3)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.plain)
+
+        if isUmeda {
+          Button { controller.emitAndClose(["type": "open-remote-control-settings"]) } label: {
+            Text(store.s("sentinelManageRemote"))
+              .font(.system(size: 11))
+              .foregroundStyle(Palette.ink3)
+              .lineSpacing(3)
+              .multilineTextAlignment(.leading)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .buttonStyle(.plain)
+        }
       }
-      .buttonStyle(.plain)
       .padding(EdgeInsets(top: 14, leading: 18, bottom: 16, trailing: 18))
     }
     .frame(width: store.narrowWidth, alignment: .leading)

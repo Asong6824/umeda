@@ -1929,7 +1929,34 @@
       "showSource": "在菜单里显示 {{name}}",
       "reorderHint": "拖动，或用操作菜单调整顺序",
       "moveUp": "上移",
-      "moveDown": "下移"
+      "moveDown": "下移",
+      "sentinelKeepAwake": "保持唤醒",
+      "sentinelKeepAwakeHelp": "防止 Mac 休眠，保持远程控制与后台任务在线",
+      "sentinelAgentSection": "Agent 动态",
+      "sentinelWorkSection": "当前焦点",
+      "sentinelWorkAll": "全部",
+      "sentinelQuietTitle": "一切就绪",
+      "sentinelQuietBody": "暂无运行中的任务或焦点事项",
+      "sentinelSpendToday": "今日",
+      "sentinelSpendMonth": "近 30 天",
+      "sentinelNavWork": "工作管理",
+      "sentinelNavKos": "知识库",
+      "sentinelNavNewTask": "新任务",
+      "sentinelManageRemote": "管理远程控制"
+    },
+    "sentinel": {
+      "workConflictTitle_other": "工作同步有 {{count}} 项冲突",
+      "workConflictDetail": "前往工作管理查看并处理",
+      "workSyncPausedTitle": "工作同步暂停",
+      "workSyncPausedDetail": "本地更改已保存，联网后自动继续",
+      "workSyncQueuedDetail_other": "{{count}} 项本地更改等待同步",
+      "kosConflictTitle_other": "知识库有 {{count}} 项同步冲突",
+      "kosConflictDetail": "前往知识库查看冲突副本",
+      "kosSyncPausedTitle": "知识库同步暂停",
+      "kosSyncPausedDetail": "本地编辑已保留，恢复连接后继续",
+      "statusBlocked": "受阻",
+      "privateBlockedItem": "受阻的工作项",
+      "privateDoingItem": "进行中的工作项"
     }
   },
   "settings": {

@@ -1929,7 +1929,34 @@
       "showSource": "{{name}} をメニューに表示",
       "reorderHint": "ドラッグするか、アクションメニューで並べ替えます",
       "moveUp": "上へ移動",
-      "moveDown": "下へ移動"
+      "moveDown": "下へ移動",
+      "sentinelKeepAwake": "スリープ防止",
+      "sentinelKeepAwakeHelp": "リモート操作やバックグラウンドタスクのため Mac のスリープを防ぎます",
+      "sentinelAgentSection": "Agent アクティビティ",
+      "sentinelWorkSection": "フォーカス中",
+      "sentinelWorkAll": "すべて",
+      "sentinelQuietTitle": "準備完了",
+      "sentinelQuietBody": "実行中のタスクや進行中の項目はありません",
+      "sentinelSpendToday": "今日",
+      "sentinelSpendMonth": "30日間",
+      "sentinelNavWork": "作業管理",
+      "sentinelNavKos": "ライブラリ",
+      "sentinelNavNewTask": "新規タスク",
+      "sentinelManageRemote": "リモート操作を管理"
+    },
+    "sentinel": {
+      "workConflictTitle_other": "作業同期に {{count}} 件の競合",
+      "workConflictDetail": "作業管理を開いて確認してください",
+      "workSyncPausedTitle": "作業同期が一時停止中",
+      "workSyncPausedDetail": "ローカル変更は保存済みです。接続後に再開します",
+      "workSyncQueuedDetail_other": "{{count}} 件のローカル変更が同期待ち",
+      "kosConflictTitle_other": "ライブラリ同期に {{count}} 件の競合",
+      "kosConflictDetail": "ライブラリを開いて競合コピーを確認してください",
+      "kosSyncPausedTitle": "ライブラリ同期が一時停止中",
+      "kosSyncPausedDetail": "ローカル編集は保持されます。接続後に再開します",
+      "statusBlocked": "ブロック中",
+      "privateBlockedItem": "ブロック中の作業項目",
+      "privateDoingItem": "進行中の作業項目"
     }
   },
   "settings": {

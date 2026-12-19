@@ -10,9 +10,20 @@ import { configureWorkSyncNotification, wakeWorkSync } from './sync';
 
 const log = createLogger('work-management');
 
-configureWorkSyncNotification(() => changed?.(getActiveDataOwnerPushStamp()));
+configureWorkSyncNotification(() => notifyWorkManagementChanged(getActiveDataOwnerPushStamp()));
 let changed: ((owner: DataOwnerPushStamp) => void) | undefined;
+const changeSubscribers = new Set<(owner: DataOwnerPushStamp) => void>();
+function notifyWorkManagementChanged(owner: DataOwnerPushStamp): void {
+  changed?.(owner);
+  for (const subscriber of changeSubscribers) {
+    try { subscriber(owner); } catch { log.warn('work management subscriber failed'); }
+  }
+}
 export function setWorkManagementChangeListener(listener: (owner: DataOwnerPushStamp) => void): void { changed = listener; }
+export function subscribeWorkManagementChanges(listener: (owner: DataOwnerPushStamp) => void): () => void {
+  changeSubscribers.add(listener);
+  return () => { changeSubscribers.delete(listener); };
+}
 export function isWorkManagementAvailable(): boolean {
   return !!activeOwnerScopeKey() && !isAppSessionBoundaryPending() && !!tryGetDbClient() && activeSelfHostedRelay()?.authMode === 'none';
 }
@@ -32,7 +43,7 @@ export async function executeWorkManagementRequest(actor: WorkManagementActor, r
     current();
     if (request.operation === 'create' || request.operation === 'update' || request.operation === 'sync_resolve') {
       wakeWorkSync();
-      try { changed?.(stamp); } catch { log.warn('work management invalidation was not delivered'); }
+      try { notifyWorkManagementChanged(stamp); } catch { log.warn('work management invalidation was not delivered'); }
     }
     return result;
   } catch (error) {

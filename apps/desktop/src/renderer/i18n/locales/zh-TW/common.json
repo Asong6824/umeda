@@ -1929,7 +1929,34 @@
       "showSource": "在選單裡顯示 {{name}}",
       "reorderHint": "拖動，或用操作選單調整順序",
       "moveUp": "上移",
-      "moveDown": "下移"
+      "moveDown": "下移",
+      "sentinelKeepAwake": "保持喚醒",
+      "sentinelKeepAwakeHelp": "防止 Mac 休眠，保持遠端控制與背景任務在線",
+      "sentinelAgentSection": "Agent 動態",
+      "sentinelWorkSection": "目前焦點",
+      "sentinelWorkAll": "全部",
+      "sentinelQuietTitle": "一切就緒",
+      "sentinelQuietBody": "目前沒有執行中的任務或焦點事項",
+      "sentinelSpendToday": "今日",
+      "sentinelSpendMonth": "近 30 天",
+      "sentinelNavWork": "工作管理",
+      "sentinelNavKos": "知識庫",
+      "sentinelNavNewTask": "新任務",
+      "sentinelManageRemote": "管理遠端控制"
+    },
+    "sentinel": {
+      "workConflictTitle_other": "工作同步有 {{count}} 項衝突",
+      "workConflictDetail": "前往工作管理查看並處理",
+      "workSyncPausedTitle": "工作同步暫停",
+      "workSyncPausedDetail": "本機變更已儲存，連線後自動繼續",
+      "workSyncQueuedDetail_other": "{{count}} 項本機變更等待同步",
+      "kosConflictTitle_other": "知識庫有 {{count}} 項同步衝突",
+      "kosConflictDetail": "前往知識庫查看衝突副本",
+      "kosSyncPausedTitle": "知識庫同步暫停",
+      "kosSyncPausedDetail": "本機編輯已保留，恢復連線後繼續",
+      "statusBlocked": "受阻",
+      "privateBlockedItem": "受阻的工作項",
+      "privateDoingItem": "進行中的工作項"
     }
   },
   "settings": {

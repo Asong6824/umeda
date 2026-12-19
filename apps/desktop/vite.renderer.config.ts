@@ -216,7 +216,7 @@ const KOS_WORKBENCH_OPTIMIZE_EXCLUDES = ['@cindy/kos-workbench', ...Object.keys(
   .filter(key => !key.includes('*') && !key.endsWith('.css'))
   .map(key => `@cindy/kos-workbench/${key.replace(/^\.\//, '')}`)];
 // Its CJS/ESM third-party deps still go through prebundling so the page loads in one pass.
-const KOS_WORKBENCH_THIRD_PARTY_INCLUDES = ['@xyflow/react', 'dompurify', 'marked', 'yaml', 'epubjs', '@noble/hashes/sha256', '@noble/hashes/utils'];
+const KOS_WORKBENCH_THIRD_PARTY_INCLUDES = ['dompurify', 'marked', 'yaml', 'epubjs', '@noble/hashes/sha256', '@noble/hashes/utils'];
 
 /**
  * 「带第三方依赖」的内部 workspace 包(maker-core / maker-cc-manager 等)仍走 optimizeDeps

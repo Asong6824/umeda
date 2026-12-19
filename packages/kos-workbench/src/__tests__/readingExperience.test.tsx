@@ -19,6 +19,7 @@ import { KnowledgeApp } from '../ui/KnowledgeApp';
 import { LiveMarkdownEditor } from '../ui/LiveMarkdownEditor';
 import { BookshelfApp } from '../ui/BookshelfApp';
 import { DashboardApp } from '../ui/DashboardApp';
+import { HybridWhiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import type { DashboardWorkSource } from '../dashboard/work';
 import { MoveDocument } from '../ui/LibraryTools';
 
@@ -559,4 +560,177 @@ it('runs KOS LiveMarkdownEditor on the unified CodeMirror 6 core with wikilinks,
   expect(headingBtn).toBeDefined();
   await act(async () => headingBtn!.click());
   expect(value.startsWith('### ')).toBe(true);
+});
+
+// 测试价值
+// - 生产入口与可观察结果：HybridWhiteboard 异步加载完成后，在 .hybrid-stage 与卡片上触发 macOS
+//   触控板双指平移（wheel）与捏合缩放（wheel + ctrlKey），用户可见 .hybrid-dom-layer 实际平移和缩放且阻止默认滚动。
+// - Bug／规则依据：白板首帧 loaded=false 时 stageRef.current 为 null，useEffect 提前 return 且未随挂载重绑，
+//   导致 Mac 触控板双指无法滑动和放大；同时修复悬停卡片时双指捏合被内层预览拦截的问题。
+// - 现有覆盖缺口：先前单测仅测纯引擎函数与重命名/删除菜单，从未在真实 DOM 异步挂载后派发 WheelEvent 验证视口变化。
+// - 最小失败输入：一份异步 resolve 的 .canvas 白板，加载完成后派发两指平移与 ctrlKey 捏合 WheelEvent。
+// - tier：unit；jsdom 内挂载真实 HybridWhiteboard 组件，内存 fake 存储，无网络或真实等待。
+it('binds macOS trackpad pan and pinch-zoom listeners after async whiteboard load', async () => {
+  const board = { ...file('whiteboards/手势测试.canvas'), documentId: 'board-gesture' };
+  const note = { ...file('cards/n1.md', '# 卡片一\n正文'), documentId: 'doc-n1' };
+  files = [board, note];
+  const boardRead = deferred<string>();
+  Object.assign(store, {
+    readText: vi.fn((_vaultId: string, target: VaultSummary) =>
+      target.path === board.path ? boardRead.promise : Promise.resolve('# 卡片一\n正文')),
+  });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  const originalPlatform = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform');
+  Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get: () => 'MacIntel' });
+
+  try {
+    await act(async () => {
+      root.render(createElement(HybridWhiteboard, {
+        store,
+        vaultId: 'notes',
+        file: board,
+        files,
+        addFile: null,
+        added: vi.fn(),
+        open: vi.fn(),
+        notice: vi.fn(),
+      }));
+    });
+    // First render is the loading placeholder before stage mounts.
+    expect(container.querySelector('.hybrid-stage')).toBeNull();
+
+    await act(async () => {
+      boardRead.resolve(JSON.stringify({
+        nodes: [{ id: 'n1', type: 'file', file: note.path, x: 100, y: 100, width: 280, height: 220 }],
+        edges: [],
+      }));
+    });
+    await act(async () => vi.advanceTimersToNextFrame());
+
+    const stage = container.querySelector<HTMLElement>('.hybrid-stage');
+    const domLayer = container.querySelector<HTMLElement>('.hybrid-dom-layer');
+    expect(stage).not.toBeNull();
+    expect(domLayer).not.toBeNull();
+
+    const parseTransform = () => {
+      const m = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*0(?:px)?\)\s*scale\(([-\d.]+)\)/.exec(domLayer!.style.transform);
+      expect(m, `unexpected transform: ${domLayer!.style.transform}`).not.toBeNull();
+      return { x: Number(m![1]), y: Number(m![2]), zoom: Number(m![3]) };
+    };
+
+    const before = parseTransform();
+
+    // 1. macOS two-finger pan
+    const panEvent = new WheelEvent('wheel', { deltaX: 64, deltaY: 36, ctrlKey: false, bubbles: true, cancelable: true });
+    await act(async () => { stage!.dispatchEvent(panEvent); });
+    expect(panEvent.defaultPrevented).toBe(true);
+    const afterPan = parseTransform();
+    expect(afterPan.x).toBeCloseTo(before.x - 64, 1);
+    expect(afterPan.y).toBeCloseTo(before.y - 36, 1);
+    expect(afterPan.zoom).toBeCloseTo(before.zoom, 3);
+
+    // 2. macOS trackpad pinch-to-zoom (even when hovering over a card node)
+    const cardEl = container.querySelector<HTMLElement>('.knowledge-node.card') ?? stage!;
+    const pinchEvent = new WheelEvent('wheel', { deltaY: -45, ctrlKey: true, clientX: 300, clientY: 200, bubbles: true, cancelable: true });
+    await act(async () => { cardEl.dispatchEvent(pinchEvent); });
+    expect(pinchEvent.defaultPrevented).toBe(true);
+    const afterZoom = parseTransform();
+    expect(afterZoom.zoom).toBeGreaterThan(afterPan.zoom);
+  } finally {
+    if (originalPlatform) Object.defineProperty(Navigator.prototype, 'platform', originalPlatform);
+  }
+});
+
+// 测试价值
+// - 生产入口与可观察结果：HybridWhiteboard 拖入卡片触发 350ms 落盘保存、宿主以新 file 引用（新 revision/hash）重渲染时，
+//   舞台 DOM 实例保持不变、不闪回加载态、不重复读取重载、也不在空板首放卡片时强制 fitView 跳动视口。
+// - Bug／规则依据：flush/scheduleCommit/engine 依赖 file 对象引用，保存后 file 更新导致 engine 重建并触发初始加载
+//   useEffect 把 loaded 置 false，引发页面持续抖动和刷新。
+// - 现有覆盖缺口：先前测试从未模拟保存完成后宿主以新 file 对象重渲染 HybridWhiteboard 的完整回流周期。
+// - 最小失败输入：空 .canvas 白板放入一张卡片，推进 350ms 触发 saveText 后用新 revision/hash 的 file 重渲染组件。
+// - tier：unit；jsdom 真实组件渲染，内存 fake 存储，fake timers 无真实等待。
+it('keeps the stage and engine stable when saving a dropped card updates the board file revision', async () => {
+  let boardSummary = { ...file('whiteboards/稳定测试.canvas'), documentId: 'board-stable', revision: 1, hash: 'h1' };
+  const cardDoc = { ...file('cards/c1.md', '# 卡片一\n内容'), documentId: 'doc-c1' };
+  files = [boardSummary, cardDoc];
+  let savedBoardText = '{"nodes":[],"edges":[]}';
+  const readBoardSpy = vi.fn(async (_vaultId: string, target: VaultSummary) =>
+    target.path === boardSummary.path ? savedBoardText : '# 卡片一\n内容');
+  const onBoardCardsChange = vi.fn();
+  const openSpy = vi.fn();
+
+  const renderBoard = async (addFile: VaultSummary | null = null) => {
+    await act(async () => {
+      root.render(createElement(HybridWhiteboard, {
+        store,
+        vaultId: 'notes',
+        file: boardSummary,
+        files,
+        addFile,
+        added: () => { void renderBoard(null); },
+        open: openSpy,
+        notice: vi.fn(),
+        onBoardCardsChange,
+      }));
+    });
+  };
+
+  Object.assign(store, {
+    readText: readBoardSpy,
+    saveText: vi.fn(async (_vaultId: string, path: string, text: string) => {
+      if (path === boardSummary.path) {
+        savedBoardText = text;
+        boardSummary = { ...boardSummary, revision: boardSummary.revision + 1, hash: `h${boardSummary.revision + 1}` };
+        files = [boardSummary, cardDoc];
+      }
+    }),
+  });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+
+  await renderBoard(null);
+  await act(async () => vi.advanceTimersToNextFrame());
+
+  const stageBefore = container.querySelector<HTMLElement>('.hybrid-stage');
+  expect(stageBefore).not.toBeNull();
+  const initialReads = readBoardSpy.mock.calls.filter(c => c[1].path === boardSummary.path).length;
+  expect(initialReads).toBe(1);
+
+  // Place a card onto the empty board, let the 350ms debounced save fire, then re-render with updated file ref.
+  await renderBoard(cardDoc);
+  await act(async () => { vi.advanceTimersByTime(400); });
+  await renderBoard(null);
+  await act(async () => vi.advanceTimersToNextFrame());
+
+  const stageAfter = container.querySelector<HTMLElement>('.hybrid-stage');
+  expect(stageAfter).toBe(stageBefore);
+  expect(container.querySelectorAll('.knowledge-node.card')).toHaveLength(1);
+  // Undo must remain available after our own debounced save (no false reload wiping history).
+  const undoBtn = container.querySelector<HTMLButtonElement>('button[aria-label="撤销"]');
+  expect(undoBtn?.disabled).toBe(false);
+  // 1 initial load + 1 inside CardRepository.saveBoard + 1 revision equality check (no reload loop).
+  const readsAfter = readBoardSpy.mock.calls.filter(c => c[1].path === boardSummary.path).length;
+  expect(readsAfter).toBeLessThanOrEqual(3);
+
+  // Clicking a color swatch on the floating toolbar must re-render the memoized DOM card immediately
+  // without waiting for deselection or save (regression: in-place node mutation bypassed React.memo).
+  const colorTrigger = container.querySelector<HTMLButtonElement>('.board-float-bar button[aria-label="颜色"]');
+  expect(colorTrigger).not.toBeNull();
+  await act(async () => { colorTrigger!.click(); });
+  const blueSwatch = container.querySelector<HTMLButtonElement>('.board-float-bar button[aria-label="岩蓝"]');
+  expect(blueSwatch).not.toBeNull();
+  await act(async () => { blueSwatch!.click(); });
+
+  const cardNodeEl = container.querySelector<HTMLElement>('.knowledge-node.card');
+  expect(cardNodeEl?.classList.contains('is-tinted')).toBe(true);
+  expect(cardNodeEl?.style.getPropertyValue('--node-accent')).toBe('var(--w-cat-blue)');
+
+  // Clicking Edit / pressing Enter on a library-backed card opens the right-hand editor in edit mode
+  // rather than mounting an inline editor inside the card box.
+  const editCardBtn = container.querySelector<HTMLButtonElement>('.knowledge-node.card button[aria-label="编辑"]');
+  expect(editCardBtn).not.toBeNull();
+  await act(async () => { editCardBtn!.click(); });
+  expect(openSpy).toHaveBeenCalledWith(cardDoc, undefined, true);
+  expect(container.querySelector('.hybrid-card-editor-wrap')).toBeNull();
 });

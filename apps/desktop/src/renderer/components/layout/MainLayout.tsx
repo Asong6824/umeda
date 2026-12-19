@@ -742,7 +742,8 @@ export function MainLayout() {
         | { type: 'plugin'; pluginId: string }
         | { type: 'local-plugin-share'; snapshotId: string }
         | { type: 'installed-plugin'; ghostId?: string }
-        | { type: 'settings'; tab: 'voice-input' | 'providers' | 'billing' | 'remote-control' | 'builtin-tools' | 'im-bot'; connect?: string; intent?: 'topup'; imGroup?: 'cindy' | 'personal' },
+        | { type: 'settings'; tab: 'voice-input' | 'providers' | 'billing' | 'remote-control' | 'builtin-tools' | 'im-bot'; connect?: string; intent?: 'topup'; imGroup?: 'cindy' | 'personal' }
+        | { type: 'umeda-page'; page: 'work' | 'kos' | 'workbench'; itemId?: string },
     ) => {
       if (payload.type === 'chat-message') {
         const search = new URLSearchParams({ messageId: payload.messageId });
@@ -826,6 +827,16 @@ export function MainLayout() {
         // imGroup 交给 SettingsView 已有的 ?imGroup= 分区定位。
         const imGroup = payload.tab === 'im-bot' && payload.imGroup ? `&imGroup=${payload.imGroup}` : '';
         navigate(`/settings?tab=${payload.tab}${connect}${intent}${imGroup}`);
+        return;
+      }
+      if (payload.type === 'umeda-page') {
+        if (payload.page === 'work') {
+          navigate(payload.itemId ? `/work?item=${encodeURIComponent(payload.itemId)}` : '/work');
+        } else if (payload.page === 'kos') {
+          navigate('/kos');
+        } else {
+          navigate('/workbench');
+        }
       }
     },
     [navigate, navigateToSession, openShareImport],

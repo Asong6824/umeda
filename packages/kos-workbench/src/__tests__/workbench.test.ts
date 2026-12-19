@@ -20,6 +20,11 @@ import { resolveReference } from '../documents';
 import { CardRepository } from '../cards/repository';
 import { cardRef, cardsFromFiles, resolveCard, needsReview, parseWhiteboard, parseCanvas, serializeCanvas, isWhiteboard, type Placement } from '../cards/model';
 import { alignPlacements, computeSnapGuides, patchEdgeStyle, patchNodeStyle, readEdgeStyle, readNodeStyle, reorderPlacement } from '../ui/whiteboardStyle';
+import { WhiteboardEngine } from '../whiteboard/engine/engine';
+import { computeSnapAndDistanceGuides } from '../whiteboard/engine/align';
+import { hitTestRoutedEdge, routeEdge } from '../whiteboard/engine/routing';
+import { computePopoverPlacement } from '../whiteboard/ui/FloatingToolbar';
+import { searchBoardElements } from '../whiteboard/ui/CanvasSearch';
 import { movePlacements, selectedCards } from '../cards/geometry';
 import { prepareCardAiAction, prepareReadingAiAction, validCardAiRequest } from '../cards/actions';
 import { bookshelfBooks, bookshelfReading } from '../bookshelf/model';
@@ -1177,6 +1182,43 @@ describe('portable KOS workbench', () => {
     expect(await store.readText('notes', conflict)).toBe('# Phone edit');
     expect(store.getSnapshot().pending).toHaveLength(0);
   });
+  // Unit / sync-conflict race: a same-client rapid follow-up save carrying the previous snapshot's
+  // baseRevision after our own local write just succeeded must rebase onto our own accepted head
+  // (no spurious .sync-conflict-* copy), while any real remote edit must still create a conflict copy.
+  it('rebases stale-snapshot same-client follow-up saves without hiding real remote conflicts', async () => {
+    const data = fixture(); await data.initialize(); await data.seed('test.canvas', '{"nodes":[],"edges":[]}');
+    const store = new WorkbenchStore(data.host); await store.initialize();
+    const initial = store.files('notes')[0];
+
+    // 1. Save #1 advances rev N -> N+1; Save #2 arrives carrying stale rev N (e.g. delayed Renderer snapshot).
+    await store.saveText('notes', initial.path, '{"nodes":[{"id":"a","type":"text","text":"v1","x":0,"y":0,"width":100,"height":80}],"edges":[]}', initial.revision);
+    await store.refresh();
+    const afterFirst = store.files('notes').find(f => f.path === initial.path)!;
+    expect(afterFirst.revision).toBeGreaterThan(initial.revision);
+
+    await store.saveText('notes', initial.path, '{"nodes":[{"id":"a","type":"text","text":"v2","x":20,"y":0,"width":100,"height":80}],"edges":[]}', initial.revision);
+    await store.refresh();
+    expect(store.files('notes').some(f => f.path.includes('.sync-conflict-'))).toBe(false);
+    const afterSecond = store.files('notes').find(f => f.path === initial.path)!;
+    expect(await store.readText('notes', afterSecond)).toContain('"v2"');
+
+    // 2. Create-if-absent (baseRevision = 0) on an existing file MUST still conflict (never rebased).
+    await store.saveText('notes', 'new-board.canvas', '{"nodes":[],"edges":[]}', 0);
+    await store.refresh();
+    await store.saveText('notes', 'new-board.canvas', '{"nodes":[{"id":"dup","type":"text","text":"dup","x":0,"y":0,"width":80,"height":40}],"edges":[]}', 0);
+    await store.refresh();
+    expect(store.files('notes').some(f => f.path.includes('new-board.sync-conflict-'))).toBe(true);
+
+    // 3. Now another device edits test.canvas on the server: even a follow-up from our own old rev MUST conflict.
+    await data.seed('test.canvas', '{"nodes":[{"id":"r","type":"text","text":"remote","x":0,"y":0,"width":100,"height":80}],"edges":[]}', afterSecond.revision);
+    await store.saveText('notes', initial.path, '{"nodes":[{"id":"a","type":"text","text":"v3-local","x":40,"y":0,"width":100,"height":80}],"edges":[]}', afterFirst.revision);
+    await store.refresh();
+    const conflict = store.files('notes').find(f => f.path.includes('test.sync-conflict-'));
+    expect(conflict).toBeDefined();
+    expect(await store.readText('notes', store.files('notes').find(f => f.path === initial.path)!)).toContain('"remote"');
+    expect(await store.readText('notes', conflict!)).toContain('"v3-local"');
+    store.dispose();
+  });
   it('shows explicitly scheduled actions today and reads multi-range attachments from cache offline', async () => {
     const data = fixture(); await data.initialize();
     await data.seed('action.md', patchMarkdown('', { type: 'task', title: 'Scheduled', status: 'todo', priority: 'P2', scheduled_for: '2026-11-20', created: '2026-11-20', projects: [] }, '# Scheduled'));
@@ -1425,5 +1467,356 @@ describe('whiteboard style persistence, snapping, and layout helpers', () => {
     expect(reorderPlacement(items, 'sec1', 'front').map(item => item.id)).toEqual(['sec1', 'c1', 'c2']);
     const aligned = alignPlacements(items, ['c1', 'c2'], 'left');
     expect(aligned.find(item => item.id === 'c2')?.x).toBe(20);
+  });
+});
+
+/**
+ * Unit / Hybrid Spatial Whiteboard Engine (WhiteboardEngine, routing, align, codec).
+ * Rule: JSON Canvas 1.0 round-trip compatibility, coalesced Undo/Redo history, obstacle-avoiding
+ * connector routing, equal-spacing alignment guides, and rich KOS node promotion.
+ * Gap: existing whiteboard helpers cover static ReactFlow style helpers, not the standalone spatial
+ * engine's codec, history coalescing, obstacle routing, equal-gap snapping, or FSM quick-drop flows.
+ * Minimal inputs: 2-3 synthetic SceneNodes in-memory with zero DOM/network. Tier: unit.
+ */
+describe('hybrid spatial whiteboard engine', () => {
+  it('round-trips sticky, shape, pen, and locked nodes through JSON Canvas without losing unknown fields', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `id${seq++}` });
+    engine.loadBoard(parseCanvas(JSON.stringify({
+      nodes: [
+        { id: 'c1', type: 'file', file: 'cards/a.md', x: 0, y: 0, width: 280, height: 200, umeda: { card: { id: 'card:a', path: 'cards/a.md' } }, customVendor: 42 },
+        { id: 'ext-link', type: 'link', url: 'https://example.org', x: 500, y: 0, width: 200, height: 100 },
+      ],
+      edges: [],
+    })));
+    const stickyId = engine.addNode({ kind: 'sticky', position: { x: 400, y: 120 }, text: '灵感便签' });
+    const shapeId = engine.addNode({ kind: 'shape', shapeKind: 'diamond', position: { x: 700, y: 120 }, text: '判断' });
+    engine.updateNode(shapeId, { locked: true });
+    engine.addEdge('c1', stickyId, 'right', 'left');
+
+    const serialized = serializeCanvas(engine.toBoard());
+    const reloaded = new WhiteboardEngine({ generateId: () => `r${seq++}` });
+    reloaded.loadBoard(parseCanvas(serialized));
+
+    expect(reloaded.getNode('c1')?.extra?.customVendor).toBe(42);
+    expect(reloaded.getNode(stickyId)).toMatchObject({ kind: 'sticky', text: '灵感便签' });
+    expect(reloaded.getNode(shapeId)).toMatchObject({ kind: 'shape', shapeKind: 'diamond', locked: true });
+    expect(reloaded.getEdges()).toHaveLength(1);
+    expect(reloaded.toBoard().canvas?.nodes).toHaveLength(1);
+  });
+
+  it('coalesces rapid text edits with the same mergeKey into one Undo step and preserves connected edges when promoting to a card', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `u${seq++}` });
+    engine.loadBoard({ version: 1, items: [], links: [] });
+    const a = engine.addNode({ kind: 'text', position: { x: 100, y: 100 }, text: '' });
+    const b = engine.quickCreateFrom(a, 'right')!;
+
+    engine.updateNode(b, { text: '第' }, { mergeKey: `text:${b}` });
+    engine.updateNode(b, { text: '第一' }, { mergeKey: `text:${b}` });
+    engine.updateNode(b, { text: '第一条想法' }, { mergeKey: `text:${b}` });
+    expect(engine.getNode(b)?.text).toBe('第一条想法');
+
+    // One undo reverts the entire coalesced typing burst back to empty string.
+    expect(engine.undo()).toBe(true);
+    expect(engine.getNode(b)?.text).toBe('');
+    expect(engine.redo()).toBe(true);
+    expect(engine.getNode(b)?.text).toBe('第一条想法');
+
+    // Promoting the connected text node into a Knowledge Card preserves its incoming edge.
+    engine.promoteNodeToCard(b, { id: 'card:promoted', path: 'cards/promoted.md' });
+    expect(engine.getNode(b)).toMatchObject({ kind: 'card', card: { id: 'card:promoted', path: 'cards/promoted.md' } });
+    expect(engine.getEdges().some(e => e.from === a && e.to === b)).toBe(true);
+  });
+
+  it('snaps to equal horizontal spacing with distance guides and routes orthogonal step edges around obstacles', () => {
+    const snap = computeSnapAndDistanceGuides(
+      { x: 523, y: 100, width: 120, height: 80 },
+      [
+        { x: 100, y: 100, width: 120, height: 80 },
+        { x: 310, y: 100, width: 120, height: 80 }, // gap = 90 -> equal gap target x = 520
+      ],
+      6,
+    );
+    expect(snap.dx).toBe(-3);
+    expect(snap.distanceGuides).toHaveLength(2);
+    expect(snap.distanceGuides.every(g => g.gap === 90)).toBe(true);
+
+    const fromNode = { id: 'a', kind: 'shape' as const, x: 0, y: 100, width: 120, height: 80, zIndex: 100, style: readNodeStyle() };
+    const toNode = { id: 'b', kind: 'shape' as const, x: 400, y: 100, width: 120, height: 80, zIndex: 101, style: readNodeStyle() };
+    const blocker = { x: 190, y: 60, width: 120, height: 160 };
+    const routed = routeEdge(
+      { id: 'e1', from: 'a', to: 'b', fromSide: 'right', toSide: 'left', style: { ...readEdgeStyle(), edgeType: 'step' } },
+      fromNode,
+      toNode,
+      [blocker],
+    );
+    // The chosen orthogonal path must detour above or below the blocking card rather than cutting straight through y=140.
+    expect(routed.points.some(p => p.y < blocker.y || p.y > blocker.y + blocker.height)).toBe(true);
+    expect(hitTestRoutedEdge(routed, routed.points[1].x, routed.points[1].y, 6)).toBe(true);
+  });
+
+  it('opens semantic quick-drop menu when dragging a connector onto empty pane, and distributes / tidies nodes', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `f${seq++}` });
+    engine.setViewSize(1200, 800);
+    engine.loadBoard({ version: 1, items: [], links: [] });
+
+    const n1 = engine.addNode({ kind: 'text', position: { x: 100, y: 120 }, width: 120, height: 80 });
+    const n2 = engine.addNode({ kind: 'text', position: { x: 260, y: 120 }, width: 120, height: 80 });
+    const n3 = engine.addNode({ kind: 'text', position: { x: 600, y: 120 }, width: 120, height: 80 });
+    engine.selectNodes([n1, n2, n3]);
+    engine.distributeSelected('horizontal');
+    // Outer nodes stay fixed; middle node moves to exact equal gap between n1 and n3.
+    const r1 = engine.getNode(n1)!, r2 = engine.getNode(n2)!, r3 = engine.getNode(n3)!;
+    expect(r2.x - (r1.x + r1.width)).toBe(r3.x - (r2.x + r2.width));
+
+    // Drag from Connect tool on n1 out to empty space -> opens semantic quickDrop prompt.
+    engine.setToolMode('connect');
+    engine.handlePointerDown({ screenX: r1.x + r1.width - 4, screenY: r1.y + 40, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: r1.x + 240, screenY: r1.y + 280, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: r1.x + 240, screenY: r1.y + 280 });
+    expect(engine.getQuickDrop()).toMatchObject({ sourceId: n1 });
+  });
+
+  it('supports drag-to-create custom boxes, multi-select group resize, coalesced arrow nudge, and subgraph copy-paste', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `g${seq++}` });
+    engine.setViewSize(1200, 800);
+    engine.loadBoard({ version: 1, items: [], links: [] });
+
+    // 1. Drag-to-create a custom-sized shape box.
+    engine.setToolMode('shape');
+    engine.handlePointerDown({ screenX: 100, screenY: 100, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: 340, screenY: 220, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    expect(engine.getBoxCreateDraft()?.rect).toEqual({ x: 100, y: 100, width: 240, height: 120 });
+    engine.handlePointerUp({ screenX: 340, screenY: 220 });
+    expect(engine.getToolMode()).toBe('select');
+    const [s1] = [...engine.getSelectedNodeIds()];
+    expect(engine.getNode(s1)).toMatchObject({ kind: 'shape', x: 100, y: 100, width: 240, height: 120 });
+    engine.setEditingNode(null);
+
+    // 2. Multi-select group resize scales both nodes proportionally.
+    const s2 = engine.addNode({ kind: 'shape', position: { x: 520, y: 160 }, width: 240, height: 120 });
+    engine.addEdge(s1, s2, 'right', 'left');
+    engine.selectNodes([s1, s2]);
+    const box = engine.getSelectionBounds()!;
+    const seX = box.x + box.width;
+    const seY = box.y + box.height;
+    expect(engine.hitTest(seX, seY)).toEqual({ kind: 'resize-group', handle: 'se' });
+    engine.handlePointerDown({ screenX: seX, screenY: seY, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: seX + 100, screenY: seY + 60, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: seX + 100, screenY: seY + 60 });
+    expect(engine.getNode(s1)!.width).toBeGreaterThan(240);
+    expect(engine.getNode(s2)!.height).toBeGreaterThan(120);
+
+    // 3. Coalesced arrow-key nudging collapses into a single Undo step.
+    const xBeforeNudge = engine.getNode(s1)!.x;
+    engine.nudgeSelected(10, 0);
+    engine.nudgeSelected(10, 0);
+    engine.nudgeSelected(10, 0);
+    expect(engine.getNode(s1)!.x).toBe(xBeforeNudge + 30);
+    expect(engine.undo()).toBe(true);
+    expect(engine.getNode(s1)!.x).toBe(xBeforeNudge);
+
+    // 4. Copy & paste preserves internal edges between copied nodes.
+    expect(engine.copySelected()).toBe(2);
+    const pasted = engine.pasteClipboard();
+    expect(pasted).toHaveLength(2);
+    expect(engine.getEdges()).toHaveLength(2);
+    expect(engine.getEdges().some(e => e.from === pasted[0] && e.to === pasted[1])).toBe(true);
+  });
+
+  it('reshapes selected step and bezier edges via draggable handles and round-trips waypoints through JSON Canvas', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `eh${seq++}` });
+    engine.setViewSize(1200, 800);
+    engine.loadBoard({ version: 1, items: [], links: [] });
+
+    const a = engine.addNode({ kind: 'shape', position: { x: 160, y: 200 }, width: 120, height: 80 });
+    const b = engine.addNode({ kind: 'shape', position: { x: 460, y: 200 }, width: 120, height: 80 });
+    const edgeId = engine.addEdge(a, b, 'right', 'left')!;
+
+    // 1. Orthogonal step edge: dragging center pill upward creates a 6-point U-bridge with 3 movable segment handles.
+    engine.patchEdge(edgeId, { style: { edgeType: 'step' } });
+    engine.selectEdge(edgeId);
+    const initialRouted = engine.getRoutedEdges().get(edgeId)!;
+    expect(initialRouted.handles).toHaveLength(1);
+    const mid = initialRouted.handles[0].point;
+    expect(engine.hitTest(mid.x, mid.y)).toMatchObject({ kind: 'edge-handle', edgeId });
+
+    engine.handlePointerDown({ screenX: mid.x, screenY: mid.y, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: mid.x, screenY: mid.y - 70, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: mid.x, screenY: mid.y - 70 });
+
+    const bridged = engine.getRoutedEdges().get(edgeId)!;
+    expect(bridged.points).toHaveLength(6);
+    expect(bridged.handles.map(h => h.orientation)).toEqual(['vertical', 'horizontal', 'vertical']);
+
+    // Slide the left vertical leg to the right.
+    const leftLeg = bridged.handles[0];
+    const oldLegX = leftLeg.point.x;
+    engine.handlePointerDown({ screenX: leftLeg.point.x, screenY: leftLeg.point.y, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: oldLegX + 25, screenY: leftLeg.point.y, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: oldLegX + 25, screenY: leftLeg.point.y });
+    expect(engine.getRoutedEdges().get(edgeId)!.handles[0].point.x).toBe(Math.round(oldLegX + 25));
+
+    // Waypoints round-trip through JSON Canvas serialization.
+    const reloaded = new WhiteboardEngine({ generateId: () => `re${seq++}` });
+    reloaded.loadBoard(parseCanvas(serializeCanvas(engine.toBoard())));
+    expect(reloaded.getEdge(edgeId)?.waypoints).toHaveLength(4);
+
+    // Resetting path restores auto-routing and supports Undo.
+    engine.resetEdgePath(edgeId);
+    expect(engine.getEdge(edgeId)?.waypoints).toBeUndefined();
+    expect(engine.undo()).toBe(true);
+    expect(engine.getEdge(edgeId)?.waypoints).toHaveLength(4);
+
+    // 2. Bezier edge: dragging midpoint handle bends curve 1:1 and persists curveOffset.
+    engine.patchEdge(edgeId, { style: { edgeType: 'bezier' } });
+    const bezRouted = engine.getRoutedEdges().get(edgeId)!;
+    const bezMid = bezRouted.handles[0].point;
+    engine.handlePointerDown({ screenX: bezMid.x, screenY: bezMid.y, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: bezMid.x, screenY: bezMid.y - 60, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: bezMid.x, screenY: bezMid.y - 60 });
+    expect(engine.getEdge(edgeId)?.curveOffset?.y).toBeLessThan(-50);
+    expect(engine.getRoutedEdges().get(edgeId)!.labelPoint.y).toBeCloseTo(bezMid.y - 60, 0);
+  });
+
+  // Unit / UI regression: floating toolbar popovers (color/border/align) previously opened
+  // downward whenever toolbar.y <= 0.56 * height, covering the selected card right below it.
+  // Minimal inputs: upper-half card with toolbar above, top-edge card with tight headroom,
+  // and bottom-toolbar card. Tier: unit.
+  it('places floating toolbar popovers away from the selected card without overlap', () => {
+    const stage = { width: 1200, height: 800 };
+    const popSize = { width: 184, height: 168 };
+
+    // 1. Card in upper half of viewport with toolbar above and enough headroom: opens above toolbar.
+    const upperTarget = { left: 420, top: 280, right: 680, bottom: 500 };
+    const upperBar = { left: 380, top: 214, right: 720, bottom: 254 };
+    const upperTrigger = { left: 480, top: 218, right: 522, bottom: 250 };
+    const upper = computePopoverPlacement({ stage, bar: upperBar, trigger: upperTrigger, popSize, placedAbove: true, targetRect: upperTarget });
+    expect(upper.placement).toBe('above');
+    expect(upper.top + popSize.height).toBeLessThanOrEqual(upperBar.top);
+
+    // 2. Card very close to top edge (not enough headroom above toolbar): shifts beside card, never overlapping it.
+    const topTarget = { left: 420, top: 130, right: 680, bottom: 350 };
+    const topBar = { left: 380, top: 64, right: 720, bottom: 104 };
+    const topTrigger = { left: 480, top: 68, right: 522, bottom: 100 };
+    const beside = computePopoverPlacement({ stage, bar: topBar, trigger: topTrigger, popSize, placedAbove: true, targetRect: topTarget });
+    expect(beside.placement === 'left' || beside.placement === 'right').toBe(true);
+    const overlapsTopCard =
+      beside.left < topTarget.right &&
+      beside.left + popSize.width > topTarget.left &&
+      beside.top < topTarget.bottom &&
+      beside.top + popSize.height > topTarget.top;
+    expect(overlapsTopCard).toBe(false);
+
+    // 3. Toolbar below card: opens downward away from card.
+    const bottomTarget = { left: 420, top: 40, right: 680, bottom: 240 };
+    const bottomBar = { left: 380, top: 266, right: 720, bottom: 306 };
+    const bottomTrigger = { left: 480, top: 270, right: 522, bottom: 302 };
+    const below = computePopoverPlacement({ stage, bar: bottomBar, trigger: bottomTrigger, popSize, placedAbove: false, targetRect: bottomTarget });
+    expect(below.placement).toBe('below');
+    expect(below.top).toBeGreaterThanOrEqual(bottomBar.bottom);
+  });
+
+  // Unit / connector UX: verifies Feishu-style connect-mode midpoint snapping, off-center border
+  // attachment + lossless JSON Canvas round-trip, auto-selection on completion, and quiet unselected hover.
+  // Minimal inputs: two shapes in connect mode (midpoint + off-center drag) and one unselected hover. Tier: unit.
+  it('snaps connect-tool ports to midpoints or border offsets, auto-selects created edges, and keeps unselected hover quiet', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `cp${seq++}` });
+    engine.setViewSize(1200, 800);
+    engine.loadBoard({ version: 1, items: [], links: [] });
+
+    const a = engine.addNode({ kind: 'shape', position: { x: 200, y: 200 }, width: 160, height: 80 });
+    const b = engine.addNode({ kind: 'shape', position: { x: 520, y: 200 }, width: 160, height: 80 });
+
+    // 1. Quiet unselected hover in select mode: hovering an unselected node does NOT expose quick-create anchors.
+    engine.clearSelection();
+    engine.handlePointerMove({ screenX: 200, screenY: 200, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    expect(engine.hitTest(200, 256).kind).not.toBe('quick-anchor');
+
+    // Selecting the node exposes its 4 quick-create anchors.
+    engine.selectNodes([a]);
+    expect(engine.hitTest(200, 256)).toEqual({ kind: 'quick-anchor', nodeId: a, side: 'bottom' });
+
+    // 2. Connect mode: hovering near bottom midpoint snaps magnetically (`snappedMidpoint: true`).
+    engine.setToolMode('connect');
+    engine.handlePointerMove({ screenX: 204, screenY: 240, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    expect(engine.getConnectHoverPort()).toMatchObject({ nodeId: a, side: 'bottom', ratio: 0.5, snappedMidpoint: true });
+
+    // Hovering along bottom border away from midpoint slides an off-center border port (`snappedMidpoint: false`).
+    engine.handlePointerMove({ screenX: 156, screenY: 240, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    const offCenter = engine.getConnectHoverPort()!;
+    expect(offCenter.nodeId).toBe(a);
+    expect(offCenter.side).toBe('bottom');
+    expect(offCenter.snappedMidpoint).toBe(false);
+    expect(offCenter.ratio).toBeLessThan(0.35);
+
+    // Drag from off-center bottom port of A to snapped top midpoint of B.
+    engine.handlePointerDown({ screenX: 156, screenY: 240, button: 0, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: 520, screenY: 160, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    expect(engine.getConnectDraft()).toMatchObject({ targetId: b, targetSide: 'top', targetSnappedMidpoint: true });
+    engine.handlePointerUp({ screenX: 520, screenY: 160 });
+
+    // Auto-switches back to select tool and selects the newly created edge.
+    expect(engine.getToolMode()).toBe('select');
+    const createdEdgeId = engine.getSelectedEdgeId();
+    expect(createdEdgeId).not.toBeNull();
+    const edge = engine.getEdge(createdEdgeId!)!;
+    expect(edge.fromSide).toBe('bottom');
+    expect(edge.toSide).toBe('top');
+    expect(edge.fromAnchor).toBeCloseTo(offCenter.ratio, 2);
+    expect(edge.toAnchor).toBeUndefined();
+
+    // Off-center border anchor persists losslessly through JSON Canvas serialization.
+    const reloaded = new WhiteboardEngine({ generateId: () => `re${seq++}` });
+    reloaded.loadBoard(parseCanvas(serializeCanvas(engine.toBoard())));
+    expect(reloaded.getEdge(createdEdgeId!)?.fromAnchor).toBeCloseTo(offCenter.ratio, 2);
+  });
+
+  // Unit / P0+P1+P2 polish: verifies Shift aspect-ratio corner resize, cursor-following placement ghost,
+  // multi-select batch lock toggle, and in-canvas search across cards, text, and edge labels. Tier: unit.
+  it('supports Shift aspect-ratio resize, placement preview ghost, batch lock, and in-canvas element search', () => {
+    let seq = 1;
+    const engine = new WhiteboardEngine({ generateId: () => `pl${seq++}` });
+    engine.setViewSize(1200, 800);
+    engine.loadBoard({ version: 1, items: [], links: [] });
+
+    // 1. Shift corner resize locks aspect ratio (2:1 shape stays 2:1).
+    const s1 = engine.addNode({ kind: 'shape', position: { x: 200, y: 200 }, width: 200, height: 100, text: '登录流程' });
+    const s2 = engine.addNode({ kind: 'sticky', position: { x: 520, y: 200 }, width: 200, height: 160, text: '关键假设' });
+    const e1 = engine.addEdge(s1, s2, 'right', 'left')!;
+    engine.patchEdge(e1, { label: '触发审批' });
+
+    engine.selectNodes([s1]);
+    const seX = 300, seY = 250;
+    engine.handlePointerDown({ screenX: seX, screenY: seY, button: 0, shiftKey: true, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerMove({ screenX: seX + 100, screenY: seY + 10, shiftKey: true, altKey: false, metaKey: false, ctrlKey: false });
+    engine.handlePointerUp({ screenX: seX + 100, screenY: seY + 10 });
+    const resized = engine.getNode(s1)!;
+    expect(resized.width / resized.height).toBeCloseTo(2, 1);
+
+    // 2. Armed box-creation tool tracks cursor with a placement preview ghost.
+    engine.setToolMode('text');
+    engine.handlePointerMove({ screenX: 400, screenY: 320, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false });
+    const ghost = engine.getPlacementPreview();
+    expect(ghost?.kind).toBe('text');
+    expect(ghost!.rect.x + ghost!.rect.width / 2).toBeCloseTo(400, 0);
+    engine.clearPointerHover();
+    expect(engine.getPlacementPreview()).toBeNull();
+
+    // 3. Batch lock locks all if any unlocked, then unlocks all on second toggle.
+    expect(engine.toggleLockNodes([s1, s2])).toBe(true);
+    expect(engine.getNode(s1)?.locked).toBe(true);
+    expect(engine.getNode(s2)?.locked).toBe(true);
+    expect(engine.toggleLockNodes([s1, s2])).toBe(false);
+    expect(engine.getNode(s1)?.locked).toBe(false);
+
+    // 4. Canvas search finds matching nodes and edge labels.
+    expect(searchBoardElements('登录', engine.getNodes(), engine.getEdges(), []).map(m => m.id)).toEqual([s1]);
+    expect(searchBoardElements('审批', engine.getNodes(), engine.getEdges(), []).map(m => `${m.kind}:${m.id}`)).toEqual([`edge:${e1}`]);
   });
 });

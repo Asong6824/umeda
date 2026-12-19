@@ -201,6 +201,47 @@ export interface MenubarStrings {
   [key: string]: string;
 }
 
+export interface MenubarUmedaWorkItem {
+  id: string;
+  kind: 'goal' | 'project' | 'task';
+  title: string;
+  status: 'doing' | 'blocked';
+  /** Parent project label or progress hint (already masked in privacy mode). */
+  meta: string | null;
+  /** Deterministic shared-palette slot 1..5, or null for neutral. */
+  projectColorSlot: number | null;
+}
+
+export interface MenubarUmedaNotice {
+  id: string;
+  level: 'warn' | 'error';
+  title: string;
+  detail: string;
+  target: 'work' | 'kos';
+}
+
+export type MenubarUmedaPage = 'work' | 'kos' | 'workbench';
+
+export const MENUBAR_UMEDA_PAGES = ['work', 'kos', 'workbench'] as const;
+
+/** Minimal status sentinel projection for the personal Umeda macOS menu bar panel. */
+export interface MenubarUmedaSentinel {
+  enabled: true;
+  keepAwake: boolean;
+  /** Today's spend formatted with ledger currency (e.g. "$1.25"). */
+  todaySpend: string;
+  /** Last 30 days spend formatted with ledger currency (e.g. "$13.83"). */
+  monthSpend: string;
+  /** Active sync or conflict notices; empty when healthy so normal state stays quiet. */
+  notices: MenubarUmedaNotice[];
+  /** Up to 3 active work items (blocked first, then doing); read-only local projection. */
+  focusItems: MenubarUmedaWorkItem[];
+  /** Total active (blocked + doing) work item count. */
+  activeWorkCount: number;
+  workAvailable: boolean;
+  kosAvailable: boolean;
+}
+
 export interface MenubarView {
   /** BCP 47 locale for dates and numbers. */
   locale: string;
@@ -233,6 +274,8 @@ export interface MenubarView {
    * The panel then shows only the prompt and the icon carries no text.
    */
   gate?: MenubarGate;
+  /** Present on the personal Umeda desktop client to render the minimal status sentinel. */
+  umeda?: MenubarUmedaSentinel;
 }
 
 export type MenubarGate = 'sign-in';
@@ -244,6 +287,9 @@ export type MenubarHelperMessage =
   | { type: 'panel'; open: boolean }
   | { type: 'refresh' }
   | { type: 'open-app' }
+  | { type: 'open-new-task' }
+  | { type: 'open-umeda-page'; page: MenubarUmedaPage; itemId?: string }
+  | { type: 'toggle-keep-awake'; enabled: boolean }
   | { type: 'open-session'; sessionId: string }
   | { type: 'detail-action'; sourceId: string }
   | { type: 'open-provider-settings' }

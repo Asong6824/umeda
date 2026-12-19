@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow } from 'electron';
 import { isValidPluginResourceId } from '@cindy/plugin-protocol';
 
-import { handleIncomingDeepLink, openMainWindowRemoteControlSettings, openMainWindowSession, setDeepLinkMainWindow, takePendingDeepLink } from '../../main/deepLink';
+import { handleIncomingDeepLink, openMainWindowRemoteControlSettings, openMainWindowSession, openMainWindowUmedaPage, setDeepLinkMainWindow, takePendingDeepLink } from '../../main/deepLink';
 
 vi.mock('electron', () => ({ app: { focus: vi.fn() }, BrowserWindow: class {} }));
 vi.mock('../../main/logger', () => ({ createLogger: () => ({ info: vi.fn(), warn: vi.fn(), debug: vi.fn() }) }));
@@ -164,5 +164,20 @@ describe('public plugin entry through the production bridge', () => {
     expect(received).toEqual([]);
     deliver({ ...expected, install: true, url: 'https://untrusted.example.test' });
     expect(received).toEqual([expected]);
+  });
+});
+
+describe('Umeda menubar page entry across the preload deep-link bridge', () => {
+  it('delivers valid work/kos entries and drops malformed pages or item ids', () => {
+    const { received, deliver } = connect();
+    openMainWindowUmedaPage('work', 'item-42');
+    openMainWindowUmedaPage('kos');
+    deliver({ type: 'umeda-page', page: 'work', itemId: '../secret' });
+    deliver({ type: 'umeda-page', page: 'kos', itemId: 'item-42' });
+    deliver({ type: 'umeda-page', page: 'unknown' });
+    expect(received).toEqual([
+      { type: 'umeda-page', page: 'work', itemId: 'item-42' },
+      { type: 'umeda-page', page: 'kos' },
+    ]);
   });
 });

@@ -1929,7 +1929,34 @@
       "showSource": "메뉴에 {{name}} 표시",
       "reorderHint": "드래그하거나 작업 메뉴로 순서를 바꿔요",
       "moveUp": "위로 이동",
-      "moveDown": "아래로 이동"
+      "moveDown": "아래로 이동",
+      "sentinelKeepAwake": "깨어 있음 유지",
+      "sentinelKeepAwakeHelp": "원격 제어와 백그라운드 작업을 위해 Mac 절전을 방지합니다",
+      "sentinelAgentSection": "Agent 활동",
+      "sentinelWorkSection": "집중 항목",
+      "sentinelWorkAll": "전체",
+      "sentinelQuietTitle": "모두 준비됨",
+      "sentinelQuietBody": "실행 중인 작업이나 진행 중인 항목이 없습니다",
+      "sentinelSpendToday": "오늘",
+      "sentinelSpendMonth": "30일",
+      "sentinelNavWork": "작업 관리",
+      "sentinelNavKos": "라이브러리",
+      "sentinelNavNewTask": "새 작업",
+      "sentinelManageRemote": "원격 제어 관리"
+    },
+    "sentinel": {
+      "workConflictTitle_other": "작업 동기화 충돌 {{count}}건",
+      "workConflictDetail": "작업 관리를 열어 확인하고 해결하세요",
+      "workSyncPausedTitle": "작업 동기화 일시 중지됨",
+      "workSyncPausedDetail": "로컬 변경 사항은 저장되며 연결되면 다시 동기화됩니다",
+      "workSyncQueuedDetail_other": "로컬 변경 사항 {{count}}건 동기화 대기 중",
+      "kosConflictTitle_other": "라이브러리 동기화 충돌 {{count}}건",
+      "kosConflictDetail": "라이브러리를 열어 충돌 복사본을 확인하세요",
+      "kosSyncPausedTitle": "라이브러리 동기화 일시 중지됨",
+      "kosSyncPausedDetail": "연결이 복구될 때까지 로컬 편집 내용이 안전하게 유지됩니다",
+      "statusBlocked": "차단됨",
+      "privateBlockedItem": "차단된 작업 항목",
+      "privateDoingItem": "진행 중인 작업 항목"
     }
   },
   "settings": {

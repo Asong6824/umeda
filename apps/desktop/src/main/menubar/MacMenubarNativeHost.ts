@@ -15,9 +15,11 @@ import type { Readable, Writable } from 'node:stream';
 
 import {
   MENUBAR_STATUS_TEXT_MODES,
+  MENUBAR_UMEDA_PAGES,
   MENUBAR_USAGE_SCOPES,
   type MenubarHelperMessage,
   type MenubarSettingsPatch,
+  type MenubarUmedaPage,
   type MenubarView,
 } from '../../shared/menubarQuota.js';
 import { createLogger } from '../logger.js';
@@ -351,9 +353,21 @@ export function parseHelperMessage(input: unknown): MenubarHelperMessage | null 
     case 'ready':
     case 'refresh':
     case 'open-app':
+    case 'open-new-task':
     case 'open-provider-settings':
     case 'open-remote-control-settings':
       return { type: value.type };
+    case 'toggle-keep-awake':
+      return typeof value.enabled === 'boolean' ? { type: 'toggle-keep-awake', enabled: value.enabled } : null;
+    case 'open-umeda-page': {
+      if (!MENUBAR_UMEDA_PAGES.includes(value.page as MenubarUmedaPage)) return null;
+      const page = value.page as MenubarUmedaPage;
+      if (value.itemId === undefined) return { type: 'open-umeda-page', page };
+      if (page !== 'work' || typeof value.itemId !== 'string' || value.itemId.length === 0 || value.itemId.length > 128 || /[/?#\\]/.test(value.itemId)) {
+        return null;
+      }
+      return { type: 'open-umeda-page', page, itemId: value.itemId };
+    }
     case 'error':
       return { type: 'error', message: typeof value.message === 'string' ? value.message.slice(0, 500) : '' };
     case 'panel':

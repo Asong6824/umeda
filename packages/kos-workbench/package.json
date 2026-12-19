@@ -51,7 +51,6 @@
     "@codemirror/view": "^6.41.1",
     "@lezer/highlight": "^1.2.3",
     "@noble/hashes": "1.8.0",
-    "@xyflow/react": "^12.12.1",
     "d3-force": "^3.0.1",
     "dompurify": "3.4.12",
     "epubjs": "0.3.93",

@@ -4275,7 +4275,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         | { type: 'provider-share-join'; link: string }
         | { type: 'chat-invite'; token: string }
         | { type: 'chat-invite-malformed' }
-        | { type: 'settings'; tab: 'voice-input' | 'providers' | 'remote-control' | 'builtin-tools' | 'im-bot'; connect?: string; imGroup?: 'cindy' | 'personal' },
+        | { type: 'settings'; tab: 'voice-input' | 'providers' | 'remote-control' | 'builtin-tools' | 'im-bot'; connect?: string; imGroup?: 'cindy' | 'personal' }
+        | { type: 'umeda-page'; page: 'work' | 'kos' | 'workbench'; itemId?: string },
     ) => void,
   ): (() => void) =>
     fanOutDeepLinkNavigate((payload) => {
@@ -4302,6 +4303,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         groupId?: unknown;
         messageId?: unknown;
         threadRootId?: unknown;
+        page?: unknown;
+        itemId?: unknown;
       };
       if (p.type === 'session' && typeof p.id === 'string' && p.id.length > 0) {
         callback({
@@ -4383,6 +4386,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
         p.filePath.length > 0
       ) {
         callback({ type: 'share-import', filePath: p.filePath });
+      } else if (
+        p.type === 'umeda-page' &&
+        (p.page === 'work' || p.page === 'kos' || p.page === 'workbench') &&
+        (p.itemId === undefined ||
+          (p.page === 'work' &&
+            typeof p.itemId === 'string' &&
+            p.itemId.length > 0 &&
+            p.itemId.length <= 128 &&
+            !/[/?#\\]/.test(p.itemId)))
+      ) {
+        callback({
+          type: 'umeda-page',
+          page: p.page,
+          ...(typeof p.itemId === 'string' ? { itemId: p.itemId } : {}),
+        });
       }
     }),
 
@@ -4404,6 +4422,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     | { type: 'chat-invite'; token: string }
     | { type: 'chat-invite-malformed' }
     | { type: 'settings'; tab: 'voice-input' | 'providers' | 'remote-control' | 'builtin-tools' | 'im-bot'; connect?: string; imGroup?: 'cindy' | 'personal' }
+    | { type: 'umeda-page'; page: 'work' | 'kos' | 'workbench'; itemId?: string }
     | null
   > => ipcRenderer.invoke('deep-link:take-pending'),
 

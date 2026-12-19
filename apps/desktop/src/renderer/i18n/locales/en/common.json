@@ -1959,7 +1959,37 @@
       "showSource": "Show {{name}} in the menu",
       "reorderHint": "Drag, or use the actions menu to reorder",
       "moveUp": "Move up",
-      "moveDown": "Move down"
+      "moveDown": "Move down",
+      "sentinelKeepAwake": "Keep awake",
+      "sentinelKeepAwakeHelp": "Keep this Mac awake for remote control and background tasks",
+      "sentinelAgentSection": "Agent activity",
+      "sentinelWorkSection": "In focus",
+      "sentinelWorkAll": "All",
+      "sentinelQuietTitle": "All clear",
+      "sentinelQuietBody": "No tasks running or items in focus",
+      "sentinelSpendToday": "Today",
+      "sentinelSpendMonth": "30 days",
+      "sentinelNavWork": "Work",
+      "sentinelNavKos": "Library",
+      "sentinelNavNewTask": "New task",
+      "sentinelManageRemote": "Manage remote control"
+    },
+    "sentinel": {
+      "workConflictTitle_one": "1 work sync conflict",
+      "workConflictTitle_other": "{{count}} work sync conflicts",
+      "workConflictDetail": "Open Work to review and resolve",
+      "workSyncPausedTitle": "Work sync paused",
+      "workSyncPausedDetail": "Local changes are saved; syncing resumes when connected",
+      "workSyncQueuedDetail_one": "1 local change waiting to sync",
+      "workSyncQueuedDetail_other": "{{count}} local changes waiting to sync",
+      "kosConflictTitle_one": "1 library sync conflict",
+      "kosConflictTitle_other": "{{count}} library sync conflicts",
+      "kosConflictDetail": "Open Library to inspect conflicting copies",
+      "kosSyncPausedTitle": "Library sync paused",
+      "kosSyncPausedDetail": "Local edits remain safe until connection returns",
+      "statusBlocked": "Blocked",
+      "privateBlockedItem": "Blocked work item",
+      "privateDoingItem": "Work item in progress"
     }
   },
   "settings": {
