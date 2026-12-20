@@ -23,7 +23,7 @@ import path from 'node:path';
 import { ownerScopedUserDataPath } from '../appSessionState.js';
 const providerShareUsageRangeStart = (..._a: unknown[]): number => 0;
 import type { GuestUsageSample } from '../remote-agent/host/guestUsage.js';
-const ProviderShareUsageRange = (_props: any) => null;
+type ProviderShareUsageRange = any;
 
 const FILE_NAME = 'provider-usage-by-party.json';
 const FILE_VERSION = 1;

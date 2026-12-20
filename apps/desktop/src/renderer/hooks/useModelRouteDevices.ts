@@ -50,8 +50,8 @@ export function useModelRouteDevices(input: {
           deviceId: agentDeviceId, name, ...(favoriteSource ? { favoriteSource } : {}),
         }));
         for (const id of [lead, pending]) {
-          if (id && !devices.some(device => device.deviceId === id)) {
-            devices.push({ deviceId: id, name: shareDevices.find(device => device.deviceId === id)?.name ?? id });
+          if (id && !devices.some((device: any) => device.deviceId === id)) {
+            devices.push({ deviceId: id, name: shareDevices.find((device: any) => device.deviceId === id)?.name ?? id });
           }
         }
         return { leadAgentDeviceId: lead, devices, catalogHostDeviceId: controlledDeviceId };
@@ -82,7 +82,7 @@ export function useModelRouteDevices(input: {
       leadAgentDeviceId: lead,
       devices: [
         ...selectableDevices
-          .filter((device) => device.online || device.deviceId === lead)
+          .filter((device: any) => device.online || device.deviceId === lead)
           .map(({ deviceId, name }) => ({ deviceId, name })),
         ...shareDevices,
       ],

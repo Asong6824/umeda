@@ -2,8 +2,8 @@
  * 本群头像：从相册选一张、裁成正方形，缩到 512 存成 JPEG 交给上传。生成的缩略图只是临时文件，
  * 用完由 `release` 删除；用户选的原图从不改动或删除。返回 null 表示用户取消了选择。
  */
-const GROUP_AVATAR_EDGE_PX = (_props: any) => null;
-const GROUP_AVATAR_MAX_BYTES = (_props: any) => null;
+const GROUP_AVATAR_EDGE_PX = 0;
+const GROUP_AVATAR_MAX_BYTES = 0;
 import { statMobileAttachmentFileSize } from './mobileAttachmentUpload';
 
 export interface PickedGroupAvatar { uri: string; size: number; mimeType: 'image/jpeg'; release(): void }

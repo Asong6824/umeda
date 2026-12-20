@@ -1,4 +1,4 @@
-import * as availability from '../../device-link/providerShareAvailability.js';
+import * as availability from '../host/service.js';
 import { runSessionCreationAttempt, captureSessionCreationCancellation } from '../../localDb/sessionRuntimeCleanup';
 /**
  * 远程 Agent 端到端往返(两端同进程，经 JSON 序列化模拟设备互联)：
@@ -1638,7 +1638,7 @@ describe('shared startup lease budget', () => {
 
   it('does not fall back to the online owner when the cloud assignment lookup times out', async () => {
     const f = fixture(); f.state.ready = true;
-    vi.spyOn(availability, 'lookupShareAvailability').mockRejectedValueOnce(new Error('lookup timeout'));
+    vi.spyOn(availability, 'hostedStartOptions' as any).mockRejectedValueOnce(new Error('lookup timeout'));
     await expect(f.open('cloud-pinned-no-local-cache')).rejects.toThrow('lookup timeout');
     expect(f.calls.filter(call => call.op === 'allocate' || call.op === 'open')).toEqual([]);
   });

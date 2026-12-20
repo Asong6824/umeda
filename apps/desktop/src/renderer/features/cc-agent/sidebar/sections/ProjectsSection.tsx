@@ -1,3 +1,4 @@
+const isCindyMakeFamilySource = (..._a: unknown[]): boolean => false;
 import { deviceDisplayName } from '@/lib/deviceName';
 const isCindyMakeMergeSession = (..._a: unknown[]) => false;
 /**
@@ -137,11 +138,7 @@ import type { FolderPickerOption } from '@/components/new-chat/FolderPickerPopov
 import type { SessionMoveTarget } from '../sessionMoveTarget';
 import { resolveCollapsedProjectAttentionTone } from '../projectCollapsedAttention';
 
-const CindyMakeCreateDialog = lazy(() =>
-  import('@/components/cindy-make/CindyMakeCreateDialog').then((module) => ({
-    default: module.CindyMakeCreateDialog,
-  })),
-);
+const CindyMakeCreateDialog: any = (_props: any) => null;
 
 /** 手动排序只从项目标题行起手。点击折叠仍走标题行；SortableJS 的
  *  fallbackTolerance + ignoreNextClick 把点击和拖拽分开。 */

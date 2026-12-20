@@ -1,3 +1,4 @@
+const useCindyMakeRunningSessionIds = (): ReadonlySet<string> => new Set();
 import { useMemo } from 'react';
 import type { Session } from '@/lib/ccAgent.types';
 import { useBackgroundActivitySessionIds } from '@/lib/sessionBackgroundActivityStore';

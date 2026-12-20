@@ -2,7 +2,7 @@ import type { DeviceView } from '@cindy/device-link';
 import type { ProviderView } from '@cindy/model-providers/registry';
 import { describe, expect, it, vi } from 'vitest';
 
-const ProviderShareCatalogEntry = (_props: any) => null;
+type ProviderShareCatalogEntry = any;
 import {
   restoredRemoteAgentUnusable,
   isProviderShareAgentDeviceId,

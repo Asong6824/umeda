@@ -129,7 +129,8 @@
     "./teammate-todo": "./src/teammateTodo.ts",
     "./teammate-status": "./src/teammateStatus.ts",
     "./host-channel-contract": "./src/hostChannelContract.ts",
-    "./work-sync": "./src/workSync.ts"
+    "./work-sync": "./src/workSync.ts",
+    "./local-auth-types": "./src/localAuthTypes.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

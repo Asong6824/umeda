@@ -40,7 +40,7 @@ import {
 } from '@/components/sidebar/VendorIcon';
 import { useDeviceLinkDeviceList } from '@/features/device-link/useDeviceLinkDeviceList';
 const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
-import { useCindyMakeActivity } from './useCindyMakeActivity';
+const useCindyMakeActivity = (..._a: unknown[]): any => null;
 
 /**
  * Agent 在另一台电脑运行的 Agent 图标:带信号波纹，悬停说明在哪台电脑、是否离线。

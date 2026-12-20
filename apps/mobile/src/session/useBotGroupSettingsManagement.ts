@@ -152,8 +152,8 @@ export function useCloudGroupCandidates(enabled: boolean) {
     if (!enabled || !api.enabled) return;
     let cancelled = false;
     setState({ owner: api.owner, rows: [], loading: true, failed: false });
-    void api.client.actors().then(rows => {
-      if (!cancelled && api.current()) setState({ owner: api.owner, rows: rows.filter(row => row.kind === 'bot'), loading: false, failed: false });
+    void api.client.actors().then((rows: any) => {
+      if (!cancelled && api.current()) setState({ owner: api.owner, rows: rows.filter((row: any) => row.kind === 'bot'), loading: false, failed: false });
     }).catch(() => { if (!cancelled && api.current()) setState({ owner: api.owner, rows: [], loading: false, failed: true }); });
     return () => { cancelled = true; };
   }, [api, enabled]);

@@ -15,8 +15,8 @@ import type {
   CaptchaConfig,
   SocialProvider,
   VerificationKind,
-} from '@cindy/auth-client';
-import { captchaRequiredActionForVerificationKind, isValidEmail } from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
+import { captchaRequiredActionForVerificationKind, isValidEmail } from '@cindy/maker-shared/local-auth-types';
 
 import { cn } from '@/lib/utils';
 import { createLogger } from '@/lib/logger';
@@ -806,7 +806,7 @@ export function LoginPage({
           ) : null}
         </LoginPanel>
         <LoginSocialRow count={providers.social.length + 1}>
-          {providers.social.map((provider) => (
+          {providers.social.map((provider: any) => (
             <LoginSocialButton
               key={provider}
               testId={`login-social-${provider}`}
@@ -955,12 +955,12 @@ export function LoginPage({
   /* ── method-choice(含 sso-org-list 来源变体) ── */
   const renderMethodChoice = () => {
     if (loginState?.step !== 'method-choice') return null;
-    const ssoMethods = loginState.methods.filter((method) => method.type === 'sso');
+    const ssoMethods = loginState.methods.filter((method: any) => method.type === 'sso');
     // demo 呈现仲裁(methodChoicePanel):多 connection(≥2)时抑制个人行——方式行
     // 只排两行(158/278),第三行 y=398 底边会贴到面板底;ssoRequired 同样抑制。
     const emailAllowed =
-      loginState.methods.some((method) => method.type === 'email_code') &&
-      !ssoMethods.some((method) => method.ssoRequired) &&
+      loginState.methods.some((method: any) => method.type === 'email_code') &&
+      !ssoMethods.some((method: any) => method.ssoRequired) &&
       ssoMethods.length <= 1 &&
       !!loginState.email;
     const orgName = ssoMethods[0]?.orgName;
@@ -977,7 +977,7 @@ export function LoginPage({
       <LoginPanel testId="login-panel-method-choice">
         <LoginBackButton disabled={isLoading} label={t('login.back')} onClick={reset} />
         <LoginTitleBlock title={t('login.chooseMethod')} subtitle={subtitle} />
-        {ssoMethods.map((method, index) => (
+        {ssoMethods.map((method: any, index: any) => (
           <LoginMethodRow
             key={method.connectionId}
             testId={`login-method-sso-${method.connectionId}`}
@@ -1010,7 +1010,7 @@ export function LoginPage({
             }
           />
         )}
-        {ssoMethods.some((method) => method.ssoRequired) && (
+        {ssoMethods.some((method: any) => method.ssoRequired) && (
           <LoginTextLink variant="countdown" top={380} testId="login-sso-required-hint">
             {t('login.ssoRequired')}
           </LoginTextLink>
@@ -1113,7 +1113,7 @@ export function LoginPage({
           }}
         >
           <div className="relative" style={{ height: contentHeight }}>
-            {loginState.accounts.map((account, index) => (
+            {loginState.accounts.map((account: any, index: any) => (
               <LoginMethodRow
                 key={account.id}
                 top={ACCOUNT_LIST.rowTop + index * ACCOUNT_LIST.rowStep}
@@ -1620,6 +1620,7 @@ export function LoginPage({
 const SOCIAL_ICON_SRC: Record<SocialProvider, { light: string; dark: string }> = {
   apple: { light: appleIcon, dark: appleIconDark },
   google: { light: googleIcon, dark: googleIcon },
+  github: { light: '', dark: '' },
   wechat: { light: wechatIcon, dark: wechatIcon },
 };
 

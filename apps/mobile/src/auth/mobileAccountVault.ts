@@ -10,7 +10,7 @@ import {
   type AuthSessionRecord,
   type AuthTokenPair,
   type StoredAccountMetadata,
-} from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
 
 import { deleteSecureItem, getSecureItem, setSecureItem } from './secureStorage';
 
@@ -347,7 +347,7 @@ export async function rememberMobileResourceSession(
     delete vault.signedOutAt;
     vault.resources[key] = {
       realm,
-      refreshToken: pair.refreshToken,
+      refreshToken: pair.refreshToken ?? '',
       metadata: storedAccountMetadataFromMembership(pair.membership, passportId),
       lastUsedAt: Date.now(),
     };
@@ -402,7 +402,7 @@ export async function commitMobileRuntimeResourceSession(input: {
         !current && vault.activeAccountKey === null;
       vault.resources[key] = {
         realm: input.realm,
-        refreshToken: input.pair.refreshToken,
+        refreshToken: input.pair.refreshToken ?? '',
         metadata: storedAccountMetadataFromMembership(
           input.pair.membership,
           input.passportId,
@@ -443,7 +443,7 @@ export async function replaceMobileResourceSessionIfCurrent(input: {
     delete vault.signedOutAt;
     vault.resources[input.accountKey] = {
       realm: input.realm,
-      refreshToken: input.pair.refreshToken,
+      refreshToken: input.pair.refreshToken ?? '',
       metadata: storedAccountMetadataFromMembership(
         input.pair.membership,
         input.passportId,
@@ -549,7 +549,7 @@ export async function commitMobileLoginSessions(
       }
       vault.resources[key] = {
         realm: input.realm,
-        refreshToken: input.pair.refreshToken,
+        refreshToken: input.pair.refreshToken ?? '',
         metadata: storedAccountMetadataFromMembership(
           input.pair.membership,
           passportId,

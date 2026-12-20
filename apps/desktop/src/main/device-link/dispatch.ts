@@ -5272,7 +5272,7 @@ export function remoteAgentLimitUsage(): RemoteAgentLimitUsage {
   return remoteAgentHandler?.limitUsage?.() ?? { total: 0, devices: 0, largestDevice: 0 };
 }
 
-configureStandbyGuestCleanup((controller, reapproved) => {
+configureStandbyGuestCleanup((controller: any, reapproved: any) => {
   // Discard old approval authority before purging. If cleanup fails and the
   // caller falls back to cached access, it must not admit the waiting handshake.
   for (const item of delegatedProviderShareLeases()) {

@@ -4,7 +4,7 @@ import type {
   AccountDeletionStatus,
   AuthFlowState,
   VerificationKind,
-} from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
 
 export type DesktopLoginAction =
   | { type: 'reset' }
@@ -29,7 +29,7 @@ export type DesktopLoginAction =
   | { type: 'verify-binding'; contact: string; code: string };
 
 /** In-memory presentation metadata; never a persisted cooldown or retry budget. */
-export type DesktopLoginState = (AuthFlowState | { step: 'entry' }) & { retryAt?: number };
+export type DesktopLoginState = (AuthFlowState | { step: 'entry'; [key: string]: any }) & { retryAt?: number; [key: string]: any };
 
 export type DesktopLoginActionResult =
   | { success: true; state: DesktopLoginState }
@@ -48,7 +48,7 @@ export type SettledDesktopLoginActionResult =
 export function loginPreparingErrorState(
   code = 'AUTH_SERVICE_UNAVAILABLE',
   retryAt?: number,
-): Extract<DesktopLoginState, { step: 'error' }> {
+): DesktopLoginState {
   return {
     step: 'error',
     code,

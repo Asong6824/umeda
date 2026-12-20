@@ -1,3 +1,4 @@
+const buildCindyMakeTaskNote = (..._a: unknown[]): any => null;
 import { FORWARDED_REQUEST_RECEIPT } from '../../shared/forwardedRequest.js';
 import { teammateRoutineReviewIntent } from '../../shared/botAutonomy.js';
 import type { AutoReviewUserIntent } from '@cindy/maker-core';

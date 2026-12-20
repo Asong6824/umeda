@@ -8,13 +8,13 @@ export function sharedSubscription(share: ProviderShareReceived, raw: unknown, n
   const view = parseProviderShareInsights(raw);
   if (!view?.capabilities.quota || view.status.quota !== 'ready' || !view.quota) return null;
   // Pick one whole readable account, rather than adding percentages or mixing windows.
-  const candidates = view.quota.accounts.flatMap(account => {
+  const candidates = view.quota.accounts.flatMap((account: any) => {
     if (account.state !== 'ready' || account.balance) return [];
-    const week = account.windows.find(window => window.kind === 'week');
+    const week = account.windows.find((window: any) => window.kind === 'week');
     if (!week || (week.resetsAt !== null && week.resetsAt <= nowMs)) return [];
     return [{ account, remaining: week.remainingPercent }];
   });
-  const best = candidates.reduce<(typeof candidates)[number] | null>((best, candidate) =>
+  const best = candidates.reduce<(typeof candidates)[number] | null>((best: any, candidate: any) =>
     !best || candidate.remaining > best.remaining ? candidate : best, null);
   if (!best) return null;
   const { account } = best;
@@ -22,7 +22,7 @@ export function sharedSubscription(share: ProviderShareReceived, raw: unknown, n
     kind: 'subscription', id: `share:${share.shareId}`, providerId: share.providerId,
     family: 'shared', brand: share.providerLabel, logoSvg: providerLogo(share.providerId, share.providerLabel),
     account: null, plan: null, credits: null, creditsUnlimited: false, prepaidUsd: null,
-    windows: account.windows.filter(window => window.resetsAt === null || window.resetsAt > nowMs).map(window => ({
+    windows: account.windows.filter((window: any) => window.resetsAt === null || window.resetsAt > nowMs).map((window: any) => ({
       kind: window.kind, label: window.label, usedPercent: 100 - window.remainingPercent,
       resetsAtMs: window.resetsAt, windowMinutes: window.windowMinutes && window.windowMinutes > 0
         ? window.windowMinutes : window.kind === 'session' ? 300 : 10_080,
@@ -205,7 +205,7 @@ export class SharedQuotaReader {
     this.deps.publish(sources.sort((a, b) => a.id.localeCompare(b.id)));
     // This timer is independent of network polling/manual refresh, so a slow replacement
     // cannot keep an expired value visible. Reprojection can select a live group fallback.
-    const resets = sources.flatMap(source => source.windows.flatMap(window =>
+    const resets = sources.flatMap(source => source.windows.flatMap((window: any) =>
       window.resetsAtMs !== null ? [window.resetsAtMs] : []));
     if (resets.length) this.expiryTimer = setTimeout(() => {
       this.expiryTimer = null;

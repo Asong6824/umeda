@@ -568,7 +568,7 @@ export function RightSidebarShell({
 
   const handleAdd = useCallback(
     (kind: TabKindId) => {
-      if (kind === 'cindy-make' && !CINDY_MAKE_ENABLED) {
+      if (kind === ('cindy-make' as any) && !CINDY_MAKE_ENABLED) {
         log.warn('handleAdd ignored: Cindy Make is disabled');
         return;
       }

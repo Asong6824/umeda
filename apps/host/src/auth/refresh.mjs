@@ -7,10 +7,10 @@
  * session — the host runtime lease exists for that reason.
  */
 
-import { serializeAuthSessionRecord } from '@cindy/auth-client';
+import { serializeAuthSessionRecord } from '@cindy/maker-shared/local-auth-types';
 
 import { AUTH_SESSION_KEY } from '../../../desktop/src/main/authCredentialKeys.ts';
-import { parseAuthSessionRecord } from '@cindy/auth-client';
+import { parseAuthSessionRecord } from '@cindy/maker-shared/local-auth-types';
 
 /**
  * @typedef {object} RefreshResult

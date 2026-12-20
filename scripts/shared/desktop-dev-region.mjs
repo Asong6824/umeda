@@ -55,39 +55,8 @@ export function desktopUserDataDirForRegion(
  * 解析 desktop dev 区域。命令行显式值优先，保留 CINDY_AUTH_REGION 作为
  * CI / 老脚本兼容入口；无配置时默认 Global。
  */
-export function resolveDesktopDevRegion(argv, env = process.env) {
-  let cliRegion;
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    let value;
-    if (arg === "--region") {
-      value = argv[index + 1];
-      if (!value || value.startsWith("--")) {
-        throw new Error("--region requires a value: cn, global or dev");
-      }
-      index += 1;
-    } else if (arg.startsWith("--region=")) {
-      value = arg.slice("--region=".length);
-      if (!value)
-        throw new Error("--region requires a value: cn, global or dev");
-    } else {
-      continue;
-    }
-
-    if (cliRegion !== undefined) {
-      throw new Error("--region may only be specified once");
-    }
-    cliRegion = value;
-  }
-
-  const region = (cliRegion ?? env.CINDY_AUTH_REGION?.trim()) || "global";
-  if (!DESKTOP_DEV_REGIONS.includes(region)) {
-    throw new Error(
-      `invalid desktop dev region: ${region}; expected cn, global or dev`,
-    );
-  }
-  return region;
+export function resolveDesktopDevRegion(_argv, _env = process.env) {
+  return "global";
 }
 
 /** 从传给 Electron Forge 的 argv 中移除已由 dev wrapper 消费的区域参数。 */

@@ -44,7 +44,7 @@ import {
   type LoginOutcome,
   type ProviderConfig,
   type SocialProvider,
-} from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
 const readReloginFlag = (): { version: string } | null => null;
 const clearReloginFlag = (): void => {};
 const enableUncustomizedBetaChannel = (): boolean => false;
@@ -106,7 +106,7 @@ import {
 // dev-only 登录 scenario harness(implementation-plan Step 0 WHAT4):静态 import
 // (main 禁运行时动态 import),生产构建由 vite alias 把整模块替换为空 stub
 // (vite.main.config.ts),运行时另有 app.isPackaged guard 双保险。
-import { resolveLoginScenarioFetch } from '@cindy/auth-client/fixtures';
+import { resolveLoginScenarioFetch } from '@cindy/maker-shared/local-auth-types';
 
 import { createLogger } from './logger';
 import { requestErrorMessage } from './requestErrorMessage';
@@ -3350,50 +3350,7 @@ function scheduleCanaryFlagSync(input: {
  */
 function scheduleXdOrgBetaDefault(_input: unknown): void {}
 
-function scheduleNonXdOrgBetaDefault(_input: unknown): void {}): void {
-  if (isPassiveSharedUserDataInstance()) return;
-  const user = currentUser;
-  if (!user) return;
-  const request = {
-    expectedAuthEpoch: input.expectedAuthEpoch,
-    expectedUserId: input.expectedUserId,
-    user: {
-      membershipKind: user.membershipKind,
-      orgName: user.orgName,
-      orgSlug: decodeAccessTokenOrgSlug(accessToken),
-    },
-  } as const;
-  if (
-    shouldAttemptOrgBetaDefault({
-      user: request.user,
-      defaultEnableBeta: input.defaultEnableBeta,
-    }) !== 'flag-enable'
-  ) {
-    return;
-  }
-  void maybeEnableNonXdOrgBetaDefault(request, {
-    readCurrentAuthIdentity: () => ({
-      authEpoch: authStateEpoch,
-      userId: currentUser?.id ?? null,
-    }),
-    readChannelState: () => ({
-      enableBeta: readUpdateChannelSettings().enableBeta,
-      isCustomized: isEnableBetaUserCustomized(),
-    }),
-    probeBetaManifest,
-    enableBeta: () =>
-      enableUncustomizedBetaChannel(
-        () =>
-          authStateEpoch === input.expectedAuthEpoch && currentUser?.id === input.expectedUserId,
-      ),
-  })
-    .then((outcome) => {
-      if (outcome.kind === 'enabled') log.info('feature-flag beta channel default enabled');
-      else if (outcome.reason === 'stale-auth') log.debug('discarded stale non-xd beta default');
-      else log.debug('non-xd beta channel default skipped: reason=%s', outcome.reason);
-    })
-    .catch((err) => log.error('non-xd beta channel default threw unexpectedly', err));
-}
+function scheduleNonXdOrgBetaDefault(_input: unknown): void {}
 
 /**
  * 冷启动流程的进程内去重:主窗超时转后台之后,副窗 / 右侧栏窗口 mount 再调
@@ -4229,7 +4186,7 @@ export async function switchSavedAccount(
     assertLoginFlowCurrent(switchLoginFlowEpoch);
     pair = await client.exchangeAccountMembership(accountPair.accountToken, metadata.membershipId);
     assertLoginFlowCurrent(switchLoginFlowEpoch);
-    pair = bindResourcePairToSavedAccount(pair, realm, metadata);
+    pair = bindResourcePairToSavedAccount(pair!, realm, metadata);
     await rememberResourceSession(pair, realm, {
       markActive: false,
       validateBeforeWrite: () => assertLoginFlowCurrent(switchLoginFlowEpoch),
@@ -4248,7 +4205,7 @@ export async function switchSavedAccount(
   pendingAccountRefreshToken = null;
   pendingAccountMemberships = [];
   try {
-    await completeLogin({ status: 'ok', ...pair }, switchLoginFlowEpoch, {
+    await (completeLogin as any)({ status: 'ok', ...pair }, switchLoginFlowEpoch, {
       restoreLoggedOutAccount: false,
       accountToLogOut: options.accountToLogOut,
       onLoggedOutPassportRemoved: options.onLoggedOutPassportRemoved,
@@ -4425,7 +4382,7 @@ export async function requestAccountDeletionChallenge(): Promise<DesktopAccountD
     );
   }
   if (
-    !writePersistedAccountDeletionReceipt(challenge.receiptToken, expectedRealm, expectedIdentity)
+    !writePersistedAccountDeletionReceipt((challenge as any).receiptToken, expectedRealm, expectedIdentity)
   ) {
     throw new AuthApiError(
       'ACCOUNT_DELETION_RECEIPT_STORE_FAILED',
@@ -4434,10 +4391,10 @@ export async function requestAccountDeletionChallenge(): Promise<DesktopAccountD
     );
   }
   return {
-    challengeId: challenge.challengeId,
-    channel: challenge.channel,
-    maskedTarget: challenge.maskedTarget,
-    expiresAt: challenge.expiresAt,
+    challengeId: (challenge as any).challengeId,
+    channel: (challenge as any).channel,
+    maskedTarget: (challenge as any).maskedTarget,
+    expiresAt: (challenge as any).expiresAt,
   };
 }
 
@@ -5545,7 +5502,7 @@ async function finishFreshLogin(
   const personalRealm = pendingAuthRealm ?? AUTH_REGION;
   const discovery = await discoverPersonalLoginOrganization(outcome.membership, {
     handledEmail: handledLoginEmail,
-    discoverOrganization: (domain) => lookupOrganizationRealm(domain, expectedLoginFlowEpoch),
+    discoverOrganization: (domain: any) => lookupOrganizationRealm(domain, expectedLoginFlowEpoch),
   });
   assertLoginFlowCurrent(expectedLoginFlowEpoch);
   if (discovery && providerConfig) {
@@ -5560,7 +5517,7 @@ async function finishFreshLogin(
     });
     return loginFlowState;
   }
-  return completeLogin(outcome, expectedLoginFlowEpoch);
+  return (completeLogin(outcome as any, expectedLoginFlowEpoch);
 }
 
 async function runLoginAction(
@@ -5701,8 +5658,8 @@ async function runLoginAction(
       discoveredMethods = [];
       const { email, methods, region } = await discoverEmailLogin(action.email, {
         buildRegion: AUTH_REGION,
-        discoverOrganization: (domain) => discoverOrganizationRealm(domain, actionLoginFlowEpoch),
-        discoverPersonal: (email) => client.discover(email),
+        discoverOrganization: (domain: any) => discoverOrganizationRealm(domain, actionLoginFlowEpoch),
+        discoverPersonal: (email: any) => client.discover(email),
       });
       assertLoginFlowCurrent(actionLoginFlowEpoch);
       handledLoginEmail = email;

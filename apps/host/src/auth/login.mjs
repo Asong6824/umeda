@@ -10,7 +10,7 @@
 import crypto from 'node:crypto';
 import { createServer } from 'node:http';
 
-import { serializeAuthSessionRecord } from '@cindy/auth-client';
+import { serializeAuthSessionRecord } from '@cindy/maker-shared/local-auth-types';
 
 import { AUTH_SESSION_KEY } from '../../../desktop/src/main/authCredentialKeys.ts';
 import {

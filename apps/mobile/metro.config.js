@@ -20,7 +20,6 @@ const sharedArrayBufferPolyfill = path.join(__dirname, 'src/polyfills/sharedArra
 
 // mobile 直接吃 TS 源码的 workspace 包(见下方 .js→.ts resolveRequest 分流)。
 const workspaceTsSourcePackages = [
-  'auth-client',
   'device-link',
   'device-link-protocol',
   'maker-shared',
@@ -76,10 +75,8 @@ function isWorkspaceTsSourcePackage(originModulePath) {
 // 以 NODE_ENV=production 跑 Metro → 整模块替换为 stub;dev(metro dev server /
 // expo export --dev)保留真模块。check-login-production-guard.mjs 以 sentinel
 // 双断言校验本条生效。
-const loginFixturesModule = '@cindy/auth-client/fixtures';
 const loginFixturesStub = path.join(
   workspaceRoot,
-  'packages/auth-client/fixtures/loginScenarios.production-stub.ts',
 );
 
 const devEndpointManifest = path.join(workspaceRoot, 'config/endpoint.dev.json');

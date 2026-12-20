@@ -1,4 +1,4 @@
-import type { AuthMembership, AuthRegion } from '@cindy/auth-client';
+import type { AuthMembership, AuthRegion } from '@cindy/maker-shared/local-auth-types';
 
 /**
  * Organization sessions may follow their server-side realm, while personal

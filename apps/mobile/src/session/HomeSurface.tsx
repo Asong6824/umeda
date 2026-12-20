@@ -810,8 +810,8 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
   const [revokedTipDeviceId, setRevokedTipDeviceId] = useState<string | null>(null);
   // 重试申请访问的 in-flight 设备集合(状态供 UI,ref 供并发去重)。用 Set 而非单值:
   // 引导页可对多台被撤销设备并发重试,单值会被后完成的请求提前清掉、还允许重复触发。
-  const [retryingDeviceIds, setRetryingDeviceIds] = useState<ReadonlySet<string>>(new Set());
-  const retryingDeviceIdsRef = useRef<Set<string>>(new Set());
+  const [retryingDeviceIds, setRetryingDeviceIds] = useState<ReadonlySet<string>>(new Set<string>());
+  const retryingDeviceIdsRef = useRef<Set<string>>(new Set<string>());
   const [statusFilter, setStatusFilter] = useRetainedHomeState<HomeStatusFilter>(viewSession, 'statusFilter', 'active');
   const requestedListFilter = active ? remoteListStatusFilter(statusFilter) : 'active';
   const homeListFilterRef = useRef(requestedListFilter);
@@ -870,7 +870,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     setScheduleIndex(new Map());
     setHostProjectOrders(new Map());
     setRevokedTipDeviceId(null);
-    setRetryingDeviceIds(new Set());
+    setRetryingDeviceIds(new Set<string>());
     setProjectDrag(null);
   }, [accountGeneration]);
 
@@ -2315,13 +2315,13 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     sessions: homeSessions, searchQuery, statusFilter,
   }), [home, ownedSharedTasks, homeSessions, searchQuery, statusFilter]);
   const cloudTeammates = useCloudCompanionHome(false);
-  const cloudTeammateIds = useMemo(() => new Set(cloudTeammates.actors.filter(actor => actor.kind === 'bot').map(actor => actor.externalId)), [cloudTeammates.actors]);
-  const cindyTeammateIds = useMemo(() => new Set(cloudTeammates.cindyIds), [cloudTeammates.cindyIds]);
-  const effectiveTeammateFilter = useMemo(() => normalizeTaskTeammateSelection(teammateFilter, cloudTeammateIds, cindyTeammateIds), [teammateFilter, cloudTeammateIds, cindyTeammateIds]);
+  const cloudTeammateIds = useMemo(() => new Set<string>(cloudTeammates.actors.filter((actor: any) => actor.kind === 'bot').map((actor: any) => actor.externalId)), [cloudTeammates.actors]);
+  const cindyTeammateIds = useMemo(() => new Set<string>(cloudTeammates.cindyIds), [cloudTeammates.cindyIds]);
+  const effectiveTeammateFilter = useMemo(() => normalizeTaskTeammateSelection(teammateFilter, cloudTeammateIds as ReadonlySet<string>, cindyTeammateIds), [teammateFilter, cloudTeammateIds as ReadonlySet<string>, cindyTeammateIds]);
   const teammateOptions = useMemo(() => taskTeammateOptions(
     cloudCompanionRows(teammatesSectionContext.shared?.roster.items ?? [], cloudTeammates.actors, cloudTeammates.deviceNames),
-    cloudTeammateIds, i18nInstance.language, cindyTeammateIds,
-  ), [teammatesSectionContext.shared?.roster.items, cloudTeammates.actors, cloudTeammates.deviceNames, cloudTeammateIds, i18nInstance.language, cindyTeammateIds]);
+    cloudTeammateIds as ReadonlySet<string>, i18nInstance.language, cindyTeammateIds,
+  ), [teammatesSectionContext.shared?.roster.items, cloudTeammates.actors, cloudTeammates.deviceNames, cloudTeammateIds as ReadonlySet<string>, i18nInstance.language, cindyTeammateIds]);
   const contentFilters = useMemo<HomeContentFilters>(() => ({
     lastActivity: lastActivityFilter,
     projects: projectFilter,
@@ -2329,10 +2329,10 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     teammateKey: item => {
       const session = item.session as RemoteSession;
       const id = session.taskTeammate?.id ?? session.companion?.id;
-      return id ? taskTeammateKey(id, session.deviceLinkDeviceId ?? '', cloudTeammateIds, cindyTeammateIds) : undefined;
+      return id ? taskTeammateKey(id, session.deviceLinkDeviceId ?? '', cloudTeammateIds as ReadonlySet<string>, cindyTeammateIds) : undefined;
     },
     vendor: vendorFilter,
-  }), [lastActivityFilter, projectFilter, effectiveTeammateFilter, cloudTeammateIds, cindyTeammateIds, vendorFilter]);
+  }), [lastActivityFilter, projectFilter, effectiveTeammateFilter, cloudTeammateIds as ReadonlySet<string>, cindyTeammateIds, vendorFilter]);
   // 「最近活跃」按当前时间截断:列表没有新数据时也要让越过截止线的任务按时移出。
   const filterTick = useHomeFilterClock(lastActivityFilter !== 'all' && screenFocused);
   const filteredSharedRows = useMemo(

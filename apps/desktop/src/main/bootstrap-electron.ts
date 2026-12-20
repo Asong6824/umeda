@@ -1,7 +1,1157 @@
+import { applyMacWindowBackdrop, setMacSidebarWidth } from './macosDesktopBlur';
+import { createPersonalBuildMonitor } from './personalBuildMonitor.js';
+import { updatePersonalLocalPlugins } from './cindy-brain/index.js';
+import { observeDesktopStartupResult } from './devStartupStatus.js';
+import { registerRuntimeSettingsSection } from './app-settings/runtime.js';
+import { z as settingsSchema } from 'zod';
+import { deliverRoutineResult, listRoutineDeliveryTargets } from './routines/delivery.js';
+const flushPluginUsageLifecycle = async (): Promise<void> => {};
+import { flushSessionPiTurnUsage, retryPendingPiUsageReceipts } from './maker-ipc/piUsageReceipts.js';
+import { onUsagePricingChanged } from './usage/pricingChanges.js';
+import { registerAccessibilitySupportIpc } from './accessibility-support-ipc.js';
+import { mcpAppSchemePrivilege, registerMcpAppProtocol } from './mcp-apps/sandboxProtocol.js';
+import { prepareImportedAutomation, finishImportedAutomation } from './bot-import/automationRuntime.js';
+import { ensureImportedAutomationReady, recoverCompanionImports } from './bot-import/host.js';
+import { listWorktreeRecycleStatus, controlWorktreeRecycle } from './worktree/recycleControls';
+import { registerFilePeerIpc } from './device-link/filePeer';
+import { registerTaskMigrationIpc } from './task-migration/service';
+import { registerSetupMigration } from './setup-migration/register';
+import { registerLoginItemIpc } from './login-item-ipc.js';
+import { registerMenubarIpc } from './menubar/ipc.js';
+import { initMenubarService, stopMenubarService } from './menubar/service.js';
+import { refreshQuotaPanelsControlState } from './quota-overview/panelController.js';
+import { getQuotaOverviewService } from './quota-overview/service.js';
+import { retainProviderPresentationAfterAuthChange } from './maker-host/provider-presentation-store.js';
+import { codexAccountState } from './maker-host/codex-account-auth.js';
+import { syncSubscriptionAccountUsage } from './usage/subscriptionAccountUsage.js';
+import {
+  clearSubscriptionAccountDiscoveredModels,
+  setSubscriptionAccountInvalidatedHandler,
+} from './maker-host/subscription-account-auth.js';
+import {
+  startWorktreeRecycleMaintenance,
+  stopWorktreeRecycleMaintenance,
+  auditRegisteredWorktrees,
+} from './worktree/recycleMaintenance';
+import { requestWorktreeRecycle } from './worktree/managedRecycle';
+import {
+  getSessionRowSnapshot,
+  patchSessionMetaInDb,
+  recycleSessionWorktreeForStatusChange,
+} from './localDb/ipc/sessions';
+import { tryGetDbClient } from './localDb/client/current';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  net,
+  powerMonitor,
+  protocol,
+  safeStorage,
+  screen,
+  session,
+  shell,
+  Tray,
+  webContents,
+} from 'electron';
+import {
+  resolveVibrancyConfig,
+  resolveWindowVibrancyConfig,
+  setWindowDesktopBlur,
+  setWindowWallpaperCovered,
+} from './vibrancyConfig';
+import { getSessionThinkingSnapshots, getHistoryToolName, drainPersistQueue } from './messagePersistBroadcaster';
+import { applyVibrancyToSecondaryWindows } from './secondary-windows';
+import { rememberResolvedAppTheme, resolveAppThemeIsDark } from './resolved-app-theme';
+import {
+  parseWindowThemeVibrancyPayload,
+  readWindowThemeSnapshot,
+  writeWindowThemeSnapshot,
+} from './window-theme-mode-store';
+import {
+  createWindowBackdropMaterialArgument,
+  WINDOW_BACKDROP_MATERIAL_CHANGED_CHANNEL,
+} from '../shared/windowBackdrop.js';
+import path from 'node:path';
+import fs from 'node:fs';
+import { textFilePreviewResult, TEXT_PREVIEW_LIMIT_MB } from './text-file-preview';
+import os from 'node:os';
+import { pipeline } from 'node:stream/promises';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import windowStateKeeper from 'electron-window-state';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
+import {
+  shouldRequestSingleInstanceLock,
+  resolveSingleInstanceLockUserDataDir,
+} from './devCliFlags.js';
+import {
+  recordDesktopDevAuthStartupResult,
+  markDesktopDevStartupFailed,
+  markDesktopDevWindowReady,
+} from './devStartupStatus';
+import {
+  installWindowFullscreenStateBroadcast,
+  readWindowFullscreenState,
+  showMainWindowAndRestoreFullscreen,
+} from './mainWindowFullscreenStartup';
+import {
+  installMainWindowMaximizeRecovery,
+  installMainWindowNativeRestoreIntent,
+  readPersistedWindowMaximized,
+  type MainWindowMaximizeRecoveryController,
+} from './mainWindowMaximizeRecovery';
+import { prewarmMacComputerPermissionGuideHelper } from './computer-permission-guide/MacComputerPermissionGuideNativeHost.js';
+import { handleOpenChatGPTApp } from './chatgpt-app.js';
+import { tapWindowBroadcast } from './device-link/broadcast-tap.js';
+import {
+  setTurnChangeSetWindowBroadcast,
+  waitForTurnChangeSetActions,
+  waitForTurnChangeSetPersistence,
+} from './turn-change-set/store.js';
+
+let retryPiRuntimeAfterNetworkRecovery: (() => void) | null = null;
+let disposePiRuntimeRecovery: (() => void) | null = null;
+// Official Linux binaries total hundreds of MB. Keep one shared deadline for
+// both downloads, but allow normal consumer connections to finish while the
+// splash displays real byte progress.
+const LINUX_AGENT_INSTALL_STARTUP_DEADLINE_MS = 5 * 60_000;
+// Pi 是可选能力。首启可以给它一小段时间从 CDN 准备，但网络异常时不能让
+// 整个 Cindy 一直停在启动页；到期后取消本次下载并禁用本次 Pi。
+const PI_AGENT_INSTALL_STARTUP_DEADLINE_MS = 60_000;
+
+/** Preserve actionable saved-account failures across Electron serialization. */
+function throwAuthAccountIpcError(error: unknown): never {
+  const code =
+    error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code
+      : null;
+  const message = error instanceof Error ? error.message : 'Saved account operation failed';
+  switch (code) {
+    case 'INVALID_AUTH_ACTION':
+    case 'PASSIVE_AUTH_MUTATION_BLOCKED':
+    case 'ACCOUNT_NOT_FOUND':
+    case 'ACCOUNT_REAUTH_REQUIRED':
+    case 'REGION_MISMATCH':
+    case 'CREDENTIAL_STORE_UNAVAILABLE':
+    case 'AUTH_FLOW_SUPERSEDED':
+      throwIpcError(code, message);
+    default:
+      throwIpcError('INTERNAL', 'Saved account operation failed');
+  }
+}
+
+if (
+  process.platform === 'linux' &&
+  !app.isPackaged &&
+  process.env.XDT_DEV_SAFE_STORAGE_BASIC === '1'
+) {
+  app.commandLine.appendSwitch('password-store', 'basic');
+  safeStorage.setUsePlainTextEncryption(true);
+}
+
+// TapTap Maker 等站点的 WASM 多线程引擎依赖 SharedArrayBuffer。Chromium 把 SAB 锁在
+// crossOriginIsolated(COOP/COEP 响应头)之后,而 Electron 不实现 COOP 进程隔离——
+// 即便站点响应头正确,BrowserWindow / `<webview>` 里 crossOriginIsolated 恒为 false,
+// SAB 拿不到,RSB 内置浏览器里这类站点直接报"缺少运行时支持"(Electron 41.2.0 实测,
+// 真 Chrome 同页面为 true)。这里用 Chromium 官方 feature 开关无条件恢复 SAB 构造器,
+// TapTap Maker 桌面端(xdt-maker.exe)、VS Code 同款做法。风险面是向所有网页内容放开
+// 高精度共享内存计时器(Spectre 类),缓解依赖远程内容只跑在 webview-security.ts 强制
+// 加固的 webview 里(sandbox + webSecurity + 隔离分区,无 Node)。注意 appendSwitch
+// 同 key 后写覆盖前写:如需再加其他
+// enable-features,必须合并进同一次调用的逗号分隔值,不能另起一行。
+app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
+
+// agentManager 已在 vendor 大扫除时退役。app 退出 / 崩溃路径走 maker.shutdown()
+// 一刀切 — session detach 与 agent dispose 并发，避免某个 session 卡住其它进程收尾。
+// **必须 await**: Codex 会先通过 stdin EOF 保存并退出，超时才发信号。
+// 如果在 sync 阶段 fire-and-forget, app.exit(0) 会在收尾前把 Node 主进程掐掉,
+// Windows 上 codex app-server 子进程不会随父死 → 残留孤儿, 持有 binary 文件锁,
+// 用户下次启动时撞 EBUSY / 端口占用 (anthropic-compat-proxy 等)。
+async function shutdownMaker(): Promise<{ piSessionFailures: number }> {
+  await disposeLocalAgentHost();
+  stopWorktreeRecycleMaintenance();
+  // Do not terminate Main while one workspace patch command is settling.
+  await waitForTurnChangeSetActions();
+  // 退出前先把 onClose 重副作用(worktree stash/删除、临时附件清理)一刀切抑制掉:
+  // shutdown 触发的批量 onClose 是 fire-and-forget 的,不会被 await,worktree 回收会
+  // 和 app.exit 竞争——可能 stash 了一半进程就没了,留下半拆的 worktree。退出期不做
+  // 任何回收,worktree 原样留在磁盘,下次启动 recoverPool 对账(clean ephemeral 重新
+  // 入池,dirty / 交互式的保留,session 重开可无缝续用)。
+  rehydrateCloseSuppression.suppressAllForShutdown();
+  let piSessionFailures = 0;
+  try {
+    // splash 失败时 maker 未 init / getMakerCore() 抛错 —— 静默兜底, 没东西要清。
+    const m = getMakerCore();
+    // Process exit, not an ownership change: detached PI Subagent runners are
+    // stopped by the dedicated `pi-subagent-runners` quit step above, and the
+    // account's DB/credentials are not being handed to anyone else.
+    const report = await m.shutdown({ reason: 'app-quit' });
+    piSessionFailures = report.sessionFailures.filter((f) => f.agentKind === 'pi').length;
+  } catch (err) {
+    // maker 未就绪 (getMakerCore 抛) 或 shutdown 自身抛 —— 都不能阻断退出。
+    // 注意: getMakerCore 未就绪时抛的是 sync error, await m.shutdown() 也走这里。
+    console.error('[main] maker.shutdown failed (or not ready):', err);
+  }
+  // Session shutdown may enqueue the final turn sidecar write. Drain only
+  // after maker.shutdown() has closed every session and emitted those writes.
+  await waitForTurnChangeSetPersistence();
+  WorktreePool.parkAll();
+  // Reported so the quit fence can tell "the parent is down" from "the parent
+  // was asked to go down". A PI session that failed to detach may still have a
+  // live process able to launch a durable runner.
+  return { piSessionFailures };
+}
+
+function readGitText(args: string[]): string | null {
+  try {
+    const value = execFileSync('git', args, {
+      cwd: app.getAppPath(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return value || null;
+  } catch {
+    return null;
+  }
+}
+
+interface AppDisplayVersionInfo {
+  display: string;
+  detail: string;
+}
+
+function getAppDisplayVersionInfo(): AppDisplayVersionInfo {
+  const version = app.getVersion();
+  if (app.isPackaged) {
+    return {
+      display: version,
+      detail: version,
+    };
+  }
+
+  const branch = readGitText(['branch', '--show-current']);
+  const sha = readGitText(['rev-parse', '--short=7', 'HEAD']);
+  const current = branch && sha ? `${branch}@${sha}` : sha;
+  const display = current ? `${version} · ${current}` : version;
+
+  return {
+    display,
+    detail: display,
+  };
+}
+
+import {
+  prepare as binaryPrepare,
+  peekNeedsDownload as binaryPeekNeedsDownload,
+  broadcastResetForStep as binaryBroadcastResetForStep,
+  listMissingRuntimes as binaryListMissingRuntimes,
+  type AgentBinaryKind,
+  type PrepareResult,
+} from './agent-binaries';
+import { RendererBootGuard } from './renderer-boot-guard';
+import yaml from 'js-yaml';
+import matter from 'gray-matter';
+import type { Maker } from '@cindy/maker-core';
+import { shouldPruneSkillScanDirectory } from '@cindy/maker-core/skill-scan-limits';
+import {
+  im,
+  feishuIm,
+  telegramIm,
+  prepareImDefaultSettingsChange,
+  registerBotImConnectionIpc,
+  registerTelegramBotConfigIpc,
+  startImOrchestrators,
+  startImConnection,
+  stopImConnection,
+} from './im';
+import { buildBotImConnectionListPayload } from './im/shared/botImConnectionRuntime.js';
+import { readWechatChannelSettings } from './im/wechat/channelSettings.js';
+import { readXCompanionAssignment } from './hook-control/ipc.js';
+import type { BotControlState } from '@cindy/mcps';
+import { setTelegramRemoteSource } from './device-link/telegramRemoteControl';
+import * as authManager from './authManager';
+import { createAuthCredentialRecovery } from './authCredentialRecovery';
+import {
+  evaluateRelaunchBusyActivity,
+  type RelaunchBusyActivitySources,
+} from './relaunchBusyActivity';
+import { hasPersistedSessionHint } from './authSessionHint';
+import {
+  hasExclusiveSharedLegacyUserDataAccess,
+  warmStaleProcessProvenance,
+} from './ownerNamespaceMigration.js';
+import * as profileEdit from './profileEdit';
+import { uploadPublicAsset } from './ossPublicUpload';
+import { toSdrAvatarImage } from './hdrAvatarToSdr';
+import { removeRefs as removeMediaRefs } from './cindy-media/ledger';
+import {
+  installWebviewHardener,
+  setLoginCaptchaOriginResolver,
+  setRsbPopupHostResolver,
+  setRsbPopupOpenerReportSubscriber,
+  setRsbPopupOpenerResolver,
+} from './webview-security';
+import { configureRsbBrowserWebAuthn } from './rsb-browser-webauthn.js';
+import {
+  installSelectionContextMenu,
+  setSelectionContextMenuLocale,
+} from './selection-context-menu.js';
+import { installContentSecurityPolicy, parseOrigin } from './security/csp';
+import {
+  getRsbBrowserBridge,
+  registerRsbBrowserBridgeIpc,
+  registerTabOpResultHandler,
+} from './rsb-browser-bridge';
+import {
+  getRsbNativePopupOwnerWebContents,
+  hasActiveRsbNativePopupSurfaces,
+  registerRsbNativePopupSurfaceIpc,
+} from './rsb-browser-bridge/native-popup-surfaces.js';
+import { disposeAndroidAdb } from './mcp-integrations/android.js';
+import { shutdownCodexEnvironment } from './mcp-integrations/codexEnvironment.js';
+import { countLiveBridgeMcpSessions } from './mcp-integrations/codexHttpBridge.js';
+import { shutdownPiEnvironment } from './mcp-integrations/piEnvironment.js';
+import { fetchRemoteMediaImageBytes } from './device-link/remoteMediaProtocol';
+import * as imageCacheStore from './imageCacheStore';
+import { readCachedImage } from './cindy-media/readCachedImage';
+import {
+  collectStreamWithLimit,
+  createLightboxMediaHandlers,
+  REMOTE_IMAGE_MAX_BYTES,
+} from './lightboxMediaActions';
+import { createChatAttachmentSaveHandler } from './chatAttachmentSave';
+import { createChatAttachmentStageHandler } from './chatAttachmentStage';
+import {
+  cleanupOwnedUnpersistedStagedChatAttachments,
+  getChatAttachmentCacheRoot,
+  getChatAttachmentOwnerCacheRoot,
+  getRemoteFileCacheRoot,
+  stageLocalFileToCache,
+} from './file-browser/remote-file-cache';
+import { sweepLegacyDialogueWorkingDirs } from './localDb/dialogueWorkdirSelfHeal';
+import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import * as videoCacheStore from './videoCacheStore';
+import { imageSchemePrivilege, registerImageProtocolHandler } from './imageProtocol';
+import { videoSchemePrivilege, registerVideoProtocolHandler } from './videoProtocol';
+import { modelSchemePrivilege, registerModelProtocolHandler } from './modelProtocol';
+import {
+  cindyMediaSchemePrivilege,
+  registerCindyMediaProtocolHandler,
+} from './cindy-media/cindyMediaProtocol';
+import * as cindyMediaBlobStore from './cindy-media/blobStore';
+import * as cindyChatAttachments from './cindy-media/chatAttachments';
+import { getFixedDirectoryStats, openOrCreateFixedDirectory } from './cindy-media/fixedDirectory';
+import { createStorageIpcHandlers } from './cindy-media/storageIpc';
+import { registerLocalAgentConfirmationIpc, cancelLocalAgentConfirmations } from './local-agent/confirmation.js';
+import { disposeLocalAgentHost, localAgentConnections, localAgentDeveloperConnection, revokeLocalAgentConnections, setLocalAgentCreateVisibleSessions } from './local-agent/service.js';
+import { clearLocalEntries } from './device-link/remoteMediaCacheStore';
+import {
+  collectDatabaseSizeWarningStatus,
+  type DatabaseSizeWarningStatus,
+} from './database-size-warning-status';
+import {
+  getAllRegisteredDraftUrls,
+  reportDraftUrls as registerWindowDraftUrls,
+} from './cindy-media/draftUrlRegistry';
+import { loadAllQueueSnapshotPayloads } from './localDb/agentInputQueueSnapshots';
+import {
+  remoteMediaSchemePrivilege,
+  registerRemoteMediaProtocolHandler,
+} from './device-link/remoteMediaProtocol';
+import { localFileSchemePrivilege, registerLocalFileProtocolHandler } from './localFileProtocol';
+import { audioFileSchemePrivilege, registerAudioFileProtocolHandler } from './audioFileProtocol';
+import {
+  buildSystemPathBlocklist,
+  getSensitiveMediaBlocklist,
+  isPathAllowedAgainst,
+} from './filePathPolicy';
+import { readFileThumbnail } from './fileThumbnail';
+import { createOpenWithHandlers, decodeRegOutput, parseChcpCodepage } from './openWithApps';
+import { resolveShellOpenPathTarget } from './shellOpenPath';
+import { posixDrivePathToWin32 } from '../shared/pathText';
+import { handleOpenFileInBrowser } from './openFileInBrowser';
+import { createWindowsFileUrlOpener } from './windowsFileUrlOpener';
+import { cindyGhostSchemePrivilege } from './cindy-brain/runtime/electronSandboxAdapter';
+import { fetchReleaseNotes, fetchReleaseNotesIndex } from './releaseNotesService';
+import { resolveWorkspacePathCached, resolveWorkspacePathBatchCached } from './pathResolver';
+import { registerLocalDbIpc } from './localDb/ipc/registerAll';
+import {
+  claimProxiedChannels,
+  createHostClient,
+  installUnsupportedMakerFallbacks,
+  registerHostDelegatedIpc,
+  registerHostDelegatedSync,
+  resolveHostDelegation,
+  startHostEventBridge,
+  type HostDelegationConfig,
+} from './host-delegation';
+import { hasRecentWorkdir, listRecentWorkdirs } from './localDb/ipc/recentWorkdirs';
+import { getActiveCatalog } from './maker-host/active-catalog';
+import { resolveSessionContextWindow } from '../shared/sessionContextWindow';
+import { resumeDeletedPiSubagentCleanup } from './localDb/ipc/sessions';
+import {
+  registerLegacyMigrationIpc,
+  runLegacyUserDataMigrationForUser,
+} from './legacyUserDataMigration';
+import {
+  adoptLocalProfileDatabase,
+  createProductionLocalProfileDataMigrationDeps,
+  inspectPassiveLocalProfileAdoption,
+} from './localProfileDataMigration';
+import { acquireWindowsPackagedInstanceBarrier } from './windowsPackagedInstanceBarrier';
+import { registerFsBrowseIpc } from './fsBrowse/ipc';
+import {
+  ensureReady as localDbEnsureReady,
+  getRawDb as localDbGetRawDb,
+  closeDb as localDbCloseDb,
+  getCurrentDbPath as localDbGetCurrentDbPath,
+  getDbPathForUser,
+} from './localDb/index';
+import { createDbClient, createInprocDbClient } from './localDb/client/DbClient';
+import { createLifecycleDbClientManager } from './localDb/client/lifecycleDbClient';
+import {
+  clearCurrentDbClient,
+  getCurrentDbClientUserId,
+  getDbClient,
+  setCurrentDbClient,
+} from './localDb/client/current';
+import {
+  readDatabaseSizeWarningSettingsState,
+  parseDatabaseSizeWarningSettingsPatch,
+  writeDatabaseSizeWarningSettings,
+  resetDatabaseSizeWarningSettings,
+  DEFAULT_DATABASE_SIZE_WARNING_THRESHOLD_GIB,
+  getDatabaseSizeWarningSettingsFilePath,
+} from './database-size-warning-settings';
+import { createDatabaseSizeWarningSettingsWatcher } from './database-size-warning-settings-watcher.js';
+import { createLocalDbMaintenanceIpcHandlers } from './localDb/ipc/maintenance';
+import {
+  createDialogueWorkspaceHandlers,
+  checkDialogueDirectoryWritable,
+  customDialogueWorkspaceRoot,
+} from './dialogue-workspace-ipc.js';
+import {
+  readDialogueWorkspaceSettings,
+  writeDialogueWorkspaceDirectory,
+} from './dialogue-workspace-settings.js';
+import { writeDbSlimmingDevRelaunchSignal } from './localDb/devDbSlimmingRelaunch';
+import {
+  cancelDbSlimmingStartupProgress,
+  getDbSlimmingStartupProgress,
+  subscribeDbSlimmingStartupProgress,
+} from './localDb/dbSlimmingStartupState';
+import { DB_SLIMMING_STARTUP_PROGRESS_CHANGED_CHANNEL } from '../shared/localDbMaintenance';
+import {
+  resolveBetterSqliteModuleEntry,
+  resolveBetterSqliteNativeBinding,
+} from './localDb/betterSqliteFactory';
+import {
+  beginSessionTurnEndedSuppression,
+  freezeSessionActiveTurnMarkers,
+} from './localDb/sessionActiveTurn';
+import { configureMigrationRuntime } from './localDb/migrationRuntime';
+import { configureLocalDbHostUi } from './localDb/hostUi';
+import { configureUiText } from './uiText';
+import { runPendingDbSlimmingAtStartup } from './localDb/dbSlimmingStartup';
+import { shouldShowNativeFatalDialog } from './localDb/fatalDialogPolicy';
+import { loadSqliteVec } from './localDb/sqliteVecLoader';
+import { getDrizzleDir, resolveDesktopDrizzleDir } from './localDb/migrate';
+import {
+  configureSqliteVecExtPath,
+  resolveDesktopSqliteVecExtPath,
+  resolveSqliteVecExtPath,
+} from './localDb/sqliteVecLoader';
+import {
+  startEmbeddingHost,
+  stopEmbeddingHost,
+  stopEmbeddingHostIfNoPluginVectorConsumer,
+  isEmbeddingHostStarted,
+  getEmbeddingService,
+  isPluginVectorConsumerActive,
+  registerEmbeddingHostLazyStart,
+  setEmbeddingSourceSuspended,
+  type EmbeddingService,
+} from './embedding-host';
+import { readClaudeApiKey } from './maker-host/auth-adapters';
+import { outboundFetch } from './maker-host/outbound-fetch';
+import { registerDevEmbeddingIpc } from './ipc/dev/embedding';
+import {
+  acquirePiSubagentLaunchFence,
+  clearStalePiSubagentLaunchFence,
+  hasActivePiSubagentRunsSync,
+  stopAllPiSubagentRunsForExit,
+} from '@cindy/maker-core/pi-subagent-runs';
+
+import { onQuit, installQuitHandler } from './lifecycle';
+import { initStartupDiagnostics } from './startup-diagnostics';
+import { isRunningUnderArm64Translation } from './arm64Translation';
+import { createStartupGateStallReporter } from './startupGateStallReport';
+import { STARTUP_GATE_STALL_CHANNEL } from '../shared/startupGateStall';
+import {
+  installPowerEventDiagnostics,
+  installWindowResponsivenessDiagnostics,
+} from './powerWakeDiagnostics';
+import {
+  broadcastVoiceInputPowerState,
+  installVoiceInputPowerRelease,
+} from './voice-input/powerReleaseNotifier';
+import { reapClaudeOrphansSync, reapHistoricalClaudeOrphans } from './claude-orphan-reaper';
+import { reapCodexToolTreesSync } from './codex-tool-tree-reaper';
+import { startAgentProcessPriorityWatcher } from './agent-process-priority';
+import { registerProcessMonitorIpc } from './process-monitor/ipc.js';
+import { readMainHeapSamplingFlag, startMainHeapSampling } from './process-monitor/heap-sampling.js';
+import { startMemoryLog } from './process-monitor/memory-log.js';
+import { disposeWindowsProcessScanWorkers } from './process-monitor/windowsProcessScanWorkerClient.js';
+import {
+  initAppBadgeService,
+  clearAllSessionAttention,
+  refreshWindowsAppBadge,
+} from './appBadgeService';
+import { initNotificationService, showDeviceSessionDesktopEvent } from './notificationService';
+import { initWecomGroupNotificationIpc } from './wecomGroupNotification';
+import { getAgentIslandService, initAgentIslandService } from './agent-island/service.js';
+import { startAgentIslandQuota } from './agent-island/quota.js';
+import { setCompanionAvatarResolver } from './agent-island/companionIdentity.js';
+const companionAvatarCache: any = { clear: () => {}, get: () => null, dispose: () => {} };
+import { attachWorkLouderCodexWindowReveal } from './worklouder-codex/index.js';
+import {
+  disposeInputDevices,
+  resumeInputDeviceTaskSlots,
+  startInputDeviceRuntime,
+  startInputDevices,
+  suspendInputDeviceTaskSlots,
+  updateInputDeviceSessionActivity,
+} from './input-devices/index.js';
+import {
+  isAppContentWindow,
+  isFocusedAppContentWindow,
+  markAppContentWindow,
+} from './windowFocusClassifier.js';
+import {
+  assertTrustedAppRendererEvent,
+  isTrustedAppRendererEvent,
+  isTrustedCindyRendererWindow,
+  isTrustedTopLevelCindyRendererEvent,
+} from './security/trustedAppRenderer.js';
+
+import { isIpcError } from '../shared/ipc-errors';
+import { readFileBytesForPreview } from './fileReadBytes.js';
+import { copyPngToClipboard } from './pngClipboard.js';
+import { COPY_PNG_TO_CLIPBOARD_CHANNEL } from '../shared/pngClipboard.js';
+import { copyTextToClipboard } from './textClipboard.js';
+import { copyFileToClipboardWindows, copyFileToClipboardMacOS } from './fileClipboard.js';
+import { COPY_TEXT_TO_CLIPBOARD_CHANNEL } from '../shared/textClipboard.js';
+import {
+  readLinuxClipboardSnapshot,
+  supportsLinuxClipboard,
+  writeLinuxClipboard,
+} from './remote-desktop/linuxClipboardNative';
+import { markStartupMilestone } from './startupTimeline';
+import { registerRemoteDesktopIpc } from './remote-desktop';
+import { isAwayCoverUp, registerAwayGuardIpc, startAwayGuard } from './remote-desktop/awayGuardService';
+import {
+  isDesktopScreenLocked,
+  seedDesktopScreenLocked,
+  msSinceForeignDesktopInput,
+  setPhysicalInputShielded,
+} from './mcp-integrations/computer.js';
+import { initCrashDiagnosisService } from './crash-diagnosis';
+import { initPerformanceTraceService } from './performance-trace';
+import { createOpenLogsMenuItem, openLogsDirectory } from './logSupport';
+import { registerSidebarWindowExpansionIpc } from './sidebarWindowExpansionIpc';
+import { WindowManualDragController } from './windowManualDrag';
+import { loadWindowsTaskbarNative } from './windowsTaskbarNative';
+import {
+  issueWritableDirectoryPickerGrant,
+  issueWritableDirectoryRecentGrant,
+  WritableDirectoryPickerGrantError,
+} from './maker-ipc/writableDirectoryPickerGrant.js';
+// 设备互联(跨设备远程控制): relay 连接 host + 开关/设备列表 IPC
+import {
+  initDeviceLinkService,
+  getDeviceLinkStatus,
+  isSharedTaskAvailable,
+  isSharedTaskRelayOnline,
+  waitForSharedTaskRelay,
+  releaseDeviceLinkOwnershipBeforeLogout,
+  handleDeviceLinkSystemResume,
+  getControllerName,
+  revokeController,
+} from './device-link';
+import { closeSharedTasksBeforeLogout } from './device-link/sharedTaskRuntime.js';
+import { closeSharedTasksBeforeAccountHandover } from './device-link/sharedTaskAccountBoundary.js';
+import { registerSharedTaskIpc } from './device-link/sharedTaskIpc.js';
+const registerProviderShareIpc = (..._a: unknown[]) => {};
+import { registerSelfHostedRelayIpc } from './device-link/selfHostedRelayRuntime.js';
+import { registerProviderGroupIpc } from './provider-group/ipc.js';
+import { registerSubscriptionAccountsIpc } from './subscription-accounts/ipc.js';
+import { attachDefaultSubscriptionPool, disconnectSubscriptionPool } from './subscription-accounts/runtime.js';
+import { registerProviderGroupRemoteHandler } from './provider-group/remoteRegistration.js';
+const providerGroupReshare: any = { start: () => {}, stop: () => {}, sync: async () => {}, refresh: async () => {}, notifyChanged: () => {}, handleHostChanged: () => {}, handleGroupChanged: () => {} };
+const registerProviderGroupReshare = (..._a: unknown[]) => {};
+import {
+  getUpdateRelaunchControllers,
+  hasInFlightRemoteInvokes,
+  setHistoryToolNameReader,
+  pushSessionActivityToController,
+  setSessionsSubscribedListener,
+} from './device-link/dispatch';
+import {
+  registerDeviceLinkIpc,
+  defaultDeps as deviceLinkIpcDeps,
+  handleInvoke as deviceLinkHandleInvoke,
+  setMirrorCacheReadGate,
+} from './device-link/ipc';
+import { getMirrorCache, MirrorCachePurgeError } from './device-link/mirrorCacheStore';
+import { drainPurgeQueue, enqueuePurge } from './device-link/mirrorCachePurgeQueue';
+import { assertCaptureHealthy } from './device-link/invoke-registry';
+import { registerRemoteResourcesIpc } from './device-link/remoteResourcesIpc';
+// worktree-parallel-sessions: IPC 注册 + close-session 内的 fire-and-forget 删除钩子
+import {
+  registerWorktreeIpc,
+  WorktreePool,
+  reconcilePendingSafeDirectoryCleanups,
+  worktreeStore,
+} from './worktree';
+// shadow savepoint 链的启动期对账(孤儿 refs/cindy/savepoints/* 清理)
+import { reconcileSavepointRefsForDeletedSessions } from './git-snapshot/savepointCleanup';
+// session-git-pr-context: 会话分支感知 + PR 关联状态 IPC
+import { registerGitContextIpc, disposeGitContext } from './git-context';
+import { registerGitReviewDeviceOp, registerGitReviewIpc } from './git-review';
+import { registerProjectOrderIpc } from './projectOrderStore';
+import { registerSidebarSettingsIpc, loadSidebarSettingsSnapshot, setLocalMainViewHidden } from './sidebarSettingsStore';
+import { registerModelVisibilityOwnerClaimIpc } from './maker-host/model-visibility-owner-claim.js';
+import { registerRemotePrecreatedWorktreeLedgerIpc } from './remotePrecreatedWorktreeLedger';
+import { registerTerminalHandlers } from './maker-ipc/terminal-handlers';
+import { registerLocalThemesIpc } from './local-themes/register';
+import {
+  registerRemoteSshIpc,
+  disposeRemoteSshPool,
+  startAutoConnectHostsBackground,
+  isCcMgrUpgradeInFlight,
+} from './remote-ssh';
+import {
+  registerHookControlIpc,
+  startHookControlAccount,
+  stopHookControlAccount,
+  resetHookControlOwnerBoundary,
+  disposeHookControl,
+} from './hook-control';
+import { startAccountIntegrationsAfterOwnerDbReady } from './accountIntegrationStartup';
+import { registerSkillhubIpc } from './skillhub/registerIpc';
+import { listAllowedSkillhubProjectRoots } from './skillhub/allowedProjectRoots';
+class SkillhubMarketService { constructor(..._a: unknown[]) {} async info(..._a: unknown[]): Promise<any> { return null; } async listMarket(..._a: unknown[]): Promise<any> { return { items: [], skills: [] }; } async getScanStatus(..._a: unknown[]): Promise<any> { return null; } async getPublishedFiles(..._a: unknown[]): Promise<any> { return []; } async readPublishedFile(..._a: unknown[]): Promise<any> { return null; } [key: string]: any; }
+const skillhubAutoSyncService: any = { cancelInFlight: () => {}, runOnceAfterLogin: async () => {}, dispose: () => {} };
+import { rehydrateCloseSuppression } from './maker-host/rehydrateCloseSuppression.js';
+import {
+  builtInSkillDescriptors,
+} from './maker-host/built-in-skills.js';
+import { isCindyLearnSkillEnabled, isCindyLearnSkillEnabledForCommandListing } from './skillhub/activationPreferences';
+import { setHostClientMode } from './host-client-mode.js';
+// Maker Core 一阶段重构（新链路）—— 静态 import 避免 dynamic import 触发 vite chunking
+// 让 imageProtocol 等需要 app.ready 前注册的模块跑在错误时机。getMaker() 是 lazy 的，
+// 静态 import 不会触发 Maker / Agent 的实例化。
+import {
+  desktopClaudeAuthAdapter,
+  getMaker as getMakerCore,
+  setMakerClientMode,
+  getMakerIfReady,
+  resetMaker,
+  shutdownLspServerPool,
+  prepareCodexForAuthModeChange,
+  cancelCodexAuthModeChange,
+  finalizeCodexAfterAuthModeChange,
+  readCodexRuntimeRoute,
+  broadcastClaudeAuthStateChanged,
+  refreshSelectableModelsAndBroadcast,
+  broadcastXaiAuthStateChanged,
+  refreshProviderAccessAfterAuthChange,
+  setProviderAccessRuntimeRefreshListener,
+  restartCodexAfterAuthModeChange,
+  waitForInitialCustomMcpRefresh,
+  registerPiAgentIfAvailable,
+  setBotConversationConnectionsReader,
+} from './maker-host/index.js';
+import {
+  createPiRuntimeRecovery,
+  prepareOptionalPiRuntime,
+} from './agent-binaries/pi-runtime-recovery.js';
+import { createDynamicMaker } from './maker-host/dynamic-maker.js';
+import { makerStartupGate } from './maker-host/startup-gate.js';
+import { ensureBundledRipgrepReady } from './maker-host/runtime-configs.js';
+import {
+  ensureActiveCatalogLoaded,
+  getDesktopSelectableCatalog,
+  refreshCustomProvidersIntoCatalog,
+} from './maker-host/createDesktopProviderService.js';
+import { isCindyEmbeddingModelAvailable } from './maker-host/provider-access-policy.js';
+import { setCustomProviders } from './maker-host/active-catalog.js';
+import { clearModelVisibilityMirror } from './maker-host/model-visibility-mirror.js';
+import { setClaudeSupportedModelsListener } from '@cindy/maker-core';
+import {
+  noteAnthropicSdkSupportedModels,
+  clearAnthropicDiscoveredModels,
+  requestAnthropicModelProbe,
+  syncAnthropicModelsWithClaudeLogin,
+} from './maker-host/model-discovery/anthropic.js';
+import {
+  clearXaiDiscoveredModels,
+  discardXaiModelsDiskCache,
+  loadXaiModelsFromDiskCache,
+  refreshXaiModelsFromHttp,
+} from './maker-host/model-discovery/xai.js';
+import { notifyOpenAiMediaCredentialChanged } from './maker-host/model-discovery/openai-media.js';
+import { refreshCustomMcpProviders } from './mcp-integrations/custom-mcp-registry.js';
+import {
+  clearXaiRateLimitSnapshot,
+  clearXaiSubscriptionUsageSnapshot,
+} from './usageBroadcaster.js';
+import {
+  ensureAnthropicCompatProxyReady,
+  disposeAnthropicCompatProxy,
+} from './maker-host/anthropic-compat-proxy-host.js';
+import {
+  onClaudeSessionRouteChange,
+  readClaudeSessionRoute,
+} from './maker-host/claude-session-route-registry.js';
+import {
+  disposeCodexProxy,
+  getCodexProxyAuthInjectionState,
+} from './maker-host/codex-proxy-host.js';
+import {
+  disposeBrowserRuntime,
+  registerBrowserBackendIpc,
+  setBrowserSessionUploadRootResolver,
+  setMainWindowAccessorForBackend,
+  setEnsureHostForBackend,
+  setIsDetachedForBackend,
+  setUserBrowserPageControlProvider,
+} from './mcp-integrations/browser.js';
+import { setPageControlGhostProvider } from './mcp-integrations/ghost.js';
+import { RsbWindowController } from './right-sidebar-window/controller.js';
+import { resolveRsbHostContextFromSession } from './right-sidebar-window/resolveHostContext.js';
+import { createRightSidebarWindow } from './right-sidebar-window/window.js';
+import { registerRsbWindowIpc } from './right-sidebar-window/ipc.js';
+import { RemoteDesktopViewerWindows } from './remote-desktop-viewer/windows.js';
+import { ResourceUsageWindowController } from './resource-usage-window/controller.js';
+import { createResourceUsageWindow } from './resource-usage-window/window.js';
+import { registerResourceUsageWindowIpc } from './resource-usage-window/ipc.js';
+import { isResourceUsageOpenSender } from './resource-usage-window/open-sender.js';
+import { SidebarTabWindowsController } from './sidebar-tab-window/controller.js';
+import { resolveWindowBoundsNearPoint } from './windowBounds.js';
+import { createSidebarTabWindow } from './sidebar-tab-window/window.js';
+import { registerSidebarTabWindowIpc } from './sidebar-tab-window/ipc.js';
+import { hasAssignedBotWorkbenchTab, setRightSidebarTabsChangeBroadcaster } from './localDb/ipc/rightSidebarTabs.js';
+import {
+  readRsbWindowSettings,
+  resetRsbWindowSettingsForStartup,
+  writeRsbWindowSettingsPatch,
+} from './right-sidebar-window/settings-store.js';
+import {
+  anySessionInTurn,
+  allowBotWorkbenchPendingPermission,
+  listInTurnSessionIds,
+  applyCodexSpawnConfigChangeWithRestart,
+  clearDeferredCodexRestartForOwnerBoundary,
+  restoreUsageLimitWaits,
+  suspendUsageLimitWaits,
+  flushUsageLimitWaits,
+  reconcileScheduledUsageLimitWaits,
+  clearWorkingDirectoryRecoveryForOwnerBoundary,
+  collectAgentInputQueueScanTexts,
+  flushPluginTaskLifecycle,
+  createAutomationUserTurnGitBaselineHooks,
+  registerModelVisibilitySyncIpc,
+  registerMakerIpc as registerMakerCoreIpc,
+  tryGetBotDelegationService,
+  restoreBotRuntimeForCurrentOwner,
+  restoreOrcaRemoteWorkersForCurrentOwner,
+  stopOrcaRemoteWorkersForOwnerBoundary,
+  isSessionTurnPendingCompletion,
+  isSessionInTurn,
+  stopOrcaIdleWatcher,
+  applySessionContextWindowBudgetChange,
+  stopPiIdleReleaseWatcher,
+  setGoalClearObserver,
+  setGoalDeferredResumeCancelObserver,
+  setGoalIdleObserver,
+  setGoalOwnsUsageLimitProbe,
+  setGoalStopObserver,
+  setGoalAskAnswerObserver,
+  withSendToSessionLock,
+} from './maker-ipc/register.js';
+import { moveSessionProjectFromHost } from './mcp-integrations/moveSession.js';
+import {
+  createLocalProjectFromTaskHandlers,
+  createProjectsRootSettingsHandlers,
+} from './createProjectFromTaskHost.js';
+import { cleanupActiveReviewArtifactSnapshots } from './reviewer/reviewArtifactSnapshot.js';
+import { MAKER_INVOKE as MAKER_IPC_INVOKE, MAKER_PUSH, MAKER_SEND } from './maker-ipc/channels.js';
+import {
+  preserveLegacyMakerMemoryDisabled,
+  readMemorySettings,
+  readMemorySettingsState,
+} from './maker-host/memory-settings-store.js';
+import {
+  createAppFocusAutoRefreshTracker,
+  refreshProviderModelsManually,
+  requestProviderModelAutoRefresh,
+  resetProviderModelAutoRefreshCooldowns,
+} from './maker-host/provider-model-auto-refresh.js';
+import {
+  discoverAccountProviderModels,
+  resetAccountProviderRuntimes,
+} from './maker-host/account-provider-model-refresh.js';
+import {
+  accountProviderReadinessBarrier,
+  shouldClearCatalogAfterJoiningPreviousScope,
+} from './maker-host/account-provider-readiness-barrier.js';
+import {
+  accountProviderReadinessArm,
+  shouldFirePendingReadinessStart,
+  shouldKeepPendingReadinessStart,
+} from './maker-host/account-provider-readiness-arm.js';
+import {
+  ensureCurrentAccountProviderReadiness,
+  setAccountProviderReadinessReadyHandler,
+  shouldStartReadinessConsumers,
+} from './maker-host/account-provider-readiness-ensure.js';
+import {
+  previewImDefaultSettingsPatch,
+  readImDefaultSettingsState,
+  resetImDefaultSettings,
+  resetImDefaultSettingsGlobal,
+  resetImDefaultSettingsChannel,
+  writeImDefaultSettingsPatch,
+} from './im/defaultSettingsStore.js';
+import { readImDefaultSettingsFingerprint, projectImDefaultSettings } from './im/defaultSessionSettings.js';
+import { usesAutomaticImModel } from '../shared/imAutomaticModel.js';
+import { fingerprintImDefaultSettings } from './im/shared/channelDefaultRoute.js';
+import { IM_DEFAULT_SETTINGS } from '../shared/imDefaultSettings.js';
+import { assertOwnerScopeSettledForWrite } from './im/ownerScopedStorage.js';
+import { hasClaudeNativeLogin } from './maker-host/claude-native-auth.js';
+import {
+  connectClaudeNativeLogin,
+  disconnectClaudeNativeLogin,
+} from './maker-host/claude-native-connection.js';
+import {
+  beginClaudeCliLogin,
+  cancelClaudeCliLogin,
+  onClaudeCliLoginStatusChange,
+  readClaudeCliLoginStatus,
+  runClaudeCliLogin,
+} from './maker-host/claude-native-cli.js';
+import { closeClaudeCliProxyBridge } from './maker-host/claude-cli-proxy-bridge.js';
+import { startLegacyClaudeConfigMigration } from './maker-host/claude-legacy-config-migration.js';
+import { isNativeProviderAuthBound, isNativeProviderAuthRevoked } from './maker-host/nativeProviderAuthBinding.js';
+import {
+  runGrokOAuthLogin,
+  cancelGrokOAuthLogin,
+  logoutGrok,
+  hasGrokOAuthLogin,
+} from './maker-host/grok-oauth-login.js';
+import { setGrokDeviceLoginConnectedHandler } from './maker-host/grok-device-login-service.js';
+import { setXaiAuthInvalidatedHandler } from './maker-host/xai-auth-invalidation-host.js';
+import { clearXaiMediaModels } from './maker-host/model-discovery/xai-media.js';
+import {
+  getChatgptBridgeAuth,
+  invalidateChatgptBridgeAuth,
+} from './maker-host/anthropic-responses-bridge-host.js';
+import {
+  readSilentEncryptedRetrySettingsState,
+  resetSilentEncryptedRetrySettings,
+  writeSilentEncryptedRetryEnabled,
+} from './maker-host/silent-encrypted-retry-store.js';
+import {
+  readSessionRuntimeFallbackSettingsState,
+  resetSessionRuntimeFallbackSettings,
+  writeSessionRuntimeFallbackEnabled,
+} from './maker-host/session-runtime-fallback-store.js';
+import { clearAllSessionProviders } from './maker-host/session-provider-store.js';
+import { clearAllSessionRuntimeAxes } from './maker-host/session-effort-store.js';
+import { clearAllSessionRuntimeControlStates } from './maker-ipc/sessionRuntimeControl.js';
+import {
+  resolveOwnerScopedSecretStorageKey,
+  getProviderSecretStore,
+} from './secrets/providerSecretStore.js';
+import {
+  builtinApiKeyHas,
+  builtinApiKeyRemove,
+  builtinApiKeyStore,
+  builtinApiKeyPresentationId,
+  type BuiltinApiKeyBridgeDeps,
+} from './secrets/builtinApiKeyBridge.js';
+import {
+  isCustomProviderRuntimeKeyStorageKey,
+  isRendererAccessibleSafeStorageKey,
+  type ProviderSecretId,
+} from '../shared/providerSecrets.js';
+import {
+  readCompactionPct,
+  readCompactionState,
+  resetCompactionPct,
+  writeCompactionPct,
+  readPiCompactionPct,
+  readPiCompactionState,
+  resetPiCompactionPct,
+  writePiCompactionPct,
+} from './maker-host/compaction-settings-store.js';
+import {
+  readSubagentModelSettings,
+  readSubagentModelSettingsState,
+  resetSubagentModelSettings,
+  writeSubagentModelSettingsPatch,
+} from './maker-host/subagent-model-settings-store.js';
+import {
+  readVisionBridgeSettings,
+  readVisionBridgeSettingsState,
+  resetVisionBridgeSettings,
+  writeVisionBridgeSettings,
+} from './vision-bridge/vision-bridge-settings-store.js';
+import type { VisionBridgeSettings } from '../shared/visionBridgeSettings.js';
+import { readLspModeSettings, writeLspModeEnabled } from './maker-host/lsp-mode-store.js';
+import {
+  readChatEmbeddingSettings,
+  readChatEmbeddingSettingsState,
+  resetChatEmbeddingSettings,
+  writeChatEmbeddingEnabled,
+} from './maker-host/chat-embedding-settings-store.js';
+import {
+  isChatEmbeddingOwnerStampCurrent,
+  parseChatEmbeddingOwnerStamp,
+} from './maker-host/chat-embedding-owner-stamp.js';
+import { rethrowChatEmbeddingPersistError } from './maker-host/chat-embedding-persist-error.js';
+import { createChatEmbeddingSettingsWatcher } from './maker-host/chat-embedding-settings-watcher.js';
+import {
+  readGitSafetySettingsState,
+  resetGitSafetySettings,
+  writeGitSafetyMode,
+  type GitSafetyMode,
+} from './maker-host/git-safety-settings-store.js';
+import {
+  CHAT_EMBED_MODEL_ID,
+  setupChatHistoryEmbedder,
+  setChatEmbeddingEnabled,
+  resetCacheForNewDb as resetChatEmbedderCache,
+} from './embedders/chat-history-embedder.js';
+import { registerWorkingStatusIpc } from './maker-ipc/workingStatus.js';
+import { registerMakerTitleIpc } from './maker-ipc/title.js';
+import { registerAuxiliaryModelSettingsIpc } from './maker-ipc/auxiliary-model-settings.js';
+import { registerMakerHelpIpc } from './maker-ipc/help.js';
+import { registerHelpFeedbackIpc } from './maker-ipc/help-feedback.js';
+import { registerMakerPlanWriteIpc } from './maker-ipc/plan-write.js';
+import { registerMakerRewindIpc } from './maker-ipc/rewind.js';
+import { registerMakerForkIpc } from './maker-ipc/fork.js';
+import { registerMakerAuthIpc } from './maker-ipc/auth.js';
+import { registerMakerStatusIpc } from './maker-ipc/status.js';
+import {
+  registerMakerUsageIpc,
+  syncClaudeSubscriptionUsageForAuthChange,
+  syncXaiSubscriptionUsageForAuthChange,
+} from './maker-ipc/usage.js';
+import { prewarmModelPricing } from './usage/modelPricing.js';
+import { registerMakerBinaryVersionIpc } from './maker-ipc/binary-version.js';
+import { startBinaryBackgroundUpdates } from './agent-binaries/background-update.js';
+import { registerCrossAgentConvertIpc } from './cross-agent-convert/ipc.js';
+import { registerFileBrowserIpc } from './file-browser/index.js';
+import { disposeHtmlPreviews } from './file-browser/html-preview-ipc.js';
+import { disposeRemoteFileBrowser } from './file-browser/remote-deps.js';
+import { registerFileBrowserDeviceOp } from './file-browser/device-op.js';
+import { registerSearchIpc } from './file-browser/search/index.js';
+import { registerVoiceInputIpc } from './voice-input/index.js';
+import { initRegionScreenshot, setRegionScreenshotLocale, stopRegionScreenshot } from './region-screenshot/index.js';
+import { installWindowHiddenBroadcast } from './windowHiddenBroadcast.js';
+import { getRenderWatchdogContext } from './renderWatchdogContext.js';
+import {
+  isSecondaryAppWindow,
+  openSessionInNewWindow,
+  openSessionInNewWindowIfDroppedOutside,
+} from './secondary-windows.js';
+import {
+  beginSessionDragPreview,
+  beginSidebarTabDragPreview,
+  consumeNativeSessionDragOpenResult,
+  disposeSessionDragPreview,
+  endSessionDragPreview,
+  endSidebarTabDragPreview,
+  prewarmSessionDragReleaseHelper,
+} from './session-drag-preview.js';
+import {
+  parseSessionDragPreviewPalette,
+  truncateSessionDragPreviewLabel,
+} from './sessionDragPreviewHtml.js';
+import {
+  isGlobalVoiceInputOverlayVisible,
+  isGlobalVoiceInputOverlaySender,
+  releaseActiveGlobalVoiceInputShortcut,
+  registerGlobalVoiceInputIpc,
+} from './voice-input/global.js';
+import { ensureMainAppPresence } from './appPresence.js';
+import {
+  registerDeepLinkProtocol,
+  handleIncomingDeepLink,
+  handleIncomingOpenFolder,
+  handleIncomingShareFile,
+  findDeepLinkInArgv,
+  redactConsumedDeepLinkInArgv,
+  findOpenFolderInArgv,
+  findOpenShareFileInArgv,
+  setDeepLinkMainWindow,
+  focusMainWindow as activateMainWindow,
+  takePendingDeepLinkFromRenderer,
+} from './deepLink.js';
+import { registerFolderContextMenu } from './folderContextMenu.js';
+import { healWindowsShortcuts } from './windowsShortcutSelfHeal.js';
+import { CURRENT_APP_ID, CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
+import {
+  readWindowBehaviorSettings,
+  writeLinuxCloseBehavior,
+  writeAwayGuard,
+  writeAwayGuardDelay,
+  writeSwallowActivationClick,
+  writeWindowsCloseBehavior,
+} from './window-behavior-settings-store.js';
+import {
+  hideWindowToWindowsTray,
+  popUpWindowsTrayMenu,
+  requestWindowsTrayQuit,
+} from './windowsTrayLifecycle.js';
+import { createLinuxTrayController } from './linuxTrayLifecycle.js';
+import {
+  applyLinuxMainWindowCloseBehavior,
+  cancelPendingWindowHide,
+  createCloseBehaviorPromptFallbackController,
+  minimizeDesktopWindow,
+  requestMainWindowCloseBehavior,
+} from './mainWindowCloseBehavior.js';
+import {
+  isLinuxCloseBehavior,
+  isWindowsCloseBehavior,
+  WINDOW_BEHAVIOR_GET_LINUX_CLOSE_BEHAVIOR_CHANNEL,
+  WINDOW_BEHAVIOR_GET_WINDOWS_CLOSE_BEHAVIOR_CHANNEL,
+  WINDOW_BEHAVIOR_LINUX_CLOSE_BEHAVIOR_REQUESTED_CHANNEL,
+  WINDOW_BEHAVIOR_LINUX_CLOSE_BEHAVIOR_SHOWN_CHANNEL,
+  WINDOW_BEHAVIOR_SET_LINUX_CLOSE_BEHAVIOR_CHANNEL,
+  WINDOW_BEHAVIOR_SET_SWALLOW_ACTIVATION_CLICK_CHANNEL,
+  WINDOW_BEHAVIOR_SET_WINDOWS_CLOSE_BEHAVIOR_CHANNEL,
+  WINDOW_BEHAVIOR_WINDOWS_CLOSE_BEHAVIOR_REQUESTED_CHANNEL,
+  WINDOW_BEHAVIOR_WINDOWS_CLOSE_BEHAVIOR_SHOWN_CHANNEL,
+  type LinuxCloseBehavior,
+  type WindowsCloseBehavior,
+} from '../shared/windowBehavior.js';
+import { getDesktopCommandRegistry, registerBuiltinDesktopCommands } from './commands/index.js';
+import { registerRemoteCmdIpc } from './commands/remoteCmdIpc.js';
+import { resolvePreferredSystemLocale, resolveSystemLocale } from '../shared/locale.js';
+import {
+  isImDefaultSettingsChannel,
+  type ImDefaultSettingsChannel,
+} from '../shared/imDefaultSettings.js';
+import { parseImDefaultSettingsPatch } from './im/parseDefaultSettingsPatch.js';
+import {
+  SUBAGENT_MODEL_SETTINGS_DEFAULTS,
+  codexSpawnConfigChanged,
+  isValidSubagentModelIdInput,
+  normalizeSubagentModelId,
+  reconcileSubagentModelSettingsPatch,
+  type SubagentModelSettingsPatch,
+} from '../shared/subagentModelSettings.js';
+import { isBrowserOpenablePath } from '../shared/browserOpenableExts.js';
+import {
+  getClientEndpoint,
+  getClientEndpointForRealm,
+  initClientEndpoints,
+  registerClientEndpointsIpc,
+} from './clientEndpointsService.js';
+import {
+  applyAppearanceToWindow,
+  applyAppearanceToWindows,
+  getPersistedWindowZoom,
+  installWindowZoomRestoration,
+  registerAppearanceSettingsIpc,
+  updatePersistedWindowZoom,
+} from './appearance-settings-ipc.js';
+import { applyDockIcon } from './app-icon.js';
+import {
+  initModelAccess,
+  noteManualXdKeySaved,
+  noteManualXdKeyRemoved,
+  refreshXdGatewayModels,
+} from './model-access/index.js';
+import { effectiveXdGatewayBaseUrl } from './model-access/effectiveEndpoint.js';
+import { withCindyGatewayKeyRejectionReport, noteCindyGatewayKeyReplaced } from './model-access/gatewayKeyRejection.js';
+import { isLocalDbOwnerCurrent } from './appSessionPolicy.js';
+import { getAppCapabilities, requireAppCapability } from './appCapabilities.js';
+import {
+  activeOwnerScopeKey,
+  beginAppSessionBoundary,
+  getActiveAppSession,
+  getActiveDataOwnerPushStamp,
+  isAppSessionBoundaryPending,
+  ownerScopedUserDataPath,
+  setAppSessionCommitBoundaryHook,
+} from './appSessionState.js';
+import {
+  resolveNewMakerMenuCommand,
+  type ApplicationMenuCommand,
+} from '../shared/applicationMenuCommands.js';
+import {
+  comboToElectronAccelerator,
+  matchesElectronInput,
+  type AppShortcutId,
+} from '../shared/appShortcuts.js';
+import {
+  getAppShortcutStore,
+  isAppShortcutRecordingActive,
+  registerAppShortcutIpc,
+  subscribeAppShortcutRecording,
+} from './app-shortcuts/index.js';
+import { installNewMakerWindowShortcut } from './app-shortcuts/new-maker-window-shortcut.js';
+import { registerLayoutIpc } from './layout/index.js';
+import {
+  getGhostCindySlot,
+  getGhostManager,
+  getGhostSessionActivityTracker,
+  interruptGhostCallsForAccountBoundary,
+  reconcileGhostOauthAccountsForActiveOwner,
+  refreshGhostLocalization,
+  refreshPluginUsageBindings,
+  registerGhostIpc,
+  setRemotePluginManagementServices,
+  runStableOwnerPostCommitTask,
+  setGhostNodeRuntimeStartAttemptContextReader,
+  suspendAllGhosts,
+  waitForGhostMutations,
+  getGhostBrowserExtensionSlot,
+  screenGhostControlPoint,
+  resolveGhostControlPointPlugin,
+  diagnoseScheduleHookPluginForActiveOwner,
+  getLiveScreenHost,
+} from './cindy-brain/index.js';
+import { setCodexImageAuthBinding } from './cindy-brain/codexImageAuthBinding.js';
+import { configureMailAttachmentHost } from './cindy-brain/mailAttachmentUpload.js';
+import { writeTempFile, materializeDirectSendOssAttachments } from './maker-ipc/normalizeAttachments.js';
+import { listActiveClaudeBackgroundActivitySessions } from './maker-host/claude-session-background-activity.js';
+import { registerRelaunchBusyActivityIpc } from './relaunchBusyActivityIpc.js';
+import { describeRelaunchTurns } from './relaunchTurnFacts.js';
+import { getGhostSetupChangeBus } from './cindy-brain/ghostSetupChangeBus.js';
+import { getGhostSetupInteractionBridge } from './cindy-brain/ghostSetupInteractionBridge.js';
+const registerPluginMarketIpc = (..._a: unknown[]): void => {};
+const syncDefaultMarketPlugins = async (..._a: unknown[]): Promise<'completed'> => 'completed';
+const refreshForegroundMarketPlugins = async (..._a: unknown[]): Promise<'completed'> => 'completed';
+const getPluginMarketService = (): any => null;
+const installLocalPluginShare = async (..._a: unknown[]): Promise<any> => { throw new Error('Market removed'); };
+import { StableOwnerPostCommitStep } from './stableOwnerPostCommit.js';
+const registerPluginContributionsIpc = (..._a: unknown[]): void => {};
+const registerPluginPublisherIpc = (..._a: unknown[]): void => {};
 import { findCindyFileInArgv } from './cindy-brain/argv.js';
 import { handleIncomingCindyFile } from './cindy-brain/openFileInstall.js';
 import { registerCindyFileAssociation } from './cindy-brain/fileAssociation.js';
-import { runPluginStorageSmoke } from './smoke/pluginStorageSmoke.js';
+const runPluginStorageSmoke = async (..._a: unknown[]): Promise<any> => { throw new Error('Removed'); };
 import { runComputerUseSmokeIfRequested } from './smoke/computerUseSmoke.js';
 import { getResolvedMainLocale, setMainLocale, t } from './i18n.js';
 import { requireObject, requireString, throwIpcError } from './utils/ipcValidate.js';
@@ -55,19 +1205,6 @@ function hostDelegation(): HostDelegationConfig | null {
   return hostDelegationConfig;
 }
 
-
-// Removed Phase 2B market / usage / cloud companion no-op stubs.
-const flushPluginUsageLifecycle = async (): Promise<void> => {};
-const companionAvatarCache: any = { clear: () => {}, get: () => null, dispose: () => {} };
-const registerPluginMarketIpc = (..._a: unknown[]): void => {};
-const syncDefaultMarketPlugins = async (..._a: unknown[]): Promise<void> => {};
-const refreshForegroundMarketPlugins = async (..._a: unknown[]): Promise<void> => {};
-const getPluginMarketService = (): any => null;
-const installLocalPluginShare = async (..._a: unknown[]): Promise<any> => { throw new Error('Market removed'); };
-const registerPluginContributionsIpc = (..._a: unknown[]): void => {};
-const registerPluginPublisherIpc = (..._a: unknown[]): void => {};
-class SkillhubMarketService { constructor(..._a: unknown[]) {} }
-const skillhubAutoSyncService: any = { cancelInFlight: () => {}, runOnceAfterLogin: async () => {}, dispose: () => {} };
 
 const hostClientMode = hostDelegation() !== null;
 if (hostClientMode) {
@@ -2727,8 +3864,146 @@ if (
   })
 ) {
   const realUserDataDir = app.getPath('userData');
-  const lockScopeDir =
-    null;
+  const lockScopeDir = resolveSingleInstanceLockUserDataDir({
+    isPackaged: app.isPackaged,
+    userDataDir: realUserDataDir,
+  });
+  let gotTheLock: boolean;
+  if (lockScopeDir === realUserDataDir) {
+    gotTheLock = app.requestSingleInstanceLock();
+  } else {
+    // Electron 没有自定义锁作用域的 API:锁文件 / socket 按调用时刻的 userData
+    // 路径生成。这里在同步窗口内临时切换 userData 再还原——主进程单线程,中间
+    // 不会有其它 JS 观察到临时值;锁建立后内部通道与 userData 后续取值无关。
+    fs.mkdirSync(lockScopeDir, { recursive: true });
+    app.setPath('userData', lockScopeDir);
+    try {
+      gotTheLock = app.requestSingleInstanceLock();
+    } finally {
+      app.setPath('userData', realUserDataDir);
+    }
+  }
+  if (!gotTheLock) {
+    markDesktopDevStartupFailed(
+      'SINGLE_INSTANCE_OWNED',
+      'Another Cindy instance already owns this single-instance lock scope.',
+      { userDataDir: realUserDataDir, lockScopeDir },
+    );
+    app.quit();
+  } else {
+    app.on('second-instance', (_event, argv) => {
+      // Windows: 用户点 cindy://(或历史 xdt-maker://)链接 / 右键 "通过 Cindy 打开" 时,
+      // OS 会再起一个本 app 实例; 单例锁把它 redirect 成 second-instance 事件,
+      // URL 或 --open-folder 参数都在 argv 里。macOS 不走这个路径(走 open-url),
+      // Linux 由 .desktop 决定。
+      //
+      // 两类入口互斥 (else if):argv 在现实里只会有其一,但如果手工命令行同时
+      // 给了两种,优先 deep link URL (历史语义先行,xdt-maker:// 比 --open-folder
+      // 早一个版本上线),避免双 dispatch / 双 navigate 让 renderer 看到一闪而过
+      // 的中间态。
+      const url = findDeepLinkInArgv(argv);
+      if (url) {
+        redactConsumedDeepLinkInArgv(argv, url);
+        handleIncomingDeepLink(url, 'second-instance');
+      } else {
+        const openFolder = findOpenFolderInArgv(argv);
+        if (openFolder) {
+          handleIncomingOpenFolder(openFolder, 'second-instance');
+        } else {
+          // 双击已关联的 .cindy(Windows):装入 + 停靠。
+          const openShareFile = findOpenShareFileInArgv(argv);
+          if (openShareFile) {
+            handleIncomingShareFile(openShareFile, 'second-instance');
+          } else {
+            const cindyFile = findCindyFileInArgv(argv);
+            if (cindyFile) void handleIncomingCindyFile(cindyFile, 'second-instance');
+          }
+        }
+      }
+      // 端点清单阻断期间(startupWindowCreationAllowed=false)禁止建窗:
+      // 否则 preload 的模块级 sendSync 找不到 handler 直接白屏,且窗口会带着
+      // 烘焙端点绕过"拉不到清单不放行"的阻断语义。deep-link 分发不受影响
+      // (deepLink 只向已有窗口投递/排队,不建窗)。
+      if (startupWindowCreationAllowed && !focusMainWindow()) {
+        createWindow();
+      }
+    });
+  }
+}
+
+if (
+  app.hasSingleInstanceLock() ||
+  (null === null &&
+    !shouldRequestSingleInstanceLock({
+      isPackaged: app.isPackaged,
+      schedulerPassive: process.env.XDT_SCHEDULER_PASSIVE === '1',
+    }))
+)
+  void 0;
+
+// 冷启动 argv 扫描 — Windows 上首次点链接 / 右键 "通过 Cindy 打开" 启动 app
+// 时, URL 或 --open-folder 在 process.argv 末尾。macOS deep link 走 open-url
+// (已在上面 attach), 这里扫到也不会重复 dispatch; --open-folder 是 Windows-only
+// 入口 (mac 走 LSItemContentTypes / open-file 事件), 也不会在 mac argv 出现。
+//
+// 同 second-instance:两类入口互斥, 优先 deep link URL。
+if (process.platform !== 'darwin') {
+  const coldStartUrl = findDeepLinkInArgv(process.argv);
+  if (coldStartUrl) {
+    redactConsumedDeepLinkInArgv(process.argv, coldStartUrl);
+    handleIncomingDeepLink(coldStartUrl, 'cold-start-argv');
+  } else {
+    const coldStartOpenFolder = findOpenFolderInArgv(process.argv);
+    if (coldStartOpenFolder) {
+      handleIncomingOpenFolder(coldStartOpenFolder, 'cold-start-argv');
+    } else {
+      // 双击已关联的 .cindy 冷启动(Windows):装入发生在窗口创建前,首帧
+      // listSync 即含新意识,面板第一帧就位(规则 7)。
+      const coldStartShareFile = findOpenShareFileInArgv(process.argv);
+      if (coldStartShareFile) {
+        handleIncomingShareFile(coldStartShareFile, 'cold-start-argv');
+      } else {
+        const coldStartCindy = findCindyFileInArgv(process.argv);
+        if (coldStartCindy) void handleIncomingCindyFile(coldStartCindy, 'cold-start-argv');
+      }
+    }
+  }
+}
+
+// 启动时尝试自注册 Windows 右键菜单(显示文案走 BRAND_NAME)。fire-and-forget,
+// 完全不阻塞启动流程;失败仅 warn log。详见 folderContextMenu.ts 模块头注释。
+//
+// 位置在 single-instance 锁之后,但 app.quit() 不中止顶层同步代码,第二实例
+// (gotTheLock=false)仍会执行到这里——三个自愈都是幂等 + 全吞错,重复执行无害,
+// 不为此加门控。
+if (app.isPackaged) {
+  void registerFolderContextMenu();
+  // Windows .cindy 文件关联自注册(双击装入意识)。同款 best-effort 口径。
+  registerCindyFileAssociation();
+  // 品牌改名快捷方式自愈(XDMaker.lnk → Cindy.lnk;差量更新不重跑安装器,
+  // 存量用户靠这里换名)。同款 best-effort 口径,详见模块头注释。
+  void healWindowsShortcuts();
+}
+
+const createWindow = () => {
+  let resourceUsagePrewarmTimer: ReturnType<typeof setTimeout> | null = null;
+  const platformOptions =
+    process.platform === 'darwin'
+      ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 12, y: 16 } }
+      : { frame: false };
+
+  // 首次点击是否透传给页面。默认 true(swallow=不透传),等价于 Electron macOS
+  // acceptFirstMouse 默认值;用户在 Settings → 窗口行为里可关掉。macOS 上
+  // acceptFirstMouse 是 Cocoa 级参数,只在窗口创建时读一次,所以从 userData
+  // 落盘文件读取(renderer 每次改动都会 IPC 同步落盘),用户切完开关需要重启
+  // 应用 macOS 侧才生效。Windows 上此参数是 no-op(Chromium 忽略),Windows 侧
+  // 效果由 renderer 的 swallowActivationClick DOM adapter 承接,即时生效。
+  const swallowActivationClick = readWindowBehaviorSettings().swallowActivationClick;
+
+  // Windows uses the renderer theme-mode mirror before the first BrowserWindow exists;
+  // missing/invalid mirrors and other platforms keep the native OS-theme fallback.
+  // mac:创建期即透明底+sidebar 材质(Electron setBackgroundColor 运行时改 alpha 不可靠,是 vibrancy 不透壁纸的根因;非 CINDY 皮肤 body 不透明会自然盖住,视觉无影响)
+  const persistedTheme = process.platform === 'win32' ? readWindowThemeSnapshot() : null;
   const isDark =
     process.platform === 'win32'
       ? resolveAppThemeIsDark(
@@ -2847,7 +4122,7 @@ if (
   });
   // Main-window close policy is explicit because hidden utility windows (for
   // example the prewarmed global voice overlay) can keep the process alive.
-  const makeTestWindow = { handleClose: () => false, shouldIgnore: () => false, onWindowReady: () => {}, dispose: () => {}, isTestWindow: () => false, beforeShow: () => {}, interceptWillNavigate: () => false, interceptWindowOpen: () => false, handleDidFinishLoad: () => {} };
+  const makeTestWindow = { close: (_e?: unknown) => false, ready: () => {}, handleClose: () => false, shouldIgnore: () => false, onWindowReady: () => {}, dispose: () => {}, isTestWindow: () => false, beforeShow: () => {}, interceptWillNavigate: () => false, interceptWindowOpen: () => false, handleDidFinishLoad: () => {} };
   mainWindow.on('close', (event) => {
     if (isQuitting) return;
     if (makeTestWindow.close(event)) return;

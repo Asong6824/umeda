@@ -1,3 +1,4 @@
+const isCindyMakeFamilySource = (..._a: unknown[]): boolean => false;
 /**
  * mainListModel — 主列表混排模型(sidebar-redesign D 期)。
  * ---------------------------------------------------------------------------

@@ -18,7 +18,7 @@
  */
 import crypto from 'node:crypto';
 
-import type { DesktopAuthorizationPoll } from '@cindy/auth-client';
+import type { DesktopAuthorizationPoll } from '@cindy/maker-shared/local-auth-types';
 
 import type { AuthLoopbackResult } from './authLoopbackCallback';
 
@@ -99,6 +99,7 @@ export function mapDesktopAuthorizationPoll(
     case 'expired':
       return { error: 'INVALID_AUTH_CODE' };
   }
+  return null;
 }
 
 /**

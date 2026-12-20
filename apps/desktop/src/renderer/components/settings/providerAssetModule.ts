@@ -1,10 +1,13 @@
+type BillingSubscription = any;
+type BillingCatalogOffer = any;
+const BILLING_SUBSCRIPTION_PURCHASE_BLOCKING_STATUSES: readonly string[] = [];
+const isSupportedPurchaseOption = (..._a: unknown[]): boolean => false;
 /**
  * Cindy AI 账户区：个人信用余额与企业/本机 Gateway 的周期额度分开呈现。
  * 个人计费权限不因展示企业额度而扩大；没有查询结果时明确区分加载和暂不可用，
  * 不隐藏恢复入口，也不编造零余额。购买/升级仍沿用个人账本的既有权限与决策。
  */
 
-type BillingCatalog = any; type BillingProduct = any; type BillingOffer = any; type BillingSubscriptionOption = any;
 type BillingCatalog = any; type BillingProduct = any; type BillingOffer = any; type BillingSubscriptionOption = any;
 import type { ModelAccessStatus } from '../../../shared/modelAccess';
 const canPurchase = (..._a: unknown[]) => false; const isOfferAvailable = (..._a: unknown[]) => false; const isSubscriptionPurchaseSupported = (..._a: unknown[]) => false;
@@ -90,15 +93,15 @@ export function canUpgradeBillingPlan(
   const provider = subscription.provider;
   if (!provider) return false;
 
-  return catalog.products.some((product) => {
+  return catalog.products.some((product: any) => {
     if (product.kind !== 'SUBSCRIPTION') return false;
     if (product.level == null || product.level <= current.product.level) return false;
-    return product.offers.some((offer) => {
+    return product.offers.some((offer: any) => {
       if (offer.interval !== current.offer.interval) return false;
       if (offer.code === current.offer.code) return false;
       if (!catalogOfferPurchasable(offer)) return false;
       return offer.purchaseOptions.some(
-        (option) =>
+        (option: any) =>
           option.provider === provider && isSupportedPurchaseOption(option, 'SUBSCRIPTION'),
       );
     });

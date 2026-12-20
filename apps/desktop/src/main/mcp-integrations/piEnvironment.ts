@@ -1,3 +1,5 @@
+const CINDY_MAKE_MCP_SERVER_NAME = '__removed_make__';
+const isCindyMakeVendorOptions = (..._a: unknown[]): boolean => false;
 /**
  * piEnvironment —— pi agent 的 MCP 环境准备(desktop host 侧)。
  *

@@ -55,7 +55,7 @@ function CompanionHeaderContent({ nativeHeader, resource, deviceId, deviceName, 
   const focused = useIsFocused();
   // A cloud companion is one teammate wherever it runs: name its main computer and offer to change it.
   const cloud = useCloudCompanionHome(true);
-  const homed = cloud.supported && cloud.actors.some(actor => actor.kind === 'bot' && actor.externalId === resource.ref.id && actor.homeDeviceId === deviceId);
+  const homed = cloud.supported && cloud.actors.some((actor: any) => actor.kind === 'bot' && actor.externalId === resource.ref.id && actor.homeDeviceId === deviceId);
   const [homeSheet, setHomeSheet] = useState(false);
   const [profile, setProfile] = useState(false);
   const [glance, setGlance] = useState(false);

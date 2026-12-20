@@ -1,3 +1,5 @@
+const CINDY_MAKE_MCP_SERVER_NAME = '__removed_make__';
+const isCindyMakeVendorOptions = (..._a: unknown[]): boolean => false;
 /**
  * codexEnvironment — 把 Cindy MCP providers 暴露成 codex spawn 时用的
  * extraArgs (-c flags) + extraEnv (LIZI_MCP_TOKEN)。

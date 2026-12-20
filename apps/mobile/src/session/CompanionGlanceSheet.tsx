@@ -162,8 +162,8 @@ function Computers({ botId, deviceId, deviceName, online, cloudHome, onOpenCindy
   const copies = useMemo(() => {
     if (cloudHome || botId !== CINDY_BOT_ID) return [];
     return readRemoteCollectionCache(`${user?.id ?? ''}:${accountGeneration}`, 'teammates')
-      .filter(row => row.item.ref.kind === 'bot' && row.item.ref.id === CINDY_BOT_ID && row.host.deviceId !== deviceId)
-      .map(row => ({ row, online: remoteResourceConnectionState(status, getPresenceAvailability(row.host.deviceId)) === true }));
+      .filter((row: any) => row.item.ref.kind === 'bot' && row.item.ref.id === CINDY_BOT_ID && row.host.deviceId !== deviceId)
+      .map((row: any) => ({ row, online: remoteResourceConnectionState(status, getPresenceAvailability(row.host.deviceId)) === true }));
   }, [accountGeneration, botId, cloudHome, deviceId, getPresenceAvailability, presenceVersion, status, user?.id]);
   const onlineCopies = copies.filter(copy => copy.online);
   const offlineCopies = copies.filter(copy => !copy.online);
@@ -329,11 +329,11 @@ function Activity({ botId, deviceId, deviceName, sessionId, online, onOpenTask }
   const cloud = useCloudCompanionHome(false);
   const hosts = new Map([[deviceId, deviceName]]);
   // The same teammate identity rules as Home determine which known computers contribute.
-  const cloudIds = new Set(cloud.actors.filter(actor => actor.kind === 'bot').map(actor => actor.externalId));
-  const cindyIds = new Set(cloud.cindyIds);
-  const target = taskTeammateKey(botId, deviceId, cloudIds, cindyIds);
+  const cloudIds = new Set<string>(cloud.actors.filter((actor: any) => actor.kind === 'bot').map((actor: any) => actor.externalId));
+  const cindyIds = new Set<string>(cloud.cindyIds);
+  const target = taskTeammateKey(botId, deviceId, cloudIds as ReadonlySet<string>, cindyIds);
   for (const row of readRemoteCollectionCache(`${user?.id ?? ''}:${accountGeneration}`, 'teammates')) {
-    if (row.item.ref.kind === 'bot' && taskTeammateKey(row.item.ref.id, row.host.deviceId, cloudIds, cindyIds) === target)
+    if (row.item.ref.kind === 'bot' && taskTeammateKey(row.item.ref.id, row.host.deviceId, cloudIds as ReadonlySet<string>, cindyIds) === target)
       hosts.set(row.host.deviceId, row.host.deviceName);
   }
   const [snapshots, setSnapshots] = useState<Record<string, RemoteSession[]>>({});
@@ -342,18 +342,18 @@ function Activity({ botId, deviceId, deviceName, sessionId, online, onOpenTask }
   const hostIdsKey = JSON.stringify([...hosts.keys()]);
   const sessions = useMemo(() => {
     const visibleHosts = new Set(JSON.parse(hostIdsKey) as string[]);
-    return [...cached.filter(row => !snapshots[row.deviceLinkDeviceId ?? '']),
+    return [...cached.filter((row: any) => !snapshots[row.deviceLinkDeviceId ?? '']),
       ...Object.entries(snapshots).filter(([host]) => visibleHosts.has(host)).flatMap(([, rows]) => rows)];
   }, [cached, snapshots, hostIdsKey]);
   const tasks = useMemo(() => {
-    const cloudIds = new Set(cloud.actors.filter(actor => actor.kind === 'bot').map(actor => actor.externalId));
-    const cindyIds = new Set(cloud.cindyIds);
-    const target = taskTeammateKey(botId, deviceId, cloudIds, cindyIds);
+    const cloudIds = new Set<string>(cloud.actors.filter((actor: any) => actor.kind === 'bot').map((actor: any) => actor.externalId));
+    const cindyIds = new Set<string>(cloud.cindyIds);
+    const target = taskTeammateKey(botId, deviceId, cloudIds as ReadonlySet<string>, cindyIds);
     return sessions.filter(task => {
       const creator = task.taskTeammate?.id ?? (isTeammateTask(task) ? task.companion?.id : undefined);
       return task.id !== sessionId && task.orcaRole !== 'worker' && creator
         && (task.status === 'active' || task.status === 'archived')
-        && taskTeammateKey(creator, task.deviceLinkDeviceId ?? '', cloudIds, cindyIds) === target;
+        && taskTeammateKey(creator, task.deviceLinkDeviceId ?? '', cloudIds as ReadonlySet<string>, cindyIds) === target;
     }).sort((a, b) => Date.parse(getSessionListActivityAt(b) ?? '') - Date.parse(getSessionListActivityAt(a) ?? '')).slice(0, 30);
   }, [sessions, cloud.actors, cloud.cindyIds, botId, deviceId, sessionId]);
   const [allTasks, setAllTasks] = useState(false);
@@ -400,7 +400,7 @@ function TaskReader({ deviceId, deviceName, receive }: {
     void readTeammateTasks({ invoke, deviceId, deviceName, sessions: value, previous: remoteSessionStore.getHomeSessions(),
       scope: JSON.stringify([accountGeneration, connectionEpoch, deviceId]), status: 'all', limit: 200, current: () => !disposed,
     }).then(rows => {
-      if (!disposed) receive(deviceId, rows.map(row => ({ ...row, deviceLinkDeviceId: deviceId, deviceLinkDeviceName: deviceName })));
+      if (!disposed) receive(deviceId, rows.map((row: any) => ({ ...row, deviceLinkDeviceId: deviceId, deviceLinkDeviceName: deviceName })));
     }).catch(error => {
       if (!disposed && isAccessRevokedRemoteError(error)) receive(deviceId, []);
       // Other failures keep the last known same-account snapshot.

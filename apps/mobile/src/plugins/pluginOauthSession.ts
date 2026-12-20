@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { accountVaultKey } from "@cindy/auth-client";
+import { accountVaultKey } from "@cindy/maker-shared/local-auth-types";
 import {
   parsePluginOauthPeerIdentity,
   type PluginOauthAction,

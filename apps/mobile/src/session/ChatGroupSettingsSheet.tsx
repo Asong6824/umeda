@@ -555,22 +555,22 @@ function InviteBotsPage({ k, group, host, direct, visible, online, busy, avatar,
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [query, setQuery] = useState('');
-  const cloud = useCloudGroupCandidates(visible);
+  const cloud: any = useCloudGroupCandidates(visible);
   const computer = useHostTeammates(host, !direct && visible, query);
-  const local = direct ? [] : computer.rows.map(row => ({ id: row.item.ref.id, actorId: undefined as string | undefined,
+  const local = direct ? [] : computer.rows.map((row: any) => ({ id: row.item.ref.id, actorId: undefined as string | undefined,
     name: resolveRemoteText(row.item.display.title, i18n.language), avatar: row.item.display.avatar, avatarUrl: undefined as string | undefined }));
   // A computer also adds your teammates whose main computer is another one, by their stable external id.
-  const remote = cloud.rows.filter(row => direct || (row.externalId && row.homeDeviceId && row.homeDeviceId !== host.deviceId
-    && !local.some(item => item.id === row.externalId))).map(row => {
+  const remote = cloud.rows.filter((row: any) => direct || (row.externalId && row.homeDeviceId && row.homeDeviceId !== host.deviceId
+    && !local.some(item => item.id === row.externalId))).map((row: any) => {
     const image = chatMemberAvatar(row.avatar);
     return { id: direct ? row.id : row.externalId, actorId: row.id as string | undefined, name: row.name,
       avatar: botGroupMemberAvatar({ ...image, name: row.name, avatarColor: '' }), avatarUrl: image.avatarUrl };
   });
   const rows = [...local, ...remote];
   const inGroup = new Set(group.members.flatMap(member => [member.actorId, member.botId]));
-  const addable = rows.filter(row => !inGroup.has(row.id) && !(row.actorId && inGroup.has(row.actorId)));
+  const addable = rows.filter((row: any) => !inGroup.has(row.id) && !(row.actorId && inGroup.has(row.actorId)));
   const needle = query.trim().toLocaleLowerCase();
-  const shown = needle ? addable.filter(row => row.name.toLocaleLowerCase().includes(needle)) : addable;
+  const shown = needle ? addable.filter((row: any) => row.name.toLocaleLowerCase().includes(needle)) : addable;
   const loading = cloud.loading || (!direct && computer.loading);
   const failed = cloud.failed || (!direct && computer.failed);
   return <>

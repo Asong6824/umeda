@@ -1,3 +1,4 @@
+const billingApi: any = { getBalance: async () => null, listProducts: async () => [], getOverview: async () => null, createCheckout: async () => null, openPortal: async () => null };
 /**
  * useXdAssetPrimaryAction — 供应商页余额块右侧那颗 Black Pill。
  *
@@ -41,7 +42,7 @@ export function useXdAssetPrimaryAction(enabled: boolean): XdAssetPrimaryAction 
     void Promise.all([
       billingApi
         .getCurrentSubscription()
-        .then((res) => res.subscription)
+        .then((res: any) => res.subscription)
         .catch(() => null),
       billingApi.getCatalog().catch(() => null),
     ]).then(([subscription, catalog]) => {

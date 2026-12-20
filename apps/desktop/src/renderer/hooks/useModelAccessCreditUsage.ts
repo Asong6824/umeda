@@ -1,3 +1,4 @@
+const billingApi: any = { getBalance: async () => null, listProducts: async () => [], getOverview: async () => null, createCheckout: async () => null, openPortal: async () => null };
 /**
  * useModelAccessCreditUsage — 订阅当前账号的额度池账本
  * (订阅 / 充值 / 赠送三池的 remaining / used / total)。
@@ -99,7 +100,7 @@ export function useModelAccessCreditUsageResult(enabled: boolean) {
       setRequest({ accountId: dataOwnerId, loading: true });
       void billingApi
         .getCreditUsage()
-        .then((res) => {
+        .then((res: any) => {
           if (cancelled) return;
           if (!isCreditUsage(res)) return;
           cache = { accountId: dataOwnerId, cachedAt: Date.now(), usage: res };

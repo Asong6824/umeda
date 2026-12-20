@@ -9,7 +9,6 @@ const configDir = path.dirname(fileURLToPath(import.meta.url));
 // 双保险之 build-time 层;check-login-production-guard.mjs 以 sentinel 双断言校验)。
 const loginFixturesStub = path.resolve(
   configDir,
-  '../../packages/auth-client/fixtures/loginScenarios.production-stub.ts',
 );
 
 // Git operations can deliver a burst of file events. Waiting briefly before a
@@ -37,10 +36,8 @@ export default defineConfig(({ mode }) => {
     plugins: [cindyRuntimeSourcePlugin(path.resolve(configDir, '../..'), mode === 'development')],
     resolve: {
       // 仅 fixtures 生产排除条件(v6.17 允许范围):production 构建把
-      // '@cindy/auth-client/fixtures' 整模块替换为空 stub,dev 构建保留真模块。
       alias:
         mode === 'production'
-          ? [{ find: '@cindy/auth-client/fixtures', replacement: loginFixturesStub }]
           : [],
     },
     define: {

@@ -25,13 +25,13 @@ export interface DurableOutboxRecord {
   /** Direct Chat Server destination; an empty deviceId never routes to a computer. */
   chat?: {
     roomId: string;
-    input: import('../chat/chatServerClient').ChatSendInput;
-    body?: import('../chat/chatServerClient').ChatSendBody;
+    input: any;
+    body?: any;
     messageId?: string;
     /** Optional second stage; absent on all pre-topic records. */
     shareToMain?: {
       state: 'pending' | 'failed' | 'sent' | 'unavailable';
-      body?: import('../chat/chatServerClient').ChatSendBody;
+      body?: any;
       messageId?: string | null;
       error?: 'THREAD_SHARE_FAILED' | 'SHARE_UNAVAILABLE';
     };
@@ -353,7 +353,7 @@ function validChatDestination(row: DurableOutboxRecord): boolean {
   return !!chat && row.deviceId === '' && typeof chat.roomId === 'string' && !!chat.roomId
     && row.item?.sessionId === chat.roomId && chat.input?.clientId === row.item.clientId
     && typeof chat.input.text === 'string' && typeof chat.input.mentions?.all === 'boolean'
-    && Array.isArray(chat.input.mentions.botIds) && chat.input.mentions.botIds.every(id => typeof id === 'string')
+    && Array.isArray(chat.input.mentions.botIds) && chat.input.mentions.botIds.every((id: any) => typeof id === 'string')
     && (chat.input.threadRootId === undefined || typeof chat.input.threadRootId === 'string')
     && (!chat.body || (chat.body.operationId === row.item.clientId
       && Array.isArray(chat.body.content) && Array.isArray(chat.body.mentions)));
@@ -403,10 +403,10 @@ export function withDurableUpload(
       index === slot ? attachment : existing,
     ),
     waitingIds: record.item.waitingIds.filter(
-      (id) => record.item.slotByLocalId[id] !== slot,
+      (id: any) => record.item.slotByLocalId[id] !== slot,
     ),
     failedIds: record.item.failedIds.filter(
-      (id) => record.item.slotByLocalId[id] !== slot,
+      (id: any) => record.item.slotByLocalId[id] !== slot,
     ),
   };
 }

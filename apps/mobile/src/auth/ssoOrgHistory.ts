@@ -3,7 +3,7 @@ import {
   parseSsoOrgHistory,
   rememberSsoOrgIdentifier as mergeSsoOrgIdentifier,
   serializeSsoOrgHistory,
-} from "@cindy/auth-client";
+} from "@cindy/maker-shared/local-auth-types";
 
 const STORAGE_KEY = "cindy.mobile.auth.sso-org-history.v1";
 

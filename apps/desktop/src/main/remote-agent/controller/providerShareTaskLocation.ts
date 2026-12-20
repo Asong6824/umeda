@@ -114,7 +114,7 @@ export async function authorizeSharedTaskExecutor(
   const value = await (saved ? allocateShareAvailability(shareId, sessionId, agentKind, model)
     : remoteAgentInvoker(ownerRoute, remoteBackgroundInvoke)([{
       op: 'allocate', sessionId, agentKind, model, preferredExecutorDeviceId: deviceId,
-    }])).catch(error => {
+    }])).catch((error: any) => {
     signal?.throwIfAborted();
     if (error instanceof Error && sharedTaskRecoveryReason(error.message)) throw error;
     throw sharedTaskRecoveryError('allocation', sharedTaskFailureReason(error), error);

@@ -24,7 +24,7 @@ import { Text } from '@/components/AppText';
 import { useDelayedConnectionNotice } from '@/components/ConnectionNoticeOverlay';
 import { mobileInteractionStyles } from '@/components/mobileInteractionStyles';
 import { RemoteCompanionAvatar } from '@/components/RemoteCompanionAvatar';
-const CLOUD_ROW_REVISION = 0;
+const CLOUD_ROW_REVISION = "0";
 const cloudActorForRow = (..._a: unknown[]): any => null;
 const cloudCompanionRows = (..._a: unknown[]): any[] => [];
 const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });

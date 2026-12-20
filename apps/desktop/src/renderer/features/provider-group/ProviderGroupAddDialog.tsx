@@ -124,7 +124,7 @@ export function ProviderGroupAddDialog({
 
   return (
     <>
-      <ProviderShareDialog open onOpenChange={(open) => { if (!open) onClose(); }} busy={saving} maxWidth={520} testId="provider-group-add-dialog">
+      <ProviderShareDialog open onOpenChange={(open: any) => { if (!open) onClose(); }} busy={saving} maxWidth={520} testId="provider-group-add-dialog">
         <ProviderShareDialogTitle>{t('providerGroup.add.title', { provider: providerName })}</ProviderShareDialogTitle>
         <div className="mt-4">
           <SegmentedControl

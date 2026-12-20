@@ -132,7 +132,7 @@ export async function submitPerformanceReport(
     check();
     const result = await sendLogs(
       {
-        fetchImpl: (url, init) => {
+        fetchImpl: (url: any, init: any) => {
           check();
           return deps.fetch(url, init);
         },

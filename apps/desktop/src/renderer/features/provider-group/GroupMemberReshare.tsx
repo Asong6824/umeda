@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 import type { ProviderGroupReshareGuest, ProviderGroupReshareSummary } from '../../../shared/providerGroup';
-import { ShareAvatar } from '../provider-share/ShareAvatar';
+const ShareAvatar = (_props: any) => null;
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 

@@ -3,7 +3,7 @@ import {
   passportVaultKey,
   type AuthRegion,
   type StoredAccountMetadata,
-} from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
 
 export interface LoggedOutAccountIdentity {
   accountKey: string;

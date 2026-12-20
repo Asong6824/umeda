@@ -36,7 +36,7 @@ const onProviderShareHostChanged = (..._a: unknown[]) => () => {};
 const ownedProviderShareGuestAccess = (..._a: unknown[]): any => null;
 const providerShareGuestAccess = (..._a: unknown[]): any => null;
 const verifyProviderShareMemberGeneration = (..._a: unknown[]): boolean => false;
-const applyProviderShareDelegation = (..._a: unknown[]) => {};
+const applyProviderShareDelegation = async (..._a: unknown[]): Promise<any> => ({ ok: false });
 const clearProviderShareDelegations = (..._a: unknown[]) => {};
 const delegatedProviderShareGuestAccess = (..._a: unknown[]): any => null;
 const delegatedProviderShareLeases = (..._a: unknown[]): any[] => [];
@@ -45,16 +45,16 @@ const delegatedProviderShareReceiptAuthority = (..._a: unknown[]): any => null;
 const delegatedProviderShareSessionAllowed = (..._a: unknown[]): boolean => false;
 const delegatedProviderShareTaskAccess = (..._a: unknown[]): any => null;
 const invalidateProviderShareDelegation = (..._a: unknown[]) => {};
-const revokeDelegatedProviderShareGuest = (..._a: unknown[]) => {};
-const checkProviderShareDelegation = async (..._a: unknown[]): Promise<any> => null;
-const clearProviderShareDelegationChecks = (..._a: unknown[]) => {};
+const revokeDelegatedProviderShareGuest = (..._a: unknown[]): boolean => false;
+const checkProviderShareDelegation = (..._a: unknown[]): any => Promise.resolve(null);
+const clearProviderShareDelegationChecks = (..._a: unknown[]): any => Promise.resolve();
 const grantProviderShareDelegation = async (..._a: unknown[]): Promise<any> => null;
 const providerShareOwnerKey = (..._a: unknown[]): string => '';
 const revokeProviderShareDelegation = async (..._a: unknown[]): Promise<any> => null;
 const startProviderShareDelegationRechecks = (..._a: unknown[]) => () => {};
 import { remoteModelAccess } from '../../device-link/remoteModelAccess.js';
 const handleProviderShareReshare = async (..._a: unknown[]): Promise<any> => null;
-const providerShareReshareAllows = (..._a: unknown[]): boolean => false;
+const providerShareReshareAllows = async (..._a: unknown[]): Promise<boolean> => false;
 import { createProviderGroupGuestRelay } from '../../provider-group/guestRelay.js';
 const providerGroupReshare: any = { start: () => {}, stop: () => {}, sync: async () => {}, refresh: async () => {}, notifyChanged: () => {}, handleHostChanged: () => {}, handleGroupChanged: () => {} };
 import { getProviderGroupOwnerScope, hasProviderGroupContinuityHandler } from '../../provider-group/runtime.js';
@@ -67,8 +67,8 @@ import { getSessionProvider } from '../../maker-host/session-provider-store.js';
 import { remoteAgentPollerFor } from '../controller/service';
 import { RemoteAgentRunClient, type RemoteAgentInvoke } from '../controller/runClient.js';
 type ProviderShareDirectReceiptRoute = any;
-const getProviderShareUsageStore = (): any => null;
-const installProviderShareUsageStore = (..._a: unknown[]) => {};
+const getProviderShareUsageStore = (): any => ({ listPendingMemberCleanup: () => [], rememberMemberCleanupScopes: () => {}, clearMemberCleanup: () => {}, record: () => {}, flush: async () => {}, summary: () => null, dispose: () => {} });
+const installProviderShareUsageStore = (..._a: unknown[]): any => ({ listPendingMemberCleanup: () => [] as any[], rememberMemberCleanupScopes: () => {}, clearMemberCleanup: () => {}, record: () => {}, flush: async () => {}, summary: () => null, dispose: () => {}, clearMemberCleanupScopes: () => {}, markMemberCleanupDone: () => {} });
 import { currentProviderPartyUsageStore, flushProviderPartyUsage } from '../../usage/providerPartyUsageStore.js';
 import { onDeviceLinkSettingChanged, readDeviceLinkSettings } from '../../device-link/settings-store.js';
 import { readTurnUsageResetAt } from '../../goal-host/usageLimit.js';
@@ -206,7 +206,7 @@ export function createProviderShareMemberPurger(options: {
           throw new Error('Provider share cleanup owner changed');
         }
       };
-      const pending = usage.listPendingMemberCleanup(ownerScope, ownerDeviceId).filter((member) =>
+      const pending = usage.listPendingMemberCleanup(ownerScope, ownerDeviceId).filter((member: any) =>
         match(providerShareGuestPeer(member.shareId, member.memberId, 'membership-cleanup')));
       const belongs = (controller: string, member: typeof pending[number]) => {
         const peer = parseProviderSharePeer(controller);
@@ -214,7 +214,7 @@ export function createProviderShareMemberPurger(options: {
       };
       // A delayed duplicate purge must not delete a newly admitted incarnation.
       const guarded = (controller: string) => match(controller)
-        && (pending.some((member) => belongs(controller, member)) || !options.hasAccess(controller));
+        && (pending.some((member: any) => belongs(controller, member)) || !options.hasAccess(controller));
       const indexFile = path.join(options.userDataDir, 'remote-agent', 'guest-sessions.json');
       const readIndex = async (): Promise<Array<Record<string, unknown>>> => {
         let raw: string;
@@ -252,9 +252,9 @@ export function createProviderShareMemberPurger(options: {
       // be retried after an O restart without reviving the old relay tombstone.
       const directoryKey = (scope: string) => createHash('sha256').update(scope).digest('hex').slice(0, 16);
       const scopes = usage.listPendingMemberCleanup(ownerScope, ownerDeviceId)
-        .filter((member) => pending.some((item) => item.shareId === member.shareId && item.memberId === member.memberId
+        .filter((member: any) => pending.some((item: any) => item.shareId === member.shareId && item.memberId === member.memberId
           && item.joinedAt === member.joinedAt && item.present === member.present))
-        .flatMap((member) => member.cleanupScopes ?? []);
+        .flatMap((member: any) => member.cleanupScopes ?? []);
       for (const scope of scopes) {
         assertCurrent();
         const controllerKey = directoryKey(scope.controller);
@@ -318,7 +318,7 @@ export function installRemoteAgentHost(options: {
   });
   stopDelegationChecks = startProviderShareDelegationRechecks({
     leases: delegatedProviderShareLeases,
-    async check(first) {
+    async check(first: any) {
       const cloud = delegatedProviderShareLeases().find(item => item.peer === first.peer && item.sessionId === first.sessionId)?.lease.availability;
       if (cloud) {
         await prepareShareAvailability(first.peer);
@@ -331,7 +331,7 @@ export function installRemoteAgentHost(options: {
       return checkProviderShareDelegation({ shareId: peer.shareId, memberId: peer.memberId,
         guestDeviceId: peer.deviceId, executorDeviceId: deviceId }, first.lease.generation);
     },
-    invalidate: item => invalidateProviderShareDelegation(item.peer, item.sessionId, item.lease.nonce),
+    invalidate: (item: any) => invalidateProviderShareDelegation(item.peer, item.sessionId, item.lease.nonce),
   });
   const directRoutes = new Map<string, {
     shareId: string; memberId: string; guestDeviceId: string; executorDeviceId: string;
@@ -368,8 +368,8 @@ export function installRemoteAgentHost(options: {
     }
     const identity = { ownerScope: providerShareOwnerKey(), ownerDeviceId,
       shareId: peer.shareId, memberId: peer.memberId, guestDeviceId: peer.deviceId, sessionId };
-    const joinedAt = getProviderShareHostLoadedSnapshot()?.find((share) => share.shareId === peer.shareId)
-      ?.members.find((member) => member.memberId === peer.memberId)?.joinedAt;
+    const joinedAt = getProviderShareHostLoadedSnapshot()?.find((share: any) => share.shareId === peer.shareId)
+      ?.members.find((member: any) => member.memberId === peer.memberId)?.joinedAt;
     if (!joinedAt || !usage.memberGenerationReady(identity, joinedAt)) {
       throw new Error('[REMOTE_AGENT_UNAVAILABLE] Provider share membership cleanup is pending');
     }
@@ -386,7 +386,7 @@ export function installRemoteAgentHost(options: {
   const directTargetAllowed = (route: Pick<ProviderShareDirectReceiptRoute,
     'ownerScope' | 'ownerDeviceId' | 'shareId' | 'memberId' | 'guestDeviceId' | 'sessionId'
     | 'providerId' | 'executorDeviceId' | 'executorProviderId' | 'memberKey'>): boolean => {
-    if (readProviderGroup(route.providerId)?.members.some((member) => member.kind === 'device'
+    if (readProviderGroup(route.providerId)?.members.some((member: any) => member.kind === 'device'
       && member.key === route.memberKey && member.agentDeviceId === route.executorDeviceId
       && member.providerId === route.executorProviderId)) return true;
     const saved = usage.findDirectTaskLocation(route);
@@ -431,7 +431,7 @@ export function installRemoteAgentHost(options: {
     return route.ownerScope === providerShareOwnerKey() && route.ownerDeviceId === getSelfDeviceId()
       && route.expiresAt > Date.now() && settings.remoteControlEnabled
       && usage.memberGenerationReady(route, route.memberJoinedAt)
-      && usage.listActiveDirectReceiptRoutes(route.ownerScope).some((saved) => saved.ownerDeviceId === route.ownerDeviceId
+      && usage.listActiveDirectReceiptRoutes(route.ownerScope).some((saved: any) => saved.ownerDeviceId === route.ownerDeviceId
         && saved.shareId === route.shareId && saved.memberId === route.memberId && saved.guestDeviceId === route.guestDeviceId
         && saved.sessionId === route.sessionId && saved.executorDeviceId === route.executorDeviceId && saved.generation === route.generation)
       && !usage.pendingDirectCleanupFor(route.ownerScope, route)
@@ -493,7 +493,7 @@ export function installRemoteAgentHost(options: {
       throw new Error('Previous provider share task is pending deletion');
     }
     const memberJoinedAt = previous.memberJoinedAt ?? getProviderShareHostLoadedSnapshot()
-      ?.find((share) => share.shareId === previous.shareId)?.members.find((member) => member.memberId === previous.memberId)?.joinedAt;
+      ?.find((share: any) => share.shareId === previous.shareId)?.members.find((member: any) => member.memberId === previous.memberId)?.joinedAt;
     if (!memberJoinedAt) throw new Error('Previous provider share membership is unavailable');
     const granted = await grantProviderShareDelegation(delegation);
     const restored: ProviderShareDirectReceiptRoute = {
@@ -557,7 +557,7 @@ export function installRemoteAgentHost(options: {
     if (live && !targets.some((route) => route.generation === live.generation
       && route.executorDeviceId === live.executorDeviceId)) {
       targets.push({ ownerScope: providerShareOwnerKey(), ownerDeviceId: getSelfDeviceId() ?? '',
-        shareId: live.shareId, memberId: live.memberId, guestDeviceId: live.guestDeviceId,
+        shareId: live!.shareId, memberId: live.memberId, guestDeviceId: live.guestDeviceId,
         executorDeviceId: live.executorDeviceId, executorProviderId: live.providerId,
         providerId: live.groupProviderId, memberKey: live.memberKey, agentKind: live.agentKind,
         model: live.model, sessionId: live.sessionId, generation: live.generation,
@@ -641,10 +641,10 @@ export function installRemoteAgentHost(options: {
     if (peer?.role !== 'guest' || !self || !settings.remoteControlEnabled
       || settings.revokedControllers.includes(peer.deviceId) || !getProviderShareHostLoadedSnapshot()) return null;
     const saved = usage.listActiveDirectReceiptRoutes(providerShareOwnerKey())
-      .filter((route) => route.ownerDeviceId === self
+      .filter((route: any) => route.ownerDeviceId === self
         && route.shareId === peer.shareId && route.memberId === peer.memberId
         && route.guestDeviceId === peer.deviceId && route.sessionId === sessionId)
-      .reduce<(ReturnType<typeof usage.listActiveDirectReceiptRoutes>[number]) | null>((last, route) =>
+      .reduce<(ReturnType<typeof usage.listActiveDirectReceiptRoutes>[number]) | null>((last: any, route: any) =>
         !last || (last.createdAt ?? 0) <= (route.createdAt ?? 0) ? route : last, null);
     const access = ownedProviderShareGuestAccess(controller);
     if (!saved || saved.committedAt === undefined
@@ -675,8 +675,8 @@ export function installRemoteAgentHost(options: {
     try {
       type JournalRoute = ReturnType<typeof usage.listActiveDirectReceiptRoutes>[number];
       const rows = usage.listActiveDirectReceiptRoutes(providerShareOwnerKey())
-        .filter((route) => route.ownerDeviceId === self);
-      const routeOrder = new Map(rows.map((route, index) => [route, index]));
+        .filter((route: any) => route.ownerDeviceId === self);
+      const routeOrder = new Map(rows.map((route: any, index: any) => [route, index]));
       const sessionKey = (route: JournalRoute) => JSON.stringify([
         route.shareId, route.memberId, route.guestDeviceId, route.sessionId]);
       const pairKey = (route: JournalRoute) => JSON.stringify([
@@ -709,7 +709,7 @@ export function installRemoteAgentHost(options: {
           && directTargetAllowed(route);
       };
       const jobs = new Map<string, JournalRoute[]>();
-      for (const route of [...latestExecutor.values(), ...rows.filter((row) => row.committedAt === undefined)]) {
+      for (const route of [...latestExecutor.values(), ...rows.filter((row: any) => row.committedAt === undefined)]) {
         const key = pairKey(route);
         const group = jobs.get(key) ?? [];
         group.push(route);
@@ -724,7 +724,7 @@ export function installRemoteAgentHost(options: {
         if (route.committedAt === undefined && latestSession.get(sessionKey(route)) !== route) return;
         // A provisional grant may already have replaced M's old lease. Resolve
         // that generation first; old committed rows cannot clear its journal.
-        if (route.committedAt !== undefined && rows.some((candidate) =>
+        if (route.committedAt !== undefined && rows.some((candidate: any) =>
           candidate.committedAt === undefined && sessionKey(candidate) === sessionKey(route)
             && (candidate.createdAt ?? 0) >= (route.createdAt ?? 0))) return;
         if (route.committedAt === undefined) {
@@ -740,16 +740,16 @@ export function installRemoteAgentHost(options: {
                   route.guestDeviceId), route.sessionId]);
                 if (allocations.has(key)) { reconcileAfterAllocation = true; deferred = true; return; }
                 const current = usage.listActiveDirectReceiptRoutes(providerShareOwnerKey());
-                const pending = current.filter((candidate) => sessionKey(candidate) === sessionKey(route));
+                const pending = current.filter((candidate: any) => sessionKey(candidate) === sessionKey(route));
                 if (pending.at(-1)?.generation !== route.generation
-                  || !pending.some((candidate) => candidate.generation === previous.generation)
+                  || !pending.some((candidate: any) => candidate.generation === previous!.generation)
                   || !previousDirectRouteAllowed(previous)) { deferred = true; return; }
                 const restored = await restorePreviousDirectGrant(previous);
                 const live = directRoutes.get(key);
-                if (live?.generation === previous.generation) directRoutes.set(key, {
+                if (live?.generation === previous!.generation) directRoutes.set(key, {
                   ...live, generation: restored.generation, expiresAt: restored.expiresAt,
                 });
-                await retireDirectReceiptRoutes(pending.filter((candidate) =>
+                await retireDirectReceiptRoutes(pending.filter((candidate: any) =>
                   candidate.executorDeviceId === route.executorDeviceId));
                 recovered = true;
               });
@@ -760,7 +760,7 @@ export function installRemoteAgentHost(options: {
             }
             if (recovered || deferred) return;
             if (usage.listActiveDirectReceiptRoutes(providerShareOwnerKey())
-              .some((candidate) => candidate.generation !== route.generation
+              .some((candidate: any) => candidate.generation !== route.generation
                 && sessionKey(candidate) === sessionKey(route)
                 && (candidate.createdAt ?? 0) > (route.createdAt ?? 0))) {
               dropLiveDirectReceiptRoute(previous);
@@ -1012,7 +1012,7 @@ export function installRemoteAgentHost(options: {
         if (authority?.availability && sessionId) {
           void recordStandbyUsage({ shareId: peer.shareId, memberId: peer.memberId, guestDeviceId: peer.deviceId,
             sessionId, generation: authority.generation }, sample.samples).then(flushStandbyUsage)
-            .catch(error => log.warn('standby usage persistence/upload unavailable', { error: String(error) }));
+            .catch((error: any) => log.warn('standby usage persistence/upload unavailable', { error: String(error) }));
         } else if (authority && sessionId) {
           for (let i = 0; i < sample.samples.length; i += 64) {
             const usageId = randomUUID();
@@ -1068,7 +1068,7 @@ export function installRemoteAgentHost(options: {
               || current.location?.generation !== location.generation) {
               throw new Error('[REMOTE_AGENT_UNAVAILABLE] Provider share assignment changed');
             }
-            const routes = usage.listActiveDirectReceiptRoutes(identity.ownerScope).filter((route) =>
+            const routes = usage.listActiveDirectReceiptRoutes(identity.ownerScope).filter((route: any) =>
               route.ownerDeviceId === identity.ownerDeviceId && route.shareId === identity.shareId
               && route.memberId === identity.memberId && route.guestDeviceId === identity.guestDeviceId
               && route.sessionId === sessionId);
@@ -1113,7 +1113,7 @@ export function installRemoteAgentHost(options: {
         const preferred = location?.executorDeviceId ?? request.preferredExecutorDeviceId;
         // A live G→M task cannot be renewed on a newly selected M: its run and
         // reliable link remain on the original executor, including after O restarts.
-        if (preferred && !location && !group?.members.some((member) => member.kind === 'device'
+        if (preferred && !location && !group?.members.some((member: any) => member.kind === 'device'
           && member.agentDeviceId === preferred)) return unavailable('history');
         if (preferred && readDeviceLinkSettings().revokedControllers.includes(preferred)) return unavailable('denied');
         const retained = old && old.expiresAt > Date.now() && old.groupProviderId === access.providerId
@@ -1126,8 +1126,8 @@ export function installRemoteAgentHost(options: {
           memberKey: old.memberKey, sameAccount: true }
           : await groupRelay.plan({ kind: request.agentKind, model: request.model,
             providerId: access.providerId,
-            exclude: preferred ? new Set(group!.members.filter((member) => member.kind !== 'device'
-              || member.agentDeviceId !== preferred).map((member) => member.key)) : new Set(), reserve: true });
+            exclude: preferred ? new Set(group!.members.filter((member: any) => member.kind !== 'device'
+              || member.agentDeviceId !== preferred).map((member: any) => member.key)) : new Set(), reserve: true });
         if (!selected || !('sameAccount' in selected) || !selected.sameAccount
           || (preferred && selected.agentDeviceId !== preferred)) {
           if (selected && 'load' in selected) selected.load?.release();
@@ -1144,7 +1144,7 @@ export function installRemoteAgentHost(options: {
               || current.location?.generation !== generation
               || readDeviceLinkSettings().revokedControllers.includes(selected.agentDeviceId)
               || live.providerId !== access.providerId || !remoteModelAccess.allowsDelegatedExecution(live.providerId, request.model, live.memberId)
-              || (!location && !currentGroup?.members.some((member) => member.kind === 'device'
+              || (!location && !currentGroup?.members.some((member: any) => member.kind === 'device'
                 && member.key === selected.memberKey && member.agentDeviceId === selected.agentDeviceId
                 && member.providerId === selected.providerId))) {
               throw sharedTaskRecoveryError('authorization', 'denied');
@@ -1176,11 +1176,11 @@ export function installRemoteAgentHost(options: {
           const effectiveOld = directRoutes.get(routeKey) === old ? old : undefined;
           const effectiveRetained = !!(retained && effectiveOld && !cleaned);
           const previousReceipt = effectiveOld?.executorDeviceId === selected.agentDeviceId
-            ? usage.listActiveDirectReceiptRoutes(providerShareOwnerKey()).find((saved) =>
+            ? usage.listActiveDirectReceiptRoutes(providerShareOwnerKey()).find((saved: any) =>
               saved.ownerDeviceId === ownerDeviceId && saved.shareId === peer.shareId
               && saved.memberId === peer.memberId && saved.guestDeviceId === peer.deviceId
               && saved.sessionId === request.sessionId && saved.executorDeviceId === selected.agentDeviceId
-              && saved.generation === effectiveOld.generation && saved.committedAt !== undefined)
+              && saved.generation === effectiveOld!.generation && saved.committedAt !== undefined)
             : undefined;
           // The executor checks this server grant before installing a local
           // guest lease. Never lengthen its lease ahead of server confirmation.
@@ -1341,7 +1341,7 @@ export function installRemoteAgentHost(options: {
         try {
           const ownerScope = providerShareOwnerKey();
           const current = () => usage.listActiveDirectReceiptRoutes(ownerScope)
-            .filter((route) => route.ownerDeviceId === ownerDeviceId
+            .filter((route: any) => route.ownerDeviceId === ownerDeviceId
               && route.shareId === peer.shareId && route.memberId === peer.memberId
               && route.guestDeviceId === peer.deviceId && route.sessionId === request.sessionId);
           const candidate = current().at(-1);
@@ -1414,8 +1414,8 @@ export function installRemoteAgentHost(options: {
           // The guest's error is only a request to move its own task. It never
           // cools an executor or changes group health without an owner-side signal.
           const group = readProviderGroup(route.groupProviderId);
-          const exclude = new Set(group?.members.filter((member) => member.kind === 'device'
-            && member.agentDeviceId === route.executorDeviceId).map((member) => member.key) ?? [route.memberKey]);
+          const exclude = new Set(group?.members.filter((member: any) => member.kind === 'device'
+            && member.agentDeviceId === route.executorDeviceId).map((member: any) => member.key) ?? [route.memberKey]);
           const next = await groupRelay.plan({ kind: route.agentKind as 'claude-code' | 'codex' | 'pi' | 'antigravity',
             model: route.model, providerId: route.groupProviderId,
             exclude }).catch(() => null);
@@ -1451,11 +1451,11 @@ export function installRemoteAgentHost(options: {
           delegation.guestDeviceId, delegation.executorDeviceId]), async () => {
           if (directSwitchIssued.get(key) !== issued) return;
           const sameTaskRoutes = usage.listActiveDirectReceiptRoutes(ownerScope)
-            .filter((route) => route.ownerDeviceId === ownerDeviceId
+            .filter((route: any) => route.ownerDeviceId === ownerDeviceId
               && route.shareId === delegation.shareId && route.memberId === delegation.memberId
               && route.guestDeviceId === delegation.guestDeviceId && route.sessionId === sessionId);
           const routes = sameTaskRoutes
-            .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+            .sort((a: any, b: any) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
           const live = directRoutes.get(key);
           const location = directTaskContext(controller, sessionId).location;
           if ((live && (live.generation !== issued.generation

@@ -47,7 +47,7 @@ function CreateSheetContent({ visible, host, online, onClose, onClosed, onCreate
   const styles = useThemedStyles(makeStyles);
   const { invoke, openLink } = useDeviceLink();
   const teammates = useHostTeammates(host, visible);
-  const cloud = useCloudGroupCandidates(visible);
+  const cloud: any = useCloudGroupCandidates(visible);
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [nameError, setNameError] = useState(false);
@@ -62,18 +62,18 @@ function CreateSheetContent({ visible, host, online, onClose, onClosed, onCreate
     setName(''); setSelected([]); setNameError(false); setSubmitError(null);
   }, [visible]);
 
-  const local = orderedTeammates(teammates.rows, '', i18n.language).map(row => ({
+  const local = orderedTeammates(teammates.rows, '', i18n.language).map((row: any) => ({
     id: row.item.ref.id, name: resolveRemoteText(row.item.display.title, i18n.language),
     avatar: row.item.display.avatar, avatarUrl: undefined as string | undefined, deviceId: row.host.deviceId,
   }));
-  const localIds = new Set(local.map(row => row.id));
-  const candidates = [...local, ...cloud.rows.filter(row => row.externalId && row.homeDeviceId && row.homeDeviceId !== host?.deviceId && !localIds.has(row.externalId)).map(row => {
+  const localIds = new Set(local.map((row: any) => row.id));
+  const candidates = [...local, ...cloud.rows.filter((row: any) => row.externalId && row.homeDeviceId && row.homeDeviceId !== host?.deviceId && !localIds.has(row.externalId)).map((row: any) => {
     const avatar = chatMemberAvatar(row.avatar);
     return { id: row.externalId, name: row.name, avatar: botGroupMemberAvatar({ ...avatar, name: row.name, avatarColor: '' }),
       avatarUrl: avatar.avatarUrl, deviceId: row.homeDeviceId! };
   })];
   // Speaking order follows the list order, not the tap order.
-  const ordered = candidates.map(row => row.id).filter(botId => selected.includes(botId));
+  const ordered = candidates.map((row: any) => row.id).filter(botId => selected.includes(botId));
   const atLimit = ordered.length >= BOT_GROUP_MAX_MEMBERS;
   const dirty = !!name.trim() || selected.length > 0;
 

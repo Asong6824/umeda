@@ -16,13 +16,13 @@
 
 import { clearSharedTaskInvitationIntent, receiveSharedTaskInvitationIntent } from '@/device-link/sharedTaskInvitationIntent';
 const isProviderShareLinkPath = (..._a: unknown[]): boolean => false;
-const PROVIDER_SHARE_LINK_ROUTE = (..._a: unknown[]): any => null;
+const PROVIDER_SHARE_LINK_ROUTE = '/provider-share';
 const receiveProviderShareLinkIntent = (..._a: unknown[]): any => null;
 import { isRelayJoinPath, RELAY_JOIN_ROUTE, receiveRelayJoinIntent } from '@/device-link/relayJoinIntent';
 import { WECHAT_APP_ID, WECHAT_UNIVERSAL_LINK } from '@/config/env';
 import { isWechatSdkCallback } from '@/auth/wechatCallback';
 const isChatInviteLinkPath = (..._a: unknown[]): boolean => false;
-const receiveChatInviteLink = (..._a: unknown[]): any => null;
+const receiveChatInviteLink = (..._a: unknown[]): string => "";
 
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   try {

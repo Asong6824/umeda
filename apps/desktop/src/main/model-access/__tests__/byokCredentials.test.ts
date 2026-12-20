@@ -23,7 +23,7 @@ describe('BYOK live credential readers', () => {
       isExternalOrganizationByokUser({
         membershipKind: 'personal',
         orgId: null,
-        orgSlug: null,
+        // orgSlug: null,
         orgName: null,
       }),
     ).toBe(false);
@@ -31,7 +31,7 @@ describe('BYOK live credential readers', () => {
       isExternalOrganizationByokUser({
         membershipKind: 'org',
         orgId: 'org-xd',
-        orgSlug: 'xd',
+        // orgSlug: 'xd',
         orgName: 'XD',
       }),
     ).toBe(true);
@@ -39,7 +39,7 @@ describe('BYOK live credential readers', () => {
       isExternalOrganizationByokUser({
         membershipKind: 'org',
         orgId: null,
-        orgSlug: 'acme',
+        // orgSlug: 'acme',
         orgName: 'Acme',
       }),
     ).toBe(false);
@@ -47,7 +47,7 @@ describe('BYOK live credential readers', () => {
       isExternalOrganizationByokUser({
         membershipKind: 'org',
         orgId: 'org-acme',
-        orgSlug: 'acme',
+        // orgSlug: 'acme',
         orgName: 'Acme',
       }),
     ).toBe(true);

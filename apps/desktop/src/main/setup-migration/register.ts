@@ -209,9 +209,9 @@ function pluginSetupMissing(instanceKey: string): string[] | null {
   const assessment = getGhostSetupAssessment(instanceKey);
   if (assessment.state === 'ready') return null;
   const labels = assessment.groups.flatMap((group) =>
-    group.items.some((item) => item.state === 'satisfied')
+    group.items.some((item: any) => item.state === 'satisfied')
       ? []
-      : group.items.filter((item) => item.state !== 'satisfied').map((item) => item.label),
+      : group.items.filter((item: any) => item.state !== 'satisfied').map((item: any) => item.label),
   );
   return [...new Set(labels)];
 }
@@ -405,7 +405,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
       });
       return out;
     },
-    marketNames: async () => new Set((await market().listSources()).map((source) => source.name)),
+    marketNames: async () => new Set((await market().listSources()).map((source: any) => source.name)),
     localSkills: async () =>
       new Map(
         (await globalSkills()).map((skill) => [
@@ -419,8 +419,8 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
       const items = await getPluginRegistry().listPlugins(undefined, true);
       return new Map(
         items
-          .filter((item) => !item.essential)
-          .map((item) => [
+          .filter((item: any) => !item.essential)
+          .map((item: any) => [
             item.id,
             {
               enabled: item.effectiveEnabled,
@@ -468,8 +468,8 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
     }),
     settingsGroups: SETUP_SETTINGS_GROUPS,
     apply: {
-      marketNames: async () => new Set((await market().listSources()).map((source) => source.name)),
-      addMarketSource: async (source) => {
+      marketNames: async () => new Set((await market().listSources()).map((source: any) => source.name)),
+      addMarketSource: async (source: any) => {
         await market().addSource({
           source: source.url,
           ...(source.ref ? { ref: source.ref } : {}),
@@ -527,7 +527,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
     },
     readState: () => stateFile.read(),
     writeState: (next) => stateFile.writePatchAtomic(next, { preserveDefaults: true }),
-    checklistItemDone: (item) => {
+    checklistItemDone: (item: any) => {
       switch (item.kind) {
         case 'plugin-setup': {
           if (!item.ref || !listGhosts().some((ghost) => installedGhostStoragePart(ghost) === item.ref)) {
@@ -558,7 +558,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
       if (ghosts.length > 0) {
         const snapshot = await market().snapshot({ discoveryOnly: true });
         const defaults = new Set(
-          snapshot.items.filter((item) => item.defaultInstall).map((item) => item.ghostId),
+          snapshot.items.filter((item: any) => item.defaultInstall).map((item: any) => item.ghostId),
         );
         if (ghosts.some((ghost) => !defaults.has(ghost.manifest.id))) return false;
       }
@@ -578,7 +578,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
             name: ghost.manifest.name,
             version: ghost.manifest.version,
           })),
-          market: snapshot.items.map((item) => ({
+          market: snapshot.items.map((item: any) => ({
             pluginId: item.pluginId,
             ghostId: item.ghostId,
             ...(item.namespace !== undefined ? { namespace: item.namespace } : {}),
@@ -592,7 +592,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
       pluginSetupReady: (instanceKey) => getGhostSetupAssessment(instanceKey).state === 'ready',
       pluginHasUserSecrets: hasGhostUserSecretsForSetup,
       readMarketSources: async () =>
-        (await market().listSources()).map((summary) => ({ name: summary.name, source: summary.source })),
+        (await market().listSources()).map((summary: any) => ({ name: summary.name, source: summary.source })),
       readSkills: async (): Promise<SetupSnapshotSkill[]> =>
         (await globalSkills()).map((skill) => ({
           name: skill.registrySkillName ?? skill.name,
@@ -611,7 +611,7 @@ export function registerSetupMigration(options: RegisterSetupMigrationOptions): 
       isUserProvider,
       readBuiltinToolOverrides: async () => {
         const items = await getPluginRegistry().listPlugins(undefined, true);
-        return items.flatMap((item) => {
+        return items.flatMap((item: any) => {
           if (item.essential) return [];
           const override = item.globalOverride ?? item.userOverride;
           return override ? [{ id: item.id, enabled: override.enabled }] : [];

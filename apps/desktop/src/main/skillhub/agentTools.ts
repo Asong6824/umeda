@@ -65,7 +65,7 @@ export function createSkillhubAgentTools(deps: {
           query: request.query,
           catalogs: results.map((result, index) => result.status === 'fulfilled' ? {
             catalog_scope: scopes[index], ok: true,
-            skills: result.value.items.map((item) => ({
+            skills: result.value.items.map((item: any) => ({
               name: item.name, display_name: item.displayName, description: item.description,
               version: item.latestVersion, author: item.authorName,
               catalog_scope: scopes[index], visibility: item.publishedVisibility,
@@ -82,7 +82,7 @@ export function createSkillhubAgentTools(deps: {
         if (!isCurrent()) return changed();
         return {
           ok: true,
-          skills: result.items.map((item) => ({
+          skills: result.items.map((item: any) => ({
             name: item.name, display_name: item.displayName, description: item.description,
             version: item.latestVersion, is_creator: item.isCreator === true,
             can_manage: item.canManage === true,

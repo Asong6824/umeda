@@ -1,5 +1,5 @@
 import { chatErrorDiagnostic } from './chatServerErrors.js';
-import { retryAfterDeadline } from '@cindy/auth-client';
+import { retryAfterDeadline } from '@cindy/maker-shared/local-auth-types';
 import { net } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';

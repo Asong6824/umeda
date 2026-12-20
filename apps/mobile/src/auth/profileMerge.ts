@@ -7,7 +7,7 @@
  * 与 desktop authManager 同语义。头像 null = 未设置,UI 首字母兜底。
  */
 
-import type { AuthMembership } from '@cindy/auth-client';
+import type { AuthMembership } from '@cindy/maker-shared/local-auth-types';
 import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 
 import type { MobileUser } from './AuthContext';

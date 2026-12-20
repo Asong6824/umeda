@@ -135,7 +135,7 @@ export function useRemoteAgentCatalogsWithStatus(input: RemoteAgentCatalogsInput
       shareCatalogVersionRef.current = { deviceId: controlledDeviceId, version: shareCatalogVersion };
     }
     setShareState(cachedShareState(controlledDeviceId));
-    const unsubscribe = subscribeProviderShareCatalogs(controlledDeviceId, (shares) => {
+    const unsubscribe = subscribeProviderShareCatalogs(controlledDeviceId, (shares: any) => {
       if (!cancelled) setShareState({ controlledDeviceId, shares,
         loaded: isProviderShareCatalogComplete(controlledDeviceId) !== false });
     });

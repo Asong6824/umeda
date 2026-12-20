@@ -1,7 +1,7 @@
 /** 页面复用本机管理组件，所有远程操作由本机 Main 转交原来的组所在电脑。 */
 import type { ProviderGroupCommandResult } from '../../../shared/providerGroup';
 import type { ProviderGroupManagementCommand, ProviderShareManagementCommand } from '../../../shared/providerManagement';
-const ProviderShareCommandResult = (_props: any) => null;
+type ProviderShareCommandResult = any;
 import { extractIpcError, mapIpcErrorToI18nKey } from '@/utils/ipcError';
 
 export function providerGroupManagementCommand<C extends ProviderGroupManagementCommand>(

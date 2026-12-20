@@ -1,3 +1,4 @@
+const listCindyMakePendingFailureSessionIds = (..._a: unknown[]): string[] => [];
 /**
  * interrupted-turn-resume — 会话级「疑似中断」检测(简化版)。
  *
@@ -425,7 +426,7 @@ export async function listInterruptedPendingRows(
       ),
     );
   // startedAt 必非 null(上面的 gt/lt 比较已排除),类型收窄用于批量处置的 CAS。
-  return rows.flatMap((r) =>
+  return rows.flatMap((r: any) =>
     r.startedAt == null
       ? []
       : [
@@ -443,7 +444,7 @@ export async function listInterruptedPendingRows(
 /** 同上,只要会话 id —— 红点首拉用。 */
 export async function listInterruptedPendingSessionIds(): Promise<string[]> {
   const rows = await listInterruptedPendingRows();
-  return rows.map((r) => r.sessionId);
+  return rows.map((r: any) => r.sessionId);
 }
 
 /**
@@ -514,7 +515,7 @@ export async function listErrorTailPendingSessionIds(): Promise<string[]> {
     listErrorTailPendingRows(),
     listCindyMakePendingFailureSessionIds(),
   ]);
-  return [...new Set([...rows.map((r) => r.sessionId), ...makeFailures])];
+  return [...new Set([...rows.map((r: any) => r.sessionId), ...makeFailures])];
 }
 
 /**

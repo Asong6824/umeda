@@ -92,7 +92,7 @@ describe('SkillHub agent host adapter', () => {
     f.getInfo.mockResolvedValue({ success: true, info: f.info });
     expect(await f.execute({ action: 'publish', input: { path: skillPath, name: 'release-notes', mode: 'update' } }, f.context)).toMatchObject({ ok: true });
     const params = f.publish.mock.calls[0]![0];
-    expect(params.isFirstPublish).toBe(false);
+    expect((params as any).isFirstPublish).toBe(false);
     expect(params).not.toHaveProperty('visibility');
     expect(params).not.toHaveProperty('teamSlug');
   });

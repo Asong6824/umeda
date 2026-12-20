@@ -684,9 +684,9 @@ import { settleClosedBotGroupTurn, settleUndispatchedBotGroupTurn } from './botG
 import { withChatServer } from './chatServer.js';
 import { createSqliteChatHistoryStore } from './chatHistoryStore.js';
 import { showDesktopChatMessage, getDesktopNotificationsEnabled } from '../notificationService.js';
-const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} };
-const isCompanionShadowed = (_botId?: string): boolean => false;
-const createCompanionCloudHost = (..._a: unknown[]): any => ({ homes: companionHomes, dispose: () => {} });
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: (..._a: unknown[]) => () => {}, update: (..._a: unknown[]) => {} };
+const isCompanionShadowed = (..._a: unknown[]): boolean => false;
+const createCompanionCloudHost = (_deps?: any): any => ({ homes: companionHomes, dispose: () => {} });
 const activeCompanionCloud = (): any => null;
 const companionCloudView = (..._a: unknown[]): any => ({ enabled: false, actors: [], homes: [] });
 import type { CompanionCloudActionResult, CompanionCloudFailureCode, CompanionHomeChoices, CompanionMergeResult, CompanionSwitchOptions } from '../../shared/companionCloud.js';
@@ -1622,12 +1622,12 @@ const withCindyMakeProjectUse = async <T,>(...args: unknown[]): Promise<T> => {
   return fn();
 };
 const cindyMakeManager = {
-  isActive: () => false,
+  isActive: (..._a: unknown[]) => false,
   cancel: () => 'missing',
   withProject: async <T,>(_p: unknown, fn: () => Promise<T>): Promise<T> => fn(),
-  reserveSession: () => ({ release: () => {} }),
-  releaseSession: () => {},
-  isManaged: () => false,
+  reserveSession: (..._a: unknown[]) => ({ release: () => {} }),
+  releaseSession: (..._a: unknown[]) => {},
+  isManaged: (..._a: unknown[]) => false, isTaskPreparing: (..._a: unknown[]) => false, cancelTasksForSession: (..._a: unknown[]) => {},
   hasActiveWork: () => false,
   listActive: () => [] as unknown[],
   hasProject: () => false,
@@ -6589,7 +6589,7 @@ const sessionEventDependencies: SessionEventDependencies = {
 };
 
 const sessionTurnObserverDependencies = {
-  beforeLocalProviderStart: (session: Session) =>
+  beforeLocalProviderStart: async (session: Session): Promise<void> =>
     withCindyMakeProjectUse(app.getPath('userData'), session.workDir, async () => undefined),
   silentStopTurnLeaseGate,
   sessionTurnLeaseTracker,
@@ -12506,7 +12506,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
             // previous recovery attempt. Clear only at this irreversible
             // boundary; preparation can still be rejected before dispatch.
             deferredProductTurnFailureGate.clearSession(session.id);
-            dispatchMergeTurn?.();
+            (dispatchMergeTurn as any)?.();
           },
         });
         if (turnChangeSetStarted && !sendResult.accepted) {
@@ -13953,15 +13953,15 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     },
     companionCloud: createCompanionCloudHost({
       log,
-      ensureCanonicalSession: async (botId) => {
+      ensureCanonicalSession: async (botId: any) => {
         if (!botDelegationServiceHolder) throw new Error('DELEGATION_UNAVAILABLE');
         const ensured = await botDelegationServiceHolder.ensureCanonicalSession(botId);
         if (!ensured.ok) throw new Error(ensured.errorCode);
         return ensured.sessionId;
       },
-      discardInvitationWelcome: async (sessionId) => (await discardQueuedInvitationWelcomes(inputCoordinator, sessionId)) !== null,
+      discardInvitationWelcome: async (sessionId: any) => (await discardQueuedInvitationWelcomes(inputCoordinator, sessionId)) !== null,
       // Cloud history was added: rebuild like a restart, but never interrupt a turn.
-      rebuildContext: async (sessionId) => {
+      rebuildContext: async (sessionId: any) => {
         if (companionTurnActive(sessionId)) return 'busy';
         const scope = captureDataOwnerBroadcastScope();
         await restartBotCanonicalRuntime(sessionId, () => {
@@ -13974,26 +13974,26 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       stopTurn: stopSessionTurnExplicitly,
       listDevices: listCompanionDevices,
       // Old clients answer CHANNEL_NOT_ALLOWED; unreachable ones time out. Neither may receive a companion.
-      probeCompanionCloud: async (deviceId) => (await companionCloudPeerVersion(deviceId)) >= COMPANION_CLOUD_RECEIVE_VERSION,
+      probeCompanionCloud: async (deviceId: any) => (await companionCloudPeerVersion(deviceId)) >= COMPANION_CLOUD_RECEIVE_VERSION,
       selfDeviceId: getSelfDeviceId,
       homeLink: {
         version: companionCloudPeerVersion,
-        targets: async (deviceId) =>
+        targets: async (deviceId: any) =>
           parseCompanionCloudRemoteTargets(await invokeDeviceValue(invokeBotPeer, deviceId, COMPANION_CLOUD_TARGETS_CHANNEL, [])),
-        handOver: async (deviceId, botId, targetDeviceId, options) => {
+        handOver: async (deviceId: any, botId: any, targetDeviceId: any, options: any) => {
           const result = parseCompanionCloudRemoteActionResult(await invokeDeviceValue(invokeBotPeer, deviceId,
             COMPANION_CLOUD_HAND_OVER_CHANNEL, options?.whenBusy ? [botId, targetDeviceId, { whenBusy: options.whenBusy }] : [botId, targetDeviceId]));
           return result.ok ? result : { ...result, code: companionFailureCode(result.code) };
         },
-        merge: async (deviceId, keepBotId, fromBotIds) =>
+        merge: async (deviceId: any, keepBotId: any, fromBotIds: any) =>
           companionMergeResult(await invokeDeviceValue(invokeBotPeer, deviceId, COMPANION_CLOUD_MERGE_CHANNEL, [keepBotId, fromBotIds])),
-        flush: async (deviceId, botId) => {
+        flush: async (deviceId: any, botId: any) => {
           const result = parseCompanionCloudRemoteActionResult(await invokeDeviceValue(invokeBotPeer, deviceId, COMPANION_CLOUD_FLUSH_CHANNEL, [botId]));
           return result.ok ? result : { ...result, code: companionFailureCode(result.code) };
         },
       },
       // A message the owner wrote in the companion's room reaches its main task like any user input.
-      deliverToCanonical: async (botId, text, clientId) => {
+      deliverToCanonical: async (botId: any, text: any, clientId: any) => {
         // A room message drives the companion's main task like a same-account device: only where this
         // computer allows same-account device control (the room carries no authenticated device).
         if (!readDeviceLinkSettings().remoteControlEnabled) return { ok: false as const, errorCode: 'REMOTE_CONTROL_DISABLED' };
@@ -14036,9 +14036,9 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   };
   botGroupChatServiceHolder = withChatServer(createBotGroupChatService(botGroupChatDeps), botGroupChatDeps);
   unsubscribeCompanionCloudBroadcast?.();
-  unsubscribeCompanionCloudBroadcast = companionHomes.onChange((snapshot) => {
+  unsubscribeCompanionCloudBroadcast = companionHomes.onChange((snapshot: any) => {
     const scope = captureDataOwnerBroadcastScope();
-    void companionCloudView(snapshot, listCompanionDevices, companionArrivalNotices).then((view) => {
+    void companionCloudView(snapshot, listCompanionDevices, companionArrivalNotices).then((view: any) => {
       // Device lookups can finish out of order: a superseded snapshot is never pushed after a newer one.
       if (companionHomes.snapshot() !== snapshot) return;
       broadcastToAllWindows(MAKER_PUSH.COMPANION_CLOUD_CHANGED, view, scope);
@@ -15339,7 +15339,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     // The sidebar's sessions subscription already brings these from every reachable computer.
     onRemotePushChannel((deviceId, channel) => {
       if (channel !== REMOTE_RESOURCE_CHANGED_CHANNEL && channel !== 'local-db:sessions:activity') return;
-      if (companionHomes.snapshot().actors.some(actor => actor.homeDeviceId === deviceId)) invalidatePluginCompanions();
+      if (companionHomes.snapshot().actors.some((actor: any) => actor.homeDeviceId === deviceId)) invalidatePluginCompanions();
     });
   };
   let companionDevices: { at: number; value: Promise<Array<{ deviceId: string; name: string; online: boolean; reachable: boolean }> | null> } | null = null;
@@ -18876,7 +18876,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
         ? () => {
             // This is the transaction path's actual vendor-dispatch boundary.
             deferredProductTurnFailureGate.clearSession(sessionId);
-            dispatch();
+            (dispatch as any)();
           }
         : undefined;
     },
@@ -19546,7 +19546,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       );
       const result = row.remoteHostId ? await sendReplay()
         : await withCindyMakeProjectUse(app.getPath('userData'), row.workingDir, sendReplay);
-      return { accepted: result.accepted === true };
+      return { accepted: (result as any)?.accepted === true };
     },
     withSessionLock: withSendToSessionLock,
     withCloseSuppressed: withRehydrateCloseSuppressed,
@@ -19840,9 +19840,9 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     };
   };
   const revokeTrustedDesktopQueueOrigin = (item?: AgentInputQueuedMessage): void => { if (item?.origin) delete (item.origin as Record<PropertyKey, unknown>)[TRUSTED_DESKTOP_QUEUE_ORIGIN]; };
-  configureCindyMakeTaskSender((sessionId, message, createOpts, sendOpts) =>
+  configureCindyMakeTaskSender((sessionId: any, message: any, createOpts: any, sendOpts: any) =>
     sendToAgentAccepted(sessionId, message, createOpts, attachTrustedDesktopSendContext(message, sendOpts)),
-    (sessionId) => inputCoordinator.getClearBoundaryMs(sessionId),
+    (sessionId: any) => inputCoordinator.getClearBoundaryMs(sessionId),
   );
   setPluginPageToolRunner(async (grant, args, signal) => {
     await grant.assertCurrent();
@@ -22730,7 +22730,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     await assertRemoteInputControlBoundary(sid, remote, opts, 'stop');
     // Some providers acknowledge Stop without emitting another terminal event.
     // Close the native build's wait at this authorized, shared Stop boundary.
-    const makeInterrupted = interruptUpstreamMergeTurn(sid).catch(() =>
+    const makeInterrupted = interruptUpstreamMergeTurn(sid)?.catch?.(() =>
       log.warn('Could not interrupt merge task after explicit stop'),
     );
     if (!remote) reviewRunControl.noteReviewerStopRequested(sid);

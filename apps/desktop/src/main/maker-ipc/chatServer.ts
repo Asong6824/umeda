@@ -13,7 +13,7 @@ import { signalBotAutonomyBotsChanged, subscribeBotProfilesChanged } from '../bo
 import { t } from '../i18n.js';
 import { readFile as readMedia } from '../cindy-media/blobStore.js';
 import { getAccessToken, refresh } from '../authManager.js';
-import { retryAfterDeadline } from '@cindy/auth-client';
+import { retryAfterDeadline } from '@cindy/maker-shared/local-auth-types';
 import { parseChatInvitationShareId, parseChatInvitationToken } from '@cindy/device-link';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
 import { existsSync, readFileSync, promises as fsp } from 'node:fs';
@@ -65,7 +65,7 @@ import { createThreadProjection, isShareableThreadReply, threadPreviewAttachment
 const companionSnapshot = (v: any) => v;
 const registerCompanionHomes = async (..._a: unknown[]) => {};
 type CompanionCloudRuntime = any;
-const startCompanionCloud = (..._a: unknown[]): CompanionCloudRuntime => null;
+const startCompanionCloud = (_opts: any): CompanionCloudRuntime => null;
 const DIRECT_ROOM_COMPLETION: Record<string, unknown> = {};
 const deliverDirectRoomMessage = async (..._a: unknown[]) => {};
 const directRoomClientId = (..._a: unknown[]) => '';
@@ -1078,9 +1078,9 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
     const self = selfDeviceId;
     if (companion && companionSelf !== self) { companion.dispose(); companion = undefined; }
     companionSelf = self;
-    companion ??= startCompanionCloud({ api, backgroundIdentity: { api: workApi, isDeferred: error => error instanceof WorkRequestDeferred },
+    companion ??= startCompanionCloud({ api, backgroundIdentity: { api: workApi, isDeferred: (error: any) => error instanceof WorkRequestDeferred },
       host, endpoint: config.baseUrl, humanActorId: selfId, selfDeviceId: self, current, log: deps.log,
-      transcript: deps.chatHistoryStore ? async (roomId, actorId, refresh) => {
+      transcript: deps.chatHistoryStore ? async (roomId: any, actorId: any, refresh: any) => {
         // Keep message-time ordering for imported history, but reuse covered pages after delta sync.
         const cache = history()!;
         const key = `${actorId}:${roomId}`;
@@ -1104,21 +1104,21 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
       } : undefined,
       bots: () => actors.filter(a => a.kind === 'bot' && !a.disabled && a.homeDeviceId === self && localBot(a.id)?.status === 'active'
         && !companion?.isShadowed(a.externalId)).map(a => ({ botId: a.externalId, actorId: a.id, name: a.name })),
-      paused: botId => profiles.find(p => p.id === botId)?.status === 'paused',
+      paused: (botId: any) => profiles.find(p => p.id === botId)?.status === 'paused',
       actors: () => actors, refresh: () => refreshHomes('background'), refreshForeground: () => refreshHomes('foreground'),
       publish: publishHomes, syncProfile: syncActorProfiles,
       // A copy that stops or starts being hidden changes who can follow tasks (the built-in follow-up routine).
       onShadowChanged: signalBotAutonomyBotsChanged,
       // The owner's attachments go with the conversation; other devices download them from the room.
-      media: { upload: async (room, source, files, author) => {
+      media: { upload: async (room: any, source: any, files: any, author: any) => {
         // The conversation mirror is not a file backup: large files stay a name in the room.
         for (const file of files) if (file.path && (await fsp.stat(file.path)).size > MIRROR_ATTACHMENT_MAX_BYTES) throw new Error('ATTACHMENT_TOO_LARGE');
         return media.upload(room, source, files, author);
-      }, download: (room, mediaId) => media.download(room, mediaId) },
+      }, download: (room: any, mediaId: any) => media.download(room, mediaId) },
       store: { enabled: () => companionStore, transfer: media.companionTransfer } });
     const runtime = companion;
     await registerCompanionHomes({ api: request, selfDeviceId: self, actors, log: deps.log,
-      botIds: profiles.filter(p => p.status === 'active').map(p => p.id), isDemoted: botId => runtime.state.isDemoted(botId) });
+      botIds: profiles.filter(p => p.status === 'active').map(p => p.id), isDemoted: (botId) => runtime.state.isDemoted(botId) });
     if (!current()) return;
     runtime.reconcile(profiles.map(p => ({ id: p.id, status: p.status })));
     publishHomes();
@@ -2964,7 +2964,7 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
         const reportId = masked.privateReportId, bot = localBot(actorId);
         if (reportId && bot && companion && importedMaskReports.get(actorId) !== reportId && !importingMaskReports.has(actorId)) {
           importingMaskReports.add(actorId);
-          void companion.receivePrivateReport(bot.id).then(imported => {
+          void companion.receivePrivateReport(bot.id).then((imported: any) => {
             if (imported && current()) importedMaskReports.set(actorId, reportId);
           }).catch(() => undefined).finally(() => importingMaskReports.delete(actorId));
         }
@@ -3234,7 +3234,7 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
           if (!claimable(selected)) state = {...state,status:'offline'};
         } else if (selected?.homeDeviceId && deps.companionCloud?.listDevices) {
           const devices = await deps.companionCloud.listDevices();
-          if (!devices.some(d=>d.deviceId === selected.homeDeviceId && d.online)) state = {...state,status:'offline'};
+          if (!devices.some((d: any)=>d.deviceId === selected.homeDeviceId && d.online)) state = {...state,status:'offline'};
         }
       }
       return {state};

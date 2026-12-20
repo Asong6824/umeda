@@ -1,3 +1,4 @@
+const CINDY_MAKE_SESSION_SOURCE = '__removed__';
 import { SessionTaskMenu } from './SessionTaskMenu';
 import { isSharedTaskPeer } from '@cindy/device-link';
 import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
@@ -93,7 +94,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { BotFollowMark, useSessionFollowers } from '@/features/bots/BotFollowMark';
 import { SidebarRightStatusIndicator } from './SidebarRightStatusIndicator';
 import { shouldPrefetchSessionOnPointerDown } from './sessionSwitchPrefetch';
-import { useCindyMakeActivity } from './useCindyMakeActivity';
+const useCindyMakeActivity = (..._a: unknown[]): any => null;
 import { SIDEBAR_LIST_ROW_ACTIVE_CLASS, SIDEBAR_LIST_ROW_HEIGHT_CLASS } from './listRowStyle';
 const isCindyMakeSession = (..._a: unknown[]) => false;
 import {
@@ -234,7 +235,7 @@ export const SessionCard = withSidebarNavigation<SessionCardProps>(function Sess
   const displayTitle = getSessionDisplayTitle(
     session,
     t(
-      session.source === CINDY_MAKE_SESSION_SOURCE
+      session.(source as string) === CINDY_MAKE_SESSION_SOURCE
         ? 'cindyMake.code.taskName'
         : 'ccAgent.common.unnamedSession',
     ),

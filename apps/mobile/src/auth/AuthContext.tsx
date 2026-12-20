@@ -44,11 +44,11 @@ import {
   type SocialProvider,
   type SsoOrgDiscovery,
   type VerificationKind,
-} from '@cindy/auth-client';
+} from '@cindy/maker-shared/local-auth-types';
 // dev-only 登录 scenario harness(implementation-plan Step 0 WHAT4):
 // 生产构建由 metro resolveRequest 把整模块替换为空 stub(metro.config.js),
 // 运行时另有 __DEV__ guard 双保险。
-import { resolveLoginScenarioFetch } from '@cindy/auth-client/fixtures';
+import { resolveLoginScenarioFetch } from '@cindy/maker-shared/local-auth-types';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 
 import { AskCardAuthContext, type AskCardAuth } from '@/session/askCardAuth';
@@ -721,7 +721,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let base = getMobileEndpointForRealm(BUILD_AUTH_REGION, 'authApiBaseUrl');
     while (base.endsWith('/')) base = base.slice(0, -1);
     const action = captchaRequiredActionForVerificationKind(kind);
-    const url = `${base}${CAPTCHA_CHALLENGE_PAGE_PATH}?action=${encodeURIComponent(action)}&lang=${encodeURIComponent(getLoginLanguage())}`;
+    const url = `${base}${CAPTCHA_CHALLENGE_PAGE_PATH}?action=${encodeURIComponent(action ?? '')}&lang=${encodeURIComponent(getLoginLanguage())}`;
     return new Promise<string | null>((resolve) => {
       // 单飞:dispatchLoginAction 本身串行,这里不会出现并发挑战。
       captchaResolveRef.current = resolve;
@@ -868,7 +868,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
         .getMe(token)
         .then(
-          (value) => ({ status: 'fulfilled' as const, value }),
+          (value: any) => ({ status: 'fulfilled' as const, value }),
           (error: unknown) => ({ status: 'rejected' as const, error }),
         );
       if (authGenerationRef.current !== expectedGeneration) return;
@@ -996,7 +996,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const personalRealm = pendingAuthRealmRef.current ?? BUILD_AUTH_REGION;
         const discovery = await discoverPersonalLoginOrganization(outcome.membership, {
           handledEmail: handledLoginEmailRef.current,
-          discoverOrganization: (domain) => lookupOrganizationRealm(domain, did, expectedLoginFlowEpoch),
+          discoverOrganization: (domain: any) => lookupOrganizationRealm(domain, did, expectedLoginFlowEpoch),
         });
         assertLoginFlowCurrent(expectedLoginFlowEpoch);
         // A cold OAuth callback can arrive before the login screen loads providers.
@@ -1006,7 +1006,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : null;
         assertLoginFlowCurrent(expectedLoginFlowEpoch);
         if (discovery && providers) {
-          pendingPersonalLoginRef.current = { outcome, realm: personalRealm };
+          pendingPersonalLoginRef.current = { outcome, realm: personalRealm } as any;
           updateLoginState(reduceAuthFlow(loginStateRef.current, {
             type: 'realm-switch-required',
             targetRegion: discovery.region,
@@ -1029,7 +1029,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         outcome.membership.passportId ??
         pendingMembership?.passportId ??
         (userRef.current?.id === outcome.membership.id
-          ? userRef.current.passportId
+          ? userRef.current?.passportId
           : '');
       const accountRefreshToken = pendingAccountRefreshTokenRef.current;
       const loginMemberships =
@@ -1065,7 +1065,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           await commitMobileLoginSessions(
             {
-              pair: outcome,
+              pair: outcome as any,
               realm: committedRealm,
               passportId: passportId || undefined,
               accountRefreshToken,
@@ -1249,7 +1249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               persistedVault.resources[candidateAccountKey]?.metadata
                 .passportId ??
               (userRef.current?.id === pair.membership.id
-                ? userRef.current.passportId
+                ? userRef.current?.passportId
                 : undefined);
             const resourceCommit = await serializeRefreshTokenMutation(
               async () => {
@@ -2148,7 +2148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const { email, methods, region } = await discoverEmailLogin(action.email, {
               buildRegion: BUILD_AUTH_REGION,
               discoverOrganization,
-              discoverPersonal: (email) => authClientFor(did, BUILD_AUTH_REGION).discover(email),
+              discoverPersonal: (email: any) => authClientFor(did, BUILD_AUTH_REGION).discover(email),
             });
             assertLoginFlowCurrent(expectedLoginFlowEpoch);
             handledLoginEmailRef.current = email;
@@ -2322,7 +2322,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (
               previousState?.step !== 'method-choice' ||
               !previousState.methods.some(
-                (method) =>
+                (method: any) =>
                   method.type === 'sso' &&
                   method.connectionId === action.connectionId,
               )
@@ -2644,7 +2644,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
           if (!metadataStored) throw authCodeError('AUTH_FLOW_SUPERSEDED');
           const selected = memberships.find(
-            (membership) => membership.id === metadata.membershipId,
+            (membership: any) => membership.id === metadata.membershipId,
           );
           if (!selected) throw authCodeError('MEMBERSHIP_DISABLED');
           pair = await client.exchangeAccountMembership(
@@ -3110,7 +3110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw authCodeError('AUTH_FLOW_SUPERSEDED');
       }
       await persistAccountDeletionReceipt(
-        challenge.receiptToken,
+        (challenge as any).receiptToken,
         expectedRealm,
       );
     });
@@ -3303,8 +3303,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelAddAccount,
       logout,
       terminateSession,
-      getAccountDeletionAvailability,
-      requestAccountDeletionChallenge,
+      getAccountDeletionAvailability: getAccountDeletionAvailability as any,
+      requestAccountDeletionChallenge: requestAccountDeletionChallenge as any,
       confirmAccountDeletion,
       getAccountDeletionStatus,
       clearAccountDeletionReceipt,

@@ -1,5 +1,5 @@
-const ProviderShareMemberBudget = (_props: any) => null;
-const ProviderShareBudgetStatus = (_props: any) => null;
+type ProviderShareMemberBudget = any;
+type ProviderShareBudgetStatus = any;
 /** null follows all currently offered models; [] deliberately grants none. IDs are exact catalog IDs. */
 export type RemoteModelSelection = string[] | null;
 

@@ -80,10 +80,9 @@ import { resolveDesktopEndpointManifest } from './endpointManifestLoader';
 import { createLogger, getLogDir } from './logger';
 import { ENDPOINT_MANIFEST_BASE_URL, ENDPOINT_MANIFEST_PEER_BASE_URL } from '../shared/endpoints';
 import { resolvePreferredSystemLocale } from '../shared/locale';
-import {
-  captureCindyVersionOriginEndpoints,
-  getCindyVersionEndpointOverride,
-} from './cindy-make/versionRuntimeIdentity.js';
+const captureCindyVersionOriginEndpoints = (..._a: unknown[]): any => null;
+const getCindyVersionEndpointOverride = (..._a: unknown[]): any => null;
+
 
 const log = createLogger('clientEndpoints');
 

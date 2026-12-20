@@ -202,7 +202,7 @@ function NavigationGate() {
       return;
     }
     if ((auth.isAuthenticated || auth.isLocalMode) && inAuthGroup) {
-      else if (pendingRelayJoin) router.replace('/relay-join');
+      if (pendingRelayJoin) router.replace('/relay-join');
       else router.replace('/');
     }
   }, [auth.initialized, auth.isAuthenticated, auth.isLocalMode, pendingRelayJoin, pendingSharedTaskInvitation, router, segments]);

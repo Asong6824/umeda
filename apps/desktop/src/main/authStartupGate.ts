@@ -1,4 +1,4 @@
-import { AuthApiError } from '@cindy/auth-client';
+import { AuthApiError } from '@cindy/maker-shared/local-auth-types';
 
 import { LOGIN_PREPARING_UNLOCK_TIMEOUT_MS, loginPreparingErrorState } from '../shared/authIpc';
 

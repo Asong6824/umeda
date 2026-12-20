@@ -639,7 +639,7 @@ export function UnifiedModelPanel({
   // 收藏编辑与任务配置分开持久化；选中标记必须核对完整组合，不能只认历史 uid。
   // selected / liveEngineAgent / effort / fast 必须描述同一份实际配置。
   const activeFavoriteUid = useMemo(() => {
-    const item = favorites.find((favorite) => favorite.uid === selectedFavoriteUid);
+    const item = favorites.find((favorite: any) => favorite.uid === selectedFavoriteUid);
     if (!item) return null;
     const entry = resolveStoredModelEntry(entries, item.providerId, item.modelId);
     return entry &&
@@ -1537,7 +1537,7 @@ export function UnifiedModelPanel({
                    * 「跟随推荐」的缺省字段 —— 按字面量会比出「一边有 effort、一边没有」的假不匹配。
                    */
                   const matchingFavorite = row.recent
-                    ? favorites.find((favorite) => {
+                    ? favorites.find((favorite: any) => {
                         if (favorite.providerId !== row.entry.providerId) return false;
                         if (resolveStoredModelEntry(entries, favorite.providerId, favorite.modelId) !== row.entry) return false;
                         const favoriteConfig = resolveFavoriteRowConfig({

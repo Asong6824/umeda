@@ -1,3 +1,4 @@
+const getCindyMakeMessageAttention = (..._a: unknown[]): any => null;
 /**
  * pending-alert-attention:错误红点的**派生**真源。
  *

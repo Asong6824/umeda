@@ -176,6 +176,11 @@ const providerShareAgentDeviceId = (..._a: unknown[]): string => '';
 const captureProviderShareGroupRecovery = (..._a: unknown[]): any => null;
 const providerShareAccessEpoch = (): number => 0;
 const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
+const resolveRemoteAgentTargetWhenReady = async (..._a: unknown[]): Promise<any> => null;
+const PROVIDER_SHARE_UNAVAILABLE_MESSAGE = 'Provider share removed';
+const isProviderShareRefusal = (..._a: unknown[]): boolean => false;
+const noteProviderShareAccessFailure = (..._a: unknown[]) => {};
+
 const resetProviderShareGuestForTests = () => {};
 const isProviderShareCredentialConsentSkipped = (..._a: unknown[]): boolean => false;
 const crossRegionInvoke = async (..._a: unknown[]): Promise<any> => ({ ok: false, error: { code: 'REMOVED', message: 'Cross-region share removed' } });

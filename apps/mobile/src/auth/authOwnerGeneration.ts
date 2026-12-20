@@ -1,4 +1,4 @@
-import { accountVaultKey, type AuthRegion } from '@cindy/auth-client';
+import { accountVaultKey, type AuthRegion } from '@cindy/maker-shared/local-auth-types';
 
 export interface MobileAuthOwnerGeneration {
   /** Bare membership ID retained for creation guards and recovery ledgers. */

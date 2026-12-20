@@ -1,3 +1,4 @@
+const recycleCindyMakeTask = async (..._a: unknown[]): Promise<any> => {};
 import { captureSessionCreationCancellation } from '../sessionRuntimeCleanup.js';
 import { pagePermissionSessionChanged } from '../../mcp-apps/pagePermissions.js';
 import { removeSessionModelInterface } from '../../maker-host/session-model-interface.js';
@@ -634,7 +635,7 @@ async function recycleSessionWorktreeInQueue(
     const closeAndRecycle = async (targetSessionId: string, scanOwners: boolean): Promise<void> => {
       if (!(await isStillRemovable(targetSessionId))) return;
       // Settle preparation before taking the send route lock it may be waiting for.
-      await cindyMakeManager.settleTasksForSession(targetSessionId);
+      await cindyMakeManager.settleTasksForSession?.(targetSessionId);
       await withSessionRouteLock(targetSessionId, async () => {
         const shouldRecycle = await quiesceSessionBeforeWorktreeRecycle(targetSessionId, {
           isOwnerCurrent: ownerIsCurrent,

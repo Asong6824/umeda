@@ -1,3 +1,5 @@
+const projectModelAccessCreditUsage = (..._a: unknown[]): any => null;
+const projectModelAccessBalance = (..._a: unknown[]): any => null;
 /**
  * Quota and usage overview: what every subscription has left, the Cindy balance and recent
  * usage, collected once and shared by every surface that shows it.

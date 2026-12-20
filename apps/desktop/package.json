@@ -53,7 +53,6 @@
     "@babel/parser": "^7.29.7",
     "@cindy/anthropic-compat-proxy": "workspace:*",
     "@cindy/anthropic-responses-bridge": "workspace:*",
-    "@cindy/auth-client": "workspace:*",
     "@cindy/browser-control-runtime": "workspace:*",
     "@cindy/device-link": "workspace:*",
     "@cindy/device-link-relay": "workspace:*",

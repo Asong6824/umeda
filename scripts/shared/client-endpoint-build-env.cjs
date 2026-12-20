@@ -7,21 +7,13 @@ const path = require('node:path');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
-function resolveRegion(value) {
-  const region = value?.trim() || 'cn';
-  if (region !== 'cn' && region !== 'global' && region !== 'dev') {
-    throw new Error(`Invalid Cindy auth region: ${region}; expected cn, global or dev`);
-  }
-  return region;
+function resolveRegion(_value) {
+  return 'global';
 }
 
 function loadMobileClientBuildEnv() {
-  const region = resolveRegion(process.env.EXPO_PUBLIC_CINDY_AUTH_REGION);
-  const manifestPath = path.join(
-    REPO_ROOT,
-    'config',
-    { cn: 'endpoint.json', global: 'endpoint.global.json', dev: 'endpoint.dev.json' }[region],
-  );
+  const region = 'global';
+  const manifestPath = path.join(REPO_ROOT, 'config', 'endpoint.global.json');
   let parsed;
   try {
     parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));

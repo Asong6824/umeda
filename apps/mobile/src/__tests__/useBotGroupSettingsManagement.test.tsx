@@ -60,7 +60,7 @@ it('reads and saves cloud settings and offers offline companions without any hos
   expect(result.editable).toBe(true);
   expect(result.group).toMatchObject({ description: 'Original', singleSpeaker: true });
   expect(result.group?.members.find(member => member.actorId === id(3))?.homeDeviceId).toBe('pc');
-  expect(candidates.rows.map(row => row.id)).toEqual([id(4)]);
+  expect(candidates!.rows.map(row => row.id)).toEqual([id(4)]);
   await act(async () => { await result.act('update', { name: 'Renamed', description: 'Shared background', replyMode: 'mentioned', organizerBotId: id(3) }); });
   expect(writes()[0]).toEqual([`/conversations/${id(1)}`, 'PATCH', { operationId: 'operation-1', expectedRevision: 4, name: 'Renamed', description: 'Shared background', responseMode: 'mentioned', organizerId: id(3) }, id(2)]);
   expect(result.group).toMatchObject({ name: 'Renamed', description: 'Shared background', revision: 5 });

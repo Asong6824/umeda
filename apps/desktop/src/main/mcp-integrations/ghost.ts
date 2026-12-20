@@ -139,8 +139,8 @@ import {
 } from '../cindy-brain/forgePackStaging.js';
 import { consumeForgePackForPublish } from '../cindy-brain/forgePackPublishConsume.js';
 // Removed Phase 2B: official plugin publisher removed.
-const currentPublisherIdentity = (): any => null;
-const getPluginPublisherOrchestrator = (): any => null;
+const currentPublisherIdentity = (..._a: unknown[]): any => null;
+const getPluginPublisherOrchestrator = (..._a: unknown[]): any => null;
 const startPluginPublish = (..._a: unknown[]): any => ({ ok: false, error: 'Plugin publisher removed' });
 import { workdirWriteVerdict } from '../cindy-brain/fsSlot.js';
 import * as blobStore from '../cindy-media/blobStore.js';
@@ -1933,11 +1933,11 @@ export function getCindyGhostsMcpDeps(
   hostDeps: CindyGhostsHostDeps = {},
   pageCall?: PluginPageCall,
 ): CindyGhostsMcpDeps {
-  const resolveSessionContext = (): LiziMcpSessionContext | undefined => {
+  const resolveSessionContext = (..._a: unknown[]): LiziMcpSessionContext | undefined => {
     if (pageCall) return sessionCtx;
     return sessionCtx ? resolveLiziMcpSessionContext(sessionCtx) : getLiziMcpSessionContext();
   };
-  const installConsentPrompt = (): GhostInstallConsentPrompt => {
+  const installConsentPrompt = (..._a: unknown[]): GhostInstallConsentPrompt => {
     const context = resolveSessionContext();
     return createTaskInstallConsentPrompt(
       context?.sessionId && context.sessionInstanceId
@@ -1948,7 +1948,7 @@ export function getCindyGhostsMcpDeps(
   };
   const marketTools = hostDeps.pluginMarket && createPluginMarketAgentTools({
     market: hostDeps.pluginMarket,
-    installedState: (ghostId, namespace) => {
+    installedState: (ghostId: any, namespace: any) => {
       const visibility = classifyGhostVisibility(ghostId, resolveSessionContext()?.workingDir ?? null, ghostVisibilityDeps, namespace);
       const resolved = resolveInstalledGhost(getGhostManager().list(), ghostId, namespace);
       return {
@@ -1968,7 +1968,7 @@ export function getCindyGhostsMcpDeps(
       assertCurrent();
       return assertCurrent;
     },
-    captureInstall: (signal) => {
+    captureInstall: (signal: any) => {
       const context = resolveSessionContext();
       const live = context?.sessionId && context.sessionInstanceId
         ? hostDeps.getLiveSessionGrantState?.(context.sessionId, context.sessionInstanceId)

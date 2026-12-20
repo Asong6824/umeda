@@ -1,4 +1,4 @@
-import type { AuthRegion } from '@cindy/auth-client';
+import type { AuthRegion } from '@cindy/maker-shared/local-auth-types';
 
 import type { ModelAccessStatus } from '../../shared/modelAccess.js';
 import { hasAuthSessionIdentityChanged } from './authSessionIdentity.js';

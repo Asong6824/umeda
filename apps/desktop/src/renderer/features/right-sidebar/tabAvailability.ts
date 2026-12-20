@@ -75,7 +75,7 @@ function isUnavailableTab(tab: TabState, availability: RightSidebarTabAvailabili
     availability.hiddenTabIds?.has(tab.id) === true ||
     isUnavailablePluginView(tab, availability) ||
     isUnavailablePluginTask(tab, availability) ||
-    (!CINDY_MAKE_ENABLED && tab.kind === 'cindy-make') ||
+    (!CINDY_MAKE_ENABLED && tab.kind === ('cindy-make' as any)) ||
     retiredTab(tab, availability) === null ||
     (tab.kind === 'subagents' && !availability.subagentsAvailable)
   );

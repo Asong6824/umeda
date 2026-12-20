@@ -1,3 +1,4 @@
+const makeSourceCheckoutPath = (..._a: unknown[]): string => '';
 /**
  * Host adapter for automatic Git snapshots.
  *

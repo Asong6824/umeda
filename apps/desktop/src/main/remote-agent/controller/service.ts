@@ -36,9 +36,10 @@ import {
 import { parseProviderSharePeer, providerShareHostPeer } from '@cindy/device-link';
 import { createLogger } from '../../logger.js';
 const getReceivedShares = (..._a: unknown[]): any[] => [];
-const onProviderShareReceivedChanged = (..._a: unknown[]) => () => {};
+const findReceivedShare = (..._a: unknown[]): any => null;
+const onProviderShareReceivedChanged = (..._a: unknown[]): (() => void) => () => {};
 const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
-const providerShareAccessEpoch = (): number => 0;
+const providerShareAccessEpoch = (..._a: unknown[]): number => 0;
 const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
 import { credentialGrantFor } from '../executor/credentialGrants';
 import type { ExecutorCaptureHooks } from '../executor/executor';

@@ -1,4 +1,4 @@
-import type { AuthFlowState } from '@cindy/auth-client';
+import type { AuthFlowState } from '@cindy/maker-shared/local-auth-types';
 import type {
   DesktopAccountDeletionAvailabilityResult,
   DesktopAccountDeletionChallenge,

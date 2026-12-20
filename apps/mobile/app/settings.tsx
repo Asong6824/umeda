@@ -288,7 +288,7 @@ export default function SettingsScreen() {
       .getAccountDeletionAvailability()
       .then((availability) => {
         if (!cancelled) {
-          setAccountDeletionAvailable(availability.available);
+          setAccountDeletionAvailable(Boolean(availability.available));
         }
       })
       .catch(() => {

@@ -1,3 +1,4 @@
+const CINDY_MAKE_SESSION_SOURCE = '__removed__';
 import { SessionTaskMenu } from './SessionTaskMenu';
 import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
 import { TaskTagMenuSection, TaskTagEditor, TaskTagDots } from '@/features/task-tags/TaskTags';
@@ -105,7 +106,7 @@ import {
   startSessionDrag,
 } from '../splitGroupDnd';
 import { shouldPrefetchSessionOnPointerDown } from './sessionSwitchPrefetch';
-import { useCindyMakeActivity } from './useCindyMakeActivity';
+const useCindyMakeActivity = (..._a: unknown[]): any => null;
 const isCindyMakeSession = (..._a: unknown[]) => false;
 
 // Module-level dedup cache for loadScheduleSidebarIndexRuns.
@@ -522,7 +523,7 @@ export const SessionItem = withSidebarNavigation<SessionItemProps>(function Sess
   const displayTitle = getSessionDisplayTitle(
     session,
     t(
-      session.source === CINDY_MAKE_SESSION_SOURCE
+      session.(source as string) === CINDY_MAKE_SESSION_SOURCE
         ? 'cindyMake.code.taskName'
         : 'ccAgent.common.unnamedSession',
     ),

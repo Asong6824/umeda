@@ -56,7 +56,7 @@ import { toast } from '@/lib/toast';
 import { extractIpcError } from '@/utils/ipcError';
 import { useAuth } from '@/contexts/AuthContext';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
-const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean }>, markAllRead: () => {}, refresh: () => {} });
+const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean; status?: string }>, markAllRead: () => {}, refresh: () => {} });
 import { readInstalledGhostsSnapshot, useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
 import {
   cancelPendingPluginSuggestion,
@@ -658,7 +658,7 @@ function LocalGhostPluginPage({
   const releaseMarketBusy = useCallback((lease: { pluginId: string }) => {
     if (marketBusyLockRef.current !== lease) return;
     marketBusyLockRef.current = null;
-    setMarketBusyId((current) => (current === lease.pluginId ? null : current));
+    setMarketBusyId((current: any) => (current === lease.pluginId ? null : current));
   }, []);
   const isMarketBusyLeaseActive = useCallback(
     (lease: { pluginId: string }) => marketBusyLockRef.current === lease,
@@ -690,7 +690,7 @@ function LocalGhostPluginPage({
       lastMarketRefreshAtRef.current = Date.now();
     } catch (error) {
       if (requestId !== marketRefreshRequestRef.current || contributionOwnerRef.current !== owner) return;
-      setMarketSnapshot((current) =>
+      setMarketSnapshot((current: any) =>
         preserveOnError && current
           ? current
           : {
@@ -1039,7 +1039,7 @@ function LocalGhostPluginPage({
     const previous = panelOwnerKeyRef.current;
     if (previous === panelOwnerKey) return;
     panelOwnerKeyRef.current = panelOwnerKey;
-    setOpenPanelId((current) => nextOpenPanelIdForOwner(previous, panelOwnerKey, current));
+    setOpenPanelId((current: any) => nextOpenPanelIdForOwner(previous, panelOwnerKey, current));
   }, [panelOwnerKey]);
 
   // 停靠形态的面板现在以右侧栏全局页签承载:状态只分「在右侧栏中」与「已从右侧栏关闭」。
@@ -1488,7 +1488,7 @@ function LocalGhostPluginPage({
     try {
       const detail = await window.electronAPI.pluginMarket.detail(pluginId);
       if (requestId !== marketDetailRequestRef.current) return;
-      setMarketDetail((current) => (current?.pluginId === pluginId ? detail : current));
+      setMarketDetail((current: any) => (current?.pluginId === pluginId ? detail : current));
     } catch (error) {
       // A background URL renewal must not close an otherwise usable detail page.
       if (requestId === marketDetailRequestRef.current) throw error;
@@ -1591,7 +1591,7 @@ function LocalGhostPluginPage({
               }),
         );
         if (shouldOpenInstalledDetailAfterMarketSuccess(isUpdate)) {
-          setMarketDetail((current) =>
+          setMarketDetail((current: any) =>
             current?.pluginId === marketDetail.pluginId ? null : current,
           );
           setSelectedId(installedGhostStoragePart(ghost));
@@ -1914,12 +1914,12 @@ function LocalGhostPluginPage({
     installedPluginCount={allInstalledItems.length}
     onPrepare={preparePublication}
     installedRevision={publishingInstalledRevision}
-    renderVersionFacts={(plugin) => <PluginVersionFacts plugin={plugin} />}
+    renderVersionFacts={(plugin: any) => <PluginVersionFacts plugin={plugin} />}
     onReadPublished={window.electronAPI.pluginMarket.detail}
     submitBusy={contributionBusy}
     submissionRevision={submissionRevision}
     onSubmitUpdate={contribute}
-    onInstallPublished={async (pluginId) => {
+    onInstallPublished={async (pluginId: any) => {
       const owner = contributionOwner;
       const detail = await window.electronAPI.pluginMarket.detail(pluginId);
       if (contributionOwnerRef.current !== owner) return;

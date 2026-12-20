@@ -1,4 +1,4 @@
-import type { AuthRegion } from '@cindy/auth-client';
+import type { AuthRegion } from '@cindy/maker-shared/local-auth-types';
 
 export interface AuthSessionIdentity {
   userId: string | null;

@@ -116,9 +116,6 @@ importers:
       '@cindy/anthropic-responses-bridge':
         specifier: workspace:*
         version: link:../../packages/anthropic-responses-bridge
-      '@cindy/auth-client':
-        specifier: workspace:*
-        version: link:../../packages/auth-client
       '@cindy/browser-control-runtime':
         specifier: workspace:*
         version: link:../../packages/browser-control-runtime
@@ -140,9 +137,6 @@ importers:
       '@cindy/gitlab-client':
         specifier: workspace:*
         version: link:../../packages/gitlab-client
-      '@cindy/heartbeat-client':
-        specifier: workspace:*
-        version: link:../../packages/heartbeat-client
       '@cindy/im':
         specifier: workspace:*
         version: link:../../packages/lizi-im
@@ -672,9 +666,6 @@ importers:
 
   apps/host:
     dependencies:
-      '@cindy/auth-client':
-        specifier: workspace:*
-        version: link:../../packages/auth-client
       '@cindy/device-link':
         specifier: workspace:*
         version: link:../../packages/device-link
@@ -706,9 +697,6 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@cindy/auth-client':
-        specifier: workspace:*
-        version: link:../../packages/auth-client
       '@cindy/device-link':
         specifier: workspace:*
         version: link:../../packages/device-link
@@ -907,12 +895,6 @@ importers:
       xdt-screenshot-monitor:
         specifier: file:./modules/xdt-screenshot-monitor
         version: file:apps/mobile/modules/xdt-screenshot-monitor
-      xdt-tapdb:
-        specifier: file:./modules/xdt-tapdb
-        version: file:apps/mobile/modules/xdt-tapdb(expo-modules-core@58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo@58.0.23)
-      xdt-wechat-login:
-        specifier: file:./modules/xdt-wechat-login
-        version: file:apps/mobile/modules/xdt-wechat-login(expo-modules-core@58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo@58.0.23)
     devDependencies:
       '@types/react':
         specifier: ~19.3.0
@@ -979,19 +961,6 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
-
-  packages/auth-client:
-    dependencies:
-      zod:
-        specifier: 4.3.6
-        version: 4.3.6
-    devDependencies:
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@26.6.6)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
 
   packages/browser-control-runtime:
     dependencies:
@@ -1176,15 +1145,6 @@ importers:
         version: 5.9.3
 
   packages/gitlab-client:
-    devDependencies:
-      '@types/node':
-        specifier: '*'
-        version: 25.9.5
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-
-  packages/heartbeat-client:
     devDependencies:
       '@types/node':
         specifier: '*'
@@ -12086,18 +12046,6 @@ packages:
 
   xdt-screenshot-monitor@file:apps/mobile/modules/xdt-screenshot-monitor:
     resolution: {directory: apps/mobile/modules/xdt-screenshot-monitor, type: directory}
-
-  xdt-tapdb@file:apps/mobile/modules/xdt-tapdb:
-    resolution: {directory: apps/mobile/modules/xdt-tapdb, type: directory}
-    peerDependencies:
-      expo: '*'
-      expo-modules-core: '*'
-
-  xdt-wechat-login@file:apps/mobile/modules/xdt-wechat-login:
-    resolution: {directory: apps/mobile/modules/xdt-wechat-login, type: directory}
-    peerDependencies:
-      expo: '*'
-      expo-modules-core: '*'
 
   xml-js@1.6.11:
     resolution: {integrity: sha512-7rVi2KMfwfWFl+GpPg6m80IVMWXLRjO+PxTq7V2CDhoGak0wzYzFgUY2m4XJ47OGdXd8eLE8EmwfAmdjw7lC1g==}
@@ -25367,16 +25315,6 @@ snapshots:
   xdt-mobile-realtime-audio@file:apps/mobile/modules/xdt-mobile-realtime-audio: {}
 
   xdt-screenshot-monitor@file:apps/mobile/modules/xdt-screenshot-monitor: {}
-
-  xdt-tapdb@file:apps/mobile/modules/xdt-tapdb(expo-modules-core@58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo@58.0.23):
-    dependencies:
-      expo: 58.0.23(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.30)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(patch_hash=a5418ce60809f2cb171596780f5fd8f3399172512bec33f6cf6238fdfff3142f)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
-      expo-modules-core: 58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-
-  xdt-wechat-login@file:apps/mobile/modules/xdt-wechat-login(expo-modules-core@58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo@58.0.23):
-    dependencies:
-      expo: 58.0.23(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.30)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(patch_hash=a5418ce60809f2cb171596780f5fd8f3399172512bec33f6cf6238fdfff3142f)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
-      expo-modules-core: 58.0.30(patch_hash=1a53965ceba6ed84ab514b4de51ccbaab45a9492be23de1f14843dd11826c353)(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   xml-js@1.6.11:
     dependencies:

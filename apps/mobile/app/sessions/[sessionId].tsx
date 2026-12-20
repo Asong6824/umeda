@@ -2461,7 +2461,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
   const cloudHome = useCloudCompanionHome(!!companionResource);
   const cloudHomeActor = cloudHome.supported && companionResource
     ? (cloudHome.actors.find(
-          (actor) => actor.kind === 'bot' && actor.externalId === companionResource.ref.id && actor.homeDeviceId === deviceId) ?? null)
+          (actor: any) => actor.kind === 'bot' && actor.externalId === companionResource.ref.id && actor.homeDeviceId === deviceId) ?? null)
       : null;
   const cloudHomeUnreachable = useSustained(!!cloudHomeActor
     && isMessageWaitingForCloudHome(durableOutboxRecords, { deviceId, sessionId }, outboxConnectionState));

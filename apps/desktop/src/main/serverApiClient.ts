@@ -10,7 +10,7 @@
  */
 
 import { net } from 'electron';
-import { retryAfterDeadline } from '@cindy/auth-client';
+import { retryAfterDeadline } from '@cindy/maker-shared/local-auth-types';
 import * as authManager from './authManager';
 import { getResolvedMainLocale } from './i18n.js';
 

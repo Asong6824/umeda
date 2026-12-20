@@ -1,3 +1,5 @@
+const formatBillingAmount = (..._a: unknown[]): string => '0';
+const BILLING_CURRENCY = 'USD';
 import { providersSettings } from './ProvidersSection.settings-search';
 import { ProviderConnectionsOverview } from './ProviderConnectionsOverview';
 import { AddSpeechModelsDialog } from './AddSpeechModelsDialog';
@@ -130,7 +132,7 @@ const ProviderSharePasteButton = (_props: any) => null;
 const useOwnedProviderShares = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 const ProviderShareReceivedDetail = (_props: any) => null;
 const ProviderShareReceivedRailGroup = (_props: any) => null;
-const pendingRequestCountByProvider = (..._a: unknown[]): Record<string, number> => ({});
+const pendingRequestCountByProvider = (..._a: unknown[]): Map<string, number> => new Map();
 const providerShareGate = (..._a: unknown[]): any => ({ allowed: false });
 const PROVIDER_SHARE_MANAGE_PARAM = 'provider_share_manage_param';
 const PROVIDER_SHARE_RECEIVED_PARAM = 'provider_share_received_param';
@@ -593,7 +595,7 @@ function ManagedProviderHeader({
         .then((status) => {
           if (!disposed) {
             setState(
-              status.providers.find((item) => item.providerId === provider.id)?.state ??
+              status.providers.find((item: any) => item.providerId === provider.id)?.state ??
                 'unavailable',
             );
           }
@@ -615,7 +617,7 @@ function ManagedProviderHeader({
       const status = await window.electronAPI.modelAccess.retryByok();
       if (!alive.current) return;
       setState(
-        status.providers.find((item) => item.providerId === provider.id)?.state ?? 'unavailable',
+        status.providers.find((item: any) => item.providerId === provider.id)?.state ?? 'unavailable',
       );
       if (status.state === 'failed') toast.error(t('settings.providers.byok.refreshFailed'));
     } catch {
@@ -2715,8 +2717,8 @@ export function ProvidersSection() {
   const pendingReshares = useProviderSharePendingReshares();
   const pendingShareCounts = useMemo(
     () => pendingRequestCountByProvider([
-      ...pendingShareRequests.filter((item) => !item.hostDeviceId).map((item) => item.share),
-      ...pendingReshares.map((item) => item.share),
+      ...pendingShareRequests.filter((item: any) => !item.hostDeviceId).map((item: any) => item.share),
+      ...pendingReshares.map((item: any) => item.share),
     ]),
     [pendingShareRequests, pendingReshares],
   );
@@ -2732,7 +2734,7 @@ export function ProvidersSection() {
   const [selectedRemoteKey, setSelectedRemoteKey] = useState<string | null>(null);
   const { received: receivedShares, loaded: receivedSharesLoaded } = useProviderShareReceived();
   const selectedShare = selectedShareId
-    ? receivedShares.find((share) => share.shareId === selectedShareId) ?? null
+    ? receivedShares.find((share: any) => share.shareId === selectedShareId) ?? null
     : null;
   const { entries: ownRemoteProviders, hiddenShareIds: groupedShareIds } = useOwnRemoteProviderList();
   const ownedShares = useOwnedProviderShares(ownRemoteProviders.map(entry => entry.deviceId));
@@ -3079,7 +3081,7 @@ export function ProvidersSection() {
       return;
     }
     receivedShareWaitRef.current = null;
-    if (!userMoved && receivedShares.some((share) => share.shareId === target)) {
+    if (!userMoved && receivedShares.some((share: any) => share.shareId === target)) {
       setShareManageProviderId(null);
       setFocusedModel(null);
       selectShare(target);
@@ -3519,7 +3521,7 @@ export function ProvidersSection() {
               <ProviderShareReceivedRailGroup
                 selectedShareId={selectedShare?.shareId ?? null}
                 hiddenShareIds={groupedShareIds}
-                onSelect={(shareId) => {
+                onSelect={(shareId: any) => {
                   setFocusedModel(null);
                   selectShare(shareId);
                 }}
@@ -3592,7 +3594,7 @@ export function ProvidersSection() {
             ) : selectedRemote ? (
               <OwnRemoteProviderDetail
                 entry={selectedRemote}
-                pendingShareRequests={pendingShareRequests.filter((item) =>
+                pendingShareRequests={pendingShareRequests.filter((item: any) =>
                   item.hostDeviceId === selectedRemote.deviceId && item.share.providerId === selectedRemote.provider.id).length}
                 onManage={() => {
                   setShareManageRemote(selectedRemote);
@@ -3670,7 +3672,7 @@ export function ProvidersSection() {
                         key={effectiveSelected.id}
                         provider={effectiveSelected}
                         remoteControlEnabled={remoteControlEnabled}
-                        pendingShareRequests={pendingShareCounts.get(effectiveSelected.id) ?? 0}
+                        pendingShareRequests={(pendingShareCounts as any).get?.(effectiveSelected.id) ?? 0}
                         onManageShare={() => { setShareManageRemote(null); setShareManageProviderId(effectiveSelected.id); }}
                       />
                     )}

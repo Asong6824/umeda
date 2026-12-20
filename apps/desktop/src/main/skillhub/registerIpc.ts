@@ -32,11 +32,11 @@ import { type MdKind, parseAndValidateFrontmatter } from './frontmatterValidatio
 import * as importLocalSkill from './importLocalSkill';
 import * as installService from './installService';
 import { ServerApiError } from '../serverApiClient';
-class SkillhubMarketService { constructor(..._a: unknown[]) {} }
-const skillhubIpcError = (code: string, message: string) => new Error(`${code}: ${message}`);
+class SkillhubMarketService { constructor(..._a: unknown[]) {} [key: string]: any; async sync(..._a: unknown[]): Promise<any> { return { ok: false, error: 'removed' }; } async listMarket(..._a: unknown[]): Promise<any> { return { items: [], total: 0, skills: [] }; } async info(..._a: unknown[]): Promise<any> { return null; } async getScanStatus(..._a: unknown[]): Promise<any> { return null; } async getPublishedFiles(..._a: unknown[]): Promise<any> { return []; } async readPublishedFile(..._a: unknown[]): Promise<any> { return null; } async listPublishedVersions(..._a: unknown[]): Promise<any> { return []; } async updatePublished(..._a: unknown[]): Promise<any> { throw new Error('removed'); } async deletePublished(..._a: unknown[]): Promise<any> { throw new Error('removed'); } async unpublishPublished(..._a: unknown[]): Promise<any> { throw new Error('removed'); } async setPublishedVisibility(..._a: unknown[]): Promise<any> { throw new Error('removed'); } async getPublishedVisibility(..._a: unknown[]): Promise<any> { return null; } async getMyDepts(..._a: unknown[]): Promise<any> { return []; } async listCategories(..._a: unknown[]): Promise<any> { return []; } async listUserTeams(..._a: unknown[]): Promise<any> { return []; } }
+const skillhubIpcError = (code: string, message?: string) => new Error(message ? `${code}: ${message}` : code);
 type PublishParams = any;
 type PublishProgressEvent = any;
-class SkillPublishService { constructor(..._a: unknown[]) {} }
+class SkillPublishService { constructor(..._a: unknown[]) {} [key: string]: any; async publish(..._a: unknown[]): Promise<any> { throw new Error('Skillhub publish removed'); } }
 import { configureSkillhubAgentServices } from './agentTools';
 import { currentSkillhubIdentityPolicy } from './identityPolicy';
 import { getAppCapabilities } from '../appCapabilities';
@@ -682,7 +682,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
           ...(isSkillhubCatalogScope(params.catalogScope) ? { catalogScope: params.catalogScope } : {}),
         });
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -698,7 +698,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
           ...(isSkillhubCatalogScope(params.catalogScope) ? { catalogScope: params.catalogScope } : {}),
         });
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -715,7 +715,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
         assertReviewOwnerCurrent(ownerScope);
         return result;
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -729,7 +729,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
       try {
         return await marketService.updatePublished(name, fields);
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -740,7 +740,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
       try {
         return await marketService.deletePublished(name);
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -751,7 +751,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
       try {
         return await marketService.unpublishPublished(name);
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -766,7 +766,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
           ...(isSkillhubCatalogScope(previousCatalogScope) ? { previousCatalogScope } : {}),
         });
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );
@@ -778,7 +778,7 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
       try {
         return await marketService.getPublishedVisibility(name);
       } catch (err) {
-        return skillhubIpcError(err);
+        return skillhubIpcError(String(err));
       }
     },
   );

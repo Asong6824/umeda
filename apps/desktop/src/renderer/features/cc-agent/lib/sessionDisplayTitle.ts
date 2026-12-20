@@ -1,3 +1,6 @@
+const CINDY_MAKE_MERGE_SESSION_SOURCE = '__removed__' as string;
+const cindyMakeWorktreeName = (..._a: unknown[]): string | null => null;
+const isCindyMakeFamilySource = (..._a: unknown[]): boolean => false;
 /**
  * sessionDisplayTitle —— 会话标题「存储值 → 显示值」的单一来源。
  *
@@ -13,9 +16,9 @@
 import { isDefaultDraftSessionTitle } from '@cindy/maker-shared/session-title';
 
 import type { Session } from '@/lib/ccAgent.types';
-const formatCindyMakeTitle = (t: string) => t;
+const formatCindyMakeTitle = (..._a: unknown[]): any => '';
 const isCindyMakeMergeSession = (..._a: unknown[]) => false;
-const formatCindyMakeMergeTitle = (t: string) => t;
+const formatCindyMakeMergeTitle = (..._a: unknown[]): any => '';
 import { SUPPORTED_LOCALES } from '../../../../shared/locale';
 import { getCrossLocaleString } from '@/i18n/crossLocale';
 

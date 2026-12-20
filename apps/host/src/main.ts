@@ -27,7 +27,7 @@ import { createProviderRouteResolver } from './agent/provider-credentials.mjs';
 import { createHostHistoryReader, readMessagesList, readMessagesAroundClientId } from './agent/history.js';
 import { runLoginCommand } from './login-cli.mjs';
 import { readOrCreateApiToken } from './api-token.mjs';
-import { CindyAuthClient } from '@cindy/auth-client';
+import { CindyAuthClient } from '@cindy/maker-shared/local-auth-types';
 import type { Effort, PermissionMode } from '@cindy/maker-core';
 import { createRequire } from 'node:module';
 import { readAuthEndpoints } from './auth/endpoints.mjs';

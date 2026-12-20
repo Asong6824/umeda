@@ -346,8 +346,8 @@ describe('provider group IPC remote management', () => {
     };
     const restored = new Set<string>();
     let recovery: Promise<void> | undefined;
-    vi.mocked(captureProviderShareGroupRecovery).mockReturnValueOnce((ids) => {
-      recovery = Promise.resolve().then(() => { ids.forEach((id) => restored.add(id)); });
+    vi.mocked(captureProviderShareGroupRecovery).mockReturnValueOnce((ids: any) => {
+      recovery = Promise.resolve().then(() => { ids.forEach((id: any) => restored.add(id)); });
       return recovery;
     });
     const readDeviceCatalog = vi.fn(async (id: string) => {

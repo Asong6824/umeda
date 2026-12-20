@@ -1,3 +1,6 @@
+type IssueConfirmDraft = any;
+const clearIssueConfirmDraftsForSession = (..._a: unknown[]) => {};
+const applyCindyMakeCardAttention = (..._a: unknown[]) => {};
 import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
 import { pendingGhostCardFormDelivery } from '@cindy/maker-shared/ghost-card-form';
 import { isVoiceCallTaskMessage } from '../../shared/voiceConversation';
