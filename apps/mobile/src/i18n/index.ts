@@ -17,7 +17,7 @@ import ptPTCommon from "./locales/pt-PT";
 import ptBRCommon from "./locales/pt-BR";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from "@umeda/maker-shared/branding";
+import { APP_DISPLAY_NAME as BRAND_NAME } from "@umeda/maker-shared/branding";
 
 import enCommon from "./locales/en";
 import zhCNCommon from "./locales/zh-CN";
@@ -52,7 +52,7 @@ const resources = {
 
 // 同步 init —— 没有 backend / detector / suspense,i18n.init 立即返回。
 void i18n.use(initReactI18next).init({
-  resources: appDisplayResources(resources),
+  resources,
   lng: detectSystemLocale(),
   // 缺 key 回退英文。
   fallbackLng: [DEFAULT_LOCALE],

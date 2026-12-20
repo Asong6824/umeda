@@ -24,7 +24,7 @@
       "platform": "Plataforma",
       "model": "Modelo",
       "systemVersion": "Versão do sistema",
-      "appVersion": "Versão do Cindy",
+      "appVersion": "Versão do Umeda",
       "cpu": "Processador",
       "memory": "Memória",
       "lastSeen": "Última vez online",
@@ -189,7 +189,7 @@
       "synced": "Sincronizado",
       "unknownComputer": "Dispositivo desconhecido",
       "uncategorizedProject": "Projeto sem categoria",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "Nenhum resultado",
@@ -222,12 +222,12 @@
           "copy": "{{names}} está online. Falta uma etapa: ative o controle pelo celular no computador."
         },
         "offline": {
-          "title": "Abra o Cindy no computador",
-          "copy": "Seus computadores conectados estão offline. Abra o Cindy e mantenha sua conta conectada; o celular se reconectará automaticamente."
+          "title": "Abra o Umeda no computador",
+          "copy": "Seus computadores conectados estão offline. Abra o Umeda e mantenha sua conta conectada; o celular se reconectará automaticamente."
         },
         "firstRun": {
-          "title": "Conecte o Cindy no computador",
-          "copy": "O Cindy atualmente funciona no computador. O aplicativo móvel usa acesso remoto para você trabalhar com os Agents nesse computador."
+          "title": "Conecte o Umeda no computador",
+          "copy": "O Umeda atualmente funciona no computador. O aplicativo móvel usa acesso remoto para você trabalhar com os Agents nesse computador."
         }
       }
     },
@@ -253,7 +253,7 @@
     "taskSuggestions": {
       "connected": "Computador conectado",
       "title": "Longe do computador?\nVocê ainda pode começar.",
-      "copy": "Peça ao Cindy para trabalhar no computador e acompanhe o progresso pelo celular.",
+      "copy": "Peça ao Umeda para trabalhar no computador e acompanhe o progresso pelo celular.",
       "footerTitle": "Em que seu computador pode ajudar agora?",
       "footerCopy": "Inicie uma nova sessão e acompanhe o progresso aqui.",
       "newTask": "Nova sessão",
@@ -607,7 +607,7 @@
       "showAllA11y": "Mostrar todas as {{count}}",
       "showLess": "Mostrar menos"
     },
-    "noCreateHosts": "Nenhum computador compatível disponível. Abra o Cindy em um computador e entre com a mesma conta para criar um colega.",
+    "noCreateHosts": "Nenhum computador compatível disponível. Abra o Umeda em um computador e entre com a mesma conta para criar um colega.",
     "messageSent": "Mensagem enviada à tarefa em segundo plano",
     "sentTo": "Mensagem enviada para {{name}}",
     "receivedFrom": "Mensagem de {{name}}",
@@ -763,7 +763,7 @@
     "connections": "Skills e conexões referenciadas",
     "save": "Salvar alterações",
     "offline": "Reconecte-se a {{deviceName}} para continuar. Suas edições foram mantidas.",
-    "hostUpgrade": "Atualize o Cindy em {{deviceName}} e tente novamente, ou edite as configurações deste colega lá.",
+    "hostUpgrade": "Atualize o Umeda em {{deviceName}} e tente novamente, ou edite as configurações deste colega lá.",
     "readFailed": "Não foi possível confirmar o estado mais recente. Atualize antes de tentar novamente; a ação pode já ter sido concluída. Suas edições foram mantidas.",
     "deleteFailed": "O colega não foi excluído.",
     "artifactsEmpty": "Ainda não há artefatos. Peça ao seu colega para criar algo.",
@@ -774,7 +774,7 @@
     "modelOverride": "Usando a cadeia de modelos própria deste colega",
     "modelsUnavailable": "Nenhum modelo utilizável. Verifique as configurações de modelo deste colega no computador e atualize.",
     "artifactsRecovery": "Abra arquivos pelos cartões de mensagem ou navegue por eles em {{deviceName}}.",
-    "directRecovery": "Não foi possível carregar as mensagens do colega. Atualize o Cindy em {{deviceName}} e tente novamente.",
+    "directRecovery": "Não foi possível carregar as mensagens do colega. Atualize o Umeda em {{deviceName}} e tente novamente.",
     "directEmpty": "Ainda não há mensagens do colega.",
     "skillsEmpty": "Ainda não há Skills pessoais. Peça ao seu colega para lembrar uma forma de trabalhar.",
     "connectionsEmpty": "Nenhuma Skill ou conexão selecionada.",
@@ -850,7 +850,7 @@
     "partlySaved": "Salvo parcialmente",
     "savedNeedsSetup": "Salvo; falta configurar ou ativar",
     "notSaved": "Não salvo",
-    "databaseDriver": "Não foi possível carregar o driver do banco de dados. Atualize ou repare o Cindy e tente novamente.",
+    "databaseDriver": "Não foi possível carregar o driver do banco de dados. Atualize ou repare o Umeda e tente novamente.",
     "databaseUnavailable": "Não foi possível ler o banco de dados de origem. Os dados originais não foram alterados; tente novamente após o reparo.",
     "fileTooLarge": "Um arquivo ou esta importação excede o limite de leitura. O conteúdo não foi truncado.",
     "memoryMetadata": "O resumo ou o título da memória excede os limites de armazenamento.",
@@ -926,11 +926,11 @@
     "empty": "Ainda não há conversa na nuvem.",
     "loadFailed": "Não é possível carregar a conversa da nuvem agora.",
     "loadOlder": "Carregar mensagens anteriores",
-    "noTargets": "Nenhum outro computador disponível. Abra o Cindy em outro computador, entre na mesma conta e ative “Permitir que dispositivos da mesma conta controlem este computador”. Depois, tente novamente.",
+    "noTargets": "Nenhum outro computador disponível. Abra o Umeda em outro computador, entre na mesma conta e ative “Permitir que dispositivos da mesma conta controlem este computador”. Depois, tente novamente.",
     "devicesFailed": "Não é possível carregar seus computadores agora. Tente novamente mais tarde.",
     "preparing": "Preparando em “{{device}}”…",
     "preparingHint": "Esse computador assume o colega a partir do perfil na nuvem e o abre quando estiver pronto.",
-    "timeout": "“{{device}}” ainda não está pronto. Verifique se o Cindy está aberto e online nesse computador e tente novamente.",
+    "timeout": "“{{device}}” ainda não está pronto. Verifique se o Umeda está aberto e online nesse computador e tente novamente.",
     "conflict": "{{name}} já foi transferido para “{{device}}”.",
     "switchFailed": "Não é possível alterar o computador principal agora. Tente novamente mais tarde.",
     "unknownDevice": "outro computador",
@@ -947,14 +947,14 @@
     "busyStop": "Parar e mover",
     "transferBusy": "{{name}} ainda está preparando uma resposta. Mova após o término da resposta",
     "switchConflict": "O computador principal de {{name}} já mudou, por isso a transferência não foi feita",
-    "homeOutdated": "O computador principal “{{device}}” executa uma versão mais antiga do Cindy. Atualize-a ou altere o computador principal por lá",
+    "homeOutdated": "O computador principal “{{device}}” executa uma versão mais antiga do Umeda. Atualize-a ou altere o computador principal por lá",
     "homeUnreachable": "Não é possível acessar “{{device}}”. Ele precisa estar online com “Permitir que dispositivos da mesma conta controlem esta máquina” ativado",
     "sendUnreachable": "Sua mensagem não chegou ao computador principal “{{device}}”; ele pode estar offline. Você pode continuar em outro computador."
   },
   "sessionImport": {
     "search": "Buscar sessões ou pastas",
     "rescan": "Buscar novamente",
-    "emptyDescription": "O Cindy pode importar sessões destas ferramentas. Depois de usar uma delas, volte e busque novamente.",
+    "emptyDescription": "O Umeda pode importar sessões destas ferramentas. Depois de usar uma delas, volte e busque novamente.",
     "noMatch": "Nenhuma sessão correspondente",
     "dialogue": "Conversa",
     "archived": "Arquivada",

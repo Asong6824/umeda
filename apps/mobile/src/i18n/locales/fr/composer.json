@@ -45,7 +45,7 @@
   "upload": {
     "shareReceiveFailed": "Impossible de terminer la réception des fichiers partagés. Libérez de l'espace de stockage, puis rouvrez cet écran pour réessayer.",
     "emptyFile": "Ce fichier est vide et ne peut pas être envoyé en pièce jointe.",
-    "fileTooLarge": "Le fichier dépasse {{limit}} : il ne peut être envoyé que via une connexion directe à l'ordinateur, actuellement indisponible. Vérifiez que Cindy est à jour sur l'ordinateur, gardez cette app ouverte et réessayez.",
+    "fileTooLarge": "Le fichier dépasse {{limit}} : il ne peut être envoyé que via une connexion directe à l'ordinateur, actuellement indisponible. Vérifiez que Umeda est à jour sur l'ordinateur, gardez cette app ouverte et réessayez.",
     "cancelled": "Envoi de la pièce jointe annulé.",
     "incompleteRead": "Lecture du fichier incomplète : {{expected}} octets attendus, {{actual}} octets reçus.",
     "integrityUnavailable": "L'intégrité du contenu de cette pièce jointe ne peut pas être vérifiée.",
@@ -107,7 +107,7 @@
     "realtimeAudioUnavailable": "Cette version ne prend pas en charge la saisie vocale en temps réel. Installez une version de test incluant le module d'enregistrement natif."
   },
   "incomingShare": {
-    "title": "Envoyer à Cindy",
+    "title": "Envoyer à Umeda",
     "empty": "Aucun contenu partagé en attente",
     "file": "Fichier",
     "fileCount": "{{count}} fichiers",

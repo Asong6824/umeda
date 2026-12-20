@@ -54,7 +54,7 @@
     "sourcePluginNamed": "플러그인 「{{name}}」에서 전송",
     "sourcePlugin": "플러그인에서 전송",
     "sharedAuthor": "보낸 사람: {{name}}",
-    "cindyFrom": "Cindy · {{platform}}에서",
+    "cindyFrom": "Umeda · {{platform}}에서",
     "imPlatform": {
       "slack": "Slack",
       "telegram": "Telegram",

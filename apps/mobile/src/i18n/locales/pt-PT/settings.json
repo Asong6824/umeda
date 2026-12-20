@@ -109,7 +109,7 @@
     "sectionTitle": "Notificações",
     "taskDone": "Notificações de mensagens e tarefas",
     "taskDoneHint": "Receba notificações de mensagens de conversas e de tarefas que terminam, falham ou precisam da sua resposta.",
-    "permissionDenied": "Permita as notificações da Cindy nas definições do sistema.",
+    "permissionDenied": "Permita as notificações da Umeda nas definições do sistema.",
     "unregisterQueued": "Desativado. A anulação do registo será concluída quando voltar a estar online.",
     "preview": "Mostrar pré-visualizações de conversas",
     "background": "Manter a conversa ligada em segundo plano",
@@ -332,13 +332,13 @@
   "handheld": {
     "sectionTitle": "Consola portátil",
     "label": "Modo consola portátil",
-    "entryHint": "Use o Cindy com o comando integrado de uma consola portátil e mantenha premida a tecla de voz para falar.",
+    "entryHint": "Use o Umeda com o comando integrado de uma consola portátil e mantenha premida a tecla de voz para falar.",
     "on": "Ativado",
     "off": "Desativado",
     "openAccessibility": "Abrir as definições do modo consola portátil",
     "title": "Modo consola portátil",
-    "hint": "Use o Cindy só com o comando: a cruz direcional ou o manípulo esquerdo movem o foco, A seleciona e B volta atrás.",
-    "saveFailed": "Não foi possível guardar esta definição. Fica ativa até fechar o Cindy.",
+    "hint": "Use o Umeda só com o comando: a cruz direcional ou o manípulo esquerdo movem o foco, A seleciona e B volta atrás.",
+    "saveFailed": "Não foi possível guardar esta definição. Fica ativa até fechar o Umeda.",
     "reset": "Repor predefinição",
     "voiceKey": {
       "title": "Tecla de voz",
@@ -349,8 +349,8 @@
     "display": {
       "title": "Ecrã",
       "secondary": "Mostrar no segundo ecrã",
-      "hint": "O Cindy passa para o segundo ecrã, como o ecrã inferior de uma consola com dois ecrãs. Ao desativar o modo consola portátil, volta ao ecrã principal.",
-      "none": "Este dispositivo tem um só ecrã. O Cindy adapta-se ao tamanho dele.",
+      "hint": "O Umeda passa para o segundo ecrã, como o ecrã inferior de uma consola com dois ecrãs. Ao desativar o modo consola portátil, volta ao ecrã principal.",
+      "none": "Este dispositivo tem um só ecrã. O Umeda adapta-se ao tamanho dele.",
       "current": "Ecrã atual",
       "single": "Ecrã principal"
     },

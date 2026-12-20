@@ -48,8 +48,8 @@
   "contextWindowSwitch": {
     "title": "A conversa atual não cabe neste modelo",
     "remoteTitle": "Esta troca de modelo remoto não é compatível",
-    "description": "Esta conversa já usa {{used}}, mais do que o novo modelo comporta ({{total}}, cerca de {{pct}}%). Se você trocar, Cindy fará um breve resumo e continuará. O histórico da conversa será mantido, mas não será repassado integralmente.",
-    "remoteDescription": "Esta tarefa remota já usa {{used}} / {{total}} do contexto do modelo menor (cerca de {{pct}}%), então Cindy não pode trocar com segurança. Mantenha o modelo atual ou inicie uma nova tarefa antes de escolher este modelo.",
+    "description": "Esta conversa já usa {{used}}, mais do que o novo modelo comporta ({{total}}, cerca de {{pct}}%). Se você trocar, Umeda fará um breve resumo e continuará. O histórico da conversa será mantido, mas não será repassado integralmente.",
+    "remoteDescription": "Esta tarefa remota já usa {{used}} / {{total}} do contexto do modelo menor (cerca de {{pct}}%), então Umeda não pode trocar com segurança. Mantenha o modelo atual ou inicie uma nova tarefa antes de escolher este modelo.",
     "cancel": "Manter este modelo",
     "confirm": "Trocar e continuar"
   },

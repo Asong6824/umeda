@@ -20,30 +20,6 @@ export const BRAND_NAME = 'Umeda';
 /** Personal Umeda client presentation only. Never use for system prompts or storage identity. */
 export const APP_DISPLAY_NAME = 'Umeda';
 
-/**
- * Adapt bundled UI copy before interpolation, never user content. Keep service
- * names, URLs, commands and compatibility paths intact. Legacy locale copy can
- * still contain the old display name; new copy should use {{appName}} instead.
- */
-export function appDisplayText(text: string): string {
-  return text.replace(
-    /(https?:\/\/[^\s<>"']+|`[^`]*`|(?:[A-Za-z]:[\\/]|\/)[^\s<>"']+|\bCindy(?:Global|Dev|\.app|\.exe)\b|\bCindy\s+AI\b)|(?<![A-Za-z0-9_@./\\-])(?:Cindy|CINDY)(?![A-Za-z0-9_/\\]|\.[A-Za-z0-9])/g,
-    (_match, technical: string | undefined) => technical ?? APP_DISPLAY_NAME,
-  );
-}
-
-/** Copy the bundled locale tree once at load; keys and caller-owned values are unchanged. */
-export function appDisplayResources<T>(bundle: T): T {
-  const visit = (value: unknown): unknown => {
-    if (typeof value === 'string') return appDisplayText(value);
-    if (Array.isArray(value)) return value.map(visit);
-    if (value && typeof value === 'object') {
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
-    }
-    return value;
-  };
-  return visit(bundle) as T;
-}
 
 /** Display the provisioned default teammate without rewriting its saved profile. */
 export function companionDisplayName(bot: { id: string; templateId?: string; name: string }): string {

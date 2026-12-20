@@ -109,7 +109,7 @@
     "sectionTitle": "通知",
     "taskDone": "消息与任务通知",
     "taskDoneHint": "收到新消息，或任务完成、出错、等你回复时通知你。",
-    "permissionDenied": "通知权限未开启，请在系统设置中允许 Cindy 发送通知。",
+    "permissionDenied": "通知权限未开启，请在系统设置中允许 Umeda 发送通知。",
     "unregisterQueued": "已关闭，联网后自动完成注销。",
     "preview": "显示消息内容预览",
     "background": "在后台保持消息连接",
@@ -332,7 +332,7 @@
   "handheld": {
     "sectionTitle": "掌机",
     "label": "掌机模式",
-    "entryHint": "在游戏掌机上用手柄操作 Cindy，长按语音键直接说话。",
+    "entryHint": "在游戏掌机上用手柄操作 Umeda，长按语音键直接说话。",
     "on": "已开启",
     "off": "未开启",
     "openAccessibility": "打开掌机模式设置",
@@ -349,8 +349,8 @@
     "display": {
       "title": "屏幕",
       "secondary": "显示在副屏",
-      "hint": "开启后 Cindy 会移到副屏（比如双屏掌机的下屏）；关闭掌机模式时回到主屏。",
-      "none": "这台设备只有一块屏幕，Cindy 会自动适配它的尺寸。",
+      "hint": "开启后 Umeda 会移到副屏（比如双屏掌机的下屏）；关闭掌机模式时回到主屏。",
+      "none": "这台设备只有一块屏幕，Umeda 会自动适配它的尺寸。",
       "current": "当前屏幕",
       "single": "主屏"
     },

@@ -54,7 +54,7 @@
     "sourcePluginNamed": "Sent by plugin “{{name}}”",
     "sourcePlugin": "Sent by a plugin",
     "sharedAuthor": "Sender: {{name}}",
-    "cindyFrom": "Cindy · from {{platform}}",
+    "cindyFrom": "Umeda · from {{platform}}",
     "imPlatform": {
       "slack": "Slack",
       "telegram": "Telegram",

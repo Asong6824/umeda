@@ -24,7 +24,7 @@
       "platform": "Plattform",
       "model": "Modell",
       "systemVersion": "Systemversion",
-      "appVersion": "Cindy-Version",
+      "appVersion": "Umeda-Version",
       "cpu": "Prozessor",
       "memory": "Arbeitsspeicher",
       "lastSeen": "Zuletzt online",
@@ -186,7 +186,7 @@
       "synced": "Synchronisiert",
       "unknownComputer": "Unbekanntes Gerät",
       "uncategorizedProject": "Projekt ohne Kategorie",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "Keine Treffer",
@@ -219,12 +219,12 @@
           "copy": "{{names}} ist online. Noch ein Schritt: Aktiviere auf dem Computer die Steuerung per Smartphone."
         },
         "offline": {
-          "title": "Öffne Cindy auf deinem Computer",
-          "copy": "Deine verbundenen Computer sind offline. Öffne Cindy und bleib angemeldet. Dein Smartphone verbindet sich automatisch wieder."
+          "title": "Öffne Umeda auf deinem Computer",
+          "copy": "Deine verbundenen Computer sind offline. Öffne Umeda und bleib angemeldet. Dein Smartphone verbindet sich automatisch wieder."
         },
         "firstRun": {
-          "title": "Verbinde Cindy auf deinem Computer",
-          "copy": "Cindy läuft derzeit auf deinem Computer. Die mobile App nutzt den Remote-Zugriff, damit du mit den Agents auf diesem Computer arbeiten kannst."
+          "title": "Verbinde Umeda auf deinem Computer",
+          "copy": "Umeda läuft derzeit auf deinem Computer. Die mobile App nutzt den Remote-Zugriff, damit du mit den Agents auf diesem Computer arbeiten kannst."
         }
       }
     },
@@ -250,7 +250,7 @@
     "taskSuggestions": {
       "connected": "Computer verbunden",
       "title": "Nicht am Computer?\nDu kannst trotzdem loslegen.",
-      "copy": "Lass Cindy auf deinem Computer arbeiten und verfolge den Fortschritt auf deinem Smartphone.",
+      "copy": "Lass Umeda auf deinem Computer arbeiten und verfolge den Fortschritt auf deinem Smartphone.",
       "footerTitle": "Wobei kann dein Computer dir als Nächstes helfen?",
       "footerCopy": "Starte eine neue Sitzung und verfolge hier ihren Fortschritt.",
       "newTask": "Neue Sitzung",
@@ -604,7 +604,7 @@
       "showAllA11y": "Alle {{count}} anzeigen",
       "showLess": "Weniger anzeigen"
     },
-    "noCreateHosts": "Kein kompatibler Computer verfügbar. Öffne Cindy auf einem Computer und melde dich mit demselben Konto an, um ein Teammitglied zu erstellen.",
+    "noCreateHosts": "Kein kompatibler Computer verfügbar. Öffne Umeda auf einem Computer und melde dich mit demselben Konto an, um ein Teammitglied zu erstellen.",
     "messageSent": "Nachricht an Hintergrundaufgabe gesendet",
     "sentTo": "Nachricht an {{name}} gesendet",
     "receivedFrom": "Nachricht von {{name}}",
@@ -756,7 +756,7 @@
     "connections": "Referenzierte Skills & Verbindungen",
     "save": "Änderungen speichern",
     "offline": "Verbinde dich erneut mit {{deviceName}}, um fortzufahren. Deine Änderungen bleiben erhalten.",
-    "hostUpgrade": "Aktualisiere Cindy auf {{deviceName}} und versuche es erneut oder bearbeite die Einstellungen dieses Teammitglieds dort.",
+    "hostUpgrade": "Aktualisiere Umeda auf {{deviceName}} und versuche es erneut oder bearbeite die Einstellungen dieses Teammitglieds dort.",
     "readFailed": "Der neueste Stand konnte nicht bestätigt werden. Aktualisiere vor einem erneuten Versuch. Die Aktion wurde möglicherweise bereits abgeschlossen. Deine Änderungen bleiben erhalten.",
     "deleteFailed": "Das Teammitglied wurde nicht gelöscht.",
     "artifactsEmpty": "Noch keine Artefakte. Bitte dein Teammitglied, etwas zu erstellen.",
@@ -767,7 +767,7 @@
     "modelOverride": "Eigene Modellkette dieses Teammitglieds wird verwendet",
     "modelsUnavailable": "Keine nutzbaren Modelle. Prüfe die Modelleinstellungen dieses Teammitglieds auf deinem Computer und aktualisiere dann.",
     "artifactsRecovery": "Öffne Dateien aus den Nachrichtenkarten oder durchsuche sie auf {{deviceName}}.",
-    "directRecovery": "Nachrichten des Teammitglieds konnten nicht geladen werden. Aktualisiere Cindy auf {{deviceName}} und versuche es erneut.",
+    "directRecovery": "Nachrichten des Teammitglieds konnten nicht geladen werden. Aktualisiere Umeda auf {{deviceName}} und versuche es erneut.",
     "directEmpty": "Noch keine Nachrichten vom Teammitglied.",
     "skillsEmpty": "Noch keine persönlichen Skills. Bitte dein Teammitglied, sich eine Arbeitsweise zu merken.",
     "connectionsEmpty": "Keine Skills oder Verbindungen ausgewählt.",
@@ -843,7 +843,7 @@
     "partlySaved": "Teilweise gespeichert",
     "savedNeedsSetup": "Gespeichert; Einrichtung oder Aktivierung steht noch aus",
     "notSaved": "Nicht gespeichert",
-    "databaseDriver": "Der Datenbanktreiber konnte nicht geladen werden. Aktualisiere oder repariere Cindy und versuch es erneut.",
+    "databaseDriver": "Der Datenbanktreiber konnte nicht geladen werden. Aktualisiere oder repariere Umeda und versuch es erneut.",
     "databaseUnavailable": "Die Quelldatenbank konnte nicht gelesen werden. Die Originaldaten sind unverändert. Versuch es nach der Reparatur erneut.",
     "fileTooLarge": "Eine Datei oder dieser Import überschreitet das Leselimit. Inhalte wurden nicht gekürzt.",
     "memoryMetadata": "Die Zusammenfassung oder der Titel der Erinnerung überschreitet die Speichergrenzen.",
@@ -917,11 +917,11 @@
     "empty": "Noch keine Unterhaltung in der Cloud.",
     "loadFailed": "Die Cloud-Unterhaltung kann gerade nicht geladen werden.",
     "loadOlder": "Frühere Nachrichten laden",
-    "noTargets": "Kein anderer Computer verfügbar. Öffne Cindy auf einem anderen Computer, melde dich mit demselben Konto an und aktiviere „Geräten mit demselben Konto erlauben, diesen Computer zu steuern“. Versuche es dann erneut.",
+    "noTargets": "Kein anderer Computer verfügbar. Öffne Umeda auf einem anderen Computer, melde dich mit demselben Konto an und aktiviere „Geräten mit demselben Konto erlauben, diesen Computer zu steuern“. Versuche es dann erneut.",
     "devicesFailed": "Deine Computer können gerade nicht geladen werden. Versuche es später erneut.",
     "preparing": "Wird auf „{{device}}“ vorbereitet…",
     "preparingHint": "Dieser Computer übernimmt das Teammitglied aus dessen Cloud-Profil und öffnet es, sobald es bereit ist.",
-    "timeout": "„{{device}}“ ist noch nicht bereit. Stelle sicher, dass Cindy auf diesem Computer geöffnet und online ist, und versuche es erneut.",
+    "timeout": "„{{device}}“ ist noch nicht bereit. Stelle sicher, dass Umeda auf diesem Computer geöffnet und online ist, und versuche es erneut.",
     "conflict": "{{name}} ist bereits zu „{{device}}“ umgezogen.",
     "switchFailed": "Der Hauptcomputer kann gerade nicht geändert werden. Versuche es später erneut.",
     "unknownDevice": "ein anderer Computer",
@@ -938,14 +938,14 @@
     "busyStop": "Stoppen und verschieben",
     "transferBusy": "{{name}} arbeitet noch an einer Antwort. Warte mit dem Wechsel, bis die Antwort fertig ist",
     "switchConflict": "Der Hauptcomputer von {{name}} wurde bereits geändert, daher wurde nichts verschoben",
-    "homeOutdated": "Auf dem Hauptcomputer „{{device}}“ läuft eine ältere Cindy-Version. Aktualisiere sie oder ändere dort den Hauptcomputer",
+    "homeOutdated": "Auf dem Hauptcomputer „{{device}}“ läuft eine ältere Umeda-Version. Aktualisiere sie oder ändere dort den Hauptcomputer",
     "homeUnreachable": "„{{device}}“ ist nicht erreichbar. Der Computer muss online sein und „Geräten mit demselben Konto erlauben, diesen Computer zu steuern“ muss aktiviert sein",
     "sendUnreachable": "Deine Nachricht hat den Hauptcomputer „{{device}}“ nicht erreicht; er ist möglicherweise offline. Du kannst auf einem anderen Computer fortfahren."
   },
   "sessionImport": {
     "search": "Sitzungen oder Ordner suchen",
     "rescan": "Erneut suchen",
-    "emptyDescription": "Cindy kann Sitzungen aus diesen Werkzeugen importieren. Nach der Nutzung eines Werkzeugs hier erneut suchen.",
+    "emptyDescription": "Umeda kann Sitzungen aus diesen Werkzeugen importieren. Nach der Nutzung eines Werkzeugs hier erneut suchen.",
     "noMatch": "Keine passenden Sitzungen",
     "dialogue": "Chat",
     "archived": "Archiviert",

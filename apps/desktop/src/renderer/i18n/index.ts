@@ -17,7 +17,7 @@
 
 import i18n, { type BackendModule, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from '@umeda/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@umeda/maker-shared/branding';
 
 import enCommon from './locales/en/common.json';
 import enAiRename from './locales/en/aiRename.json';
@@ -95,7 +95,6 @@ function withLocaleOverrides(
   namespace: string,
   bundle: Record<string, unknown>,
 ): Record<string, unknown> {
-  bundle = appDisplayResources(bundle);
   const devWriteBlocked = DEV_WRITE_BLOCKED[locale as SupportedLocale];
   if (namespace !== 'common' || devWriteBlocked === undefined) return bundle;
   return {
@@ -135,7 +134,7 @@ const initialized = i18n
     resources: {
       en: {
         common: withLocaleOverrides('en', 'common', enCommon),
-        aiRename: appDisplayResources(enAiRename),
+        aiRename: enAiRename,
       },
     },
     // 英文之外的语言由 lazyLocaleBackend 补齐。

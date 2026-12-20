@@ -55,6 +55,6 @@
   "standalone": {
     "none": "Not configured",
     "hint": "Open the join link or scan the QR code from your computer to connect to your own relay.",
-    "body": "This phone connects to your computers through your relay. No Cindy account is required."
+    "body": "This phone connects to your computers through your relay. No Umeda account is required."
   }
 }

@@ -109,7 +109,7 @@
     "sectionTitle": "Benachrichtigungen",
     "taskDone": "Nachrichten- und Aufgabenbenachrichtigungen",
     "taskDoneHint": "Erhalte Benachrichtigungen über Chatnachrichten und Aufgaben, die abgeschlossen sind, fehlschlagen oder deine Antwort benötigen.",
-    "permissionDenied": "Erlaube Cindy-Benachrichtigungen in deinen Systemeinstellungen.",
+    "permissionDenied": "Erlaube Umeda-Benachrichtigungen in deinen Systemeinstellungen.",
     "unregisterQueued": "Deaktiviert. Die Abmeldung wird abgeschlossen, sobald du wieder online bist.",
     "preview": "Chatvorschauen anzeigen",
     "background": "Chat im Hintergrund verbunden halten",
@@ -332,13 +332,13 @@
   "handheld": {
     "sectionTitle": "Handheld",
     "label": "Handheld-Modus",
-    "entryHint": "Bediene Cindy mit dem eingebauten Controller eines Gaming-Handhelds und halte die Sprachtaste gedrückt, um zu sprechen.",
+    "entryHint": "Bediene Umeda mit dem eingebauten Controller eines Gaming-Handhelds und halte die Sprachtaste gedrückt, um zu sprechen.",
     "on": "An",
     "off": "Aus",
     "openAccessibility": "Einstellungen für den Handheld-Modus öffnen",
     "title": "Handheld-Modus",
-    "hint": "Bediene Cindy nur mit dem Controller: Steuerkreuz oder linker Stick bewegen den Fokus, A wählt aus, B geht zurück.",
-    "saveFailed": "Die Einstellung konnte nicht gespeichert werden. Sie gilt, bis du Cindy schließt.",
+    "hint": "Bediene Umeda nur mit dem Controller: Steuerkreuz oder linker Stick bewegen den Fokus, A wählt aus, B geht zurück.",
+    "saveFailed": "Die Einstellung konnte nicht gespeichert werden. Sie gilt, bis du Umeda schließt.",
     "reset": "Auf Standard zurücksetzen",
     "voiceKey": {
       "title": "Sprachtaste",
@@ -349,8 +349,8 @@
     "display": {
       "title": "Bildschirm",
       "secondary": "Auf zweitem Bildschirm anzeigen",
-      "hint": "Cindy wechselt auf den zweiten Bildschirm, etwa den unteren Bildschirm eines Dual-Screen-Handhelds. Beim Ausschalten des Handheld-Modus kehrt Cindy auf den Hauptbildschirm zurück.",
-      "none": "Dieses Gerät hat nur einen Bildschirm. Cindy passt sich seiner Größe an.",
+      "hint": "Umeda wechselt auf den zweiten Bildschirm, etwa den unteren Bildschirm eines Dual-Screen-Handhelds. Beim Ausschalten des Handheld-Modus kehrt Umeda auf den Hauptbildschirm zurück.",
+      "none": "Dieses Gerät hat nur einen Bildschirm. Umeda passt sich seiner Größe an.",
       "current": "Aktueller Bildschirm",
       "single": "Hauptbildschirm"
     },

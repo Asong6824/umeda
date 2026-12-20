@@ -55,6 +55,6 @@
   "standalone": {
     "none": "Por configurar",
     "hint": "Abre a ligação de adesão ou lê o código QR do computador para ligares o teu próprio relay.",
-    "body": "Este telemóvel liga-se aos teus computadores através do teu relay. Não é necessária uma conta Cindy."
+    "body": "Este telemóvel liga-se aos teus computadores através do teu relay. Não é necessária uma conta Umeda."
   }
 }

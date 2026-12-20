@@ -55,6 +55,6 @@
   "standalone": {
     "none": "Sin configurar",
     "hint": "Abre el enlace de acceso o escanea el código QR de tu ordenador para conectar tu propio relé.",
-    "body": "Este teléfono se conecta a tus ordenadores a través de tu relé. No se necesita una cuenta de Cindy."
+    "body": "Este teléfono se conecta a tus ordenadores a través de tu relé. No se necesita una cuenta de Umeda."
   }
 }

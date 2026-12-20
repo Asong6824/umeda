@@ -54,7 +54,7 @@
     "sourcePluginNamed": "Enviado por el complemento “{{name}}”",
     "sourcePlugin": "Enviado por un complemento",
     "sharedAuthor": "Remitente: {{name}}",
-    "cindyFrom": "Cindy · de {{platform}}",
+    "cindyFrom": "Umeda · de {{platform}}",
     "imPlatform": {
       "slack": "Slack",
       "telegram": "Telegram",

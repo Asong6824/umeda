@@ -2,7 +2,7 @@
   "name": "@umeda/design-tokens",
   "version": "0.0.0",
   "private": true,
-  "description": "Cindy DTCG design sources and build-time Desktop generation.",
+  "description": "Umeda DTCG design sources and build-time Desktop generation.",
   "type": "module",
   "scripts": {
     "generate": "node --experimental-strip-types src/generate.ts",

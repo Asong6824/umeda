@@ -55,6 +55,6 @@
   "standalone": {
     "none": "Não configurado",
     "hint": "Abra o link de entrada ou escaneie o código QR do computador para conectar seu próprio relay.",
-    "body": "Este celular se conecta aos seus computadores pelo seu relay. Não é necessária uma conta Cindy."
+    "body": "Este celular se conecta aos seus computadores pelo seu relay. Não é necessária uma conta Umeda."
   }
 }

@@ -244,7 +244,7 @@
       "AUTH_NETWORK": "No se pudo comunicar con el servicio de autorización. Verifique su red e inténtelo nuevamente.",
       "AUTH_SERVICE_UNAVAILABLE": "El servicio de autorización no está disponible temporalmente. Vuelve a intentarlo más tarde.",
       "INLINE_INVALID": "Esta configuración no es válida. Compruébalo y vuelve a intentarlo.",
-      "INLINE_UNAVAILABLE": "Esta versión Cindy no puede guardar esta configuración en el chat. Actualice Cindy y vuelva a intentarlo.",
+      "INLINE_UNAVAILABLE": "Esta versión Umeda no puede guardar esta configuración en el chat. Actualice Umeda y vuelva a intentarlo.",
       "SAVE_FAILED": "No se pudo guardar esta configuración. Intentar otra vez.",
       "WINDOW_CLOSED": "La ventana que inició la configuración se cerró. Regrese a la sesión e inténtelo nuevamente.",
       "TARGET_UNAVAILABLE": "Este complemento está deshabilitado, desinstalado o no disponible. Verifique el complemento e inténtelo nuevamente.",
@@ -270,7 +270,7 @@
       "embedded-frame": "Estos campos están dentro de otro sitio incrustado en la página. Asegúrese de que la fuente sea confiable."
     },
     "agentControlled": "El Agent abrió esta pantalla. Antes de completarla, comprueba que sea donde quieres iniciar sesión.",
-    "agentPicture": "Este código proviene de una captura tomada por el Agent. Cindy no puede ver la pantalla original ni saber cuándo terminas. Comprueba que lleve al sitio donde quieres iniciar sesión. Después de escanearlo, elige Devolver al Agent.",
+    "agentPicture": "Este código proviene de una captura tomada por el Agent. Umeda no puede ver la pantalla original ni saber cuándo terminas. Comprueba que lleve al sitio donde quieres iniciar sesión. Después de escanearlo, elige Devolver al Agent.",
     "error": {
       "decision": "Eso no sucedió. Intentar otra vez.",
       "stale": "La pantalla ha cambiado. Utilice la última versión.",
@@ -283,14 +283,14 @@
       "expired": "La transferencia de entrada finalizó después de esperar demasiado."
     },
     "failure": {
-      "permission": "Cindy no puede leer la pantalla de esta computadora. Permita Cindy en Accesibilidad en Configuración del sistema.",
+      "permission": "Umeda no puede leer la pantalla de esta computadora. Permita Umeda en Accesibilidad en Configuración del sistema.",
       "target_gone": "La ventana de destino estaba cerrada.",
       "unreadable": "No se puede leer esta pantalla. Completa el paso en la computadora anfitriona y devuelve el control al Agent.",
       "action_failed": "Esa acción no surtió efecto. Comprueba la pantalla y vuelve a intentarlo.",
       "timeout": "La transferencia de entrada finalizó después de esperar demasiado.",
       "unsupported": "Esta computadora aún no admite la transferencia de entrada.",
-      "origin_changed": "La página cambió antes de que Cindy pudiera completarla, por lo que no se ingresó nada. Verifique la página actual y vuelva a intentarlo.",
-      "picture_unavailable": "No se pudo mostrar este paso como una imagen. Permita que Cindy grabe la pantalla en Configuración del sistema y asegúrese de que la ventana no esté minimizada.",
+      "origin_changed": "La página cambió antes de que Umeda pudiera completarla, por lo que no se ingresó nada. Verifique la página actual y vuelva a intentarlo.",
+      "picture_unavailable": "No se pudo mostrar este paso como una imagen. Permita que Umeda grabe la pantalla en Configuración del sistema y asegúrese de que la ventana no esté minimizada.",
       "screen_locked": "La pantalla de esta computadora está bloqueada. La suspensión de la pantalla también la bloquea. Actívala y desbloquéala; después, pide al Agent que vuelva a intentarlo.",
       "nothing_to_fill": "No hay nada que escribir en esta pantalla. El Agent continúa por su cuenta."
     },
@@ -353,7 +353,7 @@
     },
     "agentNote": "Nota del Agent: {{note}}",
     "picture": {
-      "hint": "Toque un lugar en la imagen y Cindy toca el mismo lugar en la computadora host.",
+      "hint": "Toque un lugar en la imagen y Umeda toca el mismo lugar en la computadora host.",
       "open": "Mostrar este paso",
       "openHint": "Este paso no se puede mostrar como un formulario. La imagen se envía cifrada únicamente a este dispositivo y no se guarda.",
       "alt": "Imagen de la ventana de destino",
@@ -385,12 +385,12 @@
       "copyFailed": "No se pudo copiar. Intentar otra vez.",
       "openFailed": "Este dispositivo no puede abrir el enlace. Guarde la imagen y selecciónela de Fotos en el escáner de la aplicación.",
       "shareFailed": "No se pudo abrir el uso compartido. Intentar otra vez.",
-      "hintLink": "Al abrirlo aquí, se entrega el inicio de sesión en la aplicación que maneja el enlace. O guarde la imagen y selecciónela de Fotos en el escáner de la aplicación. Cindy continúa una vez que haya iniciado sesión.",
-      "hint": "Guarde la imagen y selecciónela de Fotos en el escáner de la aplicación, o escanee este código desde otro dispositivo. Cindy continúa una vez que haya iniciado sesión.",
+      "hintLink": "Al abrirlo aquí, se entrega el inicio de sesión en la aplicación que maneja el enlace. O guarde la imagen y selecciónela de Fotos en el escáner de la aplicación. Umeda continúa una vez que haya iniciado sesión.",
+      "hint": "Guarde la imagen y selecciónela de Fotos en el escáner de la aplicación, o escanee este código desde otro dispositivo. Umeda continúa una vez que haya iniciado sesión.",
       "alt": "Código QR en la computadora. Al tocarlo, se toca el código en la computadora.",
       "loading": "Obteniendo el código QR…",
       "failed": "No se pudo obtener el código QR. Toca para intentarlo de nuevo.",
-      "scanned": "Escaneado. Confirme en su teléfono; Cindy continúa una vez que lo hagas."
+      "scanned": "Escaneado. Confirme en su teléfono; Umeda continúa una vez que lo hagas."
     }
   },
   "presentation": {

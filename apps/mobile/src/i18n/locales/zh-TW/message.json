@@ -54,7 +54,7 @@
     "sourcePluginNamed": "由插件「{{name}}」傳送",
     "sourcePlugin": "由插件傳送",
     "sharedAuthor": "傳送者：{{name}}",
-    "cindyFrom": "Cindy · 來自 {{platform}}",
+    "cindyFrom": "Umeda · 來自 {{platform}}",
     "imPlatform": {
       "slack": "Slack",
       "telegram": "Telegram",

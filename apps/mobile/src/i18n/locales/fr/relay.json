@@ -55,6 +55,6 @@
   "standalone": {
     "none": "Non configuré",
     "hint": "Ouvrez le lien d’invitation ou scannez le code QR de votre ordinateur pour connecter votre relais.",
-    "body": "Ce téléphone se connecte à vos ordinateurs via votre relais. Aucun compte Cindy n’est requis."
+    "body": "Ce téléphone se connecte à vos ordinateurs via votre relais. Aucun compte Umeda n’est requis."
   }
 }

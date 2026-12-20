@@ -24,7 +24,7 @@
       "platform": "平台",
       "model": "机型",
       "systemVersion": "系统版本",
-      "appVersion": "Cindy 版本",
+      "appVersion": "Umeda 版本",
       "cpu": "处理器",
       "memory": "内存",
       "lastSeen": "最近在线",
@@ -186,7 +186,7 @@
       "synced": "已同步",
       "unknownComputer": "未知设备",
       "uncategorizedProject": "未分类项目",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "没有匹配结果",
@@ -219,12 +219,12 @@
           "copy": "{{names}} 已经在线，还差最后一步：在电脑上打开允许手机控制的开关。"
         },
         "offline": {
-          "title": "打开电脑上的 Cindy",
-          "copy": "连接过的电脑现在都不在线。在电脑上打开 Cindy 并保持登录，手机会自动连上。"
+          "title": "打开电脑上的 Umeda",
+          "copy": "连接过的电脑现在都不在线。在电脑上打开 Umeda 并保持登录，手机会自动连上。"
         },
         "firstRun": {
-          "title": "连接你电脑上的 Cindy",
-          "copy": "目前 Cindy 都运行在你的电脑上，手机版通过远程访问来让你使用电脑上的 Agent。"
+          "title": "连接你电脑上的 Umeda",
+          "copy": "目前 Umeda 都运行在你的电脑上，手机版通过远程访问来让你使用电脑上的 Agent。"
         }
       }
     },
@@ -250,7 +250,7 @@
     "taskSuggestions": {
       "connected": "电脑已连接",
       "title": "不在电脑旁，\n也能开始一件事。",
-      "copy": "从这里交给 Cindy，在电脑上帮你处理。任务进展，随时回手机查看。",
+      "copy": "从这里交给 Umeda，在电脑上帮你处理。任务进展，随时回手机查看。",
       "footerTitle": "接下来，让电脑帮你…",
       "footerCopy": "开始一个新任务，在手机上查看进展。",
       "newTask": "新建任务",
@@ -604,7 +604,7 @@
       "showAllA11y": "显示全部 {{count}} 位",
       "showLess": "收起"
     },
-    "noCreateHosts": "当前没有可用的兼容电脑。在电脑上打开 Cindy 并登录同一账号后即可新建伙伴。",
+    "noCreateHosts": "当前没有可用的兼容电脑。在电脑上打开 Umeda 并登录同一账号后即可新建伙伴。",
     "messageSent": "已向后台任务发送消息",
     "sentTo": "已发消息给 {{name}}",
     "receivedFrom": "消息来自 {{name}}",
@@ -756,7 +756,7 @@
     "connections": "引用的技能与连接",
     "save": "保存更改",
     "offline": "请重新连接 {{deviceName}} 后继续，未保存的编辑已保留。",
-    "hostUpgrade": "请更新 {{deviceName}} 上的 Cindy 后重试，或在那台电脑上编辑伙伴设置。",
+    "hostUpgrade": "请更新 {{deviceName}} 上的 Umeda 后重试，或在那台电脑上编辑伙伴设置。",
     "readFailed": "暂时无法确认最新状态。请刷新后再试，操作可能已经完成。你的编辑已保留。",
     "deleteFailed": "删除没有完成。",
     "artifactsEmpty": "还没有成果，可以让伙伴创作一些内容。",
@@ -767,7 +767,7 @@
     "modelOverride": "使用此伙伴的自定义模型链",
     "modelsUnavailable": "暂无可用模型，请在电脑上检查此伙伴的模型设置后刷新。",
     "artifactsRecovery": "请从消息卡中打开文件，或在 {{deviceName}} 上浏览文件。",
-    "directRecovery": "暂时无法读取伙伴往来，请更新 {{deviceName}} 上的 Cindy 后重试。",
+    "directRecovery": "暂时无法读取伙伴往来，请更新 {{deviceName}} 上的 Umeda 后重试。",
     "directEmpty": "还没有伙伴往来",
     "skillsEmpty": "还没有个人技能，可以让伙伴记下做事方法。",
     "connectionsEmpty": "尚未选择技能或连接",
@@ -843,7 +843,7 @@
     "partlySaved": "仅部分保存",
     "savedNeedsSetup": "已保存，尚未启用或完成设置",
     "notSaved": "未保存",
-    "databaseDriver": "数据库驱动无法加载，请更新或修复 Cindy 后重试。",
+    "databaseDriver": "数据库驱动无法加载，请更新或修复 Umeda 后重试。",
     "databaseUnavailable": "无法读取来源数据库，原数据未改动。修复后可重试。",
     "fileTooLarge": "文件或本次资料超过读取上限，未截断导入。",
     "memoryMetadata": "记忆摘要或标题不符合存储要求。",
@@ -917,11 +917,11 @@
     "empty": "还没有云端对话。",
     "loadFailed": "暂时无法读取云端对话。",
     "loadOlder": "加载更早的消息",
-    "noTargets": "没有其他可用的电脑。在另一台电脑上打开 Cindy、登录同一账号，并开启「允许同账号设备控制本机」后再试。",
+    "noTargets": "没有其他可用的电脑。在另一台电脑上打开 Umeda、登录同一账号，并开启「允许同账号设备控制本机」后再试。",
     "devicesFailed": "暂时无法读取你的电脑列表，请稍后再试。",
     "preparing": "正在「{{device}}」上准备…",
     "preparingHint": "那台电脑会按云端资料接手伙伴，准备好后自动打开。",
-    "timeout": "「{{device}}」还没准备好。请确认那台电脑上的 Cindy 已打开并联网，再试一次。",
+    "timeout": "「{{device}}」还没准备好。请确认那台电脑上的 Umeda 已打开并联网，再试一次。",
     "conflict": "{{name}} 已经换到「{{device}}」继续了。",
     "switchFailed": "暂时无法更换主力电脑，请稍后再试。",
     "unknownDevice": "另一台电脑",
@@ -938,7 +938,7 @@
     "busyStop": "停止并换",
     "transferBusy": "{{name}} 还在回复，等这一轮结束再换电脑",
     "switchConflict": "{{name}} 的主力电脑已经变了，这次没有更换",
-    "homeOutdated": "主力电脑「{{device}}」上的 Cindy 版本较旧，请先更新它，或在那台电脑上更换",
+    "homeOutdated": "主力电脑「{{device}}」上的 Umeda 版本较旧，请先更新它，或在那台电脑上更换",
     "homeUnreachable": "现在连不上「{{device}}」，它需要在线并开启「允许同账号设备控制本机」",
     "sendUnreachable": "消息还没送到主力电脑「{{device}}」，它可能已离线。可以换一台电脑继续。"
   },
@@ -953,7 +953,7 @@
     "retry": "重试",
     "rescan": "重新扫描",
     "emptyTitle": "电脑上没有找到可以导入的任务",
-    "emptyDescription": "Cindy 可以导入以下工具里的任务。用过这些工具后，回来重新扫描即可。",
+    "emptyDescription": "Umeda 可以导入以下工具里的任务。用过这些工具后，回来重新扫描即可。",
     "noMatch": "没有符合条件的任务",
     "dialogue": "对话",
     "folderMissing": "原文件夹已不存在",

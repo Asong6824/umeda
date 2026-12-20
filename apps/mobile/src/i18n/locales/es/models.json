@@ -48,8 +48,8 @@
   "contextWindowSwitch": {
     "title": "Este modelo no se ajusta a la conversación actual.",
     "remoteTitle": "Este cambio de modelo remoto no es compatible",
-    "description": "Esta conversación ya utiliza {{used}}, más de lo que el nuevo modelo puede contener ({{total}}, aproximadamente {{pct}}%). Si cambia, Cindy hará un breve resumen y continuará. Tu historial de chat permanece; simplemente no se transmitirá todo palabra por palabra.",
-    "remoteDescription": "Esta tarea remota ya utiliza {{used}} / {{total}} del contexto del modelo más pequeño (aproximadamente {{pct}}%), por lo que Cindy no puede cambiar de forma segura. Mantenga el modelo actual o comience una nueva tarea antes de elegir este modelo.",
+    "description": "Esta conversación ya utiliza {{used}}, más de lo que el nuevo modelo puede contener ({{total}}, aproximadamente {{pct}}%). Si cambia, Umeda hará un breve resumen y continuará. Tu historial de chat permanece; simplemente no se transmitirá todo palabra por palabra.",
+    "remoteDescription": "Esta tarea remota ya utiliza {{used}} / {{total}} del contexto del modelo más pequeño (aproximadamente {{pct}}%), por lo que Umeda no puede cambiar de forma segura. Mantenga el modelo actual o comience una nueva tarea antes de elegir este modelo.",
     "cancel": "Mantener este modelo",
     "confirm": "Cambiar y continuar"
   },

@@ -45,7 +45,7 @@
   "upload": {
     "shareReceiveFailed": "No se pudo terminar de recibir los archivos compartidos. Libere almacenamiento y luego vuelva a abrir esta pantalla para volver a intentarlo.",
     "emptyFile": "Este archivo está vacío y no se puede enviar como archivo adjunto.",
-    "fileTooLarge": "El archivo excede {{limit}}, por lo que solo se puede enviar a través de una conexión directa a la computadora, que no está disponible en este momento. Asegúrese de que el Cindy de la computadora esté actualizado, mantenga esta aplicación abierta y vuelva a intentarlo.",
+    "fileTooLarge": "El archivo excede {{limit}}, por lo que solo se puede enviar a través de una conexión directa a la computadora, que no está disponible en este momento. Asegúrese de que el Umeda de la computadora esté actualizado, mantenga esta aplicación abierta y vuelva a intentarlo.",
     "cancelled": "Carga de archivos adjuntos cancelada.",
     "incompleteRead": "Lectura de archivo incompleta: bytes {{expected}} esperados, bytes {{actual}} obtenidos.",
     "integrityUnavailable": "No se puede verificar la integridad del cuerpo de carga de este archivo adjunto.",
@@ -107,7 +107,7 @@
     "realtimeAudioUnavailable": "Esta compilación no admite entrada de voz en tiempo real. Instale una compilación de prueba que incluya el módulo de grabación nativo."
   },
   "incomingShare": {
-    "title": "Enviar a Cindy",
+    "title": "Enviar a Umeda",
     "empty": "No hay contenido compartido pendiente",
     "file": "Archivo",
     "fileCount": "{{count}} archivos",

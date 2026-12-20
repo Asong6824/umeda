@@ -24,7 +24,7 @@
       "platform": "Plataforma",
       "model": "Modelo",
       "systemVersion": "Versión del sistema",
-      "appVersion": "Versión Cindy",
+      "appVersion": "Versión Umeda",
       "cpu": "Procesador",
       "memory": "Memoria",
       "lastSeen": "Último en línea",
@@ -189,7 +189,7 @@
       "synced": "Sincronizado",
       "unknownComputer": "Dispositivo desconocido",
       "uncategorizedProject": "Proyecto sin categoría",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "No hay coincidencias",
@@ -222,12 +222,12 @@
           "copy": "{{names}} está en línea. Queda un paso: habilitar el control del teléfono en la computadora."
         },
         "offline": {
-          "title": "Abra Cindy en su computadora",
-          "copy": "Tus computadoras conectadas están desconectadas. Abra Cindy y permanezca conectado; su teléfono se volverá a conectar automáticamente."
+          "title": "Abra Umeda en su computadora",
+          "copy": "Tus computadoras conectadas están desconectadas. Abra Umeda y permanezca conectado; su teléfono se volverá a conectar automáticamente."
         },
         "firstRun": {
-          "title": "Conecte Cindy en su computadora",
-          "copy": "Cindy se ejecuta actualmente en su computadora. La aplicación móvil utiliza acceso remoto para que pueda trabajar con el Agents en esa computadora."
+          "title": "Conecte Umeda en su computadora",
+          "copy": "Umeda se ejecuta actualmente en su computadora. La aplicación móvil utiliza acceso remoto para que pueda trabajar con el Agents en esa computadora."
         }
       }
     },
@@ -253,7 +253,7 @@
     "taskSuggestions": {
       "connected": "Computadora conectada",
       "title": "¿Lejos de tu computadora?\nTodavía puedes empezar.",
-      "copy": "Pídale a Cindy que trabaje en su computadora y verifique el progreso desde su teléfono.",
+      "copy": "Pídale a Umeda que trabaje en su computadora y verifique el progreso desde su teléfono.",
       "footerTitle": "¿En qué puede ayudar tu computadora a continuación?",
       "footerCopy": "Inicia una nueva sesión y sigue su progreso aquí.",
       "newTask": "Nueva sesión",
@@ -607,7 +607,7 @@
       "showAllA11y": "Mostrar todo {{count}}",
       "showLess": "Mostrar menos"
     },
-    "noCreateHosts": "No hay ningún ordenador compatible disponible. Abra Cindy en una computadora e inicie sesión con la misma cuenta para crear un compañero de equipo.",
+    "noCreateHosts": "No hay ningún ordenador compatible disponible. Abra Umeda en una computadora e inicie sesión con la misma cuenta para crear un compañero de equipo.",
     "messageSent": "Mensaje enviado a tarea en segundo plano",
     "sentTo": "Envió un mensaje a {{name}}",
     "receivedFrom": "Mensaje de {{name}}",
@@ -763,7 +763,7 @@
     "connections": "Habilidades y conexiones referenciadas",
     "save": "Guardar cambios",
     "offline": "Vuelve a conectarte a {{deviceName}} para continuar. Tus cambios se conservan.",
-    "hostUpgrade": "Actualiza Cindy en {{deviceName}} y vuelve a intentarlo, o edita la configuración de este compañero en esa computadora.",
+    "hostUpgrade": "Actualiza Umeda en {{deviceName}} y vuelve a intentarlo, o edita la configuración de este compañero en esa computadora.",
     "readFailed": "No se pudo confirmar el estado más reciente. Actualiza la vista antes de volver a intentarlo; es posible que la acción ya se haya completado. Tus cambios se conservan.",
     "deleteFailed": "El compañero de equipo no fue eliminado.",
     "artifactsEmpty": "Aún no hay artefactos. Pídele a tu compañero de equipo que cree algo.",
@@ -774,7 +774,7 @@
     "modelOverride": "Usa la cadena de modelos propia de este compañero",
     "modelsUnavailable": "No hay modelos disponibles. Revisa la configuración de modelos de este compañero en tu computadora y actualiza la vista.",
     "artifactsRecovery": "Abra archivos de las tarjetas de mensajes o búsquelos en {{deviceName}}.",
-    "directRecovery": "No se pudieron cargar los mensajes de los compañeros de equipo. Actualice Cindy en {{deviceName}} y vuelva a intentarlo.",
+    "directRecovery": "No se pudieron cargar los mensajes de los compañeros de equipo. Actualice Umeda en {{deviceName}} y vuelva a intentarlo.",
     "directEmpty": "Aún no hay mensajes de compañeros de equipo.",
     "skillsEmpty": "Aún no hay habilidades personales. Pídele a tu compañero de equipo que recuerde una forma de trabajar.",
     "connectionsEmpty": "No se seleccionaron habilidades ni conexiones.",
@@ -850,7 +850,7 @@
     "partlySaved": "Parcialmente salvado",
     "savedNeedsSetup": "Salvado; la configuración o activación permanece",
     "notSaved": "No guardado",
-    "databaseDriver": "No se pudo cargar el controlador de la base de datos. Actualice o repare Cindy y luego vuelva a intentarlo.",
+    "databaseDriver": "No se pudo cargar el controlador de la base de datos. Actualice o repare Umeda y luego vuelva a intentarlo.",
     "databaseUnavailable": "No se pudo leer la base de datos de origen. Los datos originales no se modifican; Vuelva a intentarlo después de la reparación.",
     "fileTooLarge": "Un archivo o esta importación excede el límite de lectura. El contenido no fue truncado.",
     "memoryMetadata": "El resumen o título de la memoria excede los requisitos de almacenamiento.",
@@ -926,11 +926,11 @@
     "empty": "Aún no hay conversación en la nube.",
     "loadFailed": "No se puede cargar la conversación en la nube en este momento.",
     "loadOlder": "Cargar mensajes anteriores",
-    "noTargets": "No hay otra computadora disponible. Abra Cindy en otra computadora, inicie sesión en la misma cuenta y active \"Permitir que los dispositivos de la misma cuenta controlen esta computadora\", luego vuelva a intentarlo.",
+    "noTargets": "No hay otra computadora disponible. Abra Umeda en otra computadora, inicie sesión en la misma cuenta y active \"Permitir que los dispositivos de la misma cuenta controlen esta computadora\", luego vuelva a intentarlo.",
     "devicesFailed": "No puedo cargar sus computadoras en este momento. Vuelve a intentarlo más tarde.",
     "preparing": "Preparándonos en “{{device}}”…",
     "preparingHint": "Esa computadora toma el control del compañero de equipo desde su perfil en la nube y lo abre cuando está listo.",
-    "timeout": "\"{{device}}\" aún no está listo. Asegúrese de que Cindy esté abierto y en línea en esa computadora, luego inténtelo nuevamente.",
+    "timeout": "\"{{device}}\" aún no está listo. Asegúrese de que Umeda esté abierto y en línea en esa computadora, luego inténtelo nuevamente.",
     "conflict": "{{name}} ya se mudó a “{{device}}”.",
     "switchFailed": "No se puede cambiar la computadora principal en este momento. Vuelve a intentarlo más tarde.",
     "unknownDevice": "otra computadora",
@@ -947,14 +947,14 @@
     "busyStop": "Detenerse y moverse",
     "transferBusy": "{{name}} todavía está trabajando en una respuesta. Muévelo después de que termine la respuesta.",
     "switchConflict": "La computadora principal de {{name}} ya cambió, por lo que no fue movida",
-    "homeOutdated": "La computadora principal “{{device}}” ejecuta una Cindy más antigua. Actualízalo o cambia la computadora principal allí.",
+    "homeOutdated": "La computadora principal “{{device}}” ejecuta una Umeda más antigua. Actualízalo o cambia la computadora principal allí.",
     "homeUnreachable": "No se puede acceder a \"{{device}}\". Debe estar en línea con \"Permitir que dispositivos con la misma cuenta controlen esta máquina\" activado",
     "sendUnreachable": "Tu mensaje no ha llegado a la computadora principal “{{device}}”; puede que esté desconectado. Puedes continuar en otra computadora."
   },
   "sessionImport": {
     "search": "Buscar sesiones o carpetas",
     "rescan": "Buscar de nuevo",
-    "emptyDescription": "Cindy puede importar sesiones de estas herramientas. Cuando hayas utilizado alguna, vuelve a buscar aquí.",
+    "emptyDescription": "Umeda puede importar sesiones de estas herramientas. Cuando hayas utilizado alguna, vuelve a buscar aquí.",
     "noMatch": "No hay sesiones coincidentes",
     "dialogue": "Conversación",
     "archived": "Archivada",

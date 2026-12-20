@@ -107,8 +107,8 @@
     "runtimeFailureReason": {
       "unclaimed_timeout": {
         "summary": "{{name}} hat die Verarbeitung nicht innerhalb der Wartezeit begonnen. Diese Anfrage ist beendet.",
-        "advice": "Bitte den Besitzer des Partners zu prüfen, ob Cindy auf dem zugehörigen Computer läuft und eine Netzwerkverbindung besteht.",
-        "details": "Sobald Cindy und das Netzwerk wieder funktionieren, sende die Nachricht erneut."
+        "advice": "Bitte den Besitzer des Partners zu prüfen, ob Umeda auf dem zugehörigen Computer läuft und eine Netzwerkverbindung besteht.",
+        "details": "Sobald Umeda und das Netzwerk wieder funktionieren, sende die Nachricht erneut."
       }
     },
     "runtimeFailure": {
@@ -312,7 +312,7 @@
     "memberUnavailable": "Eines dieser Teammitglieder ist nicht verfügbar. Wähle ein anderes und versuch es erneut.",
     "mentionUnavailable": "Ein erwähntes Mitglied ist nicht mehr verfügbar. Wähle vor dem erneuten Senden, wen du erwähnen möchtest.",
     "notFound": "Dieser Gruppenchat existiert nicht mehr",
-    "hostNotReady": "Cindy wird noch vorbereitet. Versuch es gleich noch einmal.",
+    "hostNotReady": "Umeda wird noch vorbereitet. Versuch es gleich noch einmal.",
     "planOpen": "Eine Arbeitsaufteilung läuft bereits. Beende oder stoppe sie, bevor du eine weitere startest.",
     "planClosed": "Dieser Plan wurde bereits beendet oder aktualisiert.",
     "invalidAttachment": "Dieser Anhang kann nicht gelesen werden. Wähle ihn erneut aus und sende ihn.",

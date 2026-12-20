@@ -101,8 +101,8 @@
     "runtimeFailureReason": {
       "unclaimed_timeout": {
         "summary": "{{name}} did not start processing within the waiting period. This request has ended.",
-        "advice": "Ask the teammate’s owner to check that Cindy is running and the network is connected on its computer.",
-        "details": "Once Cindy and the network are working again, send the message again."
+        "advice": "Ask the teammate’s owner to check that Umeda is running and the network is connected on its computer.",
+        "details": "Once Umeda and the network are working again, send the message again."
       }
     },
     "runtimeFailure": {
@@ -312,7 +312,7 @@
     "memberUnavailable": "One of these teammates is unavailable. Choose another and try again.",
     "mentionUnavailable": "A mentioned member is no longer available. Choose who to mention before sending again.",
     "notFound": "This group chat no longer exists",
-    "hostNotReady": "Cindy is still getting ready. Try again in a moment.",
+    "hostNotReady": "Umeda is still getting ready. Try again in a moment.",
     "planOpen": "A work split is underway. Finish or stop it before starting another.",
     "planClosed": "This plan has already ended or been updated.",
     "invalidAttachment": "This attachment cannot be read. Select it again and send.",

@@ -110,8 +110,8 @@
     "runtimeFailureReason": {
       "unclaimed_timeout": {
         "summary": "{{name}} não começou a processar dentro do prazo de espera. Esta solicitação foi encerrada.",
-        "advice": "Peça ao proprietário do parceiro para verificar se a Cindy está funcionando e se o computador está conectado à rede.",
-        "details": "Quando a Cindy e a rede voltarem a funcionar, envie a mensagem novamente."
+        "advice": "Peça ao proprietário do parceiro para verificar se a Umeda está funcionando e se o computador está conectado à rede.",
+        "details": "Quando a Umeda e a rede voltarem a funcionar, envie a mensagem novamente."
       }
     },
     "runtimeFailure": {
@@ -318,7 +318,7 @@
     "memberUnavailable": "Um destes colegas está indisponível. Escolha outro e tente novamente.",
     "mentionUnavailable": "Um membro mencionado não está mais disponível. Escolha quem mencionar antes de enviar novamente.",
     "notFound": "Esta conversa em grupo não existe mais",
-    "hostNotReady": "Cindy ainda está se preparando. Tente novamente em instantes.",
+    "hostNotReady": "Umeda ainda está se preparando. Tente novamente em instantes.",
     "planOpen": "Uma divisão de trabalho está em andamento. Conclua ou pare antes de iniciar outra.",
     "planClosed": "Este plano já foi encerrado ou atualizado.",
     "invalidAttachment": "Não é possível ler este anexo. Selecione-o novamente e envie.",

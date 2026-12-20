@@ -244,7 +244,7 @@
       "AUTH_NETWORK": "无法连接授权服务，请检查网络后重试。",
       "AUTH_SERVICE_UNAVAILABLE": "授权服务暂不可用，请稍后重试。",
       "INLINE_INVALID": "配置内容无效，请检查后重试。",
-      "INLINE_UNAVAILABLE": "当前版本无法在对话中保存此配置，请更新 Cindy 后重试。",
+      "INLINE_UNAVAILABLE": "当前版本无法在对话中保存此配置，请更新 Umeda 后重试。",
       "SAVE_FAILED": "未能保存配置，请重试。",
       "WINDOW_CLOSED": "发起设置的窗口已关闭，请回到该任务重试。",
       "TARGET_UNAVAILABLE": "插件已停用、卸载或不可用，请检查插件状态后重试。",
@@ -270,7 +270,7 @@
       "embedded-frame": "输入框位于嵌入的其他网站中，请确认来源可信。"
     },
     "agentControlled": "这个界面由 Agent 打开。填写前请确认它确实是你要登录的地方。",
-    "agentPicture": "这张二维码来自 Agent 的截图，Cindy 看不到原来的画面，扫完也不会自动继续。请确认它指向的网站是你要登录的地方，扫完点「交还给 Agent」。",
+    "agentPicture": "这张二维码来自 Agent 的截图，Umeda 看不到原来的画面，扫完也不会自动继续。请确认它指向的网站是你要登录的地方，扫完点「交还给 Agent」。",
     "error": {
       "decision": "操作没有送达，请重试。",
       "stale": "界面已经变化，请按最新内容操作。",
@@ -283,14 +283,14 @@
       "expired": "等待时间过长，代输入已结束。"
     },
     "failure": {
-      "permission": "Cindy 没有读取这台电脑界面的权限。请在系统设置的辅助功能中允许 Cindy。",
+      "permission": "Umeda 没有读取这台电脑界面的权限。请在系统设置的辅助功能中允许 Umeda。",
       "target_gone": "目标窗口已关闭。",
       "unreadable": "无法读取这个界面。可以在宿主电脑上直接完成，然后交还给 Agent。",
       "action_failed": "刚才的操作没有生效，请检查界面后重试。",
       "timeout": "等待时间过长，代输入已结束。",
       "unsupported": "这台电脑暂不支持代输入。",
       "origin_changed": "填写前页面已变化，什么都没有填入。请确认现在的页面后再填写。",
-      "picture_unavailable": "没能显示这一步的画面。请在系统设置中允许 Cindy 录制屏幕，并确认窗口没有被最小化。",
+      "picture_unavailable": "没能显示这一步的画面。请在系统设置中允许 Umeda 录制屏幕，并确认窗口没有被最小化。",
       "screen_locked": "这台电脑的屏幕已锁定（显示器休眠也会锁屏）。请先唤醒并解锁，再让 Agent 重试。",
       "nothing_to_fill": "这个界面没有需要你输入的内容，已交还给 Agent 继续。"
     },
@@ -349,7 +349,7 @@
     },
     "agentNote": "Agent 补充：{{note}}",
     "picture": {
-      "hint": "点按画面里的位置，Cindy 会在宿主电脑上点按同一个位置。",
+      "hint": "点按画面里的位置，Umeda 会在宿主电脑上点按同一个位置。",
       "open": "显示这一步的画面",
       "openHint": "这一步无法整理成表单。画面只加密发送到这台设备，不会保存。",
       "alt": "目标窗口的画面",

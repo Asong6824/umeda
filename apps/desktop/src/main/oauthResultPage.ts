@@ -5,7 +5,7 @@
  */
 
 import { resolveSystemLocale, type SupportedLocale } from '../shared/locale.js';
-import { APP_DISPLAY_NAME, appDisplayText } from '@umeda/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { DEEP_LINK_URL_PREFIX } from '../shared/deepLinkSchemes';
 import { LOGIN_CALLBACK_CHIBI } from './assets/loginCallbackAssets';
 
@@ -41,7 +41,7 @@ export function getRemoteOAuthCallbackCopy(lang: OAuthResultPageLang): { title: 
     "body": "Volte para Cindy para verificar o resultado da autorização no dispositivo remoto."
   },
 }[lang];
-  return { ...copy, body: appDisplayText(copy.body) };
+  return copy;
 }
 export type OAuthResultPageVariant = 'success' | 'warning' | 'error';
 export type OAuthResultPageTheme = 'light' | 'dark';

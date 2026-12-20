@@ -109,7 +109,7 @@
     "sectionTitle": "Notifications",
     "taskDone": "Message and task notifications",
     "taskDoneHint": "Get notified about chat messages and tasks that finish, fail, or need your reply.",
-    "permissionDenied": "Allow Cindy notifications in your system settings.",
+    "permissionDenied": "Allow Umeda notifications in your system settings.",
     "unregisterQueued": "Turned off. Unregistering will finish once you’re back online.",
     "preview": "Show chat previews",
     "background": "Keep chat connected in background",
@@ -332,13 +332,13 @@
   "handheld": {
     "sectionTitle": "Handheld",
     "label": "Handheld mode",
-    "entryHint": "Use Cindy with the built-in controller of a gaming handheld, and hold the voice key to talk.",
+    "entryHint": "Use Umeda with the built-in controller of a gaming handheld, and hold the voice key to talk.",
     "on": "On",
     "off": "Off",
     "openAccessibility": "Open handheld mode settings",
     "title": "Handheld mode",
-    "hint": "Use Cindy with just the controller: the D-pad or left stick moves focus, A selects and B goes back.",
-    "saveFailed": "Couldn't save this setting. It stays in effect until Cindy closes.",
+    "hint": "Use Umeda with just the controller: the D-pad or left stick moves focus, A selects and B goes back.",
+    "saveFailed": "Couldn't save this setting. It stays in effect until Umeda closes.",
     "reset": "Reset to default",
     "voiceKey": {
       "title": "Voice key",
@@ -349,8 +349,8 @@
     "display": {
       "title": "Screen",
       "secondary": "Show on second screen",
-      "hint": "Cindy moves to the second screen, such as the lower screen of a dual-screen handheld. Turning off handheld mode moves it back to the main screen.",
-      "none": "This device has one screen. Cindy adapts to its size.",
+      "hint": "Umeda moves to the second screen, such as the lower screen of a dual-screen handheld. Turning off handheld mode moves it back to the main screen.",
+      "none": "This device has one screen. Umeda adapts to its size.",
       "current": "Current screen",
       "single": "Main screen"
     },

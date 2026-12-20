@@ -24,7 +24,7 @@
       "platform": "Platform",
       "model": "Model",
       "systemVersion": "System version",
-      "appVersion": "Cindy version",
+      "appVersion": "Umeda version",
       "cpu": "Processor",
       "memory": "Memory",
       "lastSeen": "Last online",
@@ -186,7 +186,7 @@
       "synced": "Synced",
       "unknownComputer": "Unknown device",
       "uncategorizedProject": "Uncategorized project",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "No matches",
@@ -219,12 +219,12 @@
           "copy": "{{names}} is online. One step remains: enable phone control on the computer."
         },
         "offline": {
-          "title": "Open Cindy on your computer",
-          "copy": "Your connected computers are offline. Open Cindy and stay signed in; your phone will reconnect automatically."
+          "title": "Open Umeda on your computer",
+          "copy": "Your connected computers are offline. Open Umeda and stay signed in; your phone will reconnect automatically."
         },
         "firstRun": {
-          "title": "Connect Cindy on your computer",
-          "copy": "Cindy currently runs on your computer. The mobile app uses remote access so you can work with the Agents on that computer."
+          "title": "Connect Umeda on your computer",
+          "copy": "Umeda currently runs on your computer. The mobile app uses remote access so you can work with the Agents on that computer."
         }
       }
     },
@@ -250,7 +250,7 @@
     "taskSuggestions": {
       "connected": "Computer connected",
       "title": "Away from your computer?\nYou can still get started.",
-      "copy": "Ask Cindy to work on your computer, and check progress from your phone.",
+      "copy": "Ask Umeda to work on your computer, and check progress from your phone.",
       "footerTitle": "What can your computer help with next?",
       "footerCopy": "Start a new session and follow its progress here.",
       "newTask": "New session",
@@ -604,7 +604,7 @@
       "showAllA11y": "Show all {{count}}",
       "showLess": "Show less"
     },
-    "noCreateHosts": "No compatible computer is available. Open Cindy on a computer and sign in with the same account to create a teammate.",
+    "noCreateHosts": "No compatible computer is available. Open Umeda on a computer and sign in with the same account to create a teammate.",
     "messageSent": "Message sent to background task",
     "sentTo": "Sent a message to {{name}}",
     "receivedFrom": "Message from {{name}}",
@@ -756,7 +756,7 @@
     "connections": "Referenced Skills & Connections",
     "save": "Save Changes",
     "offline": "Reconnect to {{deviceName}} to continue. Your edits are retained.",
-    "hostUpgrade": "Update Cindy on {{deviceName}} and retry, or edit this teammate’s settings there.",
+    "hostUpgrade": "Update Umeda on {{deviceName}} and retry, or edit this teammate’s settings there.",
     "readFailed": "Couldn’t confirm the latest state. Refresh before retrying; the action may already have completed. Your edits are retained.",
     "deleteFailed": "The teammate was not deleted.",
     "artifactsEmpty": "No artifacts yet. Ask your teammate to create something.",
@@ -767,7 +767,7 @@
     "modelOverride": "Using this teammate’s own model chain",
     "modelsUnavailable": "No usable models. Check this teammate’s model settings on your computer, then refresh.",
     "artifactsRecovery": "Open files from the message cards, or browse them on {{deviceName}}.",
-    "directRecovery": "Couldn’t load teammate messages. Update Cindy on {{deviceName}} and retry.",
+    "directRecovery": "Couldn’t load teammate messages. Update Umeda on {{deviceName}} and retry.",
     "directEmpty": "No teammate messages yet.",
     "skillsEmpty": "No personal skills yet. Ask your teammate to remember a way of working.",
     "connectionsEmpty": "No skills or connections selected.",
@@ -843,7 +843,7 @@
     "partlySaved": "Partially saved",
     "savedNeedsSetup": "Saved; setup or activation remains",
     "notSaved": "Not saved",
-    "databaseDriver": "The database driver could not load. Update or repair Cindy, then retry.",
+    "databaseDriver": "The database driver could not load. Update or repair Umeda, then retry.",
     "databaseUnavailable": "The source database could not be read. Original data is unchanged; retry after repair.",
     "fileTooLarge": "A file or this import exceeds the read limit. Content was not truncated.",
     "memoryMetadata": "The memory summary or title exceeds storage requirements.",
@@ -917,11 +917,11 @@
     "empty": "No conversation in the cloud yet.",
     "loadFailed": "Can’t load the cloud conversation right now.",
     "loadOlder": "Load earlier messages",
-    "noTargets": "No other computer is available. Open Cindy on another computer, sign in to the same account, and turn on “Allow same-account devices to control this computer”, then try again.",
+    "noTargets": "No other computer is available. Open Umeda on another computer, sign in to the same account, and turn on “Allow same-account devices to control this computer”, then try again.",
     "devicesFailed": "Can’t load your computers right now. Try again later.",
     "preparing": "Getting ready on “{{device}}”…",
     "preparingHint": "That computer takes over the teammate from its cloud profile and opens it when ready.",
-    "timeout": "“{{device}}” isn’t ready yet. Make sure Cindy is open and online on that computer, then try again.",
+    "timeout": "“{{device}}” isn’t ready yet. Make sure Umeda is open and online on that computer, then try again.",
     "conflict": "{{name}} has already moved to “{{device}}”.",
     "switchFailed": "Can’t change the main computer right now. Try again later.",
     "unknownDevice": "another computer",
@@ -938,7 +938,7 @@
     "busyStop": "Stop and Move",
     "transferBusy": "{{name}} is still working on a reply. Move it after the reply finishes",
     "switchConflict": "{{name}}’s main computer has already changed, so it wasn’t moved",
-    "homeOutdated": "The main computer “{{device}}” runs an older Cindy. Update it, or change the main computer there",
+    "homeOutdated": "The main computer “{{device}}” runs an older Umeda. Update it, or change the main computer there",
     "homeUnreachable": "Can’t reach “{{device}}”. It must be online with “Allow same-account devices to control this machine” turned on",
     "sendUnreachable": "Your message hasn’t reached the main computer “{{device}}”; it may be offline. You can continue on another computer."
   },
@@ -953,7 +953,7 @@
     "retry": "Retry",
     "rescan": "Scan Again",
     "emptyTitle": "No sessions to import on the computer",
-    "emptyDescription": "Cindy can import sessions from these tools. After you use one of them, come back and scan again.",
+    "emptyDescription": "Umeda can import sessions from these tools. After you use one of them, come back and scan again.",
     "noMatch": "No matching sessions",
     "dialogue": "Chat",
     "folderMissing": "Folder missing",

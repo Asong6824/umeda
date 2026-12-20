@@ -244,7 +244,7 @@
       "AUTH_NETWORK": "Não foi possível acessar o serviço de autorização. Verifique sua rede e tente novamente.",
       "AUTH_SERVICE_UNAVAILABLE": "O serviço de autorização está temporariamente indisponível. Tente novamente mais tarde.",
       "INLINE_INVALID": "Esta configuração é inválida. Verifique-a e tente novamente.",
-      "INLINE_UNAVAILABLE": "Esta versão do Cindy não pode salvar esta configuração na conversa. Atualize o Cindy e tente novamente.",
+      "INLINE_UNAVAILABLE": "Esta versão do Umeda não pode salvar esta configuração na conversa. Atualize o Umeda e tente novamente.",
       "SAVE_FAILED": "Não foi possível salvar esta configuração. Tente novamente.",
       "WINDOW_CLOSED": "A janela que iniciou a configuração foi fechada. Volte à sessão e tente novamente.",
       "TARGET_UNAVAILABLE": "Este plugin está desativado, desinstalado ou indisponível. Verifique o plugin e tente novamente.",
@@ -270,7 +270,7 @@
       "embedded-frame": "Estes campos estão em outro site incorporado à página. Verifique se a origem é confiável."
     },
     "agentControlled": "O Agent abriu esta tela. Verifique se é realmente onde você quer entrar antes de preenchê-la.",
-    "agentPicture": "Este código vem de uma captura de tela feita pelo Agent, então o Cindy não pode ver a tela original nem saber quando você terminou. Verifique se ele leva ao site em que você pretende entrar e escolha Devolver ao Agent após escanear.",
+    "agentPicture": "Este código vem de uma captura de tela feita pelo Agent, então o Umeda não pode ver a tela original nem saber quando você terminou. Verifique se ele leva ao site em que você pretende entrar e escolha Devolver ao Agent após escanear.",
     "error": {
       "decision": "Não deu certo. Tente novamente.",
       "stale": "A tela mudou. Use a versão mais recente.",
@@ -283,14 +283,14 @@
       "expired": "Transferência de controle de entrada encerrada por tempo de espera excedido."
     },
     "failure": {
-      "permission": "O Cindy não consegue ler a tela deste computador. Permita o acesso do Cindy em Acessibilidade nas Configurações do Sistema.",
+      "permission": "O Umeda não consegue ler a tela deste computador. Permita o acesso do Umeda em Acessibilidade nas Configurações do Sistema.",
       "target_gone": "A janela de destino foi fechada.",
       "unreadable": "Não é possível ler esta tela. Você pode concluir esta etapa no computador host e devolver o controle ao Agent.",
       "action_failed": "Essa ação não teve efeito. Verifique a tela e tente novamente.",
       "timeout": "Transferência de controle de entrada encerrada por tempo de espera excedido.",
       "unsupported": "Este computador ainda não oferece transferência de entrada.",
-      "origin_changed": "A página mudou antes que Cindy pudesse preenchê-la, então nada foi inserido. Verifique a página atual e tente novamente.",
-      "picture_unavailable": "Não foi possível mostrar esta etapa como imagem. Permita que Cindy grave a tela nas Configurações do Sistema e verifique se a janela não está minimizada.",
+      "origin_changed": "A página mudou antes que Umeda pudesse preenchê-la, então nada foi inserido. Verifique a página atual e tente novamente.",
+      "picture_unavailable": "Não foi possível mostrar esta etapa como imagem. Permita que Umeda grave a tela nas Configurações do Sistema e verifique se a janela não está minimizada.",
       "screen_locked": "A tela deste computador está bloqueada (a suspensão da tela também a bloqueia). Ative e desbloqueie a tela e peça ao Agent para tentar novamente.",
       "nothing_to_fill": "Nada nesta tela precisa ser digitado, então o Agent continua sozinho."
     },
@@ -353,7 +353,7 @@
     },
     "agentNote": "Nota do Agent: {{note}}",
     "picture": {
-      "hint": "Toque em um ponto da imagem e Cindy tocará no mesmo ponto no computador host.",
+      "hint": "Toque em um ponto da imagem e Umeda tocará no mesmo ponto no computador host.",
       "open": "Mostrar esta etapa",
       "openHint": "Esta etapa não pode ser exibida como formulário. A imagem é enviada criptografada apenas para este dispositivo e não é salva.",
       "alt": "Imagem da janela de destino",
@@ -385,12 +385,12 @@
       "copyFailed": "Não foi possível copiar. Tente novamente.",
       "openFailed": "Este dispositivo não consegue abrir o link. Salve a imagem e selecione-a em Fotos no scanner do aplicativo.",
       "shareFailed": "Não foi possível abrir o compartilhamento. Tente novamente.",
-      "hintLink": "Abrir aqui transfere o login para o aplicativo que gerencia o link. Ou salve a imagem e selecione-a em Fotos no scanner do aplicativo. Cindy continuará após o login.",
-      "hint": "Salve a imagem e selecione-a em Fotos no scanner do aplicativo ou escaneie este código em outro dispositivo. Cindy continuará após o login.",
+      "hintLink": "Abrir aqui transfere o login para o aplicativo que gerencia o link. Ou salve a imagem e selecione-a em Fotos no scanner do aplicativo. Umeda continuará após o login.",
+      "hint": "Salve a imagem e selecione-a em Fotos no scanner do aplicativo ou escaneie este código em outro dispositivo. Umeda continuará após o login.",
       "alt": "Código QR no computador. Tocar nele toca no código no computador.",
       "loading": "Obtendo o código QR…",
       "failed": "Não foi possível obter o código QR. Toque para tentar novamente.",
-      "scanned": "Escaneado. Confirme no celular; Cindy continuará após a confirmação."
+      "scanned": "Escaneado. Confirme no celular; Umeda continuará após a confirmação."
     }
   },
   "presentation": {

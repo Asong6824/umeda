@@ -24,7 +24,7 @@
       "platform": "Plateforme",
       "model": "Modèle",
       "systemVersion": "Version du système",
-      "appVersion": "Version de Cindy",
+      "appVersion": "Version de Umeda",
       "cpu": "Processeur",
       "memory": "Mémoire",
       "lastSeen": "Dernière connexion",
@@ -189,7 +189,7 @@
       "synced": "Synchronisé",
       "unknownComputer": "Appareil inconnu",
       "uncategorizedProject": "Projet non classé",
-      "cindyMake": "Cindy Make",
+      "cindyMake": "Umeda Make",
       "empty": {
         "search": {
           "title": "Aucune correspondance",
@@ -222,12 +222,12 @@
           "copy": "{{names}} est en ligne. Il reste une étape : activer le contrôle depuis le téléphone sur l'ordinateur."
         },
         "offline": {
-          "title": "Ouvrez Cindy sur votre ordinateur",
-          "copy": "Vos ordinateurs connectés sont hors ligne. Ouvrez Cindy et restez connecté ; votre téléphone se reconnectera automatiquement."
+          "title": "Ouvrez Umeda sur votre ordinateur",
+          "copy": "Vos ordinateurs connectés sont hors ligne. Ouvrez Umeda et restez connecté ; votre téléphone se reconnectera automatiquement."
         },
         "firstRun": {
-          "title": "Connectez Cindy sur votre ordinateur",
-          "copy": "Cindy s'exécute actuellement sur votre ordinateur. L'app mobile utilise l'accès à distance pour vous permettre de travailler avec les Agents de cet ordinateur."
+          "title": "Connectez Umeda sur votre ordinateur",
+          "copy": "Umeda s'exécute actuellement sur votre ordinateur. L'app mobile utilise l'accès à distance pour vous permettre de travailler avec les Agents de cet ordinateur."
         }
       }
     },
@@ -253,7 +253,7 @@
     "taskSuggestions": {
       "connected": "Ordinateur connecté",
       "title": "Loin de votre ordinateur ?\nVous pouvez quand même commencer.",
-      "copy": "Demandez à Cindy de travailler sur votre ordinateur et suivez l'avancement depuis votre téléphone.",
+      "copy": "Demandez à Umeda de travailler sur votre ordinateur et suivez l'avancement depuis votre téléphone.",
       "footerTitle": "En quoi votre ordinateur peut-il vous aider maintenant ?",
       "footerCopy": "Démarrez une nouvelle session et suivez son avancement ici.",
       "newTask": "Nouvelle session",
@@ -607,7 +607,7 @@
       "showAllA11y": "Afficher les {{count}}",
       "showLess": "Afficher moins"
     },
-    "noCreateHosts": "Aucun ordinateur compatible n'est disponible. Ouvrez Cindy sur un ordinateur et connectez-vous avec le même compte pour créer un coéquipier.",
+    "noCreateHosts": "Aucun ordinateur compatible n'est disponible. Ouvrez Umeda sur un ordinateur et connectez-vous avec le même compte pour créer un coéquipier.",
     "messageSent": "Message envoyé à la tâche en arrière-plan",
     "sentTo": "Message envoyé à {{name}}",
     "receivedFrom": "Message de {{name}}",
@@ -763,7 +763,7 @@
     "connections": "Skills et connexions référencées",
     "save": "Enregistrer",
     "offline": "Reconnectez-vous à {{deviceName}} pour continuer. Vos modifications sont conservées.",
-    "hostUpgrade": "Mettez à jour Cindy sur {{deviceName}} et réessayez, ou modifiez les paramètres de ce coéquipier depuis cet ordinateur.",
+    "hostUpgrade": "Mettez à jour Umeda sur {{deviceName}} et réessayez, ou modifiez les paramètres de ce coéquipier depuis cet ordinateur.",
     "readFailed": "Impossible de confirmer l'état le plus récent. Actualisez avant de réessayer ; l'action a peut-être déjà abouti. Vos modifications sont conservées.",
     "deleteFailed": "Le coéquipier n'a pas été supprimé.",
     "artifactsEmpty": "Aucune production pour l'instant. Demandez à votre coéquipier de créer quelque chose.",
@@ -774,7 +774,7 @@
     "modelOverride": "Utilise la chaîne de modèles propre à ce coéquipier",
     "modelsUnavailable": "Aucun modèle utilisable. Vérifiez les paramètres de modèle de ce coéquipier sur votre ordinateur, puis actualisez.",
     "artifactsRecovery": "Ouvrez les fichiers depuis les cartes de message, ou parcourez-les sur {{deviceName}}.",
-    "directRecovery": "Impossible de charger les messages entre coéquipiers. Mettez à jour Cindy sur {{deviceName}} et réessayez.",
+    "directRecovery": "Impossible de charger les messages entre coéquipiers. Mettez à jour Umeda sur {{deviceName}} et réessayez.",
     "directEmpty": "Aucun message entre coéquipiers pour l'instant.",
     "skillsEmpty": "Aucune skill personnelle pour l'instant. Demandez à votre coéquipier de retenir une façon de travailler.",
     "connectionsEmpty": "Aucune skill ni connexion sélectionnée.",
@@ -850,7 +850,7 @@
     "partlySaved": "Partiellement enregistré",
     "savedNeedsSetup": "Enregistré ; configuration ou activation restante",
     "notSaved": "Non enregistré",
-    "databaseDriver": "Impossible de charger le pilote de base de données. Mettez à jour ou réparez Cindy, puis réessayez.",
+    "databaseDriver": "Impossible de charger le pilote de base de données. Mettez à jour ou réparez Umeda, puis réessayez.",
     "databaseUnavailable": "Impossible de lire la base de données source. Les données d'origine sont inchangées ; réessayez après réparation.",
     "fileTooLarge": "Un fichier ou cet import dépasse la limite de lecture. Le contenu n'a pas été tronqué.",
     "memoryMetadata": "Le résumé ou le titre de la mémoire dépasse les limites de stockage.",
@@ -926,11 +926,11 @@
     "empty": "Aucune conversation dans le cloud pour l'instant.",
     "loadFailed": "Impossible de charger la conversation du cloud pour le moment.",
     "loadOlder": "Messages précédents",
-    "noTargets": "Aucun autre ordinateur n'est disponible. Ouvrez Cindy sur un autre ordinateur, connectez-vous au même compte et activez « Autoriser les appareils du même compte à contrôler cet ordinateur », puis réessayez.",
+    "noTargets": "Aucun autre ordinateur n'est disponible. Ouvrez Umeda sur un autre ordinateur, connectez-vous au même compte et activez « Autoriser les appareils du même compte à contrôler cet ordinateur », puis réessayez.",
     "devicesFailed": "Impossible de charger vos ordinateurs pour le moment. Réessayez plus tard.",
     "preparing": "Préparation sur « {{device}} »…",
     "preparingHint": "Cet ordinateur reprend le coéquipier à partir de son profil cloud et l'ouvre dès qu'il est prêt.",
-    "timeout": "« {{device}} » n'est pas encore prêt. Vérifiez que Cindy est ouverte et en ligne sur cet ordinateur, puis réessayez.",
+    "timeout": "« {{device}} » n'est pas encore prêt. Vérifiez que Umeda est ouverte et en ligne sur cet ordinateur, puis réessayez.",
     "conflict": "{{name}} a déjà été déplacé vers « {{device}} ».",
     "switchFailed": "Impossible de changer l'ordinateur principal pour le moment. Réessayez plus tard.",
     "unknownDevice": "un autre ordinateur",
@@ -947,14 +947,14 @@
     "busyStop": "Arrêter et déplacer",
     "transferBusy": "{{name}} est encore en train de rédiger une réponse. Déplacez-le une fois la réponse terminée",
     "switchConflict": "L'ordinateur principal de {{name}} a déjà changé, il n'a donc pas été déplacé",
-    "homeOutdated": "L'ordinateur principal « {{device}} » utilise une ancienne version de Cindy. Mettez-le à jour ou changez l'ordinateur principal depuis celui-ci",
+    "homeOutdated": "L'ordinateur principal « {{device}} » utilise une ancienne version de Umeda. Mettez-le à jour ou changez l'ordinateur principal depuis celui-ci",
     "homeUnreachable": "Impossible de joindre « {{device}} ». Il doit être en ligne avec l'option « Autoriser les appareils du même compte à contrôler cette machine » activée",
     "sendUnreachable": "Votre message n'est pas parvenu à l'ordinateur principal « {{device}} » ; il est peut-être hors ligne. Vous pouvez continuer sur un autre ordinateur."
   },
   "sessionImport": {
     "search": "Rechercher des sessions ou des dossiers",
     "rescan": "Rechercher à nouveau",
-    "emptyDescription": "Cindy peut importer des sessions de ces outils. Après avoir utilisé l’un d’eux, revenez lancer une recherche.",
+    "emptyDescription": "Umeda peut importer des sessions de ces outils. Après avoir utilisé l’un d’eux, revenez lancer une recherche.",
     "noMatch": "Aucune session correspondante",
     "dialogue": "Conversation",
     "archived": "Archivée",

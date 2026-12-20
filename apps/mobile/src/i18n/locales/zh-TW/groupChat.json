@@ -101,8 +101,8 @@
     "runtimeFailureReason": {
       "unclaimed_timeout": {
         "summary": "{{name}}未能在等待期限內開始處理，本次請求已結束。",
-        "advice": "請夥伴的主人檢查所屬電腦上的 Cindy 是否正常執行、網路是否連線。",
-        "details": "確認 Cindy 和網路恢復正常後，請重新傳送訊息。"
+        "advice": "請夥伴的主人檢查所屬電腦上的 Umeda 是否正常執行、網路是否連線。",
+        "details": "確認 Umeda 和網路恢復正常後，請重新傳送訊息。"
       }
     },
     "runtimeFailure": {
@@ -312,7 +312,7 @@
     "memberUnavailable": "有夥伴現在無法使用，換一位再試",
     "mentionUnavailable": "點名的成員已無法使用，請重新選擇後傳送",
     "notFound": "這個群聊已不存在",
-    "hostNotReady": "Cindy 還在準備中，請稍後重試",
+    "hostNotReady": "Umeda 還在準備中，請稍後重試",
     "planOpen": "正在分工，做完或停止後才能安排新的",
     "planClosed": "這個安排已經結束或更新了",
     "invalidAttachment": "附件無法讀取，請重新選擇後傳送。",

@@ -45,7 +45,7 @@
   "upload": {
     "shareReceiveFailed": "未能完成分享檔案的接收。請檢查儲存空間，然後重新開啟此頁面重試。",
     "emptyFile": "這個檔案為空，不能作為附件傳送。",
-    "fileTooLarge": "檔案超過 {{limit}}，只能在與電腦直連時傳送，目前未能直連。請確認電腦端 Cindy 已更新到最新版本，並保持 App 在前景後重試。",
+    "fileTooLarge": "檔案超過 {{limit}}，只能在與電腦直連時傳送，目前未能直連。請確認電腦端 Umeda 已更新到最新版本，並保持 App 在前景後重試。",
     "cancelled": "附件上傳已取消。",
     "incompleteRead": "檔案讀取不完整：預期 {{expected}} 位元組，實際 {{actual}} 位元組。",
     "integrityUnavailable": "當前附件上傳體無法進行完整性校驗。",
@@ -107,7 +107,7 @@
     "realtimeAudioUnavailable": "當前安裝包不支援即時語音輸入，請安裝包含原生錄音模組的測試版。"
   },
   "incomingShare": {
-    "title": "傳送到 Cindy",
+    "title": "傳送到 Umeda",
     "empty": "沒有待接收的分享",
     "file": "檔案",
     "fileCount": "{{count}} 個檔案",
