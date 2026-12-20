@@ -24,9 +24,6 @@ import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useExperimentalFlag } from '@/hooks/useExperimentalFeatures';
 import { useAutoUpdateSettings } from '@/hooks/useAutoUpdateSettings';
-import { useAnalyticsSettings } from '@/hooks/useAnalyticsSettings';
-import { useLogUploadSettings } from '@/hooks/useLogUploadSettings';
-import { OpenLogsRow, UploadLogsRow } from '@/components/log-support/LogSupportActions';
 import { PiKernelVersionRow } from './PiKernelVersionRow';
 import { HARNESS_MENU_ITEM_CLASS, HarnessMenuFootnote, HarnessVersionMenuItem, HarnessVersionMenuRow } from './HarnessVersionMenuRow';
 import { DefaultOverrideControls } from './DefaultOverrideControls';
@@ -348,15 +345,17 @@ export function AboutSection() {
           />
         )}
         <AutoUpdateToggleRow />
-        <AnalyticsToggleRow />
         <AgentVersionsRows />
         <DebugLogToggleRow />
         <SettingsBlock id={aboutSettings.logsDirLabel.targetId} className="p-0">
-          <OpenLogsRow />
-        </SettingsBlock>
-        <CrashAutoUploadToggleRow />
-        <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
-          <UploadLogsRow />
+          <SettingsRow
+            title={t(aboutSettings.logsDirLabel.titleKey)}
+            trailing={
+              <Button variant="secondary" size="sm" onClick={() => void window.electronAPI?.openLogsDir?.()}>
+                {t('common.open', 'Open')}
+              </Button>
+            }
+          />
         </SettingsBlock>
         <LegalLinksRows />
       </SettingsCard>
@@ -591,76 +590,6 @@ export function AutoUpdateToggleRow() {
  * 不是配置项,不会被它清掉(configuration-and-overrides §4)。没有这个入口的话,
  * 用户把开关拨回当前默认值写入的是一个显式 true,此后再也跟不上默认值的变化。
  */
-function AnalyticsToggleRow() {
-  const { t } = useTranslation();
-  const { state, setAnalyticsEnabled, resetAnalyticsEnabled } = useAnalyticsSettings();
-  const [saving, setSaving] = useState(false);
-
-  const handleToggle = async (next: boolean) => {
-    setSaving(true);
-    try {
-      await setAnalyticsEnabled(next);
-      toast.success(
-        next
-          ? t('settings.about.analyticsEnabledToast')
-          : t('settings.about.analyticsDisabledToast'),
-      );
-    } catch {
-      // 不透传 err.message:main 侧的 IPC 错误串是英文技术串(`[INTERNAL] ...`),
-      // 直接 toast 出去会让非中文用户看到不可读的内部信息。错误码只用于分支,
-      // 展示一律走本地化文案。
-      toast.error(t('settings.about.analyticsSaveFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleReset = async () => {
-    setSaving(true);
-    try {
-      await resetAnalyticsEnabled();
-      toast.success(t('settings.defaults.restored'));
-    } catch {
-      toast.error(t('settings.defaults.restoreFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <SettingsRow
-      title={<span id={aboutSettings.analyticsLabel.targetId}>{t(aboutSettings.analyticsLabel.titleKey)}</span>}
-      hint={t(aboutSettings.analyticsLabel.descriptionKey)}
-      trailing={
-        <div className="flex shrink-0 items-center gap-2">
-          <DefaultOverrideControls
-            isCustomized={state.analyticsEnabledCustomized}
-            disabled={state.loading || saving}
-            onReset={handleReset}
-          />
-          <Switch data-setting-id={aboutSettings.analyticsLabel.id}
-            checked={state.analyticsEnabled}
-            disabled={state.loading || saving}
-            onCheckedChange={handleToggle}
-            aria-label={t(aboutSettings.analyticsLabel.titleKey)}
-          />
-        </div>
-      }
-    />
-  );
-}
-
-/**
- * Debug 日志开关。
- *
- * 之前挂在 admin-only 的 ExperimentalSection 下，普通用户看不见也用不上;
- * 排查问题时只能让对方手改 localStorage。搬到 About (所有人可见) 后:
- *   - localStorage key 仍是 'experimental.debug-network',已开启的用户无感迁移
- *   - dev 模式下 main 侧硬开 (bootstrap-electron.ts), UI 同步锁死 on+disabled,
- *     避免开发者点了 toggle 看似关掉但日志还在写的诡异体验
- *   - main-side 副作用 (process.env.XDT_CC_DEBUG_NET) 通过 ccSetDebugNet IPC
- *     在 mount 时同步一次,toggle 变化时立即同步
- */
 function DebugLogToggleRow() {
   const { t } = useTranslation();
   const { enabled, setEnabled } = useExperimentalFlag('debug-network');
@@ -696,69 +625,6 @@ function DebugLogToggleRow() {
  * 「恢复默认」删掉这条 override 重新跟随版本默认值;因为默认值就是关闭,用户「打开又关掉」
  * 会留痕(main 侧 preserveDefaults),这也是合规问询时能自证的依据。
  */
-function CrashAutoUploadToggleRow() {
-  const { t } = useTranslation();
-  const { state, setCrashAutoUpload, resetCrashAutoUpload } = useLogUploadSettings();
-  const [saving, setSaving] = useState(false);
-
-  const handleToggle = async (next: boolean) => {
-    setSaving(true);
-    try {
-      await setCrashAutoUpload(next);
-      toast.success(
-        next
-          ? t('settings.about.logUpload.crashAutoEnabledToast')
-          : t('settings.about.logUpload.crashAutoDisabledToast'),
-      );
-    } catch {
-      // 不透传 err.message:main 侧的 IPC 错误串是英文技术串,直接 toast 会让非中文用户
-      // 看到不可读的内部信息。
-      toast.error(t('settings.about.logUpload.saveFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleReset = async () => {
-    setSaving(true);
-    try {
-      await resetCrashAutoUpload();
-      toast.success(t('settings.defaults.restored'));
-    } catch {
-      toast.error(t('settings.defaults.restoreFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // 未配置上报目标 / 未同意隐私政策时开关不可用 —— 打开它也不会有任何效果,
-  // 让它可拨只会造成「我开了却没传」的误解。
-  const blocked = !state.targetConfigured || !state.privacyConsentAccepted;
-  const disabled = state.loading || saving || blocked;
-
-  return (
-    <SettingsRow
-      title={<span id={aboutSettings.logUploadCrashAutoLabel.targetId}>{t(aboutSettings.logUploadCrashAutoLabel.titleKey)}</span>}
-      hint={t('settings.about.logUpload.crashAutoDescription')}
-      trailing={
-        <div className="flex shrink-0 items-center gap-2">
-          <DefaultOverrideControls
-            isCustomized={state.crashAutoUploadCustomized}
-            disabled={state.loading || saving}
-            onReset={handleReset}
-          />
-          <Switch data-setting-id={aboutSettings.logUploadCrashAutoLabel.id}
-            checked={state.crashAutoUploadEnabled}
-            disabled={disabled}
-            onCheckedChange={handleToggle}
-            aria-label={t(aboutSettings.logUploadCrashAutoLabel.titleKey)}
-          />
-        </div>
-      }
-    />
-  );
-}
-
 function InfoRow({
   label,
   value,

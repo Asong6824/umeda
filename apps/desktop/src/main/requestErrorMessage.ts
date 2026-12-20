@@ -1,4 +1,4 @@
-import { redact } from './log-upload/redact';
+import { redact } from './utils/redact';
 
 /** Keep the original explanation (including nested fetch causes), not request/response objects. */
 export function requestErrorMessage(error: unknown): string {

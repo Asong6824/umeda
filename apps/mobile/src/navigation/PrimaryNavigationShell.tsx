@@ -22,7 +22,7 @@ export function PrimaryNavigationShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation(), { colors } = useTheme(), styles = useThemedStyles(makeStyles);
   const [collapsed, setCollapsed] = useState(false), [drawerOpen, setDrawerOpen] = useState(false);
   const enabled = UMEDA_STANDALONE && auth.initialized && auth.isLocalMode
-    && !['/login', '/add-account', '/devices/desktop/', '/remote-desktop'].some(prefix => path.startsWith(prefix));
+    && !['/devices/desktop/', '/remote-desktop'].some(prefix => path.startsWith(prefix));
   const layout = useMemo(() => primaryNavigationLayout(window, collapsed, enabled), [window, collapsed, enabled]);
   const leaveGuard = useRef<NavigationLeaveGuard | null>(null);
   const drawerPresent = useRef(false);

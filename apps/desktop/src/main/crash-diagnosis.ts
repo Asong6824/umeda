@@ -3,10 +3,13 @@ import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
 import type { CrashDiagnosisEvidence, CrashDiagnosisSummary } from '../shared/crashDiagnosis';
 import { getPreviousRunReports, type PreviousRunReport } from './startup-diagnostics';
 import { assertTrustedAppRendererEvent } from './security/trustedAppRenderer';
-import { collectLogsFromDisk } from './log-upload/collectRuntime';
-import type { CollectRequest } from './log-upload/collect';
-import type { CollectResult } from './log-upload/types';
-import { isFatalCrashReason } from './log-upload/crashTriggers';
+
+function isFatalCrashReason(reason: string): boolean {
+  return reason === 'uncaughtException' || reason.startsWith('render-process-gone:');
+}
+
+type CollectRequest = { reason: string; anchors: number[] };
+type CollectResult = { records: Array<{ ts: string; [k: string]: unknown }> };
 
 /** Reuse the startup verdict; expected shutdowns and live sibling processes never prompt. */
 export function createCrashDiagnosisService(deps: {
@@ -79,7 +82,7 @@ export function createCrashDiagnosisService(deps: {
 export function initCrashDiagnosisService(): void {
   const service = createCrashDiagnosisService({
     reports: getPreviousRunReports,
-    collect: collectLogsFromDisk,
+    collect: async () => ({ records: [] }),
     currentRunStartedAt: Date.now() - process.uptime() * 1000,
   });
   ipcMain.handle('crash-diagnosis:get', (event) => {

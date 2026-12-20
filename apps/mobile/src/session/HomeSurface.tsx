@@ -3679,7 +3679,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
         onAddAccount={() => {
           pendingAccountSwitcherActionRef.current = () => {
             void auth.beginAddAccount();
-            guardedPush('/add-account');
+            return;
           };
           setAccountSwitcherOpen(false);
         }}

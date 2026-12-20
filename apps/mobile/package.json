@@ -70,9 +70,7 @@
     "xdt-ios-action-sheet": "file:./modules/xdt-ios-action-sheet",
     "xdt-ios-app-distribution": "file:./modules/xdt-ios-app-distribution",
     "xdt-mobile-realtime-audio": "file:./modules/xdt-mobile-realtime-audio",
-    "xdt-screenshot-monitor": "file:./modules/xdt-screenshot-monitor",
-    "xdt-tapdb": "file:./modules/xdt-tapdb",
-    "xdt-wechat-login": "file:./modules/xdt-wechat-login"
+    "xdt-screenshot-monitor": "file:./modules/xdt-screenshot-monitor"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

@@ -205,14 +205,6 @@ export {
   type BotCapabilityCallbacks,
 } from './bot_capabilities.js';
 export {
-  registerSubmitGithubIssueTool,
-  type SubmitGithubIssueDeps,
-  type SubmitGithubIssueHostResult,
-  type SubmitGithubIssueHostOk,
-  type SubmitGithubIssueHostErr,
-  type SubmitGithubIssueHostErrorCode,
-} from './submit_github_issue.js';
-export {
   registerStartSkillLearningTool,
   type AuthorizedSkillLearningContext,
   type AuthorizeSkillLearningCallback,

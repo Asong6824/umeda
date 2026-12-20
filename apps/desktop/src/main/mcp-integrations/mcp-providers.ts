@@ -104,7 +104,6 @@ import {
   captureTaskActionPermissionRequest,
 } from '../maker-ipc/register.js';
 import { createBotProfile } from '../localDb/ipc/bots.js';
-import { submitGithubIssueForSession } from '../github-issue/index.js';
 import {
   listWorkdirsForHistory,
   listSessionsForHistory,
@@ -1608,9 +1607,6 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
           catch (err) { const msg = err instanceof Error ? err.message : String(err); const errorCode = isDbClientNotReadyError(err) ? 'HOST_NOT_READY' : 'INTERNAL'; return { ok: false, errorCode, message: msg }; }
         },
       },
-      // submit_github_issue: 官方反馈提交(确认卡片 → serverApiFetch)。
-      // holder 同样是延迟查找，registerMakerIpc 里 init。
-      githubIssue: (req) => submitGithubIssueForSession(req),
       mcpSetup: (context, proposal) => requestMcpSetupForSession(
         context.sessionId!, context.sessionInstanceId!, proposal),
       ...(deps.captureSharedTaskCommand ? { sharedTask: createSharedTaskTools({

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redact } from '../log-upload/redact';
+import { redact } from '../utils/redact';
 import type { PerformanceTraceEvent } from '../../shared/performanceTrace';
 import { TRACE_MAX_EVENTS } from '../../shared/performanceTrace';
 import { TRACE_OPERATIONS } from './measure';

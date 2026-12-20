@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-restricted-imports -- CPU-only artifact redaction worker; no database access.
 import { parentPort } from 'node:worker_threads';
-import { redact } from '../log-upload/redact';
+import { redact } from '../utils/redact';
 
 /** Preserve every event/sample/field, applying the existing log redactor to
  * values rather than raw JSON. All whole-file CPU work stays in this thread. */

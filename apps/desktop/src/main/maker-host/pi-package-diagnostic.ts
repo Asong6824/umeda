@@ -1,5 +1,5 @@
 import type { PiManagedPackageMutationFailureCode, PiPackageCommandDiagnostic } from '@cindy/maker-core';
-import { redact } from '../log-upload/redact.js';
+import { redact } from '../utils/redact.js';
 
 // Only errors minted here carry process evidence. Arbitrary Error properties
 // (including cause, argv and stderr) must never cross a public boundary.

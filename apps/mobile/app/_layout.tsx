@@ -67,7 +67,6 @@ import {
 import { registerDevCacheMenu } from '@/debug/devCacheMenu';
 import { migrateLegacySessionMessageCache } from '@/session/mobileSessionMessageCache';
 import { startJsStallWatchdog } from '@/debug/jsStallWatchdog';
-import { initMobileTapdb } from '@/analytics/mobileTapdb';
 import {
   openBundleInstall,
   useBundleUpdatePrompt,
@@ -145,10 +144,6 @@ function AdaptiveNavigationStack({ accountGeneration, statusBarTheme }: {
       <Stack.Screen name="sessions/new" options={({ route }) => ({
         animation: readComposerEntry((route.params as { composerMorph?: string } | undefined)?.composerMorph) ? 'none' : 'default',
       })} />
-      <Stack.Screen
-        name="add-account"
-        options={{ animation: 'fade', gestureEnabled: false }}
-      />
     </Stack></SharedTaskListProvider></TaskListTransitionContext.Provider>
   ), [accountGeneration, sessionHeaderShown, colors.surface, statusBarTheme, instant, switchFromTaskList, finishTaskListSwitch]);
 }
@@ -256,7 +251,7 @@ function NavigationGate() {
       </RemoteDesktopHost>
       <TaskArchiveUndoHost />
       <ChatInviteHost ready={auth.initialized && auth.isAuthenticated
-        && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />
+        && segments[0] !== '(auth)'} />
     </NavigationThemeProvider>
   );
 }
@@ -475,11 +470,6 @@ function RootLayout() {
   }, []);
   // Dev-only:JS 停摆探测器,把 JS 线程忙死的时间边界钉进 Metro 日志流(内部 __DEV__ gate)。
   useEffect(() => startJsStallWatchdog(), []);
-  // 使用统计(TapDB):这里只是"尝试"初始化——用户没同意过《隐私政策》时同意闸会
-  // 直接挡回 not_consented,原生 SDK 一个字节都不会读写(见 analytics/mobileTapdb)。
-  useEffect(() => {
-    if (!UMEDA_STANDALONE) void initMobileTapdb();
-  }, []);
   // 远程端点清单闸门(阻断式):冷启动第一步、先于 OTA 检查更新拉取 OSS 清单,
   // 回写 env live binding。拉不到 / 清单非法 → 错误屏等用户重试,无缓存与超时兜底;
   // __DEV__ 直接放行。ready 前 RootAfterEndpoints(含 OTA 门与业务树)不挂载。

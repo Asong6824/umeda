@@ -182,15 +182,6 @@ import {
   type XboxGamepadPreviewInput,
   type XboxGamepadSettingsPatch,
 } from '../shared/xboxGamepad';
-import {
-  ANALYTICS_SETTINGS_CHANGE_CHANNEL,
-  type AnalyticsSettingsPayload,
-} from '../shared/analyticsSettings';
-import {
-  LOG_UPLOAD_SETTINGS_CHANGE_CHANNEL,
-  type LogUploadResult,
-  type LogUploadSettingsPayload,
-} from '../shared/logUpload';
 import { SELECTION_CONTEXT_MENU_ADD_TO_CHAT_CHANNEL } from '../shared/selectionContextMenu';
 import {
   PROCESS_MONITOR_SAMPLE_CHANNEL,
@@ -630,7 +621,6 @@ const fanOutWorktreeChanged = createIpcFanOut('worktree:changed');
 const fanOutAuthStateChange = createIpcFanOut('auth:state-change');
 const fanOutAuthSessionExpired = createIpcFanOut('auth:session-expired');
 // 使用统计(TapDB)的同意状态 / 开关变化;renderer 据此即时 init 或 opt-out
-const fanOutAnalyticsSettingsChange = createIpcFanOut(ANALYTICS_SETTINGS_CHANGE_CHANNEL);
 const fanOutFullscreenChange = createIpcFanOut('fullscreen-change');
 // 窗口是否对用户不可见(最小化 / hide)。装饰动画闸门用它兜底 —— backgroundThrottling
 // 关闭时 Renderer 的 document.visibilityState 会一直停在 visible,见 main 侧注释。
@@ -2522,43 +2512,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   }): Promise<{ ok: true }> => ipcRenderer.invoke('profile:update', params),
   onAuthStateChange: fanOutAuthStateChange,
   onAuthSessionExpired: fanOutAuthSessionExpired,
-
-  // ── 使用统计(TapDB)同意闸 ──
-  // 真相在 main(<userData>/analytics-settings.json);renderer 只读结论、只提交
-  // 用户动作,不自己落盘。allowed = 已同意隐私政策 && 统计开关开启。
-  getAnalyticsSettings: (): Promise<AnalyticsSettingsPayload> =>
-    ipcRenderer.invoke('analytics:settings-get'),
-  setAnalyticsEnabled: (enabled: boolean): Promise<AnalyticsSettingsPayload> =>
-    ipcRenderer.invoke('analytics:settings-set-enabled', enabled === true),
-  /** 恢复默认:删掉开关 override,同意事实保留。 */
-  resetAnalyticsEnabled: (): Promise<AnalyticsSettingsPayload> =>
-    ipcRenderer.invoke('analytics:settings-reset-enabled'),
-  /** 登录页协议门放行时调用一次(个人账号登录链路;SSO 与跳过登录豁免不调用);幂等。 */
-  acceptPrivacyConsent: (): Promise<AnalyticsSettingsPayload> =>
-    ipcRenderer.invoke('analytics:consent-accept'),
-  onAnalyticsSettingsChange: (
-    callback: (payload: AnalyticsSettingsPayload) => void,
-  ): (() => void) =>
-    fanOutAnalyticsSettingsChange((payload) => {
-      // 三个字段全部逐个校验后才放行:preload 是边界,不能只认 allowed 就把整个
-      // 对象 cast 过去 —— 形状漂移或收到意外消息时,renderer 会拿到隐式 falsy 值。
-      if (!payload || typeof payload !== 'object') return;
-      const raw = payload as Record<string, unknown>;
-      if (
-        typeof raw.allowed !== 'boolean' ||
-        typeof raw.privacyConsentAccepted !== 'boolean' ||
-        typeof raw.analyticsEnabled !== 'boolean' ||
-        typeof raw.analyticsEnabledCustomized !== 'boolean'
-      ) {
-        return;
-      }
-      callback({
-        privacyConsentAccepted: raw.privacyConsentAccepted,
-        analyticsEnabled: raw.analyticsEnabled,
-        analyticsEnabledCustomized: raw.analyticsEnabledCustomized,
-        allowed: raw.allowed,
-      });
-    }),
 
   // Slack 官方 MCP(slackOfficial)已于 2026-07-15 退役(能力迁入内置意识 cindy-slack);
   // GitHub / GitLab PAT bridge 已于 2026-07-14 退役(GitHub 能力迁入内置意识
@@ -4647,46 +4600,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('crash-diagnosis:prepare'),
   dismissCrashDiagnosis: (): Promise<void> => ipcRenderer.invoke('crash-diagnosis:dismiss'),
 
-  // ── 客户端日志上报(Settings → About)──
-  // 真相在 main:是否配置了上报目标、是否已同意隐私政策、开关的 override 状态都由 main
-  // 判定,renderer 只消费结论。上传编号由 main 生成并回传,用户报障时口述给我们。
-  getLogUploadSettings: (): Promise<LogUploadSettingsPayload> =>
-    ipcRenderer.invoke('log-upload:settings-get'),
-  setLogUploadCrashAuto: (enabled: boolean): Promise<LogUploadSettingsPayload> =>
-    ipcRenderer.invoke('log-upload:set-crash-auto', enabled === true),
-  /** 恢复默认:删掉 override,重新跟随当前版本默认的“已有 Git 项目”模式。 */
-  resetLogUploadCrashAuto: (): Promise<LogUploadSettingsPayload> =>
-    ipcRenderer.invoke('log-upload:reset-crash-auto'),
-  /** 手动上传一次。失败以 IPC 错误码返回(LOG_UPLOAD_* / PRIVACY_CONSENT_REQUIRED)。 */
-  uploadLogsNow: (): Promise<LogUploadResult> => ipcRenderer.invoke('log-upload:upload-now'),
-  onLogUploadSettingsChange: (
-    callback: (payload: LogUploadSettingsPayload) => void,
-  ): (() => void) => {
-    const handler = (_event: unknown, payload: unknown): void => {
-      // preload 是边界:逐字段校验后才放行,形状漂移时 renderer 不会拿到隐式 falsy 值。
-      if (!payload || typeof payload !== 'object') return;
-      const raw = payload as Record<string, unknown>;
-      if (
-        typeof raw.targetConfigured !== 'boolean' ||
-        typeof raw.privacyConsentAccepted !== 'boolean' ||
-        typeof raw.crashAutoUploadEnabled !== 'boolean' ||
-        typeof raw.crashAutoUploadCustomized !== 'boolean' ||
-        typeof raw.manualUploadAvailable !== 'boolean'
-      ) {
-        return;
-      }
-      callback({
-        targetConfigured: raw.targetConfigured,
-        privacyConsentAccepted: raw.privacyConsentAccepted,
-        crashAutoUploadEnabled: raw.crashAutoUploadEnabled,
-        crashAutoUploadCustomized: raw.crashAutoUploadCustomized,
-        manualUploadAvailable: raw.manualUploadAvailable,
-      });
-    };
-    ipcRenderer.on(LOG_UPLOAD_SETTINGS_CHANGE_CHANNEL, handler);
-    return () => ipcRenderer.removeListener(LOG_UPLOAD_SETTINGS_CHANGE_CHANNEL, handler);
-  },
-
   // Reveal a file in the OS file manager (Explorer / Finder).
   // Accepts either an xdt-image:// URL or an absolute file path.
   // Used by the chat image right-click "open image folder" menu.
@@ -5764,8 +5677,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // ── session-git-pr-context: 会话分支感知 + PR 关联状态 ──
   gitContext: {
-    checkCindyStar: (): Promise<boolean | null> => ipcRenderer.invoke('git-context:github-star:check'),
-    starCindy: (): Promise<boolean | null> => ipcRenderer.invoke('git-context:github-star:add'),
     readGithub: (method: import('@cindy/maker-shared').GithubReadMethod, args: unknown): Promise<unknown> =>
       ipcRenderer.invoke('git-context:github-read', { method, args }),
     githubConnection: (): Promise<import('../shared/githubSetup').GithubConnectionState> =>

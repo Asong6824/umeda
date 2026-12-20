@@ -1,6 +1,10 @@
 import { lstat, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { isFormattedUploadCode } from '../../shared/logUpload';
+
+const UPLOAD_CODE_RE = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+function isFormattedUploadCode(value: string): boolean {
+  return UPLOAD_CODE_RE.test(value);
+}
 
 export const TRACE_RETENTION_MS = 7 * 86400_000;
 

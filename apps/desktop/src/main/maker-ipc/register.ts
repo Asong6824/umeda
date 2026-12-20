@@ -312,11 +312,6 @@ import {
 import type { DesktopCommandContext } from '../commands/index.js';
 import { getDesktopCommandRegistry } from '../commands/index.js';
 import {
-  initGithubIssueSubmit,
-  IssueConfirmBridge,
-  type IssueConfirmInteractionSnapshot,
-} from '../github-issue/index.js';
-import {
   initGhostGrantConfirmBridge,
   type GhostGrantConfirmInteractionSnapshot,
 } from '../cindy-brain/ghostGrantConfirmBridge.js';
@@ -3456,13 +3451,6 @@ const pendingInteractionResolvers = new Map<string, PendingInteractionEntry>();
 // 但飞书绑定会话的用户会即时收到「去桌面确认」的文字提示,不再默等到超时。
 const desktopConfirmImNotifier = createFeishuDesktopConfirmNotifier();
 
-const issueConfirmBridge = new IssueConfirmBridge({
-  broadcast: (channel, payload) => broadcastToAllWindows(channel, payload),
-  logger: log,
-  onDesktopOnlyConfirmPending: (sessionId) =>
-    desktopConfirmImNotifier(sessionId, '「提交 GitHub issue」的确认卡'),
-});
-
 const mcpSetupBridge = new McpSetupBridge({
   broadcast: (channel, payload) => broadcastToAllWindows(channel, payload),
 });
@@ -3852,7 +3840,6 @@ function setPendingInteractionTimeoutsPaused(sessionId: string, paused: boolean)
 type RecoverableInteractionSnapshot =
   | InteractionRequest
   | GhostSetupInteractionSnapshot
-  | IssueConfirmInteractionSnapshot
   | RenameSessionsConfirmInteractionSnapshot
   | GhostGrantConfirmInteractionSnapshot
   | InputHandoffSnapshot
@@ -3877,7 +3864,6 @@ function getPendingInteractionsForSession(sessionId: string): PendingInteraction
   }
   out.push(
     ...mcpSetupBridge.pendingSnapshots(sessionId).map(({ request }) => ({ request })),
-    ...issueConfirmBridge.pendingSnapshots(sessionId).map(({ request }) => ({ request })),
     ...renameSessionsConfirmBridge.pendingSnapshots(sessionId).map(({ request }) => ({ request })),
     ...taskActionConfirmBridge.pendingSnapshots(sessionId).map(({ request }) => ({ request })),
     ...orcaWorkerPermissionConfirmBridge
@@ -3963,7 +3949,6 @@ function attemptBotCompactRuntimeRefresh(session: WiredSession, trigger: string)
 function isPendingDesktopOnlyConfirmation(requestId: string): boolean {
   return (
     mcpSetupBridge.has(requestId) ||
-    issueConfirmBridge.pendingSnapshots().some(({ request }) => request.requestId === requestId) ||
     renameSessionsConfirmBridge
       .pendingSnapshots()
       .some(({ request }) => request.requestId === requestId) ||
@@ -4207,10 +4192,6 @@ function cleanupPendingInteractionsForSession(sessionId: string, reason: string)
   taskActionConfirmBridge.cleanupForSession(sessionId, reason === 'session_closed' ? 'session_closed' : 'session_aborted');
   // Desktop-only 确认只跟随真实会话终止/中止清理。权威 NO_ACTIVE_TURN 的
   // turn-idle reconcile 只处理 Agent-owned 僵尸，不能取消仍有效的 Host 工具等待。
-  issueConfirmBridge.cleanupForSession(
-    sessionId,
-    reason === 'session_closed' ? 'session_closed' : 'session_aborted',
-  );
   renameSessionsConfirmBridge.cleanupForSession(
     sessionId,
     reason === 'session_closed' ? 'session_closed' : 'session_aborted',
@@ -7196,11 +7177,6 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     }
   });
 
-  // submit_github_issue 工具的 main 侧提交服务(确认桥 → serverApiFetch)。
-  initGithubIssueSubmit(
-    issueConfirmBridge,
-    (sessionId) => turnModelPromiseBySession.get(sessionId) ?? readSessionModelForUsage(sessionId),
-  );
   initRenameSessionsConfirm(renameSessionsConfirmBridge);
 
   // Worker 创建偏好与模型默认值同样以 renderer localStorage 为真源。main 只保留
@@ -23314,13 +23290,12 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
         handleAgentIslandInteractionDismissedByRequestId(requestId);
       }
       // agent interaction 没命中 → 可能是 issue 确认卡(kind='issue_confirm',
-      // pending 在 issueConfirmBridge 自己的 map 里)或批量改名确认卡。
+      // 批量改名确认卡。
       // 三边都 miss 才告警。
       if (mcpSetupBridge.has(requestId)) {
         assertTrustedAppRendererEvent(event);
         return { accepted: mcpSetupBridge.resolve(requestId, decision) };
       }
-      if (issueConfirmBridge.resolve(requestId, decision)) return { accepted: true };
       if (renameSessionsConfirmBridge.resolve(requestId, decision)) return { accepted: true };
       if (!sharedTask && taskActionConfirmBridge.resolveFromIpc(requestId, decision, {
         isDeviceLink: isDeviceLinkInvoke(),

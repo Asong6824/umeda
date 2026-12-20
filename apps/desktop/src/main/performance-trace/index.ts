@@ -1,8 +1,6 @@
 import { app, ipcMain, shell, type BrowserWindow, type WebContents } from 'electron';
 import { mkdir, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
-import crypto from 'node:crypto';
-import { CURRENT_CINDY_REGION } from '../../shared/brandRegion';
 import {
   PERFORMANCE_TRACE_CHANNEL,
   PERFORMANCE_TRACE_EVENTS_CHANNEL,
@@ -18,14 +16,20 @@ import {
   isTrustedAppRendererEvent,
   isTrustedAppRendererWindow,
 } from '../security/trustedAppRenderer';
+import { randomBytes } from 'node:crypto';
 import { throwIpcError } from '../utils/ipcValidate';
-import { uploadPerformanceTraceReport } from '../log-upload';
-import { generateUploadCode } from '../log-upload/uploadCode';
 import { PerformanceTraceController, type TraceCapture } from './controller';
 import { beginNativeTrace } from './capture';
 import { createTraceCommandHandler, createTraceStatePublisher } from './ipc';
-import { readTraceArtifacts } from './artifacts';
 import { cleanupTraceReports, startTraceRetention } from './retention';
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function localReportId(): string {
+  const bytes = randomBytes(8);
+  let out = '';
+  for (let i = 0; i < 8; i++) out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  return `${out.slice(0, 4)}-${out.slice(4)}`;
+}
 
 let registered = false;
 
@@ -43,7 +47,7 @@ export function initPerformanceTraceService(getMainWindow: () => BrowserWindow |
   const controller = new PerformanceTraceController({
     now: Date.now,
     owner: activeOwnerScopeKey,
-    reportId: () => generateUploadCode((size) => crypto.randomBytes(size), CURRENT_CINDY_REGION),
+    reportId: () => localReportId(),
     environment: () => ({
       appVersion: app.getVersion(),
       platform: process.platform,
@@ -60,10 +64,9 @@ export function initPerformanceTraceService(getMainWindow: () => BrowserWindow |
       await writeFile(temporary, JSON.stringify(report), { mode: 0o600 });
       await rename(temporary, path.join(dir, 'report.json'));
     },
-    upload: (report, note) =>
-      uploadPerformanceTraceReport(report, note, () =>
-        readTraceArtifacts(directory(report.reportId)),
-      ),
+    upload: async () => {
+      throwIpcError('LOG_UPLOAD_UNAVAILABLE', 'Remote upload is disabled in Umeda.');
+    },
     reveal: async (id) => {
       shell.showItemInFolder(path.join(directory(id), 'report.json'));
     },

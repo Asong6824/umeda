@@ -645,7 +645,6 @@ import {
   supportsLinuxClipboard,
   writeLinuxClipboard,
 } from './remote-desktop/linuxClipboardNative';
-import { initHeartbeatService } from './heartbeatService';
 import { markStartupMilestone } from './startupTimeline';
 import { registerRemoteDesktopIpc } from './remote-desktop';
 import { isAwayCoverUp, registerAwayGuardIpc, startAwayGuard } from './remote-desktop/awayGuardService';
@@ -655,9 +654,7 @@ import {
   msSinceForeignDesktopInput,
   setPhysicalInputShielded,
 } from './mcp-integrations/computer.js';
-import { initAnalyticsSettingsService, noteAuthColdStartState } from './analyticsSettingsService';
 import { initCrashDiagnosisService } from './crash-diagnosis';
-import { initLogUploadService, scheduleStartupBackfill } from './log-upload';
 import { initPerformanceTraceService } from './performance-trace';
 import { createOpenLogsMenuItem, openLogsDirectory } from './logSupport';
 import { registerSidebarWindowExpansionIpc } from './sidebarWindowExpansionIpc';
@@ -1040,7 +1037,6 @@ import { registerMakerTitleIpc } from './maker-ipc/title.js';
 import { registerAuxiliaryModelSettingsIpc } from './maker-ipc/auxiliary-model-settings.js';
 import { registerMakerHelpIpc } from './maker-ipc/help.js';
 import { registerHelpFeedbackIpc } from './maker-ipc/help-feedback.js';
-import { registerMyIssuesIpc } from './maker-ipc/my-issues.js';
 import { registerMakerPlanWriteIpc } from './maker-ipc/plan-write.js';
 import { registerMakerRewindIpc } from './maker-ipc/rewind.js';
 import { registerMakerForkIpc } from './maker-ipc/fork.js';
@@ -4556,7 +4552,6 @@ const createWindow = () => {
     resourceUsagePrewarmTimer.unref?.();
     // 日志上报的启动补传:采集 + 脱敏是同步的重活,必须让主窗口先出来(内部再延迟 15s,
     // 避开首帧的 IO 争用)。没有待补传标记时是零成本 no-op。
-    scheduleStartupBackfill();
     // `open` may successfully start the updated process while macOS refuses
     // frontmost activation at the lock/login window. Presentation is not an
     // installation-health signal; retain a one-shot focus grant for unlock.
@@ -6530,7 +6525,6 @@ const registerIpcHandlers = () => {
       // 埋点是 best-effort:再包一层 catch,任何异常都不得让这次认证被判失败
       // (那会让用户被归一成未登录)。
       try {
-        noteAuthColdStartState(state, pendingCompletion);
       } catch (analyticsErr) {
         console.warn('[analytics] cold-start consent migration failed', analyticsErr);
       }
@@ -9863,7 +9857,6 @@ app.on('ready', async () => {
   // 它不依赖 Maker 与 agent 二进制,而 /issues 在 splash check-environment 完成前
   // (或二进制 provision 失败时)就可能被打开 —— 挂在 splash 之后会让页面拿到
   // "No handler registered" 且不会自动恢复。
-  registerMyIssuesIpc();
   // chat-data-localization F2/F5：注册 localDb IPC + 干净退出快照钩子。
   // 不立即开 db；ensureReady 由 AuthContext 在登录成功后通过 IPC 触发。
   // onReady 回调是 owner DB 权威就绪点；它先放行本地读，再与 splash 端的
@@ -10460,15 +10453,6 @@ app.on('ready', async () => {
   // 强制引用避免 tree-shaking 干掉 feishuIm（imHost 已通过 im 间接持有，但 main/im 也直接用它）
   void feishuIm;
   // 端点清单已就绪、IPC 已注册,此后 second-instance / activate 允许按需建窗。
-  // 使用统计(TapDB)的同意闸:必须在 createWindow **之前**注册。renderer 的
-  // tapdbClient 一挂载就 invoke analytics:settings-get 来决定是否初始化 SDK,
-  // handler 还没注册的话那次 invoke 会 reject,而它是 fail closed 的 —— 已同意
-  // 的用户会一直不上报,直到手动去设置里拨一下开关。
-  initAnalyticsSettingsService();
-  // 日志上报:同样必须在 createWindow 之前注册 —— 设置页一挂载就 invoke
-  // log-upload:settings-get 决定入口可用性;更重要的是崩溃即时路径要在
-  // onFatalShutdown 上就位,否则 createWindow 之后立刻崩的那一次拿不到标记。
-  initLogUploadService();
   initCrashDiagnosisService();
   initPerformanceTraceService(() => mainWindowRef);
   // Local profiles bypass authManager's cloud claim path. Await the same
@@ -10489,8 +10473,6 @@ app.on('ready', async () => {
     prewarmMacComputerPermissionGuideHelper();
   }, 3_000);
   initUpdateService();
-  // 在线人数心跳:App 启动即上报,内部走 deviceId / userId 兜底,登录前后都活
-  initHeartbeatService();
   // 设备互联(跨设备远程控制):登录后连 relay,登出即断;开关与设备列表 IPC 一并注册
   let updateRelaunchRemoteBusy = false;
   initDeviceLinkService({

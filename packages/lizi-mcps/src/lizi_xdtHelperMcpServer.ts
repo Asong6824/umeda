@@ -93,11 +93,9 @@ import {
   registerGetChatHistoryTool,
   registerGetTaskDigestTool,
   registerSearchChatHistoryTool,
-  registerSubmitGithubIssueTool,
   registerStartSkillLearningTool,
   registerSkillhubTools,
 } from './xdt-helper/index.js';
-import type { SubmitGithubIssueDeps } from './xdt-helper/submit_github_issue.js';
 import type { AppUpdateCallbacks } from './xdt-helper/app_update.js';
 import type { SkillhubAgentCallback } from './xdt-helper/skillhub.js';
 import type { SetCurrentSessionTitleDeps } from './xdt-helper/set_current_session_title.js';
@@ -905,11 +903,6 @@ export interface XdtHelperMcpDeps {
   teammateHome?: TeammateHomeCallbacks;
   /** What machines this account has and their live resources. */
   machines?: ListMachinesCallbacks;
-  /**
-   * 官方反馈 issue 提交回调(弹确认卡片 → 用户确认 → POST server)。host 注入后,
-   * feedback 类工具 submit_github_issue 会被注册; 不注入则不出现在 list_tools 里。
-   */
-  githubIssue?: SubmitGithubIssueDeps['submit'];
   mcpSetup?: McpSetupCallback;
   sharedTask?: SharedTaskToolCallback;
   /**
@@ -1142,14 +1135,6 @@ export function createXdtHelperMcpServer(
 
   if (deps.mcpSetup) registerMcpSetupTool(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.mcpSetup);
   if (deps.sharedTask) registerSharedTaskTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.sharedTask);
-
-  // Feedback 类工具: 仅 host 注入了 githubIssue 回调时注册。
-  if (deps.githubIssue) {
-    registerSubmitGithubIssueTool(registry, {
-      getSessionContext: () => resolveLiziMcpSessionContext(sessionCtx),
-      submit: deps.githubIssue,
-    });
-  }
 
   // send_to_session: 仅 host 注入了 sendToSession 回调时注册到 handoff 类目(走 call_tool)。
   if (deps.sendToSession) {

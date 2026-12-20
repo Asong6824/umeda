@@ -2,10 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { throwIpcError } from '../utils/ipcValidate';
-import type { GateVerdict } from '../log-upload/consentGate';
-import { sendLogs } from '../log-upload/logSink';
-import { redact } from '../log-upload/redact';
-import type { LogUploadMeta, LogUploadTarget, UploadRecord } from '../log-upload/types';
+import { redact } from '../utils/redact';
+type GateVerdict = { kind: 'allowed' } | { kind: 'denied'; reason: string };
+type LogUploadMeta = Record<string, unknown>;
+type LogUploadTarget = { endpoint: string };
+type UploadRecord = { ts: string; level: string; src: string; scope: string; msg: string };
+const sendLogs = async (..._args: unknown[]): Promise<{ ok: boolean; error?: string }> => ({ ok: false, error: 'disabled' });
 import type { TraceReport } from './report';
 import {
   MAX_TRACE_FILE_BYTES,

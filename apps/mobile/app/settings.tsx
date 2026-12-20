@@ -27,7 +27,6 @@ import {
   setAnalyticsEnabled,
   subscribeAnalyticsConsent,
 } from '@/analytics/analyticsConsentStore';
-import { initMobileTapdb, setTapdbUser, stopMobileTapdbReporting } from '@/analytics/mobileTapdb';
 import { hasPrivacyConsent } from '@/update/updateConsentGate';
 import { SUPPORTED_LOCALES, type LocalePreference } from '@/i18n';
 import { useLocale } from '@/i18n/useLocale';
@@ -388,8 +387,8 @@ export default function SettingsScreen() {
 
 
   const openAccountDeletion = useCallback(() => {
-    router.push('/account-deletion');
-  }, [router]);
+    // Account deletion removed in Umeda standalone.
+  }, []);
 
   // 切回官方中转:先确认(之后要再用这个中转得在电脑上重新加入);删掉本机设置与凭证,
   // 连接随路由变化重建。不会自动切回,只在用户确认后执行。
@@ -514,49 +513,36 @@ export default function SettingsScreen() {
      让这两个值变化,所以它不会再跑。不补这一下的话,账号维度的用量会一直空到下次
      重启或下一次登录态变化。 */
   const resumeAnalyticsReporting = useCallback(async () => {
-    const status = await initMobileTapdb();
-    if (!status.ok) return;
-    const userId = auth.user?.id;
-    if (userId) await setTapdbUser(userId);
-  }, [auth.user?.id]);
+    // Analytics/TapDB removed in Umeda standalone.
+  }, []);
 
   const toggleAnalytics = useCallback(async () => {
     if (analyticsBusy) return;
     setAnalyticsBusy(true);
     setAnalyticsMessage(null);
     try {
-      // 必须先 hydrate 再取反:AsyncStorage 读慢时 getAnalyticsConsentState() 返回的
-      // 是 fail-closed 默认值,直接取反会算错方向,对着一个陈旧值执行 stop/start。
       await hydrateAnalyticsConsent();
       const next = !getAnalyticsConsentState().enabled;
-      if (!next) await stopMobileTapdbReporting();
       await setAnalyticsEnabled(next);
-      if (next) await resumeAnalyticsReporting();
     } catch {
-      // 只可能是本机存储异常(无服务端往返)。开关值由 store 回推,保持落盘前的
-      // 真值;这里显式告诉用户没存住,而不是让它看起来「点了没反应」。
       setAnalyticsMessage(t('settings.legal.analyticsSaveFailed'));
     } finally {
       setAnalyticsBusy(false);
     }
-  }, [analyticsBusy, resumeAnalyticsReporting, t]);
+  }, [analyticsBusy, t]);
 
-  /* 恢复默认:只删掉开关 override 让它重新跟随版本默认值,同意事实不动
-     (configuration-and-overrides §4)。仅在用户显式拨过开关时出现。 */
   const resetAnalytics = useCallback(async () => {
     if (analyticsBusy) return;
     setAnalyticsBusy(true);
     setAnalyticsMessage(null);
     try {
       await clearAnalyticsEnabledOverride();
-      if (getAnalyticsConsentState().enabled) await resumeAnalyticsReporting();
-      else await stopMobileTapdbReporting();
     } catch {
       setAnalyticsMessage(t('settings.legal.analyticsSaveFailed'));
     } finally {
       setAnalyticsBusy(false);
     }
-  }, [analyticsBusy, resumeAnalyticsReporting, t]);
+  }, [analyticsBusy, t]);
 
   // 词条数来自本机缓存:进入设置时先把盘上缓存读进内存,查看页刷新后经缓存订阅同步回来。
   useEffect(() => {
