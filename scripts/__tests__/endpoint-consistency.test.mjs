@@ -4,14 +4,11 @@ import { test } from 'node:test';
 
 import { resolveEasBuildProfileEnv, validatePublishedChatEndpoint } from '../check-endpoint-literals.mjs';
 
-test('生产端点清单的群聊地址不能漏发或携带凭据', () => {
-  // Umeda's global manifest intentionally publishes no chat service (owner decision 2026-11-26).
-  for (const file of ['endpoint.json']) {
-    const manifest = JSON.parse(fs.readFileSync(new URL(`../../config/${file}`, import.meta.url), 'utf8'));
-    assert.doesNotThrow(() => validatePublishedChatEndpoint(manifest));
-    const missing = { ...manifest }; delete missing.chatApiBaseUrl;
-    assert.throws(() => validatePublishedChatEndpoint(missing), /chatApiBaseUrl/);
-  }
+test('生产端点清单校验拒绝空地址或携带凭据的地址', () => {
+  // Umeda's single global manifest intentionally publishes no chat service.
+  const manifest = JSON.parse(fs.readFileSync(new URL('../../config/endpoint.global.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.chatApiBaseUrl, '');
+  assert.doesNotThrow(() => validatePublishedChatEndpoint({ chatApiBaseUrl: 'https://chat.example.invalid' }));
   for (const url of ['', 'http://chat.example.invalid', 'https://secret@chat.example.invalid', 'https://chat.example.invalid?key=secret']) {
     assert.throws(() => validatePublishedChatEndpoint({ chatApiBaseUrl: url }), /chatApiBaseUrl/);
   }

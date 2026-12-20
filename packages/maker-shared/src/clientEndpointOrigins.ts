@@ -24,19 +24,13 @@
  */
 export const REGION_ENDPOINT_DOMAIN: Readonly<Record<'cn' | 'global', string>> =
   {
-    cn: 'cindy.com.cn',
-    // Umeda (owner decision 2026-11-26): the global build trusts only its own relay host.
+    cn: 'umeda.asong.one',
+    // Umeda: trust only its own relay host.
     global: 'umeda.asong.one',
   };
 
-/**
- * 跨区共享的聊天及 hook 服务:两份清单(含 CN)都指向 cindy.app。Chat Server
- * 显式信任两区 issuer 并按 issuer 隔离账号身份，让用户跨区互邀。这个集合之外
- * 的所有端点(尤其 auth / device-link / oauth-broker / model-access / voice)必须锁在
- * 本构建区域,否则就回到上面说的跨区 token 误发。
- */
-/** Domain of the cross-region chat and hook services that the CN manifest still lists. */
-export const CROSS_REGION_ENDPOINT_DOMAIN = 'cindy.app';
+/** Cross-region endpoint domain locked to Umeda's own relay host. */
+export const CROSS_REGION_ENDPOINT_DOMAIN = 'umeda.asong.one';
 
 export const CROSS_REGION_ENDPOINT_KEYS: ReadonlySet<string> = new Set([
   'chatApiBaseUrl',

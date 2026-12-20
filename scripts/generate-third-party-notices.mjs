@@ -1377,8 +1377,8 @@ function buildSpdxDocument(artifact, components) {
     spdxVersion: "SPDX-2.3",
     dataLicense: "CC0-1.0",
     SPDXID: "SPDXRef-DOCUMENT",
-    name: `cindy-${artifact}`,
-    documentNamespace: `https://cindy.app/spdx/${artifact}/${digest}`,
+    name: `umeda-${artifact}`,
+    documentNamespace: `https://github.com/Asong6824/umeda/spdx/${artifact}/${digest}`,
     creationInfo: {
       created: stableCreationTime(),
       creators: ["Tool: scripts/generate-third-party-notices.mjs"],
@@ -1509,7 +1509,7 @@ function assertProjectPodspecLicenses() {
     if (/UNLICENSED/i.test(text)) {
       throw new Error(`project podspec must not declare UNLICENSED: ${relativePath}`);
     }
-    if (!/https:\/\/github\.com\/makecindy\/cindy\.git/.test(text)) {
+    if (!/https:\/\/github\.com\/(?:Asong6824\/umeda|makecindy\/cindy)\.git/.test(text)) {
       throw new Error(`project podspec must point to the public source repository: ${relativePath}`);
     }
   }

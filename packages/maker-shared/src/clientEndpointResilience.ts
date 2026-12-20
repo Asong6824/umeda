@@ -1,4 +1,3 @@
-import cnManifest from '../../../config/endpoint.json';
 import globalManifest from '../../../config/endpoint.global.json';
 import mirrors from '../../../config/endpoint-manifest-mirrors.json';
 import {
@@ -75,7 +74,7 @@ export function parseTrustedEndpointSnapshot(
   return parsed;
 }
 
-const bundledManifests = { cn: cnManifest, global: globalManifest };
+const bundledManifests = { cn: globalManifest, global: globalManifest };
 
 /** Custom/self-hosted discovery must never fall back to Cindy production. */
 export function getBundledEndpointManifest(

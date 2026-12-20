@@ -1,10 +1,7 @@
-/** Public application identity only; never include account, task or device data. */
-const APP_URL = 'https://cindy.app';
-
 /**
  * Provider-documented attribution, scoped to the actual destination (not a model
  * name or preset). Explicit connection headers, including empty values and the
- * legacy X-Title alias, take precedence over Cindy and SDK defaults.
+ * legacy X-Title alias, take precedence over Umeda and SDK defaults.
  * https://openrouter.ai/docs/app-attribution
  * https://vercel.com/docs/ai-gateway/ecosystem/app-attribution
  * https://docs.requesty.ai/quickstart
@@ -28,14 +25,13 @@ export function withProviderAppAttribution(
   const setDefault = (name: string, value: string, aliases: string[] = []) => {
     const names = new Set([name.toLowerCase(), ...aliases]);
     // SDK identity is not the user's explicit attribution. Remove its aliases
-    // too so an inherited "pi" title cannot compete with Cindy on the wire.
+    // too so an inherited "pi" title cannot compete with Umeda on the wire.
     for (const key of Object.keys(result)) {
       if (names.has(key.toLowerCase()) && !Object.hasOwn(headers, key)) delete result[key];
     }
     if (![...names].some(key => explicit.has(key) || deleted.has(key))) result[name] = value;
   };
-  setDefault('HTTP-Referer', APP_URL);
-  setDefault(openRouter ? 'X-OpenRouter-Title' : 'X-Title', 'Cindy',
+  setDefault(openRouter ? 'X-OpenRouter-Title' : 'X-Title', 'Umeda',
     openRouter ? ['x-title'] : []);
   return result;
 }
