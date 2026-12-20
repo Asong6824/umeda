@@ -17,6 +17,7 @@ export type WorkListRow =
       count: number;
       avgPercent: number | null;
       paletteSlot: WorkProjectPaletteSlot;
+      trashedParent?: boolean;
     }
   | {
       id: string;
@@ -200,12 +201,22 @@ export function buildWorkListRows(
     if (!seen.has(id)) orderedIds.push(id);
   }
 
-  const orderedGroups: Array<{ key: string; title: string; items: WorkItemSummary[]; paletteSlot: WorkProjectPaletteSlot }> = orderedIds.map(projectId => ({
-    key: projectId,
-    title: stripWikiLinks(options.projectTitles[projectId] ?? projectId),
-    items: buckets.get(projectId) ?? [],
-    paletteSlot: workProjectPaletteSlot(projectId, options.projectSlotMap),
-  }));
+  const trashedProjectTitles = new Map<string, string>();
+  for (const item of filtered) {
+    for (const parent of item.trashed_parents ?? []) {
+      if (parent.kind === 'project') trashedProjectTitles.set(parent.id, parent.title);
+    }
+  }
+  const orderedGroups: Array<{ key: string; title: string; items: WorkItemSummary[]; paletteSlot: WorkProjectPaletteSlot; trashedParent?: boolean }> = orderedIds.map(projectId => {
+    const isTrashed = trashedProjectTitles.has(projectId) && !options.projectTitles[projectId];
+    return {
+      key: projectId,
+      title: stripWikiLinks(options.projectTitles[projectId] ?? trashedProjectTitles.get(projectId) ?? projectId),
+      items: buckets.get(projectId) ?? [],
+      paletteSlot: isTrashed ? 'neutral' : workProjectPaletteSlot(projectId, options.projectSlotMap),
+      trashedParent: isTrashed,
+    };
+  });
 
   if (ungrouped.length) {
     orderedGroups.push({
@@ -230,6 +241,7 @@ export function buildWorkListRows(
       count: group.items.length,
       avgPercent,
       paletteSlot: group.paletteSlot,
+      ...(group.trashedParent ? { trashedParent: true } : {}),
     });
     group.items.forEach((item, idx) => {
       rows.push({
@@ -279,9 +291,13 @@ export function formatWorkRecordMarkdown(
       lines.push(`- **${options.statusLabel}**: ${options.stateText(after.status)}`);
     }
 
+    const logged = change.progress;
     const beforePct = before?.progress ? `${before.progress.percent}%` : null;
     const afterPct = after.progress ? `${after.progress.percent}%` : null;
-    if (beforePct !== afterPct && (beforePct || afterPct)) {
+    if (logged && (!after.progress || logged.percent !== after.progress.percent || logged.basis !== after.progress.basis)) {
+      const basis = logged.basis ? ` (${stripWikiLinks(logged.basis)})` : '';
+      lines.push(`- **${options.progressLabel}**: ${logged.percent}%${basis}`);
+    } else if (beforePct !== afterPct && (beforePct || afterPct)) {
       const basis = after.progress?.basis ? ` (${stripWikiLinks(after.progress.basis)})` : '';
       lines.push(`- **${options.progressLabel}**: ${beforePct ?? '—'} → ${afterPct ?? '—'}${basis}`);
     } else if (afterPct) {
@@ -336,4 +352,24 @@ export function formatRecordTimestamp(timestamp: number): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${month}/${day} ${hours}:${minutes}`;
+}
+
+/** Parse flexible local date/time input (`YYYY-MM-DD` or `YYYY-MM-DD HH:mm`) for Mobile progress backfilling. */
+export function parseFlexibleWorkDateTime(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(trimmed);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = match[4] !== undefined ? Number(match[4]) : 12;
+  const minute = match[5] !== undefined ? Number(match[5]) : 0;
+  const second = match[6] !== undefined ? Number(match[6]) : 0;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
+  const date = new Date(year, month - 1, day, hour, minute, second, 0);
+  const ts = date.getTime();
+  if (!Number.isSafeInteger(ts) || ts < 1) return null;
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return ts;
 }

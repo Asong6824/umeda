@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@cindy/device-link';
-import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageReport, type BookTextPart } from './model';
+import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageCleanupResult, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
@@ -62,10 +62,12 @@ export class LibraryClient implements LibraryModel {
   async history(vaultId: string, path: string, before?: number) { await this.ready(); return this.command<{ files: VaultFile[]; more: boolean; indexing?: boolean; indexCursor?: string }>('history', { vaultId, path, before }); }
   async readVersion(vaultId: string, file: VaultFile) { await this.ready(); return this.command<string>('readVersion', { vaultId, file }); }
   async restore(vaultId: string, path: string, revision: number, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('restore', { vaultId, path, revision, baseRevision })); }
+  async deleteFile(vaultId: string, path: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('deleteFile', { vaultId, path, baseRevision })); }
   async deleteWhiteboard(vaultId: string, path: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('deleteWhiteboard', { vaultId, path, baseRevision })); }
   async cancelMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('cancelMove', { vaultId, id })); }
   async retryMove(vaultId: string, id: string) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('retryMove', { vaultId, id })); }
   async storageReport() { await this.ready(); return this.command<StorageReport | null>('storageReport'); }
+  async cleanupStorage() { await this.ready(); return this.command<StorageCleanupResult | null>('cleanupStorage'); }
   async cloudUsage(vaultId?: string) { await this.ready(); return this.command<CloudUsageEntry[]>('cloudUsage', vaultId ? { vaultId } : {}); }
   async purgeCloud(vaultId: string, request: VaultPurgeRequest) { await this.ready(); return this.command<VaultPurgeResult>('purgeCloud', { vaultId, request }); }
   async indexBookPart(vaultId: string, file: VaultSummary, position: number, part: BookTextPart) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('indexBookPart', { vaultId, file, position, part })); }

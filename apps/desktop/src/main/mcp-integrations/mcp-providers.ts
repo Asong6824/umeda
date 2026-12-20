@@ -27,13 +27,14 @@ import { createProject } from './createProject.js';
 import { createMoveSession } from './moveSession.js';
 import { createTaskWorktreeHost } from './createTaskWorktree.js';
 import { sessionImportCallbacks } from '../session-import/agentTools.js';
-import { createKnowledgeTools } from '../vault-sync/knowledge.js';
+import { executeKnowledgeRequest } from '../kos-library/knowledge.js';
 import { executeBookshelfRequest } from '../kos-library/bookshelf.js';
 import { executeZlibraryRequest } from '../zlibrary/host.js';
 import { getKosLibrary } from '../kos-library/ipc.js';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting.js';
 import { executeWorkRecords } from '../work-records/host.js';
 import { executeWorkManagement } from '../work-management/host.js';
+import { executeCreationStudio } from '../creation-studio/host.js';
 import { listProjects, renameProject, removeProject, resolveSessionProject, readCurrentSessionProject } from './projectManagement.js';
 import { activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState.js';
 import { botProfileDir } from '../maker-ipc/botProfileFolder.js';
@@ -1065,17 +1066,20 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
         const result = await executeWorkManagement(context, request);
         await assertCurrent(); return result;
       }),
+      creationStudioAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
+      creationStudio: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
+        const result = await executeCreationStudio(context, request);
+        await assertCurrent(); return result;
+      }),
       workRecords: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
         const result = await executeWorkRecords(context, request);
         await assertCurrent(); return result;
       }),
-      knowledge: createKnowledgeTools(() => {
-        const route = activeSelfHostedRelay(), owner = activeOwnerScopeKey();
-        if (!route || route.authMode !== 'none' || !owner || isAppSessionBoundaryPending()) return null;
-        return { userData: app.getPath('userData'), baseUrl: route.baseUrl,
-          isCurrent: () => !isAppSessionBoundaryPending() && activeOwnerScopeKey() === owner
-            && activeSelfHostedRelay()?.authMode === 'none'
-            && activeSelfHostedRelay()?.baseUrl === route.baseUrl && activeSelfHostedRelay()?.relayId === route.relayId };
+      knowledge: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
+        await assertCurrent();
+        const result = await executeKnowledgeRequest((await getKosLibrary()).service, request);
+        await assertCurrent();
+        return result;
       }),
       renameSessions: async ({ changes, dryRun }) => {
         if (!tryGetDbClient()) {

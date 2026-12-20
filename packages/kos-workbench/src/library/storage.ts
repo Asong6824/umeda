@@ -10,6 +10,8 @@ export interface StoragePorts {
   batch(statements: Statement[], current: () => boolean): Promise<void>;
   readBlob(hash: string): Promise<Uint8Array | null>;
   writeBlob(hash: string, bytes: Uint8Array): Promise<void>;
+  /** Optional physical removal for unreferenced cache blobs during manual cleanup. */
+  deleteBlob?(hash: string): Promise<void>;
   legacy(key: string): Promise<string | null>;
 }
 export const LIBRARY_SCHEMA_2 = [
@@ -218,6 +220,54 @@ export function createLibraryStorage(scope: string, io: StoragePorts) {
           COUNT(*) AS objects FROM library_blob_sizes WHERE scope=? AND (hash IN cache OR hash IN pending)`,
         [scope, namespace, namespace, scope, namespace, namespace, scope, JSON.stringify(pinnedKeys), scope]);
         return report;
+      });
+    },
+    /**
+     * Manual reachability-based GC for unpinned cache objects only.
+     * Pinned offline files and pending outbox edits are always retained.
+     */
+    async cleanup(namespace: string, pinnedKeys: string[]): Promise<{ removedObjects: number; removedBytes: number }> {
+      return serial(async () => {
+        const pinnedJson = JSON.stringify(pinnedKeys);
+        const removableKeys = await rows<{ key: string }>(`WITH pending AS (SELECT DISTINCT content_hash AS hash FROM library_outbox WHERE scope=?),
+          pinned AS (SELECT DISTINCT hash FROM library_content WHERE scope=? AND key IN (SELECT value FROM json_each(?)) AND hash IS NOT NULL)
+          SELECT key FROM library_content
+          WHERE scope=? AND substr(key,1,length(?))=? AND hash IS NOT NULL
+          AND key NOT IN (SELECT value FROM json_each(?))
+          AND hash NOT IN pending AND hash NOT IN pinned`,
+        [scope, scope, pinnedJson, scope, namespace, namespace, pinnedJson]);
+        if (removableKeys.length) {
+          const statements: Statement[] = [];
+          for (let offset = 0; offset < removableKeys.length; offset += 500) {
+            const chunk = JSON.stringify(removableKeys.slice(offset, offset + 500).map(item => item.key));
+            statements.push(
+              { sql: 'DELETE FROM library_content WHERE scope=? AND key IN (SELECT value FROM json_each(?))', params: [scope, chunk] },
+              { sql: 'DELETE FROM library_search WHERE scope=? AND key IN (SELECT value FROM json_each(?))', params: [scope, chunk] },
+              { sql: 'DELETE FROM library_fts WHERE scope=? AND key IN (SELECT value FROM json_each(?))', params: [scope, chunk] },
+            );
+          }
+          await io.batch(statements, () => true);
+        }
+        const orphans = await rows<{ hash: string; bytes: number }>(`SELECT b.hash, b.bytes FROM library_blob_sizes b
+          WHERE b.scope=?
+          AND NOT EXISTS (SELECT 1 FROM library_content c WHERE c.scope=b.scope AND c.hash=b.hash)
+          AND NOT EXISTS (SELECT 1 FROM library_outbox o WHERE o.scope=b.scope AND o.content_hash=b.hash)`,
+        [scope]);
+        let removedObjects = 0, removedBytes = 0;
+        if (orphans.length) {
+          const statements: Statement[] = [];
+          for (let offset = 0; offset < orphans.length; offset += 500) {
+            const chunk = JSON.stringify(orphans.slice(offset, offset + 500).map(item => item.hash));
+            statements.push({ sql: 'DELETE FROM library_blob_sizes WHERE scope=? AND hash IN (SELECT value FROM json_each(?))', params: [scope, chunk] });
+          }
+          await io.batch(statements, () => true);
+          for (const orphan of orphans) {
+            if (io.deleteBlob) await io.deleteBlob(orphan.hash).catch(() => undefined);
+            removedObjects += 1;
+            removedBytes += orphan.bytes;
+          }
+        }
+        return { removedObjects, removedBytes };
       });
     },
     async readTexts(keys: string[]): Promise<Array<{ key: string; body: string }>> {

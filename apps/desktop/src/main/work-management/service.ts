@@ -41,7 +41,7 @@ export async function executeWorkManagementRequest(actor: WorkManagementActor, r
   try {
     const result = await db.tx('umedaWork.execute', { request, actor, created_id: randomUUID(), now: Date.now() });
     current();
-    if (request.operation === 'create' || request.operation === 'update' || request.operation === 'sync_resolve') {
+    if (request.operation === 'create' || request.operation === 'update' || request.operation === 'purge' || request.operation === 'sync_resolve') {
       wakeWorkSync();
       try { notifyWorkManagementChanged(stamp); } catch { log.warn('work management invalidation was not delivered'); }
     }

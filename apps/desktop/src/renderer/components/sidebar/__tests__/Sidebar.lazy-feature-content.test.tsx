@@ -36,6 +36,8 @@ vi.mock('../SidebarTopNav', () => ({
 
 // This shell test isolates feature-slot mounting; navigation has its own owner/API tests.
 vi.mock('@/features/work-management/WorkNavEntry', () => ({ WorkNavEntry: () => null }));
+vi.mock('@/features/kos/KosNavEntry', () => ({ KosNavEntry: () => null }));
+vi.mock('@/features/creation-studio/CreationNavEntry', () => ({ CreationNavEntry: () => null }));
 
 vi.mock('../UpdateBanner', () => ({
   UpdateBanner: () => null,

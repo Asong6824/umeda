@@ -89,7 +89,7 @@ export function mobileWork(): WorkRuntime | null {
   active = { key, replica, wake: start, pause,
     recent(limit) {
       // A local read projection, not a new wire command or another sync loop.
-      return transact(db => (db.prepare("SELECT data FROM umeda_work_items WHERE status NOT IN ('done','cancelled') ORDER BY updated_at DESC, id DESC LIMIT ?")
+      return transact(db => (db.prepare("SELECT data FROM umeda_work_items WHERE status NOT IN ('done','cancelled') AND json_extract(data,'$.deleted_at') IS NULL ORDER BY updated_at DESC, id DESC LIMIT ?")
         .all(Math.max(1, Math.min(50, Math.floor(limit) || 20))) as { data: string }[]).map(row => JSON.parse(row.data) as WorkItem));
     },
     async execute(request) {
@@ -99,11 +99,11 @@ export function mobileWork(): WorkRuntime | null {
         if (request.operation === 'sync_conflict') return runWorkReplica(db, { operation: 'conflict', request_id: request.request_id });
         if (request.operation === 'sync_resolve') return runWorkReplica(db, { operation: 'resolve', request_id: request.request_id, choice: request.choice, nonce: transaction.created_id, now: transaction.now }, runWorkStore);
         const response = runWorkStore(db, transaction);
-        if (request.operation === 'create' || request.operation === 'update') runWorkReplica(db, { operation: 'capture', input: transaction });
+        if (request.operation === 'create' || request.operation === 'update' || request.operation === 'purge') runWorkReplica(db, { operation: 'capture', input: transaction });
         return response;
       });
       if (!valid()) throw new Error('WORK_CONTEXT_CHANGED');
-      if (request.operation === 'create' || request.operation === 'update' || request.operation === 'sync_resolve') { changed(); start(); }
+      if (request.operation === 'create' || request.operation === 'update' || request.operation === 'purge' || request.operation === 'sync_resolve') { changed(); start(); }
       return result as WorkManagementResponse;
     },
     stop() { alive = false; pause(); void tail.catch(() => undefined).then(async () => { if (database) await (await database).closeAsync(); }).catch(() => undefined); },

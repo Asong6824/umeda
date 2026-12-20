@@ -65,5 +65,10 @@ export function libraryStorage(scope: string, valid = () => true) {
       if (contentHash(await temporary.bytes()) !== hash || !valid()) throw new Error('LIBRARY_CONTENT_WRITE_FAILED');
       await temporary.move(target);
     },
+    async deleteBlob(hash) {
+      if (!valid()) throw new Error('STALE_LIBRARY_SCOPE');
+      const target = file(hash);
+      if (target.exists) target.delete();
+    },
   });
 }

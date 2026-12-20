@@ -85,6 +85,11 @@ export const router = createHashRouter([
                     HydrateFallback: EmptyRouteFallback,
                   },
                   {
+                    path: 'creation',
+                    lazy: () => import('@/features/creation-studio/CreationPage').then(({ CreationRoute }) => ({ Component: CreationRoute })),
+                    HydrateFallback: EmptyRouteFallback,
+                  },
+                  {
                     path: 'workbench',
                     lazy: () => import('@/features/kos/KosPage').then(({ WorkbenchPage }) => ({ Component: WorkbenchPage })),
                     HydrateFallback: EmptyRouteFallback,

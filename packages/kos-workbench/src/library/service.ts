@@ -22,7 +22,7 @@ import { extractBoardEdges, extractLinks } from '../cards/links';
 import { bookshelfBooks } from '../bookshelf/model';
 import { BOOKSHELF_PATH, emptyShelf, parseShelf, newer, tabName, validTabId, membershipKey, mergeShelfStates, type ShelfState, type ShelfEdit, type BookshelfClassification } from '../bookshelf/state';
 
-import { filesFromSnapshot, type CloudUsageEntry, type PendingEdit, type PendingMove, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults, type VaultBoardLinkEdge, type VaultLinkDocument, type VaultLinkIndex, type IndexedLinkRef } from './model';
+import { filesFromSnapshot, type CloudUsageEntry, type PendingEdit, type PendingMove, type StorageCleanupResult, type StorageReport, type BookTextPart, type BookIndex, type Catalog, type WorkbenchSnapshot, type OfflineFile, type SearchResults, type VaultBoardLinkEdge, type VaultLinkDocument, type VaultLinkIndex, type IndexedLinkRef } from './model';
 import { encodeText, fromBase64 } from './encoding';
 export { encodeText, fromBase64 } from './encoding';
 export type { WorkbenchSnapshot } from './model';
@@ -1047,21 +1047,40 @@ export class LibraryService {
     await this.changeDocument('restore', vaultId, path, { revision, baseRevision });
   }
   /**
-   * The only way owner content leaves the vault: a legacy work document, deleted through the
-   * relay tombstone so version history and the trash keep it restorable.
+   * Moves any owner file (note, card, material, book, whiteboard) to the relay trash via
+   * a conditional tombstone so version history and the trash keep it restorable.
+   * System files (`.umeda/*`) are never removable through this path.
+   */
+  async deleteFile(vaultId: string, path: string, baseRevision: number): Promise<void> {
+    await this.ready();
+    if (!isVaultId(vaultId) || !isVaultPath(path) || !Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('INVALID_LIBRARY_VERSION');
+    if (isSystemPath(path)) throw new Error('INVALID_LIBRARY_PATH');
+    await this.deletePath(vaultId, path, baseRevision, { changed: 'DOCUMENT_CHANGED', syncRequired: 'DOCUMENT_SYNC_REQUIRED' });
+  }
+  /**
+   * Legacy work document retirement delete: restricted strictly to legacy work markdown paths.
    */
   async deleteDocument(vaultId: string, path: string, baseRevision: number): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path) || !Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('INVALID_LIBRARY_VERSION');
     if (!isLegacyWorkPath(path) || isSystemPath(path) || !/\.md$/i.test(path)) throw new Error('INVALID_LIBRARY_PATH');
+    await this.deletePath(vaultId, path, baseRevision, { changed: 'DOCUMENT_CHANGED', syncRequired: 'DOCUMENT_SYNC_REQUIRED' });
+  }
+  private async deletePath(
+    vaultId: string,
+    path: string,
+    baseRevision: number,
+    errors: { changed: string; syncRequired: string; guard?: (file: VaultSummary) => void },
+  ): Promise<void> {
     const key = vaultId + '/' + path;
     const file = await this.mutate(async () => {
       if (!this.snapshot.catalog.capabilities?.includes('vault-library-v1')) throw new Error('LIBRARY_TRASH_UNAVAILABLE');
       const current = this.files(vaultId).find(file => file.path === path && !file.deleted);
-      if (!current || current.revision !== baseRevision) throw Object.assign(new Error('DOCUMENT_CHANGED'), { status: 409 });
+      if (!current || current.revision !== baseRevision) throw Object.assign(new Error(errors.changed), { status: 409 });
+      errors.guard?.(current);
       if (this.deleting.has(key) || this.snapshot.pending.some(edit => edit.vaultId === vaultId && edit.path === path)
         || this.snapshot.moves?.some(move => move.vaultId === vaultId && (move.from === path || move.to === path))) {
-        throw Object.assign(new Error('DOCUMENT_SYNC_REQUIRED'), { status: 423 });
+        throw Object.assign(new Error(errors.syncRequired), { status: 423 });
       }
       this.deleting.add(key);
       return current;
@@ -1072,7 +1091,7 @@ export class LibraryService {
         'DELETE', undefined, { 'x-vault-base-revision': String(baseRevision) },
       );
       if (!deleted || deleted.path !== path || deleted.movedTo || (file.documentId && file.documentId !== deleted.documentId)) {
-        throw Object.assign(new Error('DOCUMENT_CHANGED'), { status: 409 });
+        throw Object.assign(new Error(errors.changed), { status: 409 });
       }
       if (deleted.deleted !== true || deleted.hash !== null || deleted.size !== 0 || !Number.isSafeInteger(deleted.revision) || deleted.revision <= baseRevision) {
         throw new Error('INVALID_LIBRARY_RECEIPT');
@@ -1119,34 +1138,11 @@ export class LibraryService {
   async deleteWhiteboard(vaultId: string, path: string, baseRevision: number): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path) || !Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('INVALID_LIBRARY_VERSION');
-    const key = vaultId + '/' + path;
-    const file = await this.mutate(async () => {
-      if (!this.snapshot.catalog.capabilities?.includes('vault-library-v1')) throw new Error('LIBRARY_TRASH_UNAVAILABLE');
-      const current = this.files(vaultId).find(file => file.path === path && !file.deleted);
-      if (!current || current.revision !== baseRevision) throw Object.assign(new Error('WHITEBOARD_CHANGED'), { status: 409 });
-      if (!isWhiteboard(current)) throw new Error('INVALID_WHITEBOARD');
-      if (this.deleting.has(key) || this.snapshot.pending.some(edit => edit.vaultId === vaultId && edit.path === path)
-        || this.snapshot.moves?.some(move => move.vaultId === vaultId && (move.from === path || move.to === path))) {
-        throw Object.assign(new Error('WHITEBOARD_SYNC_REQUIRED'), { status: 423 });
-      }
-      this.deleting.add(key);
-      return current;
+    await this.deletePath(vaultId, path, baseRevision, {
+      changed: 'WHITEBOARD_CHANGED',
+      syncRequired: 'WHITEBOARD_SYNC_REQUIRED',
+      guard: current => { if (!isWhiteboard(current)) throw new Error('INVALID_WHITEBOARD'); },
     });
-    try {
-      const deleted = await this.http<VaultFile>(
-        `/api/vaults/${vaultId}/file?path=${encodeURIComponent(path)}`,
-        'DELETE', undefined, { 'x-vault-base-revision': String(baseRevision) },
-      );
-      if (!deleted || deleted.path !== path || deleted.movedTo || (file.documentId && file.documentId !== deleted.documentId)) {
-        throw Object.assign(new Error('WHITEBOARD_CHANGED'), { status: 409 });
-      }
-      if (deleted.deleted !== true || deleted.hash !== null || deleted.size !== 0 || !Number.isSafeInteger(deleted.revision) || deleted.revision <= baseRevision) {
-        throw new Error('INVALID_LIBRARY_RECEIPT');
-      }
-      // Let any index read started before the delete receipt finish before applying it.
-      await this.refreshPromise;
-      await this.acceptFiles(vaultId, [deleted]);
-    } finally { this.deleting.delete(key); }
   }
   async move(vaultId: string, path: string, to: string, baseRevision: number): Promise<void> {
     await this.ready();
@@ -1229,9 +1225,7 @@ export class LibraryService {
       } finally { this.moving = null; }
     }
   }
-  async storageReport(): Promise<StorageReport | null> {
-    await this.ready();
-    if (!this.hasStorageReport) return null;
+  private pinnedStorageKeys(): string[] {
     const keys: string[] = [];
     for (const job of this.snapshot.downloads ?? []) {
       const file = this.files(job.vaultId).find(file => job.documentId ? file.documentId === job.documentId : file.path === job.path);
@@ -1242,7 +1236,18 @@ export class LibraryService {
         for (let at = 0; at < size; at += 256 * 1024) keys.push(this.namespace + `binary:${hash}:${at}`);
       }
     }
-    return this.host.call('storageReport', { namespace: this.namespace, pinnedKeys: keys });
+    return keys;
+  }
+  async storageReport(): Promise<StorageReport | null> {
+    await this.ready();
+    if (!this.hasStorageReport) return null;
+    return this.host.call('storageReport', { namespace: this.namespace, pinnedKeys: this.pinnedStorageKeys() });
+  }
+  /** Manual local GC: releases only unpinned cache objects; pinned offline files and pending edits stay intact. */
+  async cleanupStorage(): Promise<StorageCleanupResult | null> {
+    await this.ready();
+    if (!this.hasStorageReport) return null;
+    return this.host.call('cleanupStorage', { namespace: this.namespace, pinnedKeys: this.pinnedStorageKeys() });
   }
   /**
    * Cloud footprint per vault. Read-only and on demand: the caller decides when to ask,

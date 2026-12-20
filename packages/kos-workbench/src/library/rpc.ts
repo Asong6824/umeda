@@ -5,7 +5,7 @@ import type { ShelfEdit } from '../bookshelf/state';
 import type { WorkRetirementItem } from './workRetirement';
 
 export type LibraryCommand = 'ready' | 'snapshot' | 'refresh' | 'readBookshelf' | 'editBookshelf' | 'readText' | 'readBinaryPart' | 'readLocalBinaryPart'
-  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'retireWorkDocuments';
+  | 'saveText' | 'preference' | 'savePreference' | 'capture' | 'saveWebClip' | 'history' | 'readVersion' | 'restore' | 'deleteFile' | 'deleteWhiteboard' | 'move' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline' | 'diagnostics' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cleanupStorage' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'retireWorkDocuments';
 export interface LibraryRequest { command: LibraryCommand; args?: Record<string, unknown> }
 
 /** Domain boundary shared by desktop and mobile hosts. No arbitrary method invocation. */
@@ -14,6 +14,7 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   const { command, args = {} } = input as LibraryRequest;
   if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('INVALID_LIBRARY_COMMAND');
   if (command === 'storageReport') return service.storageReport();
+  if (command === 'cleanupStorage') return service.cleanupStorage();
   if (command === 'cloudUsage') {
     if (args.vaultId !== undefined && !isVaultId(args.vaultId)) throw new Error('INVALID_LIBRARY_ID');
     return service.cloudUsage(args.vaultId as string | undefined);
@@ -92,10 +93,12 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
     if (!isVaultPath(args.path) || (args.before !== undefined && (!Number.isSafeInteger(args.before) || Number(args.before) < 1))) throw new Error('INVALID_LIBRARY_VERSION');
     return service.history(args.vaultId, args.path, args.before as number | undefined);
   }
-  if (command === 'move' || command === 'restore' || command === 'deleteWhiteboard') {
+  if (command === 'move' || command === 'restore' || command === 'deleteWhiteboard' || command === 'deleteFile') {
     if (!isVaultPath(args.path) || !Number.isSafeInteger(args.baseRevision) || Number(args.baseRevision) < 1) throw new Error('INVALID_LIBRARY_VERSION');
     if (command === 'deleteWhiteboard') {
       await service.deleteWhiteboard(args.vaultId, args.path, Number(args.baseRevision));
+    } else if (command === 'deleteFile') {
+      await service.deleteFile(args.vaultId, args.path, Number(args.baseRevision));
     } else if (command === 'move') {
       if (!isVaultPath(args.to)) throw new Error('INVALID_LIBRARY_PATH');
       await service.move(args.vaultId, args.path, args.to, Number(args.baseRevision));

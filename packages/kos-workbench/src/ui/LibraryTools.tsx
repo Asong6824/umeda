@@ -7,6 +7,46 @@ import { t, tf } from '../messages';
 import { formatBytes } from './formatBytes';
 import { useModalDialog } from './useModalDialog';
 
+export function DeleteFileDialog({ name, hint, deleteFile, onClose }: { name: string; hint?: string; deleteFile(): Promise<void>; onClose(): void }) {
+  const id = useId(), dialog = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<'deleteFileNeedsSync' | 'deleteFileChanged' | 'deleteFileFailed' | ''>('');
+  const deleting = useRef(false);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    cancel.current?.focus();
+    return () => element.close();
+  }, []);
+  const close = () => {
+    if (deleting.current) return;
+    dialog.current?.close();
+    onClose();
+  };
+  const submit = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
+    setBusy(true); setError('');
+    try { await deleteFile(); }
+    catch (error) {
+      const status = (error as { status?: number })?.status;
+      setError(status === 423 ? 'deleteFileNeedsSync' : status === 409 || status === 404 ? 'deleteFileChanged' : 'deleteFileFailed');
+      requestAnimationFrame(() => cancel.current?.focus());
+      return;
+    } finally { deleting.current = false; setBusy(false); }
+    close();
+  };
+  return <dialog ref={dialog} className="modal board-delete-dialog" role="alertdialog" aria-labelledby={id + '-title'} aria-describedby={id + '-hint'} onCancel={event => { event.preventDefault(); close(); }}>
+    <h2 id={id + '-title'}>{tf('deleteFileTitle', { name })}</h2>
+    <p id={id + '-hint'}>{hint ?? t('deleteFileHint')}</p>
+    {busy && <p role="status">{t('deletingFile')}</p>}
+    {error && <p role="alert">{t(error)}</p>}
+    <footer>
+      <button ref={cancel} type="button" disabled={busy} onClick={close}>{t('cancel')}</button>
+      <button type="button" className="board-delete-confirm" disabled={busy || error === 'deleteFileChanged' || error === 'deleteFileNeedsSync'} onClick={() => void submit()}>{t('moveToTrash')}</button>
+    </footer>
+  </dialog>;
+}
+
 export function DeleteWhiteboard({ name, deleteBoard, onClose }: { name: string; deleteBoard(): Promise<void>; onClose(): void }) {
   const id = useId(), dialog = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<'deleteBoardNeedsSync' | 'deleteBoardChanged' | 'deleteBoardFailed' | ''>('');
@@ -98,17 +138,41 @@ export function MoveDocument({ store, vaultId, file, onClose }: { store: Library
 
 export function LibrarySpace({ store, onClose }: { store: LibraryModel; onClose(): void }) {
   const [report, setReport] = useState<StorageReport | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(true), [retry, setRetry] = useState(0);
-  const dialog = useModalDialog(async () => onClose());
+  const [cleaning, setCleaning] = useState(false), [confirmClean, setConfirmClean] = useState(false), [cleanStatus, setCleanStatus] = useState('');
+  const dialog = useModalDialog(async () => { if (!cleaning) onClose(); });
   useEffect(() => {
     let alive = true; setBusy(true); setError('');
     void store.storageReport().then(value => { if (alive) setReport(value); }, () => { if (alive) setError(t('readError')); }).finally(() => { if (alive) setBusy(false); });
     return () => { alive = false; };
   }, [store, retry]);
+  const runCleanup = async () => {
+    if (cleaning) return;
+    setCleaning(true); setError(''); setCleanStatus('');
+    try {
+      const result = await store.cleanupStorage();
+      setConfirmClean(false);
+      if (!result || result.removedObjects === 0) setCleanStatus(t('cleanupLocalCacheEmpty'));
+      else setCleanStatus(tf('cleanupLocalCacheDone', { n: result.removedObjects, size: formatBytes(result.removedBytes) }));
+      setRetry(value => value + 1);
+    } catch {
+      setError(t('saveError'));
+    } finally {
+      setCleaning(false);
+    }
+  };
   return <div className="modal-backdrop modal-scrim"><section ref={dialog} className="composer modal library-tool" role="dialog" aria-modal="true" aria-labelledby="space-heading">
     <h2 id="space-heading">{t('storageSpace')}</h2><p>{t('storageScope')}</p>
     {busy && <p role="status">{t('processing')}</p>}{error && <p role="alert">{error}</p>}
+    {cleanStatus && <p role="status">{cleanStatus}</p>}
     {report && <dl>{(['cacheBytes', 'pinnedBytes', 'pendingBytes', 'cacheOnlyBytes'] as const).map(key => <div key={key}><dt>{t(key)}</dt><dd>{formatBytes(report[key])}</dd></div>)}</dl>}
-    {!busy && !report && !error && <p>{t('storageUnavailable')}</p>}<p>{t('storageRetention')}</p>
-    <footer><button disabled={busy} onClick={() => setRetry(value => value + 1)}>{t('refresh')}</button><button onClick={onClose}>{t('close')}</button></footer>
+    {!busy && !report && !error && <p>{t('storageUnavailable')}</p>}
+    <p>{confirmClean ? t('cleanupLocalCacheHint') : t('storageRetention')}</p>
+    <footer>
+      {report && report.cacheOnlyBytes > 0 && (confirmClean
+        ? <><button type="button" disabled={cleaning} onClick={() => setConfirmClean(false)}>{t('cancel')}</button><button type="button" className="primary" disabled={cleaning} onClick={() => void runCleanup()}>{t('cleanupLocalCacheConfirm')}</button></>
+        : <button type="button" disabled={busy || cleaning} onClick={() => setConfirmClean(true)}>{t('cleanupLocalCache')}</button>)}
+      <button disabled={busy || cleaning} onClick={() => setRetry(value => value + 1)}>{t('refresh')}</button>
+      <button disabled={cleaning} onClick={onClose}>{t('close')}</button>
+    </footer>
   </section></div>;
 }

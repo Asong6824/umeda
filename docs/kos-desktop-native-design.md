@@ -128,9 +128,10 @@ Main      kos-library/ 模块：持有唯一一个 LibraryService
 主人边用 Umeda 边驱动开发，原生接入直接接真实 `kos` 资料库（`umeda.asong.one`，当前 298 个文件），
 不再只用合成资料。为不损坏日常使用的数据：
 
-- **开发版与日常版分开 profile。** 开发版默认 `--isolated=dev`，资料服务在该沙箱里用自己的
-  `userData/kos-library/` 从云端拉取，不读写正式 profile 的托管目录、插件库或工作管理库。
-  验证插件迁移时，先把正式 profile 的插件库复制进沙箱再迁移，不直接打开原文件写入。
+- **开发版与日常版分开 profile（2026-12-20 已由主人更新为单一正式 profile）。** 早期迁移期
+  曾要求开发版默认 `--isolated=dev` 在沙箱中拉取 `userData/kos-library/`；2026-12-20 主人已
+  清理旧沙箱并裁决个人 Umeda 开发版统一复用唯一的正式 profile（`pnpm restart:desktop:remote --region=global --shared`），
+  不再长期维护独立 `dev` 沙箱。验证破坏性迁移时仍先备份正式库或按需在临时隔离沙箱中验证。
 - **写入只在主人操作时发生。** 自动化测试与端到端检查继续用合成资料和隔离的 CloudVault，
   不向真实资料库写测试文件。真实资料上的新建、编辑、移动只由主人在界面里操作，或在主人
   明确要求时由 Agent 执行。

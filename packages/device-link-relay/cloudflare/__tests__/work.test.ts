@@ -134,4 +134,31 @@ describe('application business replication', () => {
     expect(() => runWorkReplica(c.db, { operation: 'apply', feed: { ...feed, commits: [{ ...feed.commits[0], cursor: 2 }], cursor: 2 } })).toThrow('WORK_SYNC_INVALID_FEED');
     expect(c.status().cursor).toBe(0);
   });
+
+  it('replicates trash, restore, knowledge links, and manual purge cleanly across replicas', async () => {
+    const f = setup(), a = f.replica(), b = f.replica();
+    a.execute({ operation: 'create', request_id: 'c-proj', kind: 'project', title: 'Relay Project' }, 'proj-1');
+    a.execute({
+      operation: 'create',
+      request_id: 'c-task',
+      kind: 'task',
+      title: 'Linked Task',
+      project_ids: ['proj-1'],
+      knowledge_links: [{ vault_id: 'notes', document_id: 'doc-9', path: 'books/Guide.pdf', title: 'Guide' }],
+    }, 'task-1');
+    await a.sync(); await b.sync();
+    expect(b.get('task-1').knowledge_links).toEqual([{ vault_id: 'notes', document_id: 'doc-9', path: 'books/Guide.pdf', title: 'Guide' }]);
+
+    // Trash project on replica A and verify replica B sees trashed_parents on the surviving task.
+    a.execute({ operation: 'update', request_id: 'trash-proj', summary: 'Trash project', changes: [{ id: 'proj-1', expected_revision: 1, trashed: true }] });
+    await a.sync(); await b.sync();
+    const bList = runWorkStore(b.db, { request: { operation: 'list', kind: 'task' }, actor: { kind: 'user' }, created_id: 'r1', now: 10 });
+    expect((bList.items as Array<{ trashed_parents?: Array<{ id: string }> }>)[0].trashed_parents).toEqual([expect.objectContaining({ id: 'proj-1' })]);
+
+    // Permanently purge the trashed project on replica A and verify replica B removes it and detaches the task.
+    a.execute({ operation: 'purge', request_id: 'purge-proj', item_ids: ['proj-1'] });
+    await a.sync(); await b.sync();
+    expect(b.raw.prepare("SELECT 1 FROM umeda_work_items WHERE id='proj-1'").get()).toBeUndefined();
+    expect(b.get('task-1').project_ids).toEqual([]);
+  });
 });

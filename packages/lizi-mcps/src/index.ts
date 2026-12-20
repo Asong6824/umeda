@@ -36,6 +36,7 @@ export type { BookshelfRequest, BookshelfCallback } from './xdt-helper/bookshelf
 export type { ZlibraryRequest, ZlibraryCallback } from './xdt-helper/zlibrary.js';
 export type { WorkRecordRequest, WorkRecordsCallback } from './xdt-helper/work_records.js';
 export type { WorkManagementCallback } from './xdt-helper/work_management.js';
+export type { CreationStudioCallback } from './xdt-helper/creation.js';
 export * from './xdt-helper/index.js';
 
 export { createCindyDocsMcpServer } from './cindy_docsMcpServer.js';

@@ -26,6 +26,11 @@ Umeda 只有主人一人使用、不发布，已去掉登录与账号；中转�
 [产品方向](../product-rules/umeda-product-direction.md#使用者账号与中转主人确认2026-11-27)。
 下文较早写到的账号代次、账号切换与按账号目录，按此理解为继承自 Cindy 的现状，不是新设计的要求。
 
+2026-12-20 主人裁决补充：本个人 Umeda 仓库的桌面开发版统一使用唯一的正式 profile 目录
+启动（`pnpm restart:desktop:remote --region=global --shared`），不再维护长期的
+`--isolated=dev` 沙箱，避免对话记录、工作管理、KOS 与创作数据分散在多个目录中；仅在
+主人明确要求隔离测试、`--mock` 界面检查或验证破坏性数据库 migration 时才显式使用隔离沙箱。
+
 ## KOS 底层融合的后续约束（2026-11-23，待设计与实现）
 
 最新产品范围以[产品方向](../product-rules/umeda-product-direction.md#kos-作为全系统底层的后续方向2026-11-23)

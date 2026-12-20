@@ -218,6 +218,22 @@ const KOS_WORKBENCH_OPTIMIZE_EXCLUDES = ['@cindy/kos-workbench', ...Object.keys(
 // Its CJS/ESM third-party deps still go through prebundling so the page loads in one pass.
 const KOS_WORKBENCH_THIRD_PARTY_INCLUDES = ['dompurify', 'marked', 'yaml', 'epubjs', '@noble/hashes/sha256', '@noble/hashes/utils'];
 
+// @cindy/maker-shared is a TS source package whose only runtime dep is pure-ESM `parse5`.
+// Prebundling it into `.vite/deps` serves stale subpath exports whenever a shared contract
+// adds a new export while dev is running (causing lazy routes like /creation to throw
+// `does not provide an export named ...`). Serve its subpaths from source and prebundle `parse5`.
+const MAKER_SHARED_PACKAGE = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../packages/maker-shared/package.json'), 'utf8'),
+) as { exports?: Record<string, string> };
+const MAKER_SHARED_OPTIMIZE_EXCLUDES = Array.from(new Set([
+  '@cindy/maker-shared',
+  ...Object.keys(MAKER_SHARED_PACKAGE.exports ?? {})
+    .filter(key => !key.includes('*') && !key.endsWith('.css'))
+    .map(key => (key === '.' ? '@cindy/maker-shared' : `@cindy/maker-shared/${key.replace(/^\.\//, '')}`)),
+]));
+const MAKER_SHARED_THIRD_PARTY_INCLUDES = ['parse5'];
+const SOURCE_SERVED_DEP_BEARING_PACKAGES = new Set(['@cindy/kos-workbench', '@cindy/maker-shared']);
+
 /**
  * 「带第三方依赖」的内部 workspace 包(maker-core / maker-cc-manager 等)仍走 optimizeDeps
  * 预打包(见上方注释:排除它们会把 CJS 子依赖拖出预打包,不安全)。但 Vite 的预打包缓存失效
@@ -247,11 +263,13 @@ function collectPrebundledInternalPackageDirs(): string[] {
     const pkgDir = path.join(packagesDir, entry.name);
     try {
       const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8')) as {
+        name?: string;
         dependencies?: Record<string, string>;
       };
-      // 与 discoverPureInternalPackages 互补:纯源码包已被 exclude,无预打包缓存
-      // 可言;只有 dep-bearing 包(仍被预打包)的源码变化需要触发缓存失效。
+      // 与 discoverPureInternalPackages 互补:纯源码包及显式源码直供包已被 exclude,无预打包缓存
+      // 可言;只有仍被预打包的 dep-bearing 包源码变化需要触发缓存失效。
       if (Object.keys(pkg.dependencies ?? {}).length === 0) continue;
+      if (pkg.name && SOURCE_SERVED_DEP_BEARING_PACKAGES.has(pkg.name)) continue;
       dirs.push(pkgDir);
     } catch {
       // 跳过无法解析的 package.json。
@@ -392,11 +410,17 @@ const rendererConfig = {
       // KOS workbench is source-only but imports @cindy/device-link; prebundling it would
       // copy that package into .vite/deps where its own workspace imports cannot resolve.
       ...KOS_WORKBENCH_OPTIMIZE_EXCLUDES,
+      ...MAKER_SHARED_OPTIMIZE_EXCLUDES,
     ],
     // The diff highlighter runs in a lazily-created module Worker. Explicitly
     // include its dependency so the first Review/Diff render does not trigger
     // Vite's runtime dependency discovery and a full-page reload.
-    include: ['@tiptap/react', 'highlight.js', ...KOS_WORKBENCH_THIRD_PARTY_INCLUDES],
+    include: [
+      '@tiptap/react',
+      'highlight.js',
+      ...KOS_WORKBENCH_THIRD_PARTY_INCLUDES,
+      ...MAKER_SHARED_THIRD_PARTY_INCLUDES,
+    ],
   },
   server: {
     // Prepare settings transforms in the dev server, without importing them into
@@ -413,8 +437,11 @@ const rendererConfig = {
       // 被 exclude 的内部包以 node_modules 软链路径进模块图,默认 `**/node_modules/**`
       // 忽略规则会让 watcher 对它们的源码变更全盲(变更后引用新导出的组件热更、被引用包
       // 却停在旧模块 → 白屏,见 discoverPureInternalPackages 顶注)。反向 glob 豁免之。
-      // KOS workbench is also served from source (see KOS_WORKBENCH_OPTIMIZE_EXCLUDES) and needs the same exemption.
-      ignored: [...INTERNAL_PURE_PACKAGE_NAMES, '@cindy/kos-workbench'].map((name) => `!**/node_modules/${name}/**`),
+      // Source-served dep-bearing packages (@cindy/kos-workbench, @cindy/maker-shared) need the same exemption.
+      ignored: [
+        ...INTERNAL_PURE_PACKAGE_NAMES,
+        ...SOURCE_SERVED_DEP_BEARING_PACKAGES,
+      ].map((name) => `!**/node_modules/${name}/**`),
     },
   },
   build: {

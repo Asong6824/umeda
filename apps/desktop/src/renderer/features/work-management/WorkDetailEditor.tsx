@@ -1,15 +1,17 @@
 import { createId } from '@paralleldrive/cuid2';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Circle, Flag, Link2, X } from 'lucide-react';
+import { Check, ChevronRight, Circle, Flag, Link2, RotateCcw, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   WorkItem,
   WorkItemKind,
   WorkItemStatus,
   WorkItemSummary,
+  WorkKnowledgeLink,
   WorkManagementRequest,
   WorkManagementResponse,
   WorkRecordSummary,
+  WorkTrashedParent,
 } from '@cindy/maker-shared/work-management';
 import { PlaintextEditor, type PlaintextEditorHandle } from '@/components/markdown/PlaintextEditor';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,8 @@ import { splitWorkDescription } from './description';
 import { buildProjectSlotMap, workProjectPaletteSlot } from './timelineModel';
 import { WORK_STATUSES } from './WorkItemForm';
 import { PROJECT_SLOT_VAR } from './WorkTimelineHoverCard';
+import { WorkDateTimePicker } from './WorkDateTimePicker';
+import { WorkKnowledgeLinksSection } from './WorkKnowledgeLinksSection';
 import './WorkMarkdownEditor.css';
 
 const AUTOSAVE_DELAY_MS = 1200;
@@ -46,6 +50,7 @@ function engineBadgeColor(agentKind: string | undefined): string {
 
 export interface WorkDetailEditorProps {
   item: WorkItem;
+  trashedParents: WorkTrashedParent[];
   catalog: Record<WorkItemKind, WorkItemSummary[]>;
   names: Map<string, string>;
   relatedProjects: WorkItemSummary[];
@@ -58,6 +63,11 @@ export interface WorkDetailEditorProps {
   busyIds: Set<string>;
   save(request: WorkManagementRequest): Promise<WorkManagementResponse>;
   onBack(): void;
+  onTrash(value: Pick<WorkItem, 'id' | 'title' | 'revision'>): void;
+  onRestore(value: Pick<WorkItem, 'id' | 'title' | 'revision'>): void;
+  onPurge(value: Pick<WorkItem, 'id' | 'title'>): void;
+  onDetachTrashedParent(parent: WorkTrashedParent): void;
+  onRestoreTrashedParent(parent: WorkTrashedParent): void;
   onToggleTask(value: WorkItemSummary): void;
   onOpenRelated(value: Pick<WorkItemSummary, 'id' | 'kind'>): void;
   onSelectId(id: string): void;
@@ -73,6 +83,7 @@ export interface WorkDetailEditorProps {
  */
 export function WorkDetailEditor({
   item,
+  trashedParents,
   catalog,
   names,
   relatedProjects,
@@ -85,6 +96,11 @@ export function WorkDetailEditor({
   busyIds,
   save,
   onBack,
+  onTrash,
+  onRestore,
+  onPurge,
+  onDetachTrashedParent,
+  onRestoreTrashedParent,
   onToggleTask,
   onOpenRelated,
   onSelectId,
@@ -103,11 +119,16 @@ export function WorkDetailEditor({
   const [status, setStatus] = useState<WorkItemStatus>(item.status);
   const [projects, setProjects] = useState<string[]>(item.project_ids);
   const [goals, setGoals] = useState<string[]>(item.goal_ids);
+  const [knowledgeLinks, setKnowledgeLinks] = useState<WorkKnowledgeLink[]>(item.knowledge_links ?? []);
+  const isItemTrashed = typeof item.deleted_at === 'number' && Number.isFinite(item.deleted_at);
+  const trashedParentMap = useMemo(() => new Map(trashedParents.map(parent => [parent.id, parent])), [trashedParents]);
 
   const [progressOpen, setProgressOpen] = useState(false);
   const [percent, setPercent] = useState(item.progress ? String(item.progress.percent) : '');
   const [progressNote, setProgressNote] = useState('');
-  const [progressError, setProgressError] = useState(false);
+  const [progressTime, setProgressTime] = useState(() => Date.now());
+  const [progressTimeTouched, setProgressTimeTouched] = useState(false);
+  const [progressError, setProgressError] = useState<'progress' | 'time' | 'note' | null>(null);
 
   const [linksOpen, setLinksOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -162,6 +183,7 @@ export function WorkDetailEditor({
     setStatus(item.status);
     setProjects(item.project_ids);
     setGoals(item.goal_ids);
+    setKnowledgeLinks(item.knowledge_links ?? []);
     if (!progressOpen) setPercent(item.progress ? String(item.progress.percent) : '');
 
     if (!hadTextDraft) {
@@ -199,8 +221,11 @@ export function WorkDetailEditor({
     status?: WorkItemStatus;
     project_ids?: string[];
     goal_ids?: string[];
+    knowledge_links?: WorkKnowledgeLink[];
     progress?: { percent: number; basis: string } | null;
     summary?: string;
+    recorded_at?: number;
+    noteOnly?: boolean;
   }): Promise<boolean> => {
     if (lockRef.current) return false;
     const base = baselineRef.current;
@@ -213,7 +238,7 @@ export function WorkDetailEditor({
       id: currentItem.id,
       expected_revision: expectedRevisionRef.current,
     };
-    let changed = false;
+    let changed = Boolean(patch.noteOnly);
     if (patch.title !== undefined && nextTitle !== base.title) {
       change.title = nextTitle;
       changed = true;
@@ -234,6 +259,10 @@ export function WorkDetailEditor({
       change.goal_ids = patch.goal_ids;
       changed = true;
     }
+    if (patch.knowledge_links !== undefined) {
+      change.knowledge_links = patch.knowledge_links;
+      changed = true;
+    }
     if (patch.progress !== undefined) {
       change.progress = patch.progress;
       changed = true;
@@ -243,6 +272,7 @@ export function WorkDetailEditor({
     const bodyReq = {
       operation: 'update' as const,
       summary: patch.summary?.trim() || t('umedaWork.updatedSummary', { title: nextTitle }),
+      ...(patch.recorded_at !== undefined ? { recorded_at: patch.recorded_at } : {}),
       changes: [change as never],
     };
     const fingerprint = JSON.stringify(bodyReq);
@@ -264,7 +294,8 @@ export function WorkDetailEditor({
         if (code && code !== 'INTERNAL') throw cause;
         result = await saveRef.current(request);
       }
-      const nextRev = result.items?.[0]?.revision ?? expectedRevisionRef.current + 1;
+      const returnedItem = result.items?.[0];
+      const nextRev = returnedItem?.revision ?? expectedRevisionRef.current + 1;
       expectedRevisionRef.current = Math.max(expectedRevisionRef.current, nextRev);
       baselineRef.current = {
         ...base,
@@ -273,7 +304,7 @@ export function WorkDetailEditor({
         status: change.status !== undefined ? (change.status as WorkItemStatus) : base.status,
         projectIds: change.project_ids !== undefined ? (change.project_ids as string[]) : base.projectIds,
         goalIds: change.goal_ids !== undefined ? (change.goal_ids as string[]) : base.goalIds,
-        progress: change.progress !== undefined ? (change.progress as WorkItem['progress']) : base.progress,
+        progress: returnedItem ? returnedItem.progress : (change.progress !== undefined ? (change.progress as WorkItem['progress']) : base.progress),
       };
       retryRef.current = null;
       setBaselineVersion(v => v + 1);
@@ -369,23 +400,80 @@ export function WorkDetailEditor({
     }
   };
 
+  const parsedProgressTime = progressTimeTouched && Number.isSafeInteger(progressTime) && progressTime >= 1 ? progressTime : null;
+  const currentProgressAt = item.progress ? (item.progress.recorded_at ?? item.updated_at) : null;
+  const isHistoricalBackfill =
+    item.kind !== 'task' &&
+    parsedProgressTime !== null &&
+    currentProgressAt !== null &&
+    parsedProgressTime < currentProgressAt;
+
+  const openProgressEditor = () => {
+    setPercent(item.progress ? String(item.progress.percent) : '');
+    setProgressNote('');
+    setProgressTime(Date.now());
+    setProgressTimeTouched(false);
+    setProgressError(null);
+    setProgressOpen(open => !open);
+  };
+
   const handleSaveProgress = async () => {
-    const invalid =
-      percent !== '' &&
-      (!Number.isFinite(Number(percent)) || Number(percent) < 0 || Number(percent) > 100 || !progressNote.trim());
-    setProgressError(invalid);
-    if (invalid) return;
+    if (progressTimeTouched && parsedProgressTime === null) {
+      setProgressError('time');
+      return;
+    }
+    const trimmedNote = progressNote.trim();
+    if (item.kind === 'task') {
+      if (!trimmedNote) {
+        setProgressError('note');
+        return;
+      }
+      setProgressError(null);
+      autosaveRef.current?.cancel();
+      const ok = await executeUpdate({
+        title: draftRef.current.title,
+        body: draftRef.current.body,
+        summary: trimmedNote,
+        recorded_at: parsedProgressTime ?? undefined,
+        noteOnly: true,
+      });
+      if (ok) {
+        setProgressOpen(false);
+        setProgressNote('');
+        setProgressTimeTouched(false);
+        setProgressError(null);
+      }
+      return;
+    }
+
+    if (percent !== '') {
+      const numeric = Number(percent);
+      if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100 || !trimmedNote) {
+        setProgressError('progress');
+        return;
+      }
+    } else if ((isHistoricalBackfill || !item.progress) && !trimmedNote) {
+      setProgressError('note');
+      return;
+    }
+
+    setProgressError(null);
     autosaveRef.current?.cancel();
+    const isNoteOnly = percent === '' && (isHistoricalBackfill || !item.progress);
     const ok = await executeUpdate({
       title: draftRef.current.title,
       body: draftRef.current.body,
-      progress: percent === '' ? null : { percent: Number(percent), basis: progressNote.trim() },
-      summary: progressNote.trim() || undefined,
+      ...(isNoteOnly
+        ? { noteOnly: true }
+        : { progress: percent === '' ? null : { percent: Number(percent), basis: trimmedNote } }),
+      summary: trimmedNote || undefined,
+      recorded_at: parsedProgressTime ?? undefined,
     });
     if (ok) {
       setProgressOpen(false);
       setProgressNote('');
-      setProgressError(false);
+      setProgressTimeTouched(false);
+      setProgressError(null);
     }
   };
 
@@ -472,6 +560,29 @@ export function WorkDetailEditor({
               <span>{t('umedaWork.inline.saved')}</span>
             ) : null}
           </div>
+          {isItemTrashed ? (
+            <>
+              <Button size="sm" variant="secondary" disabled={saving} onClick={() => onRestore(item)}>
+                <RotateCcw size={13} aria-hidden="true" />
+                {t('umedaWork.trash.restore')}
+              </Button>
+              <Button size="sm" variant="secondary" tone="danger" disabled={saving} onClick={() => onPurge(item)}>
+                <Trash2 size={13} aria-hidden="true" />
+                {t('umedaWork.trash.purge')}
+              </Button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => onTrash(item)}
+              aria-label={t('umedaWork.trash.moveToTrash')}
+              title={t('umedaWork.trash.moveToTrash')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--error-fg)] disabled:opacity-50 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+            >
+              <Trash2 size={15} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={handleBackClick}
@@ -497,6 +608,52 @@ export function WorkDetailEditor({
           >
             {t('umedaWork.retry')}
           </Button>
+        </div>
+      )}
+
+      {!isItemTrashed && trashedParents.length > 0 && (
+        <div role="status" className="mt-4 flex flex-col gap-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5">
+          {trashedParents.map(parent => (
+            <div key={parent.id} className="flex flex-col gap-2">
+              <p className="text-13 leading-relaxed text-[var(--text-secondary)]">
+                {t('umedaWork.trash.parentTrashedNotice', {
+                  kind: t(`umedaWork.kind.${parent.kind}`),
+                  title: parent.title,
+                })}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={() => onDetachTrashedParent(parent)}
+                >
+                  {item.kind === 'task'
+                    ? t('umedaWork.trash.convertToStandalone')
+                    : t('umedaWork.trash.detachDeletedParent')}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={() => onRestoreTrashedParent(parent)}
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                  {t('umedaWork.trash.restoreParent', { kind: t(`umedaWork.kind.${parent.kind}`) })}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  tone="danger"
+                  disabled={saving}
+                  onClick={() => onTrash(item)}
+                >
+                  <Trash2 size={12} aria-hidden="true" />
+                  {t('umedaWork.trash.moveToTrash')}
+                </Button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -542,16 +699,22 @@ export function WorkDetailEditor({
               projects.length > 0 ? (
                 projects.map(id => {
                   const color = PROJECT_SLOT_VAR[workProjectPaletteSlot(id, projectSlotMap)];
+                  const trashed = trashedParentMap.get(id);
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openLinkedById(id)}
-                      className="inline-flex min-w-0 items-center gap-1 text-13 font-medium text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                      className={cn(
+                        'inline-flex min-w-0 items-center gap-1 text-13 font-medium focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
+                        trashed
+                          ? 'text-[var(--text-tertiary)] line-through'
+                          : 'text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)]',
+                      )}
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
                       <Link2 size={12} className="shrink-0" aria-hidden="true" />
-                      <span className="truncate">{names.get(id) ?? t('umedaWork.openRelated')}</span>
+                      <span className="truncate">{trashed?.title ?? names.get(id) ?? t('umedaWork.openRelated')}</span>
                     </button>
                   );
                 })
@@ -589,17 +752,25 @@ export function WorkDetailEditor({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             {item.kind !== 'goal' ? (
               goals.length > 0 ? (
-                goals.map(id => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => openLinkedById(id)}
-                    className="inline-flex min-w-0 items-center gap-1 text-13 font-medium text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
-                  >
-                    <Link2 size={12} className="shrink-0" aria-hidden="true" />
-                    <span className="truncate">{names.get(id) ?? t('umedaWork.openRelated')}</span>
-                  </button>
-                ))
+                goals.map(id => {
+                  const trashed = trashedParentMap.get(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => openLinkedById(id)}
+                      className={cn(
+                        'inline-flex min-w-0 items-center gap-1 text-13 font-medium focus-visible:outline focus-visible:outline-[var(--focus-ring)]',
+                        trashed
+                          ? 'text-[var(--text-tertiary)] line-through'
+                          : 'text-[var(--msg-link)] underline decoration-[var(--msg-link)]/40 underline-offset-2 hover:text-[var(--accent-emphasis)]',
+                      )}
+                    >
+                      <Link2 size={12} className="shrink-0" aria-hidden="true" />
+                      <span className="truncate">{trashed?.title ?? names.get(id) ?? t('umedaWork.openRelated')}</span>
+                    </button>
+                  );
+                })
               ) : (
                 <span className="text-13 text-[var(--text-tertiary)]">—</span>
               )
@@ -622,15 +793,10 @@ export function WorkDetailEditor({
                   {item.progress.percent}%
                 </span>
               )}
-              {item.kind !== 'task' && (
+              {item.kind !== 'task' && !isItemTrashed && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setPercent(item.progress ? String(item.progress.percent) : '');
-                    setProgressNote('');
-                    setProgressError(false);
-                    setProgressOpen(open => !open);
-                  }}
+                  onClick={openProgressEditor}
                   className="text-12 font-medium text-[var(--accent-emphasis)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
                 >
                   {item.progress ? t('umedaWork.inline.updateProgress') : t('umedaWork.inline.setProgress')}
@@ -691,9 +857,33 @@ export function WorkDetailEditor({
       {progressOpen && item.kind !== 'task' && (
         <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5">
           <FormField
+            label={t('umedaWork.progressTime')}
+            hint={isHistoricalBackfill ? t('umedaWork.backfillHint') : t('umedaWork.progressTimeHint')}
+            error={progressError === 'time' ? t('umedaWork.progressTimeInvalid') : undefined}
+          >
+            {control => (
+              <WorkDateTimePicker
+                {...control}
+                value={progressTime}
+                touched={progressTimeTouched}
+                disabled={saving}
+                onChange={next => {
+                  setProgressTime(next);
+                  setProgressTimeTouched(true);
+                  if (progressError === 'time') setProgressError(null);
+                }}
+                onResetNow={() => {
+                  setProgressTime(Date.now());
+                  setProgressTimeTouched(false);
+                  if (progressError === 'time') setProgressError(null);
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
             label={t('umedaWork.progress')}
             hint={t('umedaWork.progressHint')}
-            error={progressError ? t('umedaWork.progressRequired') : undefined}
+            error={progressError === 'progress' ? t('umedaWork.progressRequired') : undefined}
           >
             {control => (
               <Input
@@ -703,17 +893,26 @@ export function WorkDetailEditor({
                 max={100}
                 size="sm"
                 value={percent}
-                onChange={setPercent}
+                onChange={value => {
+                  setPercent(value);
+                  if (progressError === 'progress') setProgressError(null);
+                }}
                 disabled={saving}
               />
             )}
           </FormField>
-          <FormField label={t('umedaWork.note')}>
+          <FormField
+            label={t('umedaWork.note')}
+            error={progressError === 'note' ? t('umedaWork.progressNoteRequired') : undefined}
+          >
             {control => (
               <Textarea
                 {...control}
                 value={progressNote}
-                onChange={setProgressNote}
+                onChange={value => {
+                  setProgressNote(value);
+                  if (progressError === 'note' || progressError === 'progress') setProgressError(null);
+                }}
                 maxLength={2000}
                 rows={2}
                 disabled={saving}
@@ -727,7 +926,8 @@ export function WorkDetailEditor({
               disabled={saving}
               onClick={() => {
                 setProgressOpen(false);
-                setProgressError(false);
+                setProgressTimeTouched(false);
+                setProgressError(null);
               }}
             >
               {t('umedaWork.cancel')}
@@ -851,10 +1051,35 @@ export function WorkDetailEditor({
         </section>
       )}
 
+      {/* Cross-boundary links to KOS & Bookshelf materials */}
+      <WorkKnowledgeLinksSection
+        links={knowledgeLinks}
+        disabled={saving || isItemTrashed}
+        onChange={async next => {
+          setKnowledgeLinks(next);
+          const ok = await executeUpdate({
+            knowledge_links: next,
+            summary: t('umedaWork.knowledgeLinks.linkedSummary', { title: baselineRef.current.title }),
+          });
+          if (!ok) setKnowledgeLinks(itemRef.current.knowledge_links ?? []);
+        }}
+      />
+
       {/* Progress Timeline (hollow ○ = User, solid ● = Agent + engine badge) */}
       <section className="mt-6 border-t border-[var(--border-default)] pt-5" aria-label={t('umedaWork.history')}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.history')}</h3>
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.history')}</h3>
+            {item.kind === 'task' && !isItemTrashed && (
+              <button
+                type="button"
+                onClick={openProgressEditor}
+                className="text-12 font-medium text-[var(--accent-emphasis)] hover:underline focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+              >
+                {t('umedaWork.inline.logProgress')}
+              </button>
+            )}
+          </div>
           <div className="flex items-center gap-3 text-11 text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -873,6 +1098,70 @@ export function WorkDetailEditor({
           </div>
         </div>
 
+        {progressOpen && item.kind === 'task' && (
+          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated-soft)] p-3.5">
+            <FormField
+              label={t('umedaWork.progressTime')}
+              hint={t('umedaWork.progressTimeHint')}
+              error={progressError === 'time' ? t('umedaWork.progressTimeInvalid') : undefined}
+            >
+              {control => (
+                <WorkDateTimePicker
+                  {...control}
+                  value={progressTime}
+                  touched={progressTimeTouched}
+                  disabled={saving}
+                  onChange={next => {
+                    setProgressTime(next);
+                    setProgressTimeTouched(true);
+                    if (progressError === 'time') setProgressError(null);
+                  }}
+                  onResetNow={() => {
+                    setProgressTime(Date.now());
+                    setProgressTimeTouched(false);
+                    if (progressError === 'time') setProgressError(null);
+                  }}
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t('umedaWork.note')}
+              error={progressError === 'note' ? t('umedaWork.progressNoteRequired') : undefined}
+            >
+              {control => (
+                <Textarea
+                  {...control}
+                  value={progressNote}
+                  onChange={value => {
+                    setProgressNote(value);
+                    if (progressError === 'note') setProgressError(null);
+                  }}
+                  maxLength={4000}
+                  rows={2}
+                  disabled={saving}
+                />
+              )}
+            </FormField>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={saving}
+                onClick={() => {
+                  setProgressOpen(false);
+                  setProgressTimeTouched(false);
+                  setProgressError(null);
+                }}
+              >
+                {t('umedaWork.cancel')}
+              </Button>
+              <Button size="sm" loading={saving} onClick={() => { void handleSaveProgress(); }}>
+                {t('umedaWork.save')}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {records.length === 0 ? (
           <p className="mt-3 text-13 text-[var(--text-tertiary)]">{t('umedaWork.noHistory')}</p>
         ) : (
@@ -881,6 +1170,7 @@ export function WorkDetailEditor({
               const isUser = record.actor.kind === 'user';
               const agentKind = !isUser && 'agent_kind' in record.actor ? record.actor.agent_kind : undefined;
               const actorLabel = isUser ? t('umedaWork.byYou') : (agentKind || t('umedaWork.byAgent'));
+              const displayTime = record.recorded_at ?? record.created_at;
               return (
                 <li key={record.request_id} className="relative flex flex-col gap-1">
                   <span
@@ -894,7 +1184,7 @@ export function WorkDetailEditor({
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-12 tabular-nums text-[var(--text-secondary)]">
-                      {new Date(record.created_at).toLocaleString()}
+                      {new Date(displayTime).toLocaleString()}
                     </span>
                     <span
                       className="inline-flex items-center rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium"
@@ -902,6 +1192,16 @@ export function WorkDetailEditor({
                     >
                       {actorLabel}
                     </span>
+                    {record.progress && (
+                      <span className="inline-flex items-center rounded bg-[var(--surface-chip)] px-1.5 py-0.5 font-mono text-11 font-medium tabular-nums text-[var(--text-primary)]">
+                        {record.progress.percent}%
+                      </span>
+                    )}
+                    {typeof record.recorded_at === 'number' && (
+                      <span className="inline-flex items-center rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 text-[var(--text-secondary)]">
+                        {t('umedaWork.backfilledBadge')}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"

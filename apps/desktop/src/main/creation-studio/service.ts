@@ -1,0 +1,101 @@
+import path from 'node:path';
+import { app, BrowserWindow, dialog, shell } from 'electron';
+import type { CreationRequest, CreationResponse } from '@cindy/maker-shared/creation-studio';
+import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
+import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../cindy-brain/librarySqlService';
+import { resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from '../localDb/betterSqliteFactory';
+import { createLogger } from '../logger';
+import { describePickedLocalPath } from './localFiles';
+import { CreationStudioError, CreationStudioStore } from './store';
+
+const log = createLogger('creation-studio');
+
+let storeInstance: CreationStudioStore | null = null;
+let sqlService: LibrarySqlService | null = null;
+let changeListener: (() => void) | undefined;
+
+const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
+  'upsert_work',
+  'delete_work',
+  'upsert_publication',
+  'delete_publication',
+  'record_metrics',
+  'upsert_asset',
+  'delete_asset',
+  'update_settings',
+]);
+
+export function isCreationStudioAvailable(): boolean {
+  return activeSelfHostedRelay()?.authMode === 'none';
+}
+
+export function setCreationStudioChangeListener(listener: () => void): void {
+  changeListener = listener;
+}
+
+function getStore(): CreationStudioStore {
+  if (!storeInstance) {
+    sqlService ??= new LibrarySqlService({
+      workerScriptPath: defaultLibraryDbWorkerPath,
+      betterSqliteModulePath: () => resolveBetterSqliteModuleEntry() ?? 'better-sqlite3',
+      betterSqliteNativeBinding: resolveBetterSqliteNativeBinding,
+      log,
+    });
+    storeInstance = new CreationStudioStore({
+      databasePath: path.join(app.getPath('userData'), 'creation-studio', 'creation.sqlite'),
+      sql: sqlService,
+      pickLocalFile: async (mode) => {
+        const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+        const options: Electron.OpenDialogOptions = {
+          properties: mode === 'directory' ? ['openDirectory'] : ['openFile'],
+        };
+        const result = win
+          ? await dialog.showOpenDialog(win, options)
+          : await dialog.showOpenDialog(options);
+        if (result.canceled || result.filePaths.length === 0) return null;
+        return describePickedLocalPath(result.filePaths[0]);
+      },
+      openLocalPath: async (absPath, reveal) => {
+        if (reveal) {
+          shell.showItemInFolder(absPath);
+          return true;
+        }
+        const err = await shell.openPath(absPath);
+        return err === '';
+      },
+    });
+  }
+  return storeInstance;
+}
+
+export function stopCreationStudio(): void {
+  storeInstance = null;
+  void sqlService?.dispose();
+  sqlService = null;
+}
+
+export async function executeCreationStudioRequest(request: CreationRequest): Promise<CreationResponse> {
+  if (!isCreationStudioAvailable()) {
+    return { ok: false, errorCode: 'CREATION_UNAVAILABLE', hint: '创作模块仅在个人 Umeda 模式下可用。' };
+  }
+  try {
+    const result = await getStore().execute(request);
+    if (result.ok !== false && MUTATING_OPERATIONS.has(request.operation)) {
+      try {
+        changeListener?.();
+      } catch {
+        log.warn('creation studio change listener failed');
+      }
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof CreationStudioError) {
+      return { ok: false, errorCode: error.code, hint: error.message };
+    }
+    log.warn('creation studio request failed', {
+      operation: request.operation,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { ok: false, errorCode: 'CREATION_INTERNAL_ERROR', hint: '创作数据操作失败，请稍后重试。' };
+  }
+}

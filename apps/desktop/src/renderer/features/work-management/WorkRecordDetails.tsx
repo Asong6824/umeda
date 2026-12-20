@@ -22,15 +22,19 @@ export function WorkRecordDetails({ requestId, targets, close, openItem }: { req
     <Dialog.Overlay className="modal-scrim fixed inset-0 z-50" />
     <Dialog.Content className="modal-panel fixed inset-0 z-50 m-auto flex h-fit max-h-[85vh] w-[min(680px,calc(100vw-32px))] flex-col overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-5 text-[var(--text-primary)]">
       <Dialog.Title className="text-lg font-medium">{t('umedaWork.recordDetails')}</Dialog.Title>
-      <Dialog.Description className="mt-1 text-sm text-[var(--text-secondary)]">{record ? `${new Date(record.created_at).toLocaleString()} · ${record.actor.kind === 'user' ? t('umedaWork.byYou') : 'agent_kind' in record.actor ? record.actor.agent_kind : t('umedaWork.byAgent')}` : t('umedaWork.history')}</Dialog.Description>
+      <Dialog.Description className="mt-1 text-sm text-[var(--text-secondary)]">
+        {record
+          ? `${new Date(record.recorded_at ?? record.created_at).toLocaleString()} · ${record.actor.kind === 'user' ? t('umedaWork.byYou') : 'agent_kind' in record.actor ? record.actor.agent_kind : t('umedaWork.byAgent')}${typeof record.recorded_at === 'number' ? ` · ${t('umedaWork.backfilledAt', { time: new Date(record.created_at).toLocaleString() })}` : ''}`
+          : t('umedaWork.history')}
+      </Dialog.Description>
       <div className="mt-5 min-h-0 overflow-y-auto">
         {!record ? failed ? <div role="alert" className="flex items-center justify-between gap-3 text-sm"><span>{t('umedaWork.loadFailed')}</span><Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>{t('umedaWork.retry')}</Button></div> : <div className="flex justify-center p-6"><Spinner /></div> : <>
           <WorkMarkdown content={record.operation === 'create' ? t('umedaWork.createdSummary', { title: record.changes[0]?.after.title }) : record.summary} />
-          <div className="mt-5 space-y-4">{record.changes.map(({ before, after }) => <section key={after.id} className="border-t border-[var(--border-default)] pt-4">
+          <div className="mt-5 space-y-4">{record.changes.map(({ before, after, progress }) => <section key={after.id} className="border-t border-[var(--border-default)] pt-4">
             <Button variant="secondary" onClick={() => { close(); openItem(after); }}>{after.title}</Button>
             {(!before || before.status !== after.status) && <p className="mt-3 text-sm text-[var(--text-secondary)]">{t('umedaWork.status')}: {before && <>{t(`umedaWork.state.${before.status}`)} → </>}{t(`umedaWork.state.${after.status}`)}</p>}
             {before && before.title !== after.title && <p className="mt-2 break-words text-sm">{t('umedaWork.name')}: {before.title} → {after.title}</p>}
-            {JSON.stringify(before?.progress ?? null) !== JSON.stringify(after.progress) && <p className="mt-2 text-sm">{t('umedaWork.progress')}: {after.progress ? `${after.progress.percent}% · ${after.progress.basis}` : '—'}</p>}
+            {(progress || JSON.stringify(before?.progress ?? null) !== JSON.stringify(after.progress)) && <p className="mt-2 text-sm">{t('umedaWork.progress')}: {(progress ?? after.progress) ? `${(progress ?? after.progress)!.percent}% · ${(progress ?? after.progress)!.basis}` : '—'}</p>}
             {(['project', 'goal'] as const).map(kind => {
               const oldIds = before?.[`${kind}_ids`] ?? [], newIds = after[`${kind}_ids`];
               if (JSON.stringify(oldIds) === JSON.stringify(newIds)) return null;

@@ -56,6 +56,17 @@ Global 都落在同一个 dev 沙箱，CN 也落在同一个 CN dev 沙箱；登
 pnpm restart:desktop:remote -- --shared
 ```
 
+> **个人 Umeda 仓库裁决（2026-12-20）**：上述默认 `--isolated=dev` 为通用 Cindy 行为与脚本
+> 默认值。本个人 Umeda 仓库中主人已明确裁决只保留唯一的正式 profile 目录、不再使用长期
+> `dev` 沙箱；在此仓库中启动或重启开发版时，一律显式传入 `--shared`：
+>
+> ```bash
+> pnpm restart:desktop:remote --region=global --shared
+> ```
+>
+> 仅当主人明确要求隔离测试、运行 `--mock` 或验证尚未合入主干的破坏性数据库 migration 时，
+> 才显式使用 `--isolated` / `--mock`。
+
 启动命令结束时必须出现一行 `DESKTOP_DEV_VERDICT=ready` 才算成功；看到
 `DESKTOP_DEV_VERDICT=failed` 或根本没有 verdict 行，不得声称开发版已起来。
 失败时把 `code` / `message` 交给用户。若有 `next=` 且用户没有点名必须共享，

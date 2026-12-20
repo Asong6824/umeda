@@ -36,6 +36,7 @@ export function mobileLibrary(): Session | null {
     if (operation === 'remove') { await storage.set(payload.key, null); return undefined as T; }
     if (operation === 'commit') { await storage.commit(payload.entries, valid); return undefined as T; }
     if (operation === 'storageReport') return await storage.report(payload.namespace, payload.pinnedKeys) as T;
+    if (operation === 'cleanupStorage') return await storage.cleanup(payload.namespace, payload.pinnedKeys) as T;
     if (operation === 'contentSearch') return await storage.search(payload.keys, payload.query) as T;
     if (operation === 'readIndexedTexts') return await storage.readTexts(payload.keys) as T;
     if (operation !== 'http' || AppState.currentState !== 'active') throw new Error('LIBRARY_PAUSED');

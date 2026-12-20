@@ -128,7 +128,20 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         const value = await runtime.replica({ operation: 'status' });
         result = { queued: value.queued, conflict_count: value.conflict_count, last_contact: value.last_contact, error: !!value.error };
       }
-      else if (message.operation === 'workOpen' && screen === 'dashboard') workTarget = { id: dashboardOpenId(payload) };
+      else if (message.operation === 'workByKnowledge') {
+        const query = payload as { vaultId?: unknown; documentId?: unknown; path?: unknown };
+        if (typeof query.vaultId !== 'string' || !query.vaultId || (typeof query.documentId !== 'string' && typeof query.path !== 'string')) throw new Error('invalid');
+        const runtime = mobileWork(); if (!runtime) throw new Error('unavailable');
+        const reply = await runtime.execute({
+          operation: 'list',
+          knowledge_vault_id: query.vaultId,
+          ...(typeof query.documentId === 'string' && query.documentId ? { knowledge_document_id: query.documentId } : {}),
+          ...(typeof query.path === 'string' && query.path ? { knowledge_path: query.path } : {}),
+          limit: 20,
+        });
+        result = { items: (reply.items ?? []).map(({ id, kind, title, status }) => ({ id, kind, title, status })) };
+      }
+      else if (message.operation === 'workOpen') workTarget = { id: dashboardOpenId(payload) };
       else if (message.operation === 'library') {
         const library = mobileLibrary();
         if (!library) throw new Error('unavailable');

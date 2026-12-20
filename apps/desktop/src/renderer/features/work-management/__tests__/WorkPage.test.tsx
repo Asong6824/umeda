@@ -326,4 +326,76 @@ describe('work management UI', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('complementary').scrollTop).toBe(0);
   });
+
+  it('marks tasks whose parent project is in Trash with strikethrough and lets the user convert them to standalone', async () => {
+    const trashedProject: WorkItem = { ...items[1], deleted_at: 500 };
+    const original = execute.getMockImplementation()!;
+    execute.mockImplementation((request: WorkManagementRequest, owner: WorkOwnerStamp) => {
+      if (request.operation === 'list' && request.trashed) {
+        return Promise.resolve({ ok: true, items: [trashedProject], next_after: null });
+      }
+      if (request.operation === 'list' && request.kind === 'project') {
+        return Promise.resolve({ ok: true, items: [], next_after: null });
+      }
+      if (request.operation === 'list' && request.kind === 'task') {
+        return Promise.resolve({
+          ok: true,
+          items: [{ ...items[2], trashed_parents: [{ id: trashedProject.id, kind: 'project', title: trashedProject.title, deleted_at: 500 }] }],
+          next_after: null,
+        });
+      }
+      return original(request, owner);
+    });
+    mount();
+    expect(await screen.findByText('Read a chapter')).toBeTruthy();
+    const standaloneBtn = await screen.findByRole('button', { name: 'Make standalone' });
+    fireEvent.click(standaloneBtn);
+    await waitFor(() => {
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operation: 'update',
+          changes: [expect.objectContaining({ id: 'task', project_ids: [], goal_ids: [] })],
+        }),
+        expect.anything(),
+      );
+    });
+    // Switching to Trash tab shows the trashed project with Restore and Delete permanently actions.
+    fireEvent.click(screen.getByRole('radio', { name: 'Trash' }));
+    expect(await screen.findByRole('button', { name: 'Restore' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete permanently' })).toBeTruthy();
+  });
+
+  it('lets the user backfill progress with a custom date and time', async () => {
+    mount();
+    await screen.findByText('Read a chapter');
+    fireEvent.click(screen.getByRole('radio', { name: 'Goals' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Learn systems.*In progress/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set progress' }));
+
+    fireEvent.click(await screen.findByLabelText('Progress time'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yesterday' }));
+    const hourInput = screen.getByLabelText('Hour');
+    const minuteInput = screen.getByLabelText('Minute');
+    fireEvent.change(hourInput, { target: { value: '18' } });
+    fireEvent.change(minuteInput, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    fireEvent.change(screen.getByLabelText('Progress (%)'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Progress note (optional)'), { target: { value: 'Backfilled milestone' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const yesterday = new Date(Date.now() - 86_400_000);
+    const expectedTs = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 18, 30, 0, 0).getTime();
+    await waitFor(() => {
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operation: 'update',
+          summary: 'Backfilled milestone',
+          recorded_at: expectedTs,
+          changes: [expect.objectContaining({ id: 'goal', progress: { percent: 25, basis: 'Backfilled milestone' } })],
+        }),
+        expect.anything(),
+      );
+    });
+  });
 });

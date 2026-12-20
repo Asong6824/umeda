@@ -31,6 +31,7 @@ export interface PendingMove {
   attempted?: boolean;
 }
 export interface StorageReport { cacheBytes: number; pendingBytes: number; pinnedBytes: number; cacheOnlyBytes: number; objects: number }
+export interface StorageCleanupResult { removedObjects: number; removedBytes: number }
 /** One vault's cloud footprint. `usage` is null when the relay has no `vault-usage-v1`. */
 export interface CloudUsageEntry { id: string; name: string; usage: VaultUsage | null }
 export interface BookTextPart { text: string; location: string; label: string }
@@ -82,7 +83,7 @@ export interface VaultLinkIndex {
   total: number;
 }
 
-export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline'>;
+export type LibraryModel = Pick<LibraryService, 'readBookshelf' | 'editBookshelf' | 'host' | 'subscribe' | 'getSnapshot' | 'ready' | 'initialize' | 'refresh' | 'files' | 'readText' | 'readBytes' | 'saveText' | 'saveWebClip' | 'preference' | 'savePreference' | 'capture' | 'watch' | 'history' | 'readVersion' | 'restore' | 'deleteFile' | 'deleteWhiteboard' | 'move' | 'cancelMove' | 'retryMove' | 'storageReport' | 'cleanupStorage' | 'cloudUsage' | 'purgeCloud' | 'indexBookPart' | 'completeBookIndex' | 'dispose' | 'search' | 'linkIndex' | 'pinOffline' | 'cancelOffline'>;
 
 export function filesFromSnapshot(snapshot: WorkbenchSnapshot, vaultId: string): VaultSummary[] {
     const files = new Map(

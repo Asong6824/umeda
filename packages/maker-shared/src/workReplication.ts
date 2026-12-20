@@ -1,9 +1,11 @@
 import type { WorkManagementTransaction, WorkProgressRecord } from './workManagement';
 
 export const WORK_SYNC_FEATURE = 'work-sync-v1';
+export const WORK_TRASH_FEATURE = 'work-trash-v1';
+export const WORK_LINKS_FEATURE = 'work-links-v1';
 export const WORK_SYNC_PREFIX = '/api/work';
 export const WORK_CHANGE_NOTICE = 'umeda:work:changed';
-export type WorkEnvelope = Omit<WorkManagementTransaction, 'request'> & { version: 1; request: Extract<WorkManagementTransaction['request'], { operation: 'create' | 'update' }> };
+export type WorkEnvelope = Omit<WorkManagementTransaction, 'request'> & { version: 1; request: Extract<WorkManagementTransaction['request'], { operation: 'create' | 'update' | 'purge' }> };
 export interface WorkCommit {
   cursor: number;
   envelope: WorkEnvelope;
@@ -49,6 +51,7 @@ export function runWorkReplica(db: WorkSqlDatabase, input: WorkReplicaRequest | 
           SELECT json_extract(value,'$.after.id') value FROM json_each(r.data,'$.changes')
           UNION SELECT ref.value FROM json_each(r.data,'$.changes') c,json_each(c.value,'$.after.project_ids') ref
           UNION SELECT ref.value FROM json_each(r.data,'$.changes') c,json_each(c.value,'$.after.goal_ids') ref
+          UNION SELECT purged.value FROM json_each(COALESCE(json_extract(r.data,'$.purged_ids'),'[]')) purged
         )) dependencies
         FROM umeda_work_outbox o JOIN umeda_work_records r USING(request_id)
         WHERE o.state IN ('queued','conflict') AND o.local_order>? ORDER BY o.local_order LIMIT 100`).all(after) as Row[];
@@ -62,7 +65,7 @@ export function runWorkReplica(db: WorkSqlDatabase, input: WorkReplicaRequest | 
   return db.transaction(() => {
     if (input.operation === 'capture') {
       const r = input.input.request;
-      if (r.operation !== 'create' && r.operation !== 'update') return {};
+      if (r.operation !== 'create' && r.operation !== 'update' && r.operation !== 'purge') return {};
       const row = db.prepare('SELECT sequence,fingerprint,data FROM umeda_work_records WHERE request_id=?').get(r.request_id) as { sequence: number; fingerprint: string; data: string };
       const saved = JSON.parse(row.data) as WorkProgressRecord;
       const envelope: WorkEnvelope = { version: 1, request: JSON.parse(row.fingerprint), actor: saved.actor, now: saved.created_at,
@@ -118,13 +121,25 @@ export function runWorkReplica(db: WorkSqlDatabase, input: WorkReplicaRequest | 
           const hasDraft = !!db.prepare("SELECT 1 FROM umeda_work_outbox o JOIN umeda_work_records r USING(request_id) JOIN json_each(r.data,'$.changes') c WHERE o.state IN ('queued','conflict') AND json_extract(c.value,'$.after.id')=? LIMIT 1").get(change.after.id);
           if (!hasDraft) putItem(change.after);
         }
+        const purgedIds = Array.isArray(commit.record.purged_ids) ? commit.record.purged_ids : [];
+        if (purgedIds.length) {
+          const placeholders = purgedIds.map(() => '?').join(',');
+          db.prepare(`DELETE FROM umeda_work_confirmed_items WHERE id IN (${placeholders})`).run(...purgedIds);
+          db.prepare(`DELETE FROM umeda_work_record_items WHERE item_id IN (${placeholders})`).run(...purgedIds);
+          db.prepare(`DELETE FROM umeda_work_items WHERE id IN (${placeholders})`).run(...purgedIds);
+        }
         db.prepare('INSERT INTO umeda_work_confirmed_records(request_id,data) VALUES(?,?) ON CONFLICT(request_id) DO UPDATE SET data=excluded.data').run(commit.record.request_id, JSON.stringify(commit.record));
         if (!local) {
           db.prepare('INSERT INTO umeda_work_records(request_id,fingerprint,data,result,created_at) VALUES(?,?,?,?,?)').run(commit.record.request_id, commit.fingerprint, JSON.stringify(commit.record), JSON.stringify(commit.result), commit.record.created_at);
         }
         // Associations are a projection of the accepted journal, not the old local guess.
         db.prepare('DELETE FROM umeda_work_record_items WHERE request_id=?').run(commit.record.request_id);
-        for (const id of commit.record.item_ids) db.prepare('INSERT OR IGNORE INTO umeda_work_record_items(request_id,item_id) VALUES(?,?)').run(commit.record.request_id, id);
+        const purgedSet = new Set(purgedIds);
+        for (const id of commit.record.item_ids) {
+          if (purgedSet.has(id)) continue;
+          if (!db.prepare('SELECT 1 FROM umeda_work_items WHERE id=?').get(id)) continue;
+          db.prepare('INSERT OR IGNORE INTO umeda_work_record_items(request_id,item_id) VALUES(?,?)').run(commit.record.request_id, id);
+        }
         cursor = commit.cursor;
       }
       if (cursor !== feed.cursor) throw new Error('WORK_SYNC_INVALID_FEED');
@@ -162,10 +177,15 @@ export function runWorkReplica(db: WorkSqlDatabase, input: WorkReplicaRequest | 
       for (const row of discarded) db.prepare("UPDATE umeda_work_outbox SET state='resolved',error=NULL WHERE request_id=?").run(row.request_id);
       if (input.choice === 'local') {
         if (!executeStore) throw new Error('WORK_SYNC_REQUIRES_REBASE');
+        const firstRecord = record(first.request_id);
         const transaction: WorkManagementTransaction = { actor: input.actor ?? { kind: 'user' }, now: input.now, created_id: input.nonce,
-          request: { operation: 'update', request_id: input.nonce, summary: record(first.request_id).summary,
+          request: { operation: 'update', request_id: input.nonce, summary: firstRecord.summary,
+            ...(typeof firstRecord.recorded_at === 'number' ? { recorded_at: firstRecord.recorded_at } : {}),
             changes: [...drafts.values()].map(value => ({ id: value.id, expected_revision: canonical.get(value.id)!.revision,
-              title: value.title, description: value.description, status: value.status, project_ids: value.project_ids, goal_ids: value.goal_ids, progress: value.progress })) } };
+              title: value.title, description: value.description, status: value.status, project_ids: value.project_ids, goal_ids: value.goal_ids,
+              progress: value.progress ? { percent: value.progress.percent, basis: value.progress.basis } : null,
+              ...(value.knowledge_links ? { knowledge_links: value.knowledge_links } : {}),
+              ...(typeof value.deleted_at === 'number' ? { trashed: true } : value.deleted_at === null ? { trashed: false } : {}) })) } };
         executeStore(db, transaction);
         runWorkReplica(db, { operation: 'capture', input: transaction });
       }

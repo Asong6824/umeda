@@ -53,6 +53,7 @@ export type XdtHelperToolCategory =
   | 'github'
   | 'knowledge'
   | 'work'
+  | 'creation'
   | 'settings';
 
 export type XdtHelperToolContentBlock =

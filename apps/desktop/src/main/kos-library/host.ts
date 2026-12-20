@@ -125,6 +125,10 @@ export async function createKosLibrary(deps: KosLibraryDeps) {
         await fs.rename(temporary, target);
       } finally { await fs.rm(temporary, { force: true }); }
     },
+    async deleteBlob(hash) {
+      if (!valid()) throw new KosLibraryError('KOS_LIBRARY_STOPPED');
+      await fs.rm(blob(hash), { force: true });
+    },
   });
   const namespace = `relay:${deps.baseUrl}`;
   const service = new LibraryService({ async call<T>(operation: string, raw?: unknown): Promise<T> {
@@ -136,6 +140,7 @@ export async function createKosLibrary(deps: KosLibraryDeps) {
     if (operation === 'remove') { await storage.set(payload.key, null); return undefined as T; }
     if (operation === 'commit') { await storage.commit(payload.entries, valid); return undefined as T; }
     if (operation === 'storageReport') return await storage.report(payload.namespace, payload.pinnedKeys) as T;
+    if (operation === 'cleanupStorage') return await storage.cleanup(payload.namespace, payload.pinnedKeys) as T;
     if (operation === 'contentSearch') return await storage.search(payload.keys, payload.query) as T;
     if (operation === 'readIndexedTexts') return await storage.readTexts(payload.keys) as T;
     if (operation === 'localBinaryPart') {

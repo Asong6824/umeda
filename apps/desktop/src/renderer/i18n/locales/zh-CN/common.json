@@ -173,7 +173,67 @@
       "updateProgress": "更新完成度",
       "setProgress": "记录完成度",
       "manageLinks": "关联",
-      "tooLong": "说明超出字数上限，请精简后再保存。"
+      "tooLong": "说明超出字数上限，请精简后再保存。",
+      "logProgress": "记录进展"
+    },
+    "trash": {
+      "tab": "回收站",
+      "moveToTrash": "移入回收站",
+      "trashedNotice": "已移入回收站",
+      "restoredNotice": "已恢复",
+      "purgedNotice": "已永久删除",
+      "restore": "恢复",
+      "purge": "永久删除",
+      "emptyTrash": "清空回收站",
+      "empty": "回收站是空的",
+      "emptyHint": "移入回收站的目标、项目和待办会暂存在这里，由你手动决定恢复或永久删除。",
+      "confirmTrashTitle": "移入回收站？",
+      "confirmTrashBody": "「{{title}}」会移入回收站，随时可以恢复。关联的待办会保留并标出已删标记。",
+      "confirmPurgeTitle": "永久删除这条记录？",
+      "confirmPurgeBody": "「{{title}}」将被永久删除且无法恢复；若仍有待办关联到它，会自动转为独立待办。",
+      "confirmEmptyTitle": "清空回收站？",
+      "confirmEmptyBody": "将永久删除回收站中的 {{count}} 条记录，无法恢复。",
+      "trashedSummary": "将「{{title}}」移入回收站",
+      "restoredSummary": "从回收站恢复了「{{title}}」",
+      "detachedSummary": "已将「{{title}}」转为独立待办",
+      "parentTrashedBadge": "已移入回收站",
+      "parentTrashedNotice": "关联的{{kind}}「{{title}}」已移入回收站。你可以将当前内容转为独立待办，或一并移入回收站。",
+      "convertToStandalone": "转为独立待办",
+      "detachDeletedParent": "解除已删关联",
+      "restoreParent": "恢复原{{kind}}",
+      "convertedNotice": "已转为独立待办"
+    },
+    "knowledgeLinks": {
+      "title": "关联知识资料",
+      "add": "关联资料",
+      "empty": "尚未关联知识库资料或书籍。",
+      "searchPlaceholder": "搜索卡片、笔记、白板或书籍",
+      "noMatch": "没有找到可关联的资料",
+      "remove": "移除关联",
+      "open": "打开资料",
+      "trashed": "已移入回收站",
+      "unavailable": "资料库暂不可用",
+      "linkedSummary": "更新了「{{title}}」的关联资料"
+    },
+    "progressTime": "进展时间",
+    "progressTimeHint": "默认为当前时间，可修改为任意时间进行补录。",
+    "progressTimeNow": "回到现在",
+    "progressTimeInvalid": "请输入有效的日期和时间。",
+    "progressNoteRequired": "请填写本次进展内容。",
+    "backfillHint": "补录早于当前进度的记录：将按所选时间记入进展记录与时间轴，不会覆盖当前的最新完成度。",
+    "backfilledBadge": "补录",
+    "backfilledAt": "补录于 {{time}}",
+    "datePicker": {
+      "now": "现在",
+      "yesterday": "昨天",
+      "weekAgo": "一周前",
+      "time": "时间",
+      "hour": "小时",
+      "minute": "分钟",
+      "done": "确定",
+      "prevYear": "上一年",
+      "nextYear": "下一年",
+      "selectMonthYear": "选择年月"
     }
   },
   "sharedTaskRecovery": {
@@ -20000,5 +20060,172 @@
     "bookshelf": "书架",
     "title": "KOS",
     "unavailable": "KOS 需要先连接个人中转。"
+  },
+  "umedaCreation": {
+    "title": "创作",
+    "unavailable": "创作模块需要先连接个人中转。",
+    "newWork": "录入作品",
+    "created": "已录入作品",
+    "save": "保存",
+    "cancel": "取消",
+    "edit": "编辑",
+    "delete": "删除",
+    "back": "返回列表",
+    "retry": "重试",
+    "searchPlaceholder": "搜索标题、系列、编号或标签…",
+    "allSeries": "全部系列",
+    "ungrouped": "未分组",
+    "summaryLine": "{{works}} 部作品 · {{published}} 次发布 · {{views}} 播放/阅读",
+    "deleteConfirmTitle": "删除作品档案",
+    "deleteConfirmDesc": "将从创作台账中移除「{{title}}」及其分发与播放记录，不会删除本机实体文件或工作管理任务。",
+    "tabs": {
+      "works": "作品矩阵",
+      "analytics": "复盘对比",
+      "assets": "内容资产"
+    },
+    "kind": {
+      "all": "全部",
+      "video": "视频",
+      "article": "写作"
+    },
+    "stage": {
+      "label": "制作阶段",
+      "planned": "已立项",
+      "drafting": "草稿中",
+      "scripting": "脚本中",
+      "voiced": "已配音",
+      "stills_checked": "已自检",
+      "rendered": "已渲染",
+      "approved": "已验收",
+      "published": "已发布",
+      "archived": "已归档"
+    },
+    "pubStatus": {
+      "planned": "待发布",
+      "draft": "草稿",
+      "published": "已发布",
+      "publishedShort": "已发",
+      "taken_down": "已下架",
+      "archived": "已归档"
+    },
+    "artifactRole": {
+      "video": "视频成片",
+      "cover": "封面图",
+      "script": "脚本",
+      "audio": "音频",
+      "project_dir": "工程目录",
+      "document": "文稿",
+      "other": "其他文件"
+    },
+    "assetKind": {
+      "voice": "配音音色",
+      "bgm": "配乐风格",
+      "template": "创作模板",
+      "reference": "对标参考",
+      "guideline": "规范方法"
+    },
+    "empty": {
+      "title": "还没有创作记录",
+      "hint": "可以手动录入作品并绑定本机成片/文稿路径，或让 Agent 在制作完成时自动录入。"
+    },
+    "form": {
+      "titlePlaceholder": "作品标题",
+      "seriesIdPlaceholder": "系列标识（可选，如 naval）",
+      "seriesTitlePlaceholder": "系列名称（可选，如 纳瓦尔宝典）",
+      "slugPlaceholder": "编号（可选，如 ep01）",
+      "summaryPlaceholder": "一句话摘要或制作备注（可选）",
+      "tagsPlaceholder": "标签，用逗号分隔"
+    },
+    "artifacts": {
+      "title": "实体文件绑定",
+      "hint": "按需绑定成片、封面、脚本或文稿的本机路径；不依赖固定目录，跨设备时仅作路径展示。",
+      "bindFile": "绑定文件",
+      "bindDir": "绑定目录",
+      "manualPath": "填路径",
+      "bound": "已绑定实体路径",
+      "duration": "时长",
+      "labelPlaceholder": "名称（可选，默认文件名）",
+      "variantPlaceholder": "变体（可选，如 3x4 / 4x3）",
+      "empty": "暂未绑定实体文件，可随时绑定本机成片、封面或文稿路径。",
+      "reveal": "Finder",
+      "open": "打开",
+      "otherDevice": "位于 {{device}}",
+      "notOnThisDevice": "本机不存在"
+    },
+    "links": {
+      "title": "工作管理与 KOS 关联",
+      "workProject": "所属项目（工作管理）",
+      "workTask": "关联任务（工作管理）",
+      "unlinked": "未关联",
+      "linkedWork": "已关联工作项"
+    },
+    "publication": {
+      "sectionTitle": "各平台分发与数据",
+      "agentHint": "你可以随时让 Agent 经 Chrome MCP 上传视频或采集各平台播放数据并写入这里。",
+      "add": "记录平台分发",
+      "empty": "暂未登记平台分发记录，可直接选择平台添加或由 Agent 上传后自动回写。",
+      "saved": "分发记录已保存",
+      "platform": "平台",
+      "status": "状态",
+      "platformTitle": "平台发布标题",
+      "platformUrl": "作品链接",
+      "platformItemId": "平台作品 ID",
+      "coverVariant": "选用封面",
+      "publishedAt": "发布时间",
+      "collection": "所属合集",
+      "tags": "话题标签（逗号分隔）",
+      "notes": "备注（审核、置顶评论等）"
+    },
+    "metrics": {
+      "record": "补录数据",
+      "recordTitle": "新增一次数据快照（保留历史趋势）",
+      "saved": "数据快照已保存",
+      "views": "播放/阅读",
+      "likes": "点赞",
+      "comments": "评论",
+      "favorites": "收藏",
+      "shares": "转发",
+      "newFollowers": "涨粉",
+      "completion": "完播率",
+      "completionPlaceholder": "完播率 %（如 32.5）",
+      "avgWatchPlaceholder": "平均播放秒数",
+      "ctrPlaceholder": "封面点击率 %",
+      "notePlaceholder": "备注（可选，如投流/进流量池）",
+      "viewsTrend": "播放/阅读走势",
+      "capturedAt": "采集时间",
+      "source": "来源",
+      "manualSource": "手动"
+    },
+    "stats": {
+      "totalWorks": "作品总数",
+      "published": "已发布分发",
+      "totalViews": "累计播放/阅读",
+      "avgCompletion": "平均完播率",
+      "newFollowers": "累计涨粉"
+    },
+    "analytics": {
+      "allPlatforms": "全部平台",
+      "windowLatest": "最新累计",
+      "engagement": "互动率",
+      "work": "作品",
+      "empty": "暂无播放/阅读数据快照",
+      "emptyHint": "发布作品后，你可以要求 Agent 采集抖音、B 站或小红书后台数据，或手动补录快照。"
+    },
+    "assets": {
+      "title": "可复用内容资产",
+      "subtitle": "记录跨视频与写作复用的音色、配乐、模板、对标参考与规范，可选绑定实体文件路径。",
+      "add": "录入资产",
+      "saved": "资产已保存",
+      "titlePlaceholder": "资产名称（如 Sulafat 旁白音色 / 封面模板）",
+      "descPlaceholder": "参数说明、适用场景或备注（可选）",
+      "localPathPlaceholder": "可选：绑定本机实体文件或目录路径",
+      "empty": "还没有录入内容资产",
+      "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。"
+    },
+    "errors": {
+      "loadFailed": "加载创作数据失败。",
+      "saveFailed": "保存失败，请检查输入后重试。",
+      "openLocalFailed": "无法打开该本地路径。"
+    }
   }
 }

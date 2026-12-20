@@ -173,7 +173,67 @@
       "updateProgress": "Atualizar progresso",
       "setProgress": "Definir progresso",
       "manageLinks": "Vincular",
-      "tooLong": "A descrição excede o limite de caracteres."
+      "tooLong": "A descrição excede o limite de caracteres.",
+      "logProgress": "Registrar progresso"
+    },
+    "trash": {
+      "tab": "Lixeira",
+      "moveToTrash": "Mover para a lixeira",
+      "trashedNotice": "Movido para a lixeira",
+      "restoredNotice": "Restaurado",
+      "purgedNotice": "Excluído permanentemente",
+      "restore": "Restaurar",
+      "purge": "Excluir permanentemente",
+      "emptyTrash": "Esvaziar lixeira",
+      "empty": "A lixeira está vazia",
+      "emptyHint": "Metas, projetos e pendências na lixeira ficam guardados até você restaurar ou excluir manualmente.",
+      "confirmTrashTitle": "Mover para a lixeira?",
+      "confirmTrashBody": "“{{title}}” irá para a lixeira e poderá ser restaurado quando quiser. Pendências vinculadas permanecem marcadas.",
+      "confirmPurgeTitle": "Excluir permanentemente?",
+      "confirmPurgeBody": "“{{title}}” será excluído permanentemente e não poderá ser recuperado. Pendências vinculadas ficarão independentes.",
+      "confirmEmptyTitle": "Esvaziar lixeira?",
+      "confirmEmptyBody": "Isso excluirá permanentemente {{count}} item(ns) da lixeira.",
+      "trashedSummary": "Moveu “{{title}}” para a lixeira",
+      "restoredSummary": "Restaurou “{{title}}” da lixeira",
+      "detachedSummary": "Tornou “{{title}}” independente",
+      "parentTrashedBadge": "Na lixeira",
+      "parentTrashedNotice": "O item vinculado ({{kind}}) “{{title}}” está na lixeira. Você pode tornar este item independente ou movê-lo também para a lixeira.",
+      "convertToStandalone": "Tornar independente",
+      "detachDeletedParent": "Remover vínculo excluído",
+      "restoreParent": "Restaurar {{kind}}",
+      "convertedNotice": "Convertido em independente"
+    },
+    "knowledgeLinks": {
+      "title": "Materiais vinculados",
+      "add": "Vincular material",
+      "empty": "Nenhum material ou livro vinculado ainda.",
+      "searchPlaceholder": "Buscar cartões, notas, quadros ou livros",
+      "noMatch": "Nenhum material encontrado",
+      "remove": "Remover vínculo",
+      "open": "Abrir material",
+      "trashed": "Na lixeira",
+      "unavailable": "Biblioteca indisponível",
+      "linkedSummary": "Atualizou materiais vinculados de “{{title}}”"
+    },
+    "progressTime": "Data e hora do progresso",
+    "progressTimeHint": "Padrão é agora; escolha qualquer data e hora para registrar retroativamente.",
+    "progressTimeNow": "Voltar para agora",
+    "progressTimeInvalid": "Informe uma data e hora válidas.",
+    "progressNoteRequired": "Descreva este registro de progresso.",
+    "backfillHint": "Registros anteriores ao progresso atual entram no histórico e na linha do tempo na data escolhida sem sobrescrever o percentual atual.",
+    "backfilledBadge": "Retroativo",
+    "backfilledAt": "Registrado em {{time}}",
+    "datePicker": {
+      "now": "Agora",
+      "yesterday": "Ontem",
+      "weekAgo": "Há 1 semana",
+      "time": "Hora",
+      "hour": "Hora",
+      "minute": "Minuto",
+      "done": "Concluir",
+      "prevYear": "Ano anterior",
+      "nextYear": "Próximo ano",
+      "selectMonthYear": "Escolher mês e ano"
     }
   },
   "sharedTaskRecovery": {
@@ -20265,5 +20325,172 @@
     "bookshelf": "Estante",
     "title": "KOS",
     "unavailable": "Conecte seu relay pessoal para usar o KOS."
+  },
+  "umedaCreation": {
+    "title": "Creation",
+    "unavailable": "Connect your personal relay to use Creation.",
+    "newWork": "Record work",
+    "created": "Work recorded",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "back": "Back to list",
+    "retry": "Retry",
+    "searchPlaceholder": "Search title, series, slug, or tag…",
+    "allSeries": "All series",
+    "ungrouped": "Ungrouped",
+    "summaryLine": "{{works}} works · {{published}} published · {{views}} views/reads",
+    "deleteConfirmTitle": "Delete creation record",
+    "deleteConfirmDesc": "Remove \"{{title}}\" and its publication/metric records from Creation? Bound local files and Work Management items are untouched.",
+    "tabs": {
+      "works": "Works",
+      "analytics": "Review",
+      "assets": "Assets"
+    },
+    "kind": {
+      "all": "All",
+      "video": "Video",
+      "article": "Writing"
+    },
+    "stage": {
+      "label": "Stage",
+      "planned": "Planned",
+      "drafting": "Drafting",
+      "scripting": "Scripting",
+      "voiced": "Voiced",
+      "stills_checked": "Checked",
+      "rendered": "Rendered",
+      "approved": "Approved",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "pubStatus": {
+      "planned": "Planned",
+      "draft": "Draft",
+      "published": "Published",
+      "publishedShort": "Live",
+      "taken_down": "Taken down",
+      "archived": "Archived"
+    },
+    "artifactRole": {
+      "video": "Video",
+      "cover": "Cover",
+      "script": "Script",
+      "audio": "Audio",
+      "project_dir": "Project dir",
+      "document": "Document",
+      "other": "File"
+    },
+    "assetKind": {
+      "voice": "Voice",
+      "bgm": "BGM",
+      "template": "Template",
+      "reference": "Reference",
+      "guideline": "Guideline"
+    },
+    "empty": {
+      "title": "No creation works yet",
+      "hint": "Record a work manually and bind local video/document files, or let your Agent record works automatically after production."
+    },
+    "form": {
+      "titlePlaceholder": "Work title",
+      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
+      "seriesTitlePlaceholder": "Series title (optional)",
+      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "summaryPlaceholder": "Short summary or notes (optional)",
+      "tagsPlaceholder": "Tags separated by commas"
+    },
+    "artifacts": {
+      "title": "Bound local files",
+      "hint": "Bind rendered videos, covers, scripts, or drafts to this work. Device-independent; shown as path metadata on other devices.",
+      "bindFile": "Bind file",
+      "bindDir": "Bind directory",
+      "manualPath": "Add path",
+      "bound": "Local file bound",
+      "duration": "Duration",
+      "labelPlaceholder": "Label (optional)",
+      "variantPlaceholder": "Variant (e.g. 3x4 / 4x3)",
+      "empty": "No local files bound yet. Attach rendered media, covers, or drafts anytime.",
+      "reveal": "Finder",
+      "open": "Open",
+      "otherDevice": "On {{device}}",
+      "notOnThisDevice": "Not on this device"
+    },
+    "links": {
+      "title": "Work Management & KOS links",
+      "workProject": "Project (Work Management)",
+      "workTask": "Task (Work Management)",
+      "unlinked": "Unlinked",
+      "linkedWork": "Linked work item"
+    },
+    "publication": {
+      "sectionTitle": "Platform distribution & metrics",
+      "agentHint": "Ask your Agent to upload via Chrome MCP or capture creator-studio analytics here anytime.",
+      "add": "Add publication",
+      "empty": "No platform publications recorded yet. Add one manually or let your Agent record it after upload.",
+      "saved": "Publication saved",
+      "platform": "Platform",
+      "status": "Status",
+      "platformTitle": "Published title",
+      "platformUrl": "Post URL",
+      "platformItemId": "Platform item ID",
+      "coverVariant": "Cover variant",
+      "publishedAt": "Published at",
+      "collection": "Collection / playlist",
+      "tags": "Hashtags (comma separated)",
+      "notes": "Notes (moderation, pinned comment, etc.)"
+    },
+    "metrics": {
+      "record": "Log metrics",
+      "recordTitle": "Add metric snapshot (preserves trend history)",
+      "saved": "Metric snapshot saved",
+      "views": "Views",
+      "likes": "Likes",
+      "comments": "Comments",
+      "favorites": "Saves",
+      "shares": "Shares",
+      "newFollowers": "New followers",
+      "completion": "Completion",
+      "completionPlaceholder": "Completion % (e.g. 32.5)",
+      "avgWatchPlaceholder": "Avg watch sec",
+      "ctrPlaceholder": "Cover CTR %",
+      "notePlaceholder": "Note (optional)",
+      "viewsTrend": "Views / reads trend",
+      "capturedAt": "Captured at",
+      "source": "Source",
+      "manualSource": "Manual"
+    },
+    "stats": {
+      "totalWorks": "Total works",
+      "published": "Published",
+      "totalViews": "Total views",
+      "avgCompletion": "Avg completion",
+      "newFollowers": "New followers"
+    },
+    "analytics": {
+      "allPlatforms": "All platforms",
+      "windowLatest": "Latest",
+      "engagement": "Engagement",
+      "work": "Work",
+      "empty": "No metric snapshots yet",
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+    },
+    "assets": {
+      "title": "Reusable content assets",
+      "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
+      "add": "Add asset",
+      "saved": "Asset saved",
+      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
+      "localPathPlaceholder": "Optional: bind a local file or directory path",
+      "empty": "No content assets yet",
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+    },
+    "errors": {
+      "loadFailed": "Failed to load creation data.",
+      "saveFailed": "Failed to save. Check inputs and try again.",
+      "openLocalFailed": "Could not open local path."
+    }
   }
 }

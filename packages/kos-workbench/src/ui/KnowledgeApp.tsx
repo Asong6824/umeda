@@ -16,7 +16,7 @@ import { MentionTextarea } from './MentionTextarea';
 import { HighlightsView } from './HighlightsView';
 import { CardSummary } from './CardSummary';
 import { TagFilter } from './TagFilter';
-import { DeleteWhiteboard } from './LibraryTools';
+import { DeleteFileDialog, DeleteWhiteboard } from './LibraryTools';
 import { WhiteboardEntry } from './WhiteboardEntry';
 import { KnowledgeGraph } from './KnowledgeGraph';
 import { BacklinksPanel, OutgoingLinksPanel } from './LinkPanels';
@@ -63,6 +63,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [tag, setTag] = useState('');
   const [createBoard, setCreateBoard] = useState(false), [boardTitle, setBoardTitle] = useState(''), [creating, setCreating] = useState(false);
   const [boardToDelete, setBoardToDelete] = useState<VaultSummary | null>(null);
+  const [fileToDelete, setFileToDelete] = useState<VaultSummary | null>(null);
   const [shell, setShell] = useState<HTMLDivElement | null>(null);
   const boardEditor = useRef<{ flush(): Promise<void> }>(null), boardDirectory = useRef<HTMLDivElement>(null), newBoardButton = useRef<HTMLButtonElement>(null);
   const [compose, setCompose] = useState(false), [addFile, setAddFile] = useState<VaultSummary | null>(null);
@@ -104,7 +105,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   }, [store]);
   useEffect(() => { if (!vaultId && snapshot.catalog.vaults.length) setVaultId((snapshot.catalog.vaults.find(vault => vault.id === 'umeda-default') ?? snapshot.catalog.vaults[0]).id); }, [snapshot.catalog.vaults, vaultId]);
   useEffect(() => {
-    let alive = true; setBoardReady(false); setSelected(null); setBoardPath(''); setBoardToDelete(null); setAddFile(null); setCompose(false); setFocusCard(undefined);
+    let alive = true; setBoardReady(false); setSelected(null); setBoardPath(''); setBoardToDelete(null); setFileToDelete(null); setAddFile(null); setCompose(false); setFocusCard(undefined);
     if (vaultId) void store.preference(`active-whiteboard:${vaultId}`, '').then(path => { if (alive) { setBoardPath(path); setBoardReady(true); } }).catch(() => { if (alive) { setBoardReady(true); setNotice(t('readError')); } });
     return () => { alive = false; };
   }, [store, vaultId]);
@@ -200,6 +201,20 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       if (status === 409 || status === 404) void store.refresh().catch(() => {});
       throw error;
     }
+  };
+  const deleteSelectedFile = async (file: VaultSummary) => {
+    const current = store.getSnapshot();
+    if (!file.revision || current.pending.some(edit => edit.vaultId === vaultId && edit.path === file.path)) {
+      throw Object.assign(new Error('DOCUMENT_SYNC_REQUIRED'), { status: 423 });
+    }
+    try { await store.deleteFile(vaultId, file.path, file.revision); }
+    catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 409 || status === 404) void store.refresh().catch(() => {});
+      throw error;
+    }
+    if (selected?.path === file.path) setSelected(null);
+    setNotice(t('fileDeleted'));
   };
   const canManageBoards = snapshot.catalog.capabilities?.includes('vault-library-v1') === true;
   return <div ref={setShell} className="knowledge-shell knowledge-topbar-layout" data-view={view} data-kos-tier={layoutTier} data-reading={selected ? 'true' : undefined}>
@@ -297,15 +312,17 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {compose && (view === 'whiteboards' || view === 'cardLibrary' || view === 'graph') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
-    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={openEditMode} focusEditKey={openEditMode ? openEditNonce : 0} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} notice={setNotice} />}
+    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={openEditMode} focusEditKey={openEditMode ? openEditNonce : 0} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} onDelete={canManageBoards && selected.revision > 0 ? file => setFileToDelete(file) : undefined} notice={setNotice} />}
       {!selected.deleted && <div className="knowledge-reader-links">
         <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />
         {/\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}
         <CardLocations repository={repository} boards={boards} selected={selected} files={files} choose={(board, id) => { setSelected(null); setBoardPath(board.path); setFocusCard(id); setView('whiteboards'); }} />
+        <RelatedWorkItems key={`wl:${vaultId}:${selected.documentId ?? selected.path}`} store={store} vaultId={vaultId} selected={selected} />
       </div>}
     </aside>}
     </div>
     {boardToDelete && <DeleteWhiteboard name={displayTitle(boardToDelete)} deleteBoard={() => deleteBoard(boardToDelete)} onClose={() => setBoardToDelete(null)} />}
+    {fileToDelete && <DeleteFileDialog name={displayTitle(fileToDelete)} deleteFile={() => deleteSelectedFile(fileToDelete)} onClose={() => setFileToDelete(null)} />}
     {notice && <div className="toast" role="status">{notice}</div>}
   </div>;
 }
@@ -391,4 +408,27 @@ function CardLocations({ repository, boards, selected, files, choose }: { reposi
     return () => { alive = false; };
   }, [repository, boards, selected.path]);
   return <details className="card-locations"><summary>{t('cardLocations')}</summary>{failed && <p>{t('readError')}</p>}{!locations.length && !failed && <p>{t('noBoardLocations')}</p>}{locations.map(value => <button key={value.board.path} onClick={() => choose(value.board, value.id)}>{displayTitle(value.board)}</button>)}</details>;
+}
+function RelatedWorkItems({ store, vaultId, selected }: { store: LibraryModel; vaultId: string; selected: VaultSummary }) {
+  const [items, setItems] = useState<Array<{ id: string; kind: string; title: string; status: string }> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setItems(null);
+    void store.host.call<{ items?: Array<{ id: string; kind: string; title: string; status: string }> }>('workByKnowledge', {
+      vaultId,
+      ...(selected.documentId ? { documentId: selected.documentId } : {}),
+      path: selected.path,
+    }).then(reply => {
+      if (alive) setItems(Array.isArray(reply?.items) ? reply.items : []);
+    }).catch(() => {
+      if (alive) setItems(null);
+    });
+    return () => { alive = false; };
+  }, [store, vaultId, selected.documentId, selected.path]);
+  if (items === null) return null;
+  return <details className="card-locations" open={items.length > 0}>
+    <summary>{t('relatedWorkItems')}{items.length > 0 ? ` · ${items.length}` : ''}</summary>
+    {!items.length && <p>{t('noRelatedWorkItems')}</p>}
+    {items.map(entry => <button key={entry.id} type="button" onClick={() => void store.host.call('workOpen', { id: entry.id }).catch(() => {})}>{entry.title}</button>)}
+  </details>;
 }

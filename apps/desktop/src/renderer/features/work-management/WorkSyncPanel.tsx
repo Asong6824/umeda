@@ -88,24 +88,44 @@ export function WorkSyncBanner({ sync }: { sync: WorkSyncController }) {
           className="mt-3"
           onToggle={event => { if (event.currentTarget.open) loadConflict(conflict.request_id); }}
         >
-          <summary className="cursor-pointer py-2 text-[var(--text-primary)]">{conflict.summary}</summary>
+          <summary className="cursor-pointer py-2 text-[var(--text-primary)]">
+            <span>{conflict.summary}</span>
+            {conflict.error ? (
+              <span className="ml-2 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 font-mono text-11 text-[var(--text-tertiary)]">
+                {conflict.error}
+              </span>
+            ) : null}
+          </summary>
           <p className="my-2">{t('umedaWork.sync.explanation')}</p>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="my-2.5 flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void resolve(conflict.request_id, 'local')}>{t('umedaWork.sync.keepLocal')}</Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void resolve(conflict.request_id, 'remote')}>{t('umedaWork.sync.useRemote')}</Button>
+          </div>
+          <div className="grid gap-4 pb-2 md:grid-cols-2">
             {(['local', 'remote'] as const).map(side => (
-              <div key={side}>
-                <h3 className="mb-2 font-medium text-[var(--text-primary)]">{t(`umedaWork.sync.${side}Version`)}</h3>
-                {(details[conflict.request_id]?.[side] ?? []).map(value => (
-                  <section key={value.id} className="mb-3">
-                    <p>{value.title} · {t(`umedaWork.state.${value.status}`)}{value.progress ? ` · ${value.progress.percent}%` : ''}</p>
-                    <WorkMarkdown content={value.description} title={value.title} />
-                  </section>
-                ))}
+              <div key={side} className="min-w-0 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3">
+                <h3 className="mb-2 text-13 font-medium text-[var(--text-primary)]">{t(`umedaWork.sync.${side}Version`)}</h3>
+                <div className="max-h-48 overflow-y-auto pr-1">
+                  {(details[conflict.request_id]?.[side] ?? []).map(value => {
+                    const isTrashed = typeof value.deleted_at === 'number' && Number.isFinite(value.deleted_at);
+                    return (
+                      <section key={value.id} className="mb-3 last:mb-0">
+                        <p className="mb-1.5 flex flex-wrap items-center gap-1.5 text-13 text-[var(--text-primary)]">
+                          <span className={isTrashed ? 'line-through text-[var(--text-tertiary)]' : 'font-medium'}>{value.title}</span>
+                          <span className="text-[var(--text-secondary)]">· {t(`umedaWork.state.${value.status}`)}{value.progress ? ` · ${value.progress.percent}%` : ''}</span>
+                          {isTrashed && (
+                            <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 text-[var(--text-tertiary)]">
+                              {t('umedaWork.trash.parentTrashedBadge')}
+                            </span>
+                          )}
+                        </p>
+                        <WorkMarkdown content={value.description} title={value.title} />
+                      </section>
+                    );
+                  })}
+                </div>
               </div>
             ))}
-          </div>
-          <div className="my-3 flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={busy} onClick={() => void resolve(conflict.request_id, 'local')}>{t('umedaWork.sync.keepLocal')}</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => void resolve(conflict.request_id, 'remote')}>{t('umedaWork.sync.useRemote')}</Button>
           </div>
         </details>
       ))}

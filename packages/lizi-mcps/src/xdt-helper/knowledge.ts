@@ -7,7 +7,8 @@ export type KnowledgeRequest =
   | { operation: 'vaults' }
   | { operation: 'documents'; vault_id: string; path_prefix?: string; after_path?: string; limit?: number; query?: string }
   | { operation: 'read'; vault_id: string; path: string; offset?: number; limit?: number; expected_hash?: string }
-  | { operation: 'write'; vault_id: string; path: string; text: string; expected_hash: string | null };
+  | { operation: 'write'; vault_id: string; path: string; text: string; expected_hash: string | null }
+  | { operation: 'trash'; vault_id: string; path: string; expected_hash: string };
 export type KnowledgeCallback = (context: LiziMcpSessionContext, request: KnowledgeRequest) => Promise<Record<string, unknown>>;
 
 const vault_id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
@@ -53,4 +54,8 @@ export function registerKnowledgeTools(registry: XdtHelperToolRegistry, current:
     inputShape: { vault_id, path, text: z.string().max(2_000_000), expected_hash: hash.nullable().describe('更新必须传读取所得哈希；创建传 null，禁止覆盖已有文件。') },
     description: '创建或更新本机知识库 Markdown／纯文本用户内容，不能写入 Umeda 系统文件。更新须先读取完整正文并保留未知 frontmatter 与原内容；expected_hash 防止覆盖并发编辑，旧版由宿主保留。local_saved 仅表示本机已保存，现有同步服务稍后同步，不能声称手机已收到。冲突先重读；回执未知先核对哈希，不自动重写。',
     handler: args => call({ ...args, operation: 'write' }) });
+  registry.register({ name: 'trash_knowledge_document', category: 'knowledge',
+    inputShape: { vault_id, path, expected_hash: hash.describe('必须传读取所得的当前内容哈希，防止误删并发更新后的版本。') },
+    description: '按主人明确要求将知识库中的文档或书籍移入回收站（软删除，不永久删除，主人可随时在回收站恢复）。禁止删除 Umeda 系统文件；必须提供当前内容哈希且文档已同步。',
+    handler: args => call({ ...args, operation: 'trash' }) });
 }

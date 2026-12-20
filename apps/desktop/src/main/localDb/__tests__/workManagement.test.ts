@@ -249,4 +249,131 @@ describe('Umeda shared business progress', () => {
     expect(run({ operation: 'record', request_id: 'ui-create' }).record).toMatchObject({ actor: { kind: 'user' } });
     expect(db.prepare('SELECT count(*) n FROM sessions').get()).toEqual(count);
   });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：runWorkStore / umedaWork.execute 的软删（trashed）、回收站列表、
+   *   已删父项目在关联任务上暴露 trashed_parents、手动 purge（清理外键与悬空引用）以及 knowledge_links 反查。
+   * - 规则依据：Umeda 工作管理回收站与跨界关联设计。
+   * - 现有覆盖缺口：此前仅覆盖 create / update / list 正常态，未覆盖软删、父对象删除保留任务、purge 外键约束与知识关联。
+   * - 最小失败输入：删除项目后查任务 list/get、尝试 purge 活跃项、再 purge 已删项目。tier: unit。
+   */
+  it('supports trash soft-delete, keeps tasks with trashed parent markers, purges safely, and indexes knowledge links', () => {
+    run({ operation: 'create', request_id: 'c-proj', kind: 'project', title: 'Alpha Project' }, actor);
+    const project = (run({ operation: 'list', kind: 'project' }).items as Array<{ id: string; revision: number }>)[0];
+    run({
+      operation: 'create',
+      request_id: 'c-task',
+      kind: 'task',
+      title: 'Follow-up task',
+      project_ids: [project.id],
+      knowledge_links: [{ vault_id: 'notes', document_id: 'doc-1', path: 'cards/Note.md', title: 'Note' }],
+    });
+    const task = (run({ operation: 'list', kind: 'task' }).items as Array<{ id: string; revision: number }>)[0];
+
+    // Cross-boundary reverse lookup by knowledge document works for active work items.
+    const linked = run({ operation: 'list', knowledge_vault_id: 'notes', knowledge_document_id: 'doc-1' });
+    expect((linked.items as Array<{ id: string }>).map(v => v.id)).toEqual([task.id]);
+
+    // Refuses purging an active item directly.
+    expect(() => run({ operation: 'purge', request_id: 'p-active', item_ids: [project.id] })).toThrow('WORK_INVALID_INPUT');
+
+    // Moving the project to Trash hides it from active list, keeps the task active, and exposes trashed_parents.
+    run({ operation: 'update', request_id: 'trash-proj', summary: 'Trash project', changes: [{ id: project.id, expected_revision: project.revision, trashed: true }] });
+    expect((run({ operation: 'list', kind: 'project' }).items as unknown[])).toHaveLength(0);
+    expect((run({ operation: 'list', trashed: true }).items as Array<{ id: string }>).map(v => v.id)).toEqual([project.id]);
+    const activeTasks = run({ operation: 'list', kind: 'task' }).items as Array<{ id: string; trashed_parents?: Array<{ id: string; title: string }> }>;
+    expect(activeTasks).toHaveLength(1);
+    expect(activeTasks[0].trashed_parents).toEqual([expect.objectContaining({ id: project.id, title: 'Alpha Project' })]);
+    expect(get(task.id).trashed_parents).toEqual([expect.objectContaining({ id: project.id, title: 'Alpha Project' })]);
+
+    // Task can still be edited while its parent project is in Trash.
+    run({ operation: 'update', request_id: 'edit-task', summary: 'Update task', changes: [{ id: task.id, expected_revision: task.revision, status: 'doing' }] });
+
+    // Purging the trashed project removes it cleanly despite foreign keys and detaches dangling references on the task.
+    const purged = run({ operation: 'purge', request_id: 'p-proj', item_ids: [project.id] });
+    expect(purged.purged_ids).toEqual([project.id]);
+    expect((run({ operation: 'list', trashed: true }).items as unknown[])).toHaveLength(0);
+    const updatedTask = get(task.id).item as WorkItem;
+    expect(updatedTask.project_ids).toEqual([]);
+    expect(get(task.id).trashed_parents).toBeUndefined();
+  });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：runWorkStore / umedaWork.execute 支持 update.recorded_at 补录任意时间进展，
+   *   验证补录早于当前进度时不覆盖 item.progress、记录快照保留在 record/get、get 按有效时间倒序分页、
+   *   timeline 与 activity 按补录时间归档。
+   * - 规则依据：工作管理进展补录与时间轴一致性契约。
+   * - 现有覆盖缺口：此前所有记录均使用 input.now，未覆盖任意时间 recorded_at 与乱序补录。
+   * - 最小失败输入：先记录 12/15 40%、再补录 11/25 20% 与 12/18 60%，断言当前进度与排序。tier: unit。
+   */
+  it('supports backfilling progress at arbitrary recorded_at without clobbering newer completion', () => {
+    const tCreate = Date.UTC(2026, 11, 19, 10, 0);
+    const tNov25 = Date.UTC(2026, 10, 25, 18, 0);
+    const tDec10 = Date.UTC(2026, 11, 10, 12, 0);
+    const tDec15 = Date.UTC(2026, 11, 15, 12, 0);
+    const tNow = Date.UTC(2026, 11, 19, 12, 0);
+
+    let seq = 0;
+    const execAt = (request: WorkManagementRequest, now: number) =>
+      tx(db, { name: 'umedaWork.execute', args: { request, actor: { kind: 'user' }, created_id: `id-${++seq}`, now } }) as Record<string, unknown>;
+
+    const created = execAt({ operation: 'create', request_id: 'g-create', kind: 'goal', title: 'Landing' }, tCreate);
+    const goal = (created.items as WorkItem[])[0];
+
+    // Invalid recorded_at is rejected.
+    expect(() => execAt({
+      operation: 'update', request_id: 'bad-time', summary: 'Bad', recorded_at: 0,
+      changes: [{ id: goal.id, expected_revision: 1 }],
+    }, tNow)).toThrow('WORK_INVALID_INPUT');
+
+    // First backfill (Dec 10, 40%) sets current progress when previously empty.
+    execAt({
+      operation: 'update', request_id: 'bf-dec10', summary: 'Resume done', recorded_at: tDec10,
+      changes: [{ id: goal.id, expected_revision: 1, progress: { percent: 40, basis: 'Resume done' } }],
+    }, tNow);
+    expect((get(goal.id).item as WorkItem).progress).toEqual({ percent: 40, basis: 'Resume done', recorded_at: tDec10 });
+
+    // Newer backfill (Dec 15, 60%) advances current progress.
+    execAt({
+      operation: 'update', request_id: 'bf-dec15', summary: 'Onsite round', recorded_at: tDec15,
+      changes: [{ id: goal.id, expected_revision: 2, progress: { percent: 60, basis: 'Onsite round' } }],
+    }, tNow + 1000);
+    expect((get(goal.id).item as WorkItem).progress).toEqual({ percent: 60, basis: 'Onsite round', recorded_at: tDec15 });
+
+    // Older backfill (Nov 25, 20%) does NOT overwrite the newer 60% current progress,
+    // but stores the 20% snapshot on the record and sorts chronologically in history & timeline.
+    execAt({
+      operation: 'update', request_id: 'bf-nov25', summary: 'Portfolio draft', recorded_at: tNov25,
+      changes: [{ id: goal.id, expected_revision: 3, progress: { percent: 20, basis: 'Portfolio draft' } }],
+    }, tNow + 2000);
+    expect((get(goal.id).item as WorkItem).progress).toEqual({ percent: 60, basis: 'Onsite round', recorded_at: tDec15 });
+
+    const detail = get(goal.id);
+    const records = detail.records as Array<{ request_id: string; recorded_at?: number; progress?: { percent: number } }>;
+    // Chronological order: create (Dec 19) -> bf-dec15 (Dec 15) -> bf-dec10 (Dec 10) -> bf-nov25 (Nov 25)
+    expect(records.map(r => r.request_id)).toEqual(['g-create', 'bf-dec15', 'bf-dec10', 'bf-nov25']);
+    expect(records[3]).toMatchObject({ request_id: 'bf-nov25', recorded_at: tNov25, progress: { percent: 20 } });
+
+    const fullRecord = run({ operation: 'record', request_id: 'bf-nov25' }).record as {
+      recorded_at: number;
+      changes: Array<{ progress?: { percent: number; basis: string } }>;
+    };
+    expect(fullRecord.recorded_at).toBe(tNov25);
+    expect(fullRecord.changes[0].progress).toMatchObject({ percent: 20, basis: 'Portfolio draft' });
+
+    // Timeline window covering November includes both the backfilled event and the item created in December.
+    const novTimeline = execAt({ operation: 'timeline', since: Date.UTC(2026, 10, 1), until: Date.UTC(2026, 10, 30, 23, 59) }, tNow + 3000) as {
+      timeline: { items: Array<{ id: string }>; events: Array<{ created_at: number; recorded_at?: number }> };
+    };
+    expect(novTimeline.timeline.items.map(i => i.id)).toContain(goal.id);
+    expect(novTimeline.timeline.events).toEqual([expect.objectContaining({ created_at: tNov25, recorded_at: tNov25 })]);
+
+    // Activity query covering November returns the backfilled record at its recorded_at timestamp.
+    const novActivity = execAt({ operation: 'activity', since: Date.UTC(2026, 10, 1), until: Date.UTC(2026, 10, 30, 23, 59) }, tNow + 3000) as {
+      activity: { records: Array<{ created_at: number }> };
+    };
+    expect(novActivity.activity.records).toEqual([expect.objectContaining({ created_at: tNov25 })]);
+  });
 });

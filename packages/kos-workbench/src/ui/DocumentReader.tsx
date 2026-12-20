@@ -36,8 +36,8 @@ function resolveDocumentTier(explicit?: KosLayoutTier): KosLayoutTier {
   }
   return typeof window !== 'undefined' && window.innerWidth < 680 ? 'phone' : 'desktop';
 }
-export function DocumentReader({ store, vaultId, file, files, startEditing, focusEditKey = 0, initialLocation, onClose, onOpen, notice, embedded = false, layoutTier }: {
-  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; focusEditKey?: number; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; notice(message: string): void;
+export function DocumentReader({ store, vaultId, file, files, startEditing, focusEditKey = 0, initialLocation, onClose, onOpen, onDelete, notice, embedded = false, layoutTier }: {
+  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; focusEditKey?: number; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; onDelete?(file: VaultSummary): void; notice(message: string): void;
 }) {
   const effectiveTier = resolveDocumentTier(layoutTier);
   const [acceptedText, setAcceptedText] = useState<string | null>(null), [showChanges, setShowChanges] = useState(false);
@@ -373,6 +373,20 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
     if (editing && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       void save();
+      return;
+    }
+    if (isPdf && !editing && (event.metaKey || event.ctrlKey)) {
+      const currentZoom = readerState.zoom ?? 1;
+      if (event.key === '=' || event.key === '+') {
+        event.preventDefault();
+        handle.current?.setZoom?.(currentZoom * 1.15);
+      } else if (event.key === '-') {
+        event.preventDefault();
+        handle.current?.setZoom?.(currentZoom / 1.15);
+      } else if (event.key === '0') {
+        event.preventDefault();
+        handle.current?.setZoom?.(1);
+      }
     }
   };
   const supportsHistory = store.getSnapshot().catalog.capabilities?.includes('vault-library-v1');
@@ -391,6 +405,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
           {draft !== text && <button className="reader-save-subtle" disabled={busy || loading} onClick={() => void save()}>{t('save')}</button>}
           {supportsHistory && <button className="reader-save-subtle" aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}
         </>}
+        {onDelete && !opening && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" className="icon-button" disabled={busy} aria-label={t('moveToTrash')} title={t('moveToTrash')} onClick={() => onDelete(file)}><Icon name="trash" width={15} height={15} /></button>}
         {!embedded && <button className="icon-button" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" /></button>}
       </div>
     </header>
@@ -501,7 +516,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
         </div>
       </div>
     </div> : <>
-      <div className="reader-toolbar"><button aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}>{t('toc')}</button><button aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" />{t('readerSearch')}</button><button aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}>{t('annotations')} · {record.annotations.length}</button>{store.getSnapshot().catalog.capabilities?.includes('vault-library-v1') && <button aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}<span className="toolbar-spacer" /><button aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button><button aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button></div>
+      <div className="reader-toolbar"><button aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}>{t('toc')}</button><button aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" />{t('readerSearch')}</button><button aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}>{t('annotations')} · {record.annotations.length}</button>{store.getSnapshot().catalog.capabilities?.includes('vault-library-v1') && <button aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}<span className="toolbar-spacer" />{isPdf ? <><button type="button" aria-label={t('zoomOut')} disabled={opening || (readerState.zoom ?? 1) <= 0.5} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) / 1.15)}>−</button><button type="button" className="reader-zoom-reset" aria-label={t('resetZoom')} disabled={opening || Math.abs((readerState.zoom ?? 1) - 1) < 0.005} onClick={() => handle.current?.setZoom?.(1)}>{Math.round((readerState.zoom ?? 1) * 100)}%</button><button type="button" aria-label={t('zoomIn')} disabled={opening || (readerState.zoom ?? 1) >= 4} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) * 1.15)}>+</button></> : <><button aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button><button aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button></>}</div>
       <div className="reader-body">{panel && <aside className="reader-panel">{panel === 'history' && <VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); if (updated) onOpen(updated); }} />}{panel === 'toc' && readerState.toc.map(item => <button key={item.id} style={{ paddingInlineStart: `${12 + item.depth * 12}px` }} onClick={() => void handle.current?.goTo(item.target)}>{item.label}</button>)}{panel === 'search' && <><form onSubmit={event => { event.preventDefault(); void handle.current?.search(query).then(setResults); }}><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('readerSearch')} /><button>{t('search')}</button></form>{results.map(result => <button key={result.id} onClick={() => void handle.current?.goTo(result.location)}>{result.excerpt}</button>)}</>}{panel === 'notes' && <>{!record.annotations.length && <EmptyNote />}{record.annotations.map(annotation => <div className="annotation" key={annotation.id}>
         <button onClick={() => void handle.current?.goTo(isText ? `annotation:${annotation.id}` : annotation.location)}><small>{readingPositionLabel(annotation.positionLabel, annotation.location, annotation.anchor.format === 'pdf' ? annotation.anchor.page : undefined)}</small><blockquote>{annotation.text}</blockquote><p>{annotation.note}</p></button>
         <div className="annotation-actions"><button disabled={busy} onClick={() => void exportMark(annotation)}>{t('saveExcerpt')}</button><button disabled={busy} className="reader-agent-action" onClick={() => void askAgent(annotation, annotation.note)}><Icon name="spark" />{t('askReadingAgent')}</button>

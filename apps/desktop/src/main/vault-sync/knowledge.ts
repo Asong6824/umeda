@@ -49,6 +49,7 @@ export function createKnowledgeTools(getAccess: () => Access | null): KnowledgeC
       const disk = new VaultFolder(vault.directory, path.join(vaultReplicaRoot(access.userData, access.baseUrl, vault.id), 'history'));
       let result: Record<string, unknown>;
       if (request.operation === 'documents') result = await documents(access, vault, disk, request);
+      else if (request.operation === 'trash') throw new KnowledgeError('KNOWLEDGE_UNAVAILABLE');
       else {
         checkPath(request.path);
         if (!textPath(request.path)) throw new KnowledgeError('KNOWLEDGE_UNSUPPORTED_FORMAT');

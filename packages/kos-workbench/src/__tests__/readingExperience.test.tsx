@@ -15,6 +15,7 @@ import type { ReaderAdapterHandle, ReaderAdapterMount } from '../reader/model';
 import { summaryFromText } from '../documents';
 import { setLocale } from '../messages';
 import { DocumentReader } from '../ui/DocumentReader';
+import { PdfReaderAdapter } from '../reader/adapters/pdf-adapter';
 import { KnowledgeApp } from '../ui/KnowledgeApp';
 import { LiveMarkdownEditor } from '../ui/LiveMarkdownEditor';
 import { BookshelfApp } from '../ui/BookshelfApp';
@@ -23,6 +24,12 @@ import { HybridWhiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import type { DashboardWorkSource } from '../dashboard/work';
 import { MoveDocument } from '../ui/LibraryTools';
 
+const pdfJsMock = vi.hoisted(() => ({
+  getDocument: vi.fn(),
+  GlobalWorkerOptions: { workerSrc: '' },
+  TextLayer: class { async render() {} },
+}));
+vi.mock('pdfjs-dist', () => pdfJsMock);
 const reader = vi.hoisted(() => ({ mount: vi.fn() }));
 vi.mock('../reader/load', () => ({ loadReaders: async () => ({
   PdfReaderAdapter: class { mount(input: unknown) { return reader.mount(input); } },
@@ -733,4 +740,113 @@ it('keeps the stage and engine stable when saving a dropped card updates the boa
   await act(async () => { editCardBtn!.click(); });
   expect(openSpy).toHaveBeenCalledWith(cardDoc, undefined, true);
   expect(container.querySelector('.hybrid-card-editor-wrap')).toBeNull();
+});
+
+// 测试价值
+// - 生产入口与可观察结果：DocumentReader 挂载真实 PdfReaderAdapter 后，在 .reader-document 触发
+//   macOS 触控板双指捏合（wheel + ctrlKey）、WebKit gesturechange、工具栏缩放与重置按钮，用户可见
+//   PDF 页面容器宽度立即平滑缩放（不闪白）、防抖后按新缩放倍率重绘高清 canvas、工具栏百分比同步更新，
+//   普通滚轮不触发缩放且保持默认滚动。
+// - Bug／规则依据：PDF 阅读页先前未监听触控板双指捏合事件且缺少缩放状态，导致 Mac 触控板双指无法缩放。
+// - 现有覆盖缺口：先前测试用空 stub 替换 PdfReaderAdapter，从未在真实适配器上验证 PDF 缩放与重绘链路。
+// - 最小失败输入：一份单页 PDF 挂载后，向 .reader-document 派发 ctrlKey=true 的 WheelEvent。
+// - tier：unit；jsdom 内挂载真实 DocumentReader 与 PdfReaderAdapter，仅内存 stub pdfjs-dist 与 canvas context。
+it('supports macOS trackpad pinch-to-zoom, WebKit gesture zoom and toolbar zoom controls in PDF reader', async () => {
+  const renderCalls: Array<{ width: number; height: number; scale: number }> = [];
+  const fakePage = {
+    getViewport: ({ scale }: { scale: number }) => ({ width: 500 * scale, height: 700 * scale, scale }),
+    getTextContent: vi.fn(async () => ({ items: [{ str: 'PDF 正文' }] })),
+    render: vi.fn(({ viewport }: { viewport: { width: number; height: number; scale: number } }) => {
+      renderCalls.push({ width: viewport.width, height: viewport.height, scale: viewport.scale });
+      return { promise: Promise.resolve(), cancel: vi.fn() };
+    }),
+  };
+  pdfJsMock.getDocument.mockReturnValue({
+    promise: Promise.resolve({
+      numPages: 1,
+      getPage: vi.fn(async () => fakePage),
+      getOutline: vi.fn(async () => null),
+      destroy: vi.fn(async () => {}),
+    }),
+    destroy: vi.fn(async () => {}),
+  });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+  const clientWidthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get() { return (this as HTMLElement).classList.contains('reader-document') ? 840 : 0; },
+  });
+
+  reader.mount.mockImplementationOnce((input: ReaderAdapterMount) => {
+    const adapter = new PdfReaderAdapter({ vault: { readBinary: async () => new ArrayBuffer(8) } }, { path: 'paper.pdf' });
+    return adapter.mount(input);
+  });
+
+  try {
+    await openReader(file('paper.pdf'));
+    await act(async () => {
+      for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector('.reader-loading')).toBeNull();
+    const scroller = container.querySelector<HTMLElement>('.reader-document')!;
+    const pageShell = container.querySelector<HTMLElement>('.kos-reader-pdf-page')!;
+    expect(pageShell).not.toBeNull();
+    expect(pageShell.style.width).toBe('800px');
+    expect(container.querySelector('.reader-zoom-reset')?.textContent).toBe('100%');
+    expect(renderCalls).toHaveLength(1);
+
+    // 1. Plain two-finger scroll must not zoom or prevent native scrolling.
+    const scrollWheel = new WheelEvent('wheel', { deltaY: 40, ctrlKey: false, bubbles: true, cancelable: true });
+    await act(async () => { scroller.dispatchEvent(scrollWheel); });
+    expect(scrollWheel.defaultPrevented).toBe(false);
+    expect(pageShell.style.width).toBe('800px');
+
+    // 2. macOS trackpad pinch-out (wheel + ctrlKey) zooms immediately without blanking canvas.
+    const pinchOut = new WheelEvent('wheel', { deltaY: -40, ctrlKey: true, clientX: 300, clientY: 200, bubbles: true, cancelable: true });
+    await act(async () => { scroller.dispatchEvent(pinchOut); });
+    expect(pinchOut.defaultPrevented).toBe(true);
+    const zoomedWidth = Number.parseFloat(pageShell.style.width);
+    expect(zoomedWidth).toBeGreaterThan(1000);
+    expect(pageShell.querySelector<HTMLCanvasElement>('.kos-reader-pdf-canvas')?.hidden).toBe(false);
+    expect(container.querySelector('.reader-zoom-reset')?.textContent).not.toBe('100%');
+    // Debounced crisp re-render has not fired yet during active pinch.
+    expect(renderCalls).toHaveLength(1);
+
+    // After pinch settles, PDF.js re-renders at the zoomed scale.
+    await act(async () => { vi.advanceTimersByTime(160); });
+    expect(renderCalls).toHaveLength(2);
+    expect(renderCalls[1].width).toBeCloseTo(zoomedWidth, 0);
+
+    // 3. WebKit trackpad gesturestart/gesturechange zooms out proportionally.
+    const gStart = new Event('gesturestart', { bubbles: true, cancelable: true });
+    const gChange = Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { scale: 0.5, clientX: 300, clientY: 200 });
+    await act(async () => { scroller.dispatchEvent(gStart); scroller.dispatchEvent(gChange); });
+    expect(gStart.defaultPrevented).toBe(true);
+    expect(gChange.defaultPrevented).toBe(true);
+    expect(Number.parseFloat(pageShell.style.width)).toBeLessThan(zoomedWidth);
+
+    // 4. Toolbar zoom reset restores 100% (800px) and zoom bounds clamp to [50%, 400%].
+    const resetBtn = container.querySelector<HTMLButtonElement>('.reader-zoom-reset')!;
+    await act(async () => { resetBtn.click(); });
+    expect(pageShell.style.width).toBe('800px');
+    expect(resetBtn.textContent).toBe('100%');
+
+    const zoomInBtn = container.querySelector<HTMLButtonElement>('button[aria-label="放大"]')!;
+    for (let i = 0; i < 15; i += 1) await act(async () => { zoomInBtn.click(); });
+    expect(resetBtn.textContent).toBe('400%');
+    expect(pageShell.style.width).toBe('3200px');
+    expect(zoomInBtn.disabled).toBe(true);
+
+    const zoomOutBtn = container.querySelector<HTMLButtonElement>('button[aria-label="缩小"]')!;
+    for (let i = 0; i < 20; i += 1) await act(async () => { zoomOutBtn.click(); });
+    expect(resetBtn.textContent).toBe('50%');
+    expect(pageShell.style.width).toBe('400px');
+    expect(zoomOutBtn.disabled).toBe(true);
+  } finally {
+    getContextSpy.mockRestore();
+    if (clientWidthDescriptor) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidthDescriptor);
+    else Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+  }
 });

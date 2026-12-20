@@ -22,6 +22,7 @@ interface PdfRenderTask {
 interface PdfViewport {
   width: number;
   height: number;
+  scale?: number;
   [key: string]: unknown;
 }
 
@@ -63,6 +64,7 @@ interface PdfPageView {
   renderPromise: Promise<void> | null;
   renderVersion: number;
   rendered: boolean;
+  renderedWidth: number | null;
 }
 
 interface PdfTextContent { items?: Array<{ str?: string }> }
@@ -70,6 +72,11 @@ interface PdfTextContent { items?: Array<{ str?: string }> }
 const RENDER_BEHIND = 2;
 const RENDER_AHEAD = 3;
 const KEEP_DISTANCE = 5;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
+const MAX_FIT_WIDTH = 1000;
+const MAX_CANVAS_PIXELS = 8_000_000;
+const ZOOM_RERENDER_DELAY_MS = 140;
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
   const result = document.createElement(tag);
@@ -123,33 +130,52 @@ export class PdfReaderAdapter implements ReaderAdapter {
         renderPromise: null,
         renderVersion: 0,
         rendered: false,
+        renderedWidth: null,
       });
     }
     input.container.append(stage);
 
     let pageNumber = initialPage;
+    let zoom = 1;
     let closed = false;
     let toc: ReaderTocItem[] = [];
     let observedWidth = 0;
     let scrollFrame: number | null = null;
     let resizeFrame: number | null = null;
+    let zoomRerenderTimer: ReturnType<typeof setTimeout> | null = null;
     let positionedTop: number | null = null;
     let annotations = input.annotations ?? [];
     const pageText = new Map<number, string>();
 
-    const availableWidth = () => Math.max(120, scroller.clientWidth - 40);
-    const viewportFor = (page: PdfPage) => {
+    const clampZoom = (value: number) => {
+      if (!Number.isFinite(value)) return zoom;
+      return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 1000) / 1000));
+    };
+    const baseWidth = () => Math.min(MAX_FIT_WIDTH, Math.max(120, scroller.clientWidth - 40));
+    const targetWidth = () => baseWidth() * zoom;
+    const viewportFor = (page: PdfPage, renderBaseWidth = baseWidth(), renderZoom = zoom) => {
       const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(2.2, availableWidth() / base.width);
+      const width = renderBaseWidth * renderZoom;
+      const scale = Math.max(0.1, width / Math.max(1, base.width));
       return { base, viewport: page.getViewport({ scale }) };
     };
     const layoutView = (view: PdfPageView) => {
-      const width = availableWidth();
+      const width = targetWidth();
       const height = width / view.aspectRatio;
       view.shell.style.width = `${width}px`;
       view.shell.style.height = `${height}px`;
-      view.textLayer.style.width = `${width}px`;
-      view.textLayer.style.height = `${height}px`;
+      if (!view.canvas.hidden) {
+        view.canvas.style.width = `${width}px`;
+        view.canvas.style.height = `${height}px`;
+      }
+      if (view.renderedWidth !== null && Math.abs(view.renderedWidth - width) > 0.5) {
+        const ratio = width / view.renderedWidth;
+        view.textLayer.style.transform = `scale(${ratio})`;
+      } else {
+        view.textLayer.style.width = `${width}px`;
+        view.textLayer.style.height = `${height}px`;
+        view.textLayer.style.transform = '';
+      }
     };
     const layoutViews = () => pageViews.forEach(layoutView);
 
@@ -160,6 +186,7 @@ export class PdfReaderAdapter implements ReaderAdapter {
       canPrevious: pageNumber > 1,
       canNext: pageNumber < pdf.numPages,
       toc,
+      zoom,
     });
 
     const renderAnnotations = (view: PdfPageView) => {
@@ -189,10 +216,13 @@ export class PdfReaderAdapter implements ReaderAdapter {
       return text;
     };
 
-    const renderText = async (view: PdfPageView, page: PdfPage, viewport: PdfViewport) => {
-      view.textLayer.replaceChildren();
-      const textContent = await page.getTextContent() as PdfTextContent;
+    const renderText = async (view: PdfPageView, textContent: PdfTextContent, viewport: PdfViewport, version: number) => {
+      if (closed || version !== view.renderVersion) return;
       pageText.set(view.pageNumber, (textContent.items ?? []).map((item) => item.str ?? '').join(' ').replace(/\s+/g, ' ').trim());
+      view.textLayer.replaceChildren();
+      const scaleFactor = typeof viewport.scale === 'number' && viewport.scale > 0 ? viewport.scale : 1;
+      view.textLayer.style.setProperty('--scale-factor', String(scaleFactor));
+      view.textLayer.style.setProperty('--total-scale-factor', String(scaleFactor));
       if (pdfjs.TextLayer) {
         const layer = new pdfjs.TextLayer({ textContentSource: textContent, container: view.textLayer, viewport });
         await layer.render();
@@ -210,45 +240,86 @@ export class PdfReaderAdapter implements ReaderAdapter {
       view.renderTask = null;
       view.renderPromise = null;
       view.rendered = false;
+      view.renderedWidth = null;
       view.canvas.hidden = true;
       view.canvas.width = 1;
       view.canvas.height = 1;
       view.canvas.style.width = '';
       view.canvas.style.height = '';
+      view.textLayer.style.transform = '';
       view.textLayer.replaceChildren();
       view.annotationLayer.replaceChildren();
     };
 
-    const renderView = (view: PdfPageView): Promise<void> => {
-      if (closed || view.rendered) return Promise.resolve();
-      if (view.renderPromise) return view.renderPromise;
+    const renderView = (view: PdfPageView, force = false): Promise<void> => {
+      if (closed) return Promise.resolve();
+      const desiredWidth = targetWidth();
+      const upToDate = view.rendered && view.renderedWidth !== null && Math.abs(view.renderedWidth - desiredWidth) <= 1;
+      if (!force && upToDate) return Promise.resolve();
+      if (!force && view.renderPromise) return view.renderPromise;
+      if (force) {
+        // Cancel an outdated in-flight render without blanking the currently visible page.
+        view.renderTask?.cancel();
+        view.renderTask = null;
+        view.renderPromise = null;
+      }
       const version = ++view.renderVersion;
+      const renderZoom = zoom;
+      const renderBaseWidth = baseWidth();
       view.renderPromise = (async () => {
         const page = await pdf.getPage(view.pageNumber);
         if (closed || version !== view.renderVersion) return;
-        const { base, viewport } = viewportFor(page);
+        const { base, viewport } = viewportFor(page, renderBaseWidth, renderZoom);
         view.aspectRatio = base.width / base.height;
-        view.shell.style.width = `${viewport.width}px`;
-        view.shell.style.height = `${viewport.height}px`;
-        view.textLayer.style.width = `${viewport.width}px`;
-        view.textLayer.style.height = `${viewport.height}px`;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        view.canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio));
-        view.canvas.height = Math.max(1, Math.floor(viewport.height * pixelRatio));
-        view.canvas.style.width = `${viewport.width}px`;
-        view.canvas.style.height = `${viewport.height}px`;
-        view.canvas.hidden = false;
-        const context = view.canvas.getContext('2d');
+        const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+        const area = Math.max(1, viewport.width * viewport.height);
+        const budgetRatio = Math.sqrt(MAX_CANVAS_PIXELS / area);
+        const pixelRatio = Math.max(0.25, Math.min(rawDpr, budgetRatio));
+
+        const nextCanvas = view.rendered ? element('canvas', 'kos-reader-pdf-canvas') : view.canvas;
+        nextCanvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio));
+        nextCanvas.height = Math.max(1, Math.floor(viewport.height * pixelRatio));
+        nextCanvas.style.width = `${viewport.width}px`;
+        nextCanvas.style.height = `${viewport.height}px`;
+        nextCanvas.hidden = false;
+        const context = nextCanvas.getContext('2d');
         if (!context) throw new Error('无法创建 PDF Canvas。');
+        const textPromise = page.getTextContent() as Promise<PdfTextContent>;
         const renderTask = page.render({
           canvasContext: context,
           viewport,
           transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0],
         });
         view.renderTask = renderTask;
-        await Promise.all([renderTask.promise, renderText(view, page, viewport)]);
+        if (!view.rendered) {
+          view.shell.style.width = `${viewport.width}px`;
+          view.shell.style.height = `${viewport.height}px`;
+          view.textLayer.style.width = `${viewport.width}px`;
+          view.textLayer.style.height = `${viewport.height}px`;
+          view.textLayer.style.transform = '';
+        }
+        const [, textContent] = await Promise.all([renderTask.promise, textPromise]);
+        if (closed || version !== view.renderVersion) {
+          if (nextCanvas !== view.canvas) {
+            nextCanvas.width = 1;
+            nextCanvas.height = 1;
+          }
+          return;
+        }
+        if (nextCanvas !== view.canvas) {
+          const prevCanvas = view.canvas;
+          prevCanvas.replaceWith(nextCanvas);
+          prevCanvas.width = 1;
+          prevCanvas.height = 1;
+          view.canvas = nextCanvas;
+        }
+        view.rendered = true;
+        await renderText(view, textContent, viewport, version);
         if (!closed && version === view.renderVersion) {
-          view.rendered = true;
+          view.renderedWidth = viewport.width;
+          view.textLayer.style.width = `${viewport.width}px`;
+          view.textLayer.style.height = `${viewport.height}px`;
+          layoutView(view);
           renderAnnotations(view);
         }
       })().catch((error: unknown) => {
@@ -387,6 +458,102 @@ export class PdfReaderAdapter implements ReaderAdapter {
       setCurrentPage(target);
     };
 
+    const findAnchorView = (clientY: number) => {
+      let nearest = pageViews[pageNumber - 1] ?? pageViews[0];
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const view of pageViews) {
+        const { top, bottom } = view.shell.getBoundingClientRect();
+        if (clientY >= top && clientY < bottom) return view;
+        const distance = Math.min(Math.abs(clientY - top), Math.abs(clientY - bottom));
+        if (distance < nearestDistance) {
+          nearest = view;
+          nearestDistance = distance;
+        }
+      }
+      return nearest;
+    };
+
+    const scheduleZoomRerender = (immediate: boolean) => {
+      if (zoomRerenderTimer !== null) {
+        clearTimeout(zoomRerenderTimer);
+        zoomRerenderTimer = null;
+      }
+      const flush = () => {
+        zoomRerenderTimer = null;
+        if (closed || !stage.isConnected) return;
+        const first = Math.max(1, pageNumber - RENDER_BEHIND);
+        const last = Math.min(pdf.numPages, pageNumber + RENDER_AHEAD);
+        for (let page = first; page <= last; page += 1) {
+          void renderView(pageViews[page - 1], true).catch(() => undefined);
+        }
+      };
+      if (immediate) flush();
+      else zoomRerenderTimer = setTimeout(flush, ZOOM_RERENDER_DELAY_MS);
+    };
+
+    const applyZoom = (nextValue: number, focalX?: number, focalY?: number, immediateRerender = false) => {
+      if (closed || !stage.isConnected) return;
+      const nextZoom = clampZoom(nextValue);
+      if (Math.abs(nextZoom - zoom) < 0.0005) return;
+
+      const scrollerRect = scroller.getBoundingClientRect();
+      const hasViewport = scrollerRect.width > 0 && scrollerRect.height > 0;
+      const clientX = focalX ?? (scrollerRect.left + scrollerRect.width / 2);
+      const clientY = focalY ?? (scrollerRect.top + scrollerRect.height / 2);
+      const anchorView = hasViewport ? findAnchorView(clientY) : null;
+      const beforeRect = anchorView?.shell.getBoundingClientRect() ?? null;
+      const canAnchor = Boolean(
+        anchorView && beforeRect && beforeRect.width > 0 && beforeRect.height > 0,
+      );
+      const relX = canAnchor ? (clientX - beforeRect!.left) / beforeRect!.width : 0.5;
+      const relY = canAnchor ? (clientY - beforeRect!.top) / beforeRect!.height : 0;
+
+      zoom = nextZoom;
+      layoutViews();
+
+      if (canAnchor && anchorView) {
+        const afterRect = anchorView.shell.getBoundingClientRect();
+        if (afterRect.width > 0 && afterRect.height > 0) {
+          const targetX = afterRect.left + relX * afterRect.width;
+          const targetY = afterRect.top + relY * afterRect.height;
+          scroller.scrollLeft += targetX - clientX;
+          scroller.scrollTop += targetY - clientY;
+          positionedTop = scroller.scrollTop;
+        }
+      }
+
+      emit();
+      scheduleZoomRerender(immediateRerender);
+    };
+
+    // macOS trackpad two-finger pinch fires WheelEvent with ctrlKey=true in Chromium/Electron;
+    // Cmd/Ctrl + wheel also zooms cleanly around the pointer.
+    const onWheel = (event: WheelEvent) => {
+      if (event.defaultPrevented || (!event.ctrlKey && !event.metaKey) || event.deltaY === 0) return;
+      event.preventDefault();
+      const unitScale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? (scroller.clientHeight || 400) : 1;
+      const dy = Math.max(-80, Math.min(80, event.deltaY * unitScale));
+      const sensitivity = event.ctrlKey && event.deltaMode === 0 ? 0.01 : 0.0025;
+      applyZoom(zoom * Math.exp(-dy * sensitivity), event.clientX, event.clientY, false);
+    };
+
+    // WebKit/Safari trackpad & touch pinch fallback (no-op on Chromium).
+    let gestureStartZoom = 1;
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureStartZoom = zoom;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const ge = event as Event & { scale?: number; clientX?: number; clientY?: number };
+      if (typeof ge.scale !== 'number' || !Number.isFinite(ge.scale) || ge.scale <= 0) return;
+      applyZoom(gestureStartZoom * ge.scale, ge.clientX, ge.clientY, false);
+    };
+    const onGestureEnd = (event: Event) => {
+      event.preventDefault();
+      scheduleZoomRerender(true);
+    };
+
     const resizeObserver = new ResizeObserver(() => {
       const width = scroller.clientWidth;
       if (closed || !stage.isConnected || width <= 0 || Math.abs(width - observedWidth) < 1 || resizeFrame !== null) return;
@@ -394,22 +561,51 @@ export class PdfReaderAdapter implements ReaderAdapter {
         resizeFrame = null;
         if (closed || !stage.isConnected) return;
         observedWidth = scroller.clientWidth;
-        for (const view of pageViews) clearView(view);
         layoutViews();
         positionPage(pageNumber);
-        renderWindow();
+        for (const view of pageViews) {
+          if (Math.abs(view.pageNumber - pageNumber) > KEEP_DISTANCE) clearView(view);
+        }
+        scheduleZoomRerender(true);
       });
     });
 
+    const detachListeners = () => {
+      resizeObserver.disconnect();
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('wheel', onWheel);
+      scroller.removeEventListener('gesturestart', onGestureStart);
+      scroller.removeEventListener('gesturechange', onGestureChange);
+      scroller.removeEventListener('gestureend', onGestureEnd);
+      input.container.ownerDocument.removeEventListener('selectionchange', onSelectionChange);
+      if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
+      if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame);
+      if (zoomRerenderTimer !== null) clearTimeout(zoomRerenderTimer);
+    };
+
     layoutViews();
-    toc = await buildOutline().catch(() => []);
     observedWidth = scroller.clientWidth;
-    await renderView(pageViews[pageNumber - 1]);
-    positionPage(pageNumber);
-    emit();
-    renderWindow();
     resizeObserver.observe(scroller);
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('wheel', onWheel, { passive: false });
+    scroller.addEventListener('gesturestart', onGestureStart, { passive: false });
+    scroller.addEventListener('gesturechange', onGestureChange, { passive: false });
+    scroller.addEventListener('gestureend', onGestureEnd, { passive: false });
+    try {
+      toc = await buildOutline().catch(() => []);
+      await renderView(pageViews[pageNumber - 1]);
+      positionPage(pageNumber);
+      emit();
+      renderWindow();
+    } catch (error) {
+      closed = true;
+      detachListeners();
+      for (const view of pageViews) clearView(view);
+      input.container.replaceChildren();
+      await pdf.destroy();
+      await loadingTask.destroy?.();
+      throw error;
+    }
 
     return {
       previous: () => scrollToPage(pageNumber - 1),
@@ -439,13 +635,12 @@ export class PdfReaderAdapter implements ReaderAdapter {
         positionLabel: `第 ${pageNumber} 页`,
         text: readerContextText(await textForPage(pageNumber)),
       }),
+      setZoom: (nextZoom) => {
+        applyZoom(nextZoom, undefined, undefined, true);
+      },
       close: async () => {
         closed = true;
-        resizeObserver.disconnect();
-        scroller.removeEventListener('scroll', onScroll);
-        input.container.ownerDocument.removeEventListener('selectionchange', onSelectionChange);
-        if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
-        if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame);
+        detachListeners();
         input.onSelection(null);
         for (const view of pageViews) clearView(view);
         input.container.replaceChildren();

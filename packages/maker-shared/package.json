@@ -11,6 +11,7 @@
     "./work-replication": "./src/workReplication.ts",
     "./work-store": "./src/workStore.ts",
     "./work-management": "./src/workManagement.ts",
+    "./creation-studio": "./src/creationStudio.ts",
     ".": "./src/index.ts",
     "./model-route": "./src/modelRoute.ts",
     "./agent-capabilities": "./src/agentCapabilities.ts",

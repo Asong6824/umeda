@@ -5,7 +5,7 @@ import { displayTitle } from '../documents';
 import { isSystemPath } from '../library/paths';
 import { t, tf } from '../messages';
 import { Icon } from './Icons';
-import { MoveDocument, LibrarySpace } from './LibraryTools';
+import { MoveDocument, LibrarySpace, DeleteFileDialog } from './LibraryTools';
 import { indexBook } from '../reader/indexing';
 import { WEB_CLIP_PREFIX, WEB_CLIP_TEXT_LIMIT, webClipFromClipboard, type WebClip } from '../library/webClip';
 import { CARD_KIND_LABEL, type Card } from '../cards/model';
@@ -25,7 +25,7 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
   const [pastedClip, setPastedClip] = useState<WebClip | null>(null);
   const [clipNotice, setClipNotice] = useState(''), [clipError, setClipError] = useState(''), [clipSaving, setClipSaving] = useState(false);
   const clipLock = useRef(false), importButton = useRef<HTMLButtonElement>(null);
-  const [moving, setMoving] = useState<VaultSummary | null>(null), [space, setSpace] = useState(false);
+  const [moving, setMoving] = useState<VaultSummary | null>(null), [deleting, setDeleting] = useState<VaultSummary | null>(null), [space, setSpace] = useState(false);
   const [placing, setPlacing] = useState<VaultSummary | null>(null);
   const indexing = useRef<AbortController | null>(null), mounted = useRef(true);
   const [bookJob, setBookJob] = useState<{ title: string; count: number } | null>(null);
@@ -120,12 +120,25 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
           {!!boards.length && onPlace && <button onClick={() => setPlacing(file)}>{t('addToBoard')}</button>}
           {/\.(pdf|epub)$/i.test(file.path) && (book?.complete ? <small>{book.bytes ? t('bookIndexed') : t('bookNoText')}</small> : <button disabled={!!bookJob || file.size > 32 * 1024 * 1024} onClick={() => void extract(file)}>{book?.count ? t('resumeIndexing') : t('indexBook')}</button>)}
           <button disabled={busy} onClick={() => void act(() => job && status !== 'error' ? store.cancelOffline(vaultId, job.path) : store.pinOffline(vaultId, file.path))}>{job && status !== 'error' ? t('unpinOffline') : status === 'error' ? t('retry') : t('keepOffline')}</button>
-          {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setMoving(file)}>{t('moveDocument')}</button>}</div></details>}
+          {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setMoving(file)}>{t('moveDocument')}</button>}
+          {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setDeleting(file)}>{t('moveToTrash')}</button>}</div></details>}
       </div>;
     })}
     {!filtered.length && !searching && <p className="empty">{t(snapshot.loading ? 'loading' : query ? 'noSearchResult' : inbox ? 'inboxEmpty' : 'empty')}</p>}
     {pages > 1 && <div className="pagination"><button aria-label={t('previousPage')} disabled={current <= 1} onClick={() => setPage(current - 1)}>←</button><span>{current} / {pages}</span><button aria-label={t('nextPage')} disabled={current >= pages} onClick={() => setPage(current + 1)}>→</button></div>}
     {moving && <MoveDocument store={store} vaultId={vaultId} file={moving} onClose={() => setMoving(null)} />}
+    {deleting && <DeleteFileDialog name={displayTitle(deleting)} deleteFile={async () => {
+      const current = store.getSnapshot();
+      if (!deleting.revision || current.pending.some(edit => edit.vaultId === vaultId && edit.path === deleting.path)) {
+        throw Object.assign(new Error('DOCUMENT_SYNC_REQUIRED'), { status: 423 });
+      }
+      try { await store.deleteFile(vaultId, deleting.path, deleting.revision); }
+      catch (failure) {
+        const status = (failure as { status?: number })?.status;
+        if (status === 409 || status === 404) void store.refresh().catch(() => {});
+        throw failure;
+      }
+    }} onClose={() => setDeleting(null)} />}
     {placing && onPlace && <BoardPicker boards={boards} close={() => setPlacing(null)} place={board => { setPlacing(null); onPlace(placing, board); }} />}
     {space && <LibrarySpace store={store} onClose={() => setSpace(false)} />}
   </section>;

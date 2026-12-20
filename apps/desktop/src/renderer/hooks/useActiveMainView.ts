@@ -91,6 +91,7 @@ export function useActiveMainView() {
     location.pathname === '/apps' ||
     location.pathname.startsWith('/apps/') ||
     location.pathname === '/work' ||
+    location.pathname === '/creation' ||
     location.pathname === '/workbench' ||
     location.pathname === '/kos' ||
     location.pathname === '/bookshelf';

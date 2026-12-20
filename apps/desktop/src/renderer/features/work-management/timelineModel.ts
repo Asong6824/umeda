@@ -276,7 +276,8 @@ export function buildWorkTimeline(input: {
 
   // Only work inside the active window becomes a row; context projects/goals are kept for titles.
   const inWindow = (item: WorkTimelineItem): boolean =>
-    item.created_at <= now && (item.updated_at >= since || !isFinishedWork(item.status));
+    (item.created_at <= now && (item.updated_at >= since || !isFinishedWork(item.status)))
+    || (eventsByItem.get(item.id)?.length ?? 0) > 0;
 
   const primaryProjectOf = (item: WorkTimelineItem): WorkTimelineItem | undefined => {
     if (item.kind === 'project') return item;
@@ -330,15 +331,20 @@ export function buildWorkTimeline(input: {
     : 0;
   const end = Math.max(defaultEnd, Number.isFinite(anchorEnd) ? anchorEnd : 0);
   const allWindowCandidates = windowItemsByKind;
-  const earliest = allWindowCandidates.length ? allWindowCandidates[0].created_at : now - (DEFAULT_WINDOW_DAYS - 1) * DAY;
+  const earliestEvent = timeline.events.reduce((min, event) => Math.min(min, event.created_at), Infinity);
+  const earliestItem = allWindowCandidates.length ? allWindowCandidates[0].created_at : now - (DEFAULT_WINDOW_DAYS - 1) * DAY;
+  const earliest = Math.min(earliestItem, earliestEvent);
   const start = scale === 'month'
     ? startOfDay(Math.min(earliest, now - (DEFAULT_WINDOW_DAYS - 1) * DAY))
     : since;
 
   const rowOf = (item: WorkTimelineItem, extra?: { childCount?: number; collapsed?: boolean }): WorkTimelineRow => {
     const project = primaryProjectOf(item);
-    const rowStart = item.created_at;
-    const rowEnd = isFinishedWork(item.status) ? item.updated_at : now;
+    const itemEvents = eventsByItem.get(item.id) ?? [];
+    const earliestItemEvent = itemEvents.length ? itemEvents[0].created_at : item.created_at;
+    const latestItemEvent = itemEvents.length ? itemEvents[itemEvents.length - 1].created_at : item.updated_at;
+    const rowStart = Math.min(item.created_at, earliestItemEvent);
+    const rowEnd = isFinishedWork(item.status) ? Math.max(item.updated_at, latestItemEvent) : Math.max(now, latestItemEvent);
     const slot = project
       ? workProjectPaletteSlot(project.id, projectSlotMap)
       : item.kind === 'goal'
@@ -353,7 +359,7 @@ export function buildWorkTimeline(input: {
       end: rowEnd,
       barVisible: rowEnd >= start,
       sameDayFinished: isFinishedWork(item.status) && startOfDay(rowStart) === startOfDay(rowEnd),
-      events: eventsByItem.get(item.id) ?? [],
+      events: itemEvents,
       ...extra,
     };
   };

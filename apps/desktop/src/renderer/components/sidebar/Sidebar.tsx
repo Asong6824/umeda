@@ -30,6 +30,7 @@ import { CHROME_ACTIONS_GEOMETRY } from '@/components/layout/chromeActionsGeomet
 import { SidebarTopNav } from './SidebarTopNav';
 import { WorkNavEntry } from '@/features/work-management/WorkNavEntry';
 import { KosNavEntry } from '@/features/kos/KosNavEntry';
+import { CreationNavEntry } from '@/features/creation-studio/CreationNavEntry';
 import { UpdateBanner } from './UpdateBanner';
 import { DatabaseSizeWarningBanner } from './DatabaseSizeWarningBanner';
 import { NativeBuildBanner } from './NativeBuildBanner';
@@ -254,6 +255,7 @@ export function Sidebar({
             )}
 
             <WorkNavEntry compact={isRail} />
+            <CreationNavEntry compact={isRail} />
             <KosNavEntry compact={isRail} />
             <KosNavEntry compact={isRail} bookshelf />
 

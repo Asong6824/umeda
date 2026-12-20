@@ -84,6 +84,7 @@ export interface ReaderAdapterState {
   canPrevious: boolean;
   canNext: boolean;
   toc: ReaderTocItem[];
+  zoom?: number;
 }
 
 export interface ReaderAdapterHandle {
@@ -93,6 +94,7 @@ export interface ReaderAdapterHandle {
   search(query: string): Promise<ReaderSearchResult[]>;
   setAnnotations(annotations: ReaderAnnotation[]): Promise<void> | void;
   getContext(): Promise<ReaderContext>;
+  setZoom?(zoom: number): void;
   close(): Promise<void> | void;
 }
 

@@ -23,6 +23,9 @@
   `main/work-management/service.ts`；人工来源标为 user，不能伪造执行 Session。
   变更通知只推 owner stamp 让页面重读，不携带业务正文或触发模型；账号切换与对象切换须丢弃迟到结果。
 - 启动、调试或验证 Desktop 时，必须先读[Desktop 开发](../../docs/dev-rules/desktop-development.md)。
+  本个人 Umeda 分支已由主人裁决（2026-12-20）：开发版统一复用唯一的正式 profile，启动或重启
+  开发版使用 `pnpm restart:desktop:remote --region=global --shared`，不要新建或落入
+  `--isolated=dev` 沙箱（仅在主人明确要求隔离、`--mock` 或验证破坏性 DB migration 时例外）。
 - 修改 Desktop Renderer、preload、BrowserWindow、WebView、IPC、CSP、导航或 Electron
   特权能力前，必须先读[Electron 安全与进程边界](../../docs/dev-rules/electron-security-and-process-boundaries.md)。
 - 新增或修改 Desktop 独立窗口、辅助窗口或弹出型 `BrowserWindow` 前，必须遵守

@@ -1,7 +1,20 @@
 /** Personal Umeda business data. Independent of execution Session and model context. */
 export type WorkItemKind = 'goal' | 'project' | 'task';
 export type WorkItemStatus = 'todo' | 'doing' | 'done' | 'blocked' | 'cancelled';
-export interface WorkProgress { percent: number; basis: string }
+export interface WorkProgress { percent: number; basis: string; recorded_at?: number }
+/** Stable cross-boundary link to a KOS/Bookshelf document. */
+export interface WorkKnowledgeLink {
+  vault_id: string;
+  document_id?: string;
+  path: string;
+  title?: string;
+}
+export interface WorkTrashedParent {
+  id: string;
+  kind: 'project' | 'goal';
+  title: string;
+  deleted_at: number;
+}
 export interface WorkItemFields {
   title: string;
   description: string;
@@ -9,6 +22,7 @@ export interface WorkItemFields {
   project_ids: string[];
   goal_ids: string[];
   progress: WorkProgress | null;
+  knowledge_links?: WorkKnowledgeLink[];
 }
 export interface WorkItem extends WorkItemFields {
   schema_version: 1;
@@ -17,8 +31,15 @@ export interface WorkItem extends WorkItemFields {
   revision: number;
   created_at: number;
   updated_at: number;
+  /** Soft-delete timestamp (ms). Null/absent means active; non-null means in Trash. */
+  deleted_at?: number | null;
 }
-export interface WorkItemChange extends Partial<WorkItemFields> { id: string; expected_revision: number }
+export interface WorkItemChange extends Partial<WorkItemFields> {
+  id: string;
+  expected_revision: number;
+  /** True moves the item into Trash (sets deleted_at=now); false restores it (clears deleted_at). */
+  trashed?: boolean;
+}
 export interface WorkVerification {
   description: string;
   outcome: 'reported_passed' | 'reported_failed' | 'not_run' | 'unknown';
@@ -28,13 +49,26 @@ export type WorkManagementRequest =
   | { operation: 'sync_status' }
   | { operation: 'sync_conflict'; request_id: string }
   | { operation: 'sync_resolve'; request_id: string; choice: 'local' | 'remote' }
-  | { operation: 'list'; kind?: WorkItemKind; query?: string; project_id?: string; goal_id?: string; after?: string; limit?: number }
+  | {
+      operation: 'list';
+      kind?: WorkItemKind;
+      query?: string;
+      project_id?: string;
+      goal_id?: string;
+      trashed?: boolean;
+      knowledge_vault_id?: string;
+      knowledge_document_id?: string;
+      knowledge_path?: string;
+      after?: string;
+      limit?: number;
+    }
   | { operation: 'get'; id: string; before_record?: number }
   | { operation: 'activity'; since: number; until?: number; limit?: number }
   | { operation: 'timeline'; since: number; until?: number; limit?: number }
   | { operation: 'record'; request_id: string }
-  | { operation: 'create'; request_id: string; kind: WorkItemKind; title: string; description?: string; project_ids?: string[]; goal_ids?: string[] }
-  | { operation: 'update'; request_id: string; summary: string; changes: WorkItemChange[]; verification?: WorkVerification[] };
+  | { operation: 'create'; request_id: string; kind: WorkItemKind; title: string; description?: string; project_ids?: string[]; goal_ids?: string[]; knowledge_links?: WorkKnowledgeLink[] }
+  | { operation: 'update'; request_id: string; summary: string; changes: WorkItemChange[]; verification?: WorkVerification[]; recorded_at?: number }
+  | { operation: 'purge'; request_id: string; item_ids?: string[]; all?: boolean };
 export type WorkManagementActor = { kind?: 'agent_report'; session_id: string; epoch: number; agent_kind: string } | { kind: 'user' };
 export interface WorkManagementTransaction {
   request: WorkManagementRequest;
@@ -43,26 +77,32 @@ export interface WorkManagementTransaction {
   now: number;
 }
 
-export type WorkItemSummary = Pick<WorkItem, 'id' | 'kind' | 'title' | 'status' | 'revision' | 'progress'> & Partial<Pick<WorkItem, 'project_ids' | 'goal_ids'>>;
+export type WorkItemSummary = Pick<WorkItem, 'id' | 'kind' | 'title' | 'status' | 'revision' | 'progress'>
+  & Partial<Pick<WorkItem, 'project_ids' | 'goal_ids' | 'deleted_at' | 'knowledge_links'>>
+  & { trashed_parents?: WorkTrashedParent[] };
 export interface WorkRecordSummary {
   sequence: number;
   request_id: string;
   summary: string;
   created_at: number;
+  recorded_at?: number;
+  progress?: WorkProgress;
   actor: WorkManagementActor;
   verification_count: number;
-  operation?: 'create' | 'update';
+  operation?: 'create' | 'update' | 'purge';
   created_title?: string;
 }
 export interface WorkProgressRecord {
   schema_version: 1;
   request_id: string;
-  operation?: 'create' | 'update';
+  operation?: 'create' | 'update' | 'purge';
   summary: string;
   created_at: number;
+  recorded_at?: number;
   actor: WorkManagementActor;
   item_ids: string[];
-  changes: { before: WorkItem | null; after: WorkItem }[];
+  purged_ids?: string[];
+  changes: { before: WorkItem | null; after: WorkItem; progress?: WorkProgress }[];
   verification: WorkVerification[];
 }
 export type WorkActivityActor = 'user' | 'agent';
@@ -114,6 +154,7 @@ export interface WorkTimelineItem {
 export interface WorkTimelineEvent {
   sequence: number;
   created_at: number;
+  recorded_at?: number;
   actor: WorkActivityActor;
   item_ids: string[];
   /** Bounded one-line summary snippet for hover preview (omitted when absent). */
@@ -139,6 +180,10 @@ export interface WorkManagementResponse {
   activity?: WorkActivitySummary;
   timeline?: WorkTimeline;
   record?: WorkProgressRecord;
+  /** Populated on `get` when the item references a project or goal currently in Trash. */
+  trashed_parents?: WorkTrashedParent[];
+  /** Populated on `purge` with the permanently removed item IDs. */
+  purged_ids?: string[];
   next_after?: string | null;
   next_before_record?: number | null;
   recorded_item_ids?: string[];

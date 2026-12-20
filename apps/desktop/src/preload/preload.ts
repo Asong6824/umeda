@@ -1166,6 +1166,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => { ipcRenderer.removeListener('kos:state', receive); };
     },
   },
+  creationStudio: {
+    available: (): Promise<boolean> => ipcRenderer.invoke('umeda-creation:available'),
+    execute: (request: import('@cindy/maker-shared/creation-studio').CreationRequest): Promise<import('@cindy/maker-shared/creation-studio').CreationResponse> => ipcRenderer.invoke('umeda-creation:execute', request),
+    onChanged: (listener: () => void): (() => void) => {
+      const receive = () => { listener(); };
+      ipcRenderer.on('umeda-creation:changed', receive);
+      return () => { ipcRenderer.removeListener('umeda-creation:changed', receive); };
+    },
+  },
   zlibrary: {
     call: (request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; hint: string }> => ipcRenderer.invoke('zlibrary:request', request),
   },

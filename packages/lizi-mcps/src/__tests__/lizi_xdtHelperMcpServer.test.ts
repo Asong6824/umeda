@@ -66,6 +66,71 @@ it('loads shared work management only on explicit calls and preserves atomic upd
   }
 });
 
+// Creation studio tools: on-demand discovery must never load ledger data;
+// explicit calls route scan/publication/metrics operations cleanly across engines and respect restricted surface.
+// Tier: unit (real in-memory MCP wire).
+it('exposes creation studio tools on demand and validates metric snapshot payloads', async () => {
+  let restricted = false;
+  const creationStudio = vi.fn(async () => ({ ok: true, works: [], recorded: [] }));
+  const deps = {
+    creationStudio,
+    creationStudioAvailable: () => true,
+    resolveSurface: async () => (restricted ? ('restricted' as const) : ('default' as const)),
+  };
+  const server = createXdtHelperMcpServer(deps, { sessionId: 'execution', agentKind: 'claude-code', workingDir: '/fixture' });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'creation-studio-test', version: '1' });
+  await Promise.all([server.connect(st), client.connect(ct)]);
+  const call = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name: 'call_tool', arguments: { name, args } }).then(parsePayload);
+  try {
+    const overview = parsePayload(await client.callTool({ name: 'list_tools', arguments: {} }));
+    expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'creation' })]));
+    const listed = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'creation' } }));
+    expect((listed.tools as Array<{ name: string }>).map((t) => t.name)).toEqual(
+      expect.arrayContaining(['list_creation_works', 'upsert_creation_work', 'upsert_creation_publication', 'record_creation_metrics', 'query_creation_metrics', 'upsert_creation_asset']),
+    );
+    expect(creationStudio).not.toHaveBeenCalled();
+
+    expect(await call('upsert_creation_work', {
+      id: 'naval/ep01',
+      kind: 'video',
+      title: '财富不等于金钱',
+      artifacts: [{ role: 'video', path: '/tmp/ep01.mp4' }],
+    })).toMatchObject({ ok: true });
+    expect(creationStudio).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'execution' }),
+      { operation: 'upsert_work', work: { id: 'naval/ep01', kind: 'video', title: '财富不等于金钱', artifacts: [{ role: 'video', path: '/tmp/ep01.mp4' }] } },
+    );
+
+    expect(await call('upsert_creation_publication', {
+      work_id: 'naval/ep01',
+      platform: 'douyin',
+      status: 'published',
+      platform_url: 'https://www.douyin.com/video/1',
+    })).toMatchObject({ ok: true });
+
+    expect(await call('record_creation_metrics', {
+      entries: [{ work_id: 'naval/ep01', platform: 'douyin', views: 5000, completion_rate: 30 }],
+    })).toMatchObject({ ok: true });
+    expect(creationStudio).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'execution' }),
+      { operation: 'record_metrics', entries: [{ work_id: 'naval/ep01', platform: 'douyin', views: 5000, completion_rate: 30, source: 'agent_capture' }] },
+    );
+
+    // Invalid completion_rate > 100 must be rejected at schema boundary
+    expect(await call('record_creation_metrics', {
+      entries: [{ work_id: 'naval/ep01', platform: 'douyin', completion_rate: 150 }],
+    })).toMatchObject({ errorCode: 'INVALID_ARGS' });
+
+    restricted = true;
+    expect(await call('list_creation_works')).toMatchObject({ errorCode: 'CAPABILITY_NOT_AVAILABLE' });
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
 // Unit through real MCP wire / Umeda work checkpoint contract. Existing resource
 // tests do not protect typed checkpoint validation, current-task binding or revision CAS.
 // Minimal invalid input: save without expected_revision, or an invented host_verified result.

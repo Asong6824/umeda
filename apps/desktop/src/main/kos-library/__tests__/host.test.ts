@@ -27,6 +27,9 @@ import { LibraryService } from '@cindy/kos-workbench/library/service';
 import { dispatchLibrary } from '@cindy/kos-workbench/library/rpc';
 import { readManagedVaultPart, managedVaultRoot } from '../../vault-sync/managed';
 import { executeBookshelfRequest } from '../bookshelf';
+import { executeKnowledgeRequest } from '../knowledge';
+import { bookshelfTrashBooks } from '../../../../../../packages/kos-workbench/src/bookshelf/model';
+import { BOOKSHELF_PATH } from '../../../../../../packages/kos-workbench/src/library/paths';
 import { startWebClipperSocket } from '../web-clipper';
 import { runLegacyWorkRetirement } from '../retire-legacy-work';
 
@@ -284,5 +287,75 @@ describe('legacy work retirement runner', () => {
       expect(await runLegacyWorkRetirement({ host, mode: 'rollback', readItems: async () => items, manifestFile })).toMatchObject({ restored: 1, failed: 0 });
       expect(await service.readText('notes', service.files('notes')[0])).toBe(document);
     } finally { service.dispose(); fs.rmSync(directory, { recursive: true, force: true }); }
+  });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：LibraryService.deleteFile / cleanupStorage、bookshelfTrashBooks 与
+   *   executeKnowledgeRequest（统一走 LibraryService 的 Agent 读写/搜索/软删进回收站）。
+   * - 规则依据：书架独立回收站、KOS 通用软删、桌面单一权威写入源与安全本机缓存清理。
+   * - 现有覆盖缺口：此前仅测试 deleteWhiteboard 与旧工作文档退役，没有覆盖通用删书/删卡、本机 GC 与统一 Agent 工具。
+   * - 最小失败输入：删除非系统书/卡、拒绝删除系统路径、验证回收站投影。tier: unit。
+   */
+  it('moves books and cards to trash and serves Agent knowledge tools directly through LibraryService', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('books/SystemDesign.pdf', 'PDF-BYTES');
+    await data.seed('cards/Note.md', '---\ntitle: 架构笔记\n---\n内容正文\n');
+    const service = new LibraryService(data.host); await service.initialize();
+    try {
+      const readReply = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: 'cards/Note.md' });
+      expect(readReply.text).toContain('内容正文');
+      const source = readReply.source as { hash: string };
+      const sysDelete = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: BOOKSHELF_PATH, expected_hash: source.hash });
+      expect(sysDelete).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+      const trashedNote = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: 'cards/Note.md', expected_hash: source.hash });
+      expect(trashedNote).toMatchObject({ status: 'trashed', recoverable: true });
+      expect(service.files('notes').some(file => file.path === 'cards/Note.md')).toBe(false);
+
+      const book = service.files('notes').find(file => file.path === 'books/SystemDesign.pdf')!;
+      await service.deleteFile('notes', book.path, book.revision);
+      expect(bookshelfTrashBooks(service).map(entry => entry.file.path)).toEqual(['books/SystemDesign.pdf']);
+      await expect(service.deleteFile('notes', BOOKSHELF_PATH, 1)).rejects.toThrow('INVALID_LIBRARY_PATH');
+    } finally { service.dispose(); }
+  });
+
+  it('cleans unpinned local cache blobs in real SQLite storage while preserving pending edits', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('cards/Cached.md', 'cached body content');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kos-gc-'));
+    const sql = new LibrarySqlService({
+      workerScriptPath: () => path.join(root, 'unused.js'),
+      betterSqliteModulePath: () => 'better-sqlite3',
+      createCore: ctor => createLibraryDbCore({ DatabaseCtor: ctor }),
+      inProcessCtor: Database as unknown as SqliteDatabaseConstructor,
+    });
+    const native = await createKosLibrary({
+      root,
+      baseUrl: BASE,
+      sql,
+      fetch: async (url, init) => {
+        const reply = await data.callHttp(url.slice(BASE.length), init.method, init.body, init.headers);
+        return { status: reply.status, text: async () => reply.body };
+      },
+      pluginDatabase: null,
+      copySqlite: async () => {},
+      active: () => true,
+    });
+    try {
+      await native.service.initialize();
+      const file = native.service.files('notes').find(entry => entry.path === 'cards/Cached.md')!;
+      expect(await native.service.readText('notes', file)).toBe('cached body content');
+      const before = await native.service.storageReport();
+      expect(before?.cacheOnlyBytes).toBeGreaterThan(0);
+      const cleaned = await native.service.cleanupStorage();
+      expect(cleaned?.removedObjects).toBeGreaterThan(0);
+      expect(cleaned?.removedBytes).toBeGreaterThan(0);
+      const after = await native.service.storageReport();
+      expect(after?.cacheOnlyBytes).toBe(0);
+    } finally {
+      native.stop();
+      await sql.dispose();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

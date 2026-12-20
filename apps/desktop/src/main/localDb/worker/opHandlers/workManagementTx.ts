@@ -19,7 +19,7 @@ export function runWorkManagementTransaction(db: Database.Database, input: WorkM
       const row = db.prepare('SELECT status,cleared_at FROM sessions WHERE id=?').get(input.actor.session_id) as { status: string; cleared_at: number | null } | undefined;
       if (!row || row.status === 'deleted' || (row.cleared_at ?? 0) !== input.actor.epoch) throw new Error('WORK_CONTEXT_CHANGED');
     }
-    if (input.request.operation === 'create' || input.request.operation === 'update') replicate(db, { operation: 'capture', input });
+    if (input.request.operation === 'create' || input.request.operation === 'update' || input.request.operation === 'purge') replicate(db, { operation: 'capture', input });
     return result;
   })();
 }

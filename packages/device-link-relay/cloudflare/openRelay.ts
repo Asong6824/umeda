@@ -1,4 +1,4 @@
-import { WORK_CHANGE_NOTICE, WORK_SYNC_FEATURE } from '@cindy/maker-shared/work-replication';
+import { WORK_CHANGE_NOTICE, WORK_LINKS_FEATURE, WORK_SYNC_FEATURE, WORK_TRASH_FEATURE } from '@cindy/maker-shared/work-replication';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { PROTOCOL_VERSION } from '@cindy/device-link-protocol';
@@ -116,7 +116,7 @@ export class OpenRelay {
     if (route.startsWith(`${P}/relay/blob/`)) return this.media.handle(request);
     if (method === 'GET' && route === `${P}/relay/info`) return json({
       relayId: this.state.relayId, name: this.state.name, protocolVersion: PROTOCOL_VERSION,
-      relayVersion: version, authMode: 'none', features: [UMEDA_COMMAND_FEATURE, ...(this.workSync ? [WORK_SYNC_FEATURE] : []), ...(this.vault ? [VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE, VAULT_CHUNKED_FEATURE] : [])],
+      relayVersion: version, authMode: 'none', features: [UMEDA_COMMAND_FEATURE, ...(this.workSync ? [WORK_SYNC_FEATURE, WORK_TRASH_FEATURE, WORK_LINKS_FEATURE] : []), ...(this.vault ? [VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE, VAULT_CHUNKED_FEATURE] : [])],
     });
     if (route === VAULT_SYNC_PATH || route.startsWith(`${VAULT_SYNC_PATH}/`)) {
       if (!this.vault) throw new RelayError('NOT_SUPPORTED', 'vault storage not configured');

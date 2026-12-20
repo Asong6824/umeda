@@ -587,6 +587,7 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .reader-toolbar button { border-color: transparent; }
 .reader-toolbar button[aria-pressed="true"] { border-color: var(--w-line-strong); }
 .reader-toolbar button { font-size: 12px; min-height: 30px; }
+.reader-toolbar .reader-zoom-reset { min-width: 52px; font-variant-numeric: tabular-nums; }
 .toolbar-spacer { flex: 1; }
 .reader-body { display: flex; flex: 1; min-height: 0; position: relative; }
 .reader-loading { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; padding: 12px 20px; border-bottom: 1px solid var(--w-line); color: var(--w-text-2); font-size: 13px; line-height: 1.5; }
@@ -607,7 +608,7 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .version-history label { display: flex; flex-direction: column; gap: 8px; }
 .version-history textarea { width: 100%; resize: vertical; }
 .trash-history { padding: 24px; overflow-y: auto; }
-.reader-document { flex: 1; min-width: 0; overflow-y: auto; position: relative; scroll-behavior: auto; }
+.reader-document { flex: 1; min-width: 0; overflow: auto; position: relative; scroll-behavior: auto; }
 .reader-adapter-host { min-height: 100%; font-size: var(--reader-font-size,17px); }
 .reader-adapter-host:not(.markdown-content) { height: 100%; }
 .text-document .reader-adapter-host { height: auto; }
@@ -647,9 +648,9 @@ progress::-webkit-progress-value { background: var(--w-text); }
 .property-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 16px; padding: 12px 24px 20px; }
 .body-editor-label { flex: 1; padding: 0 24px 24px; }
 .body-editor { width: 100%; min-height: 400px; flex: 1; }
-.kos-reader-pdf-stage { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
-.kos-reader-pdf-page { position: relative; width: 100%; max-width: 1000px; margin: auto; background: #fff; }
-.kos-reader-pdf-canvas { display: block; width: 100%; height: auto; }
+.kos-reader-pdf-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; min-width: 100%; width: max-content; box-sizing: border-box; }
+.kos-reader-pdf-page { position: relative; flex-shrink: 0; background: #fff; }
+.kos-reader-pdf-canvas { display: block; width: 100%; height: 100%; }
 .kos-reader-pdf-text-layer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; text-align: initial; transform-origin: 0 0; z-index: 2; forced-color-adjust: none; }
 .kos-reader-pdf-text-layer span,.kos-reader-pdf-text-layer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
 .kos-reader-pdf-text-layer ::selection { background: color-mix(in srgb, var(--w-clay) 30%, transparent); }

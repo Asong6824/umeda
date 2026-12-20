@@ -3,8 +3,8 @@ import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pre
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
-import { Calendar, Check, ChevronLeft, ChevronRight, Link2, List, ListTodo, Menu, Pencil, Plus, Search, X } from 'lucide-react-native';
-import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkProgressRecord, WorkRecordSummary, WorkTimeline } from '@cindy/maker-shared/work-management';
+import { BookOpen, Calendar, Check, ChevronLeft, ChevronRight, FileText, Link2, List, ListTodo, Menu, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react-native';
+import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkKnowledgeLink, WorkManagementRequest, WorkProgressRecord, WorkRecordSummary, WorkTimeline, WorkTrashedParent } from '@cindy/maker-shared/work-management';
 import { splitWorkDescription } from '@cindy/maker-shared/work-management';
 import type { WorkSyncStatus, WorkConflict } from '@cindy/maker-shared/work-replication';
 import { Text, TextInput } from '@/components/AppText';
@@ -27,6 +27,7 @@ import {
   formatRecordTimestamp,
   formatWorkRecordMarkdown,
   isOpenWorkStatus,
+  parseFlexibleWorkDateTime,
   parseWorkBodyBlocks,
   resolveSyncTone,
   resolveWorkProjectColor,
@@ -40,12 +41,15 @@ import {
 import { mobileTimelineSince, WorkTimelineView, type MobileTimelineScale } from './WorkTimelineView';
 
 const kinds: WorkItemKind[] = ['task', 'project', 'goal'];
+type MobileWorkTab = WorkItemKind | 'trash';
 const statuses: WorkItemStatus[] = ['todo', 'doing', 'done', 'blocked', 'cancelled'];
 
 function WorkContent({ initialId, home }: { initialId: string | null; home: boolean }) {
   const { t } = useTranslation(), router = useRouter(), styles = useThemedStyles(makeStyles), { colors } = useTheme();
   const window = useAdaptiveWindow(), pane = workPaneLayout(window), navigation = usePrimaryNavigation(), push = useGuardedPush();
-  const [runtime] = useState(mobileWork), [kind, setKind] = useState<WorkItemKind>('task');
+  const [runtime] = useState(mobileWork), [kind, setKind] = useState<WorkItemKind>('task'), [activeTab, setActiveTab] = useState<MobileWorkTab>('task');
+  const [trashedItems, setTrashedItems] = useState<WorkItemSummary[]>([]);
+  const [itemTrashedParents, setItemTrashedParents] = useState<WorkTrashedParent[]>([]);
   const [viewMode, setViewMode] = useState<'list' | 'timeline'>('list');
   const [timelineScale, setTimelineScale] = useState<MobileTimelineScale>('week');
   const [timeline, setTimeline] = useState<WorkTimeline | null>(null);
@@ -91,6 +95,15 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
         if (current) setSync(status as unknown as WorkSyncStatus);
         return;
       }
+      if (activeTab === 'trash') {
+        const trashPage = await runtime.execute({ operation: 'list', trashed: true, query: deferredQuery, limit: 50 });
+        if (!current) return;
+        setTrashedItems(trashPage.items ?? []);
+        setNext(null);
+        const status = await runtime.replica({ operation: 'status' });
+        if (current) setSync(status as unknown as WorkSyncStatus);
+        return;
+      }
       const all: WorkItemSummary[] = []; let after: string | null = null;
       for (let n = 0; n < pages.current; n++) {
         const page = await runtime.execute({ operation: 'list', kind, query: deferredQuery, limit: 50, ...(after ? { after } : {}) });
@@ -99,6 +112,8 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
       }
       setItems(all); setNext(after);
       setKindCounts(prev => ({ ...prev, [kind]: all.length }));
+      const trashSummary = await runtime.execute({ operation: 'list', trashed: true, limit: 50 }).catch(() => null);
+      if (current && trashSummary) setTrashedItems(trashSummary.items ?? []);
       if (!deferredQuery) {
         const nextCounts: Partial<Record<WorkItemKind, number>> = { [kind]: all.length };
         const titles: Record<string, string> = {};
@@ -137,7 +152,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
     };
     void load().catch(() => { if (current) setError(t('umedaWork.loadFailed')); }).finally(() => { if (current) setListLoading(false); });
     return () => { current = false; };
-  }, [runtime, home, kind, deferredQuery, version, t]);
+  }, [runtime, home, activeTab, kind, deferredQuery, version, t]);
 
   useEffect(() => {
     let current = true;
@@ -158,12 +173,12 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
 
   useEffect(() => {
     let current = true;
-    setItem(null); setRecords([]); setBefore(null); setDetailError(false);
+    setItem(null); setItemTrashedParents([]); setRecords([]); setBefore(null); setDetailError(false);
     setRelatedProjects([]); setRelatedTasks([]); setRelatedTasksNext(null);
     if (runtime && selected) void runtime.execute({ operation: 'get', id: selected }).then(async result => {
       if (!current) return;
       const loaded = result.item ?? null;
-      setItem(loaded); setDetailError(!loaded); setRecords(result.records ?? []); setBefore(result.next_before_record ?? null);
+      setItem(loaded); setItemTrashedParents(result.trashed_parents ?? []); setDetailError(!loaded); setRecords(result.records ?? []); setBefore(result.next_before_record ?? null);
       if (loaded && loaded.kind !== 'task') {
         const taskPage = await runtime.execute({
           operation: 'list',
@@ -222,6 +237,126 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
         expected_revision: target.revision,
         description: updatedBody + split.metadataSuffix,
       }],
+    }));
+  };
+
+  const confirmTrashItem = (target: Pick<WorkItem, 'id' | 'title' | 'revision'>) => {
+    if (!runtime || busy) return;
+    Alert.alert(
+      t('umedaWork.trash.confirmTrashTitle'),
+      t('umedaWork.trash.confirmTrashBody', { title: target.title }),
+      [
+        { text: t('umedaWork.cancel'), style: 'cancel' },
+        {
+          text: t('umedaWork.trash.moveToTrash'),
+          style: 'destructive',
+          onPress: () => void perform(async () => {
+            await runtime.execute({
+              operation: 'update',
+              request_id: randomUUID(),
+              summary: t('umedaWork.trash.trashedSummary', { title: target.title }),
+              changes: [{ id: target.id, expected_revision: target.revision, trashed: true }],
+            });
+            if (selected === target.id) { setSelected(null); setItem(null); setItemTrashedParents([]); }
+          }),
+        },
+      ],
+    );
+  };
+
+  const restoreTrashedItem = (target: Pick<WorkItem, 'id' | 'title' | 'revision'>) => {
+    if (!runtime || busy) return;
+    void perform(() => runtime.execute({
+      operation: 'update',
+      request_id: randomUUID(),
+      summary: t('umedaWork.trash.restoredSummary', { title: target.title }),
+      changes: [{ id: target.id, expected_revision: target.revision, trashed: false }],
+    }));
+  };
+
+  const confirmPurgeItem = (target: Pick<WorkItem, 'id' | 'title'>) => {
+    if (!runtime || busy) return;
+    Alert.alert(
+      t('umedaWork.trash.confirmPurgeTitle'),
+      t('umedaWork.trash.confirmPurgeBody', { title: target.title }),
+      [
+        { text: t('umedaWork.cancel'), style: 'cancel' },
+        {
+          text: t('umedaWork.trash.purge'),
+          style: 'destructive',
+          onPress: () => void perform(async () => {
+            await runtime.execute({ operation: 'purge', request_id: randomUUID(), item_ids: [target.id] });
+            if (selected === target.id) { setSelected(null); setItem(null); setItemTrashedParents([]); }
+          }),
+        },
+      ],
+    );
+  };
+
+  const confirmEmptyTrash = () => {
+    if (!runtime || busy || trashedItems.length === 0) return;
+    Alert.alert(
+      t('umedaWork.trash.confirmEmptyTitle'),
+      t('umedaWork.trash.confirmEmptyBody', { count: trashedItems.length }),
+      [
+        { text: t('umedaWork.cancel'), style: 'cancel' },
+        {
+          text: t('umedaWork.trash.emptyTrash'),
+          style: 'destructive',
+          onPress: () => void perform(async () => {
+            await runtime.execute({ operation: 'purge', request_id: randomUUID(), all: true });
+            if (selected && trashedItems.some(entry => entry.id === selected)) { setSelected(null); setItem(null); setItemTrashedParents([]); }
+          }),
+        },
+      ],
+    );
+  };
+
+  const detachTrashedParents = (
+    target: Pick<WorkItem, 'id' | 'title' | 'revision' | 'project_ids' | 'goal_ids'>,
+    parents: WorkTrashedParent[],
+  ) => {
+    if (!runtime || busy) return;
+    const dropIds = new Set(parents.map(p => p.id));
+    void perform(() => runtime.execute({
+      operation: 'update',
+      request_id: randomUUID(),
+      summary: t('umedaWork.trash.detachedSummary', { title: target.title }),
+      changes: [{
+        id: target.id,
+        expected_revision: target.revision,
+        project_ids: (target.project_ids ?? []).filter(pid => !dropIds.has(pid)),
+        goal_ids: (target.goal_ids ?? []).filter(gid => !dropIds.has(gid)),
+      }],
+    }));
+  };
+
+  const restoreParentById = (parent: WorkTrashedParent) => {
+    if (!runtime || busy) return;
+    const found = trashedItems.find(entry => entry.id === parent.id);
+    if (found) { restoreTrashedItem(found); return; }
+    void perform(async () => {
+      const detail = await runtime.execute({ operation: 'get', id: parent.id });
+      if (detail.item) {
+        await runtime.execute({
+          operation: 'update',
+          request_id: randomUUID(),
+          summary: t('umedaWork.trash.restoredSummary', { title: detail.item.title }),
+          changes: [{ id: detail.item.id, expected_revision: detail.item.revision, trashed: false }],
+        });
+      }
+    });
+  };
+
+  const removeKnowledgeLink = (target: WorkItem, link: WorkKnowledgeLink) => {
+    if (!runtime || busy) return;
+    const key = `${link.vault_id}\0${link.document_id ?? `path:${link.path}`}`;
+    const next = (target.knowledge_links ?? []).filter(entry => `${entry.vault_id}\0${entry.document_id ?? `path:${entry.path}`}` !== key);
+    void perform(() => runtime.execute({
+      operation: 'update',
+      request_id: randomUUID(),
+      summary: t('umedaWork.knowledgeLinks.linkedSummary', { title: target.title }),
+      changes: [{ id: target.id, expected_revision: target.revision, knowledge_links: next }],
     }));
   };
 
@@ -319,14 +454,14 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
   const renderKindTabs = (compact = false) => (
     <View accessibilityRole="tablist" style={compact ? styles.compactSegmentedTrack : styles.segmentedTrack}>
       {kinds.map(value => {
-        const active = kind === value;
+        const active = activeTab === value;
         const count = kindCounts[value];
         return (
           <Pressable
             key={value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            onPress={() => { pages.current = 1; setKind(value); }}
+            onPress={() => { pages.current = 1; setActiveTab(value); setKind(value); }}
             style={[compact ? styles.compactSegmentItem : styles.segmentItem, active && styles.segmentItemActive]}
           >
             <Text numberOfLines={1} style={active ? styles.segmentLabelActive : styles.segmentLabel}>
@@ -338,6 +473,18 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
           </Pressable>
         );
       })}
+      <Pressable
+        key="trash"
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === 'trash' }}
+        onPress={() => { pages.current = 1; setActiveTab('trash'); setViewMode('list'); }}
+        style={[compact ? styles.compactSegmentItem : styles.segmentItem, activeTab === 'trash' && styles.segmentItemActive]}
+      >
+        <Text numberOfLines={1} style={activeTab === 'trash' ? styles.segmentLabelActive : styles.segmentLabel}>
+          {t('umedaWork.trash.tab')}
+        </Text>
+        <Text style={activeTab === 'trash' ? styles.segmentCountActive : styles.segmentCount}>{String(trashedItems.length)}</Text>
+      </Pressable>
     </View>
   );
 
@@ -348,7 +495,8 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
         <View style={pane.persistent ? styles.splitGroupHeader : styles.cardGroupHeader}>
           <View style={styles.groupHeaderLeft}>
             <View style={[styles.groupAccentBar, { backgroundColor: accent }]} />
-            <Text numberOfLines={1} style={styles.groupTitle}>{row.title}</Text>
+            <Text numberOfLines={1} style={row.trashedParent ? styles.groupTitleTrashed : styles.groupTitle}>{row.title}</Text>
+            {row.trashedParent ? <Text style={styles.trashedBadgeText}>{t('umedaWork.trash.parentTrashedBadge')}</Text> : null}
           </View>
           <Text style={styles.groupMeta}>
             {row.avgPercent !== null ? `${row.avgPercent}%` : String(row.count)}
@@ -417,6 +565,36 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
               {renderStatusPill(value.status)}
               {value.progress ? <Text style={styles.percentText}>{`${value.progress.percent}%`}</Text> : null}
             </View>
+            {value.trashed_parents && value.trashed_parents.length > 0 ? (
+              <View style={styles.trashedParentRow}>
+                {value.trashed_parents.map(parent => (
+                  <View key={parent.id} style={styles.trashedParentChip}>
+                    <Text numberOfLines={1} style={styles.trashedParentChipText}>{parent.title}</Text>
+                  </View>
+                ))}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => detachTrashedParents(
+                    { id: value.id, title: value.title, revision: value.revision, project_ids: value.project_ids ?? [], goal_ids: value.goal_ids ?? [] },
+                    value.trashed_parents ?? [],
+                  )}
+                  style={styles.trashedInlineAction}
+                >
+                  <Text style={styles.trashedInlineActionText}>
+                    {value.kind === 'task' ? t('umedaWork.trash.convertToStandalone') : t('umedaWork.trash.detachDeletedParent')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => confirmTrashItem({ id: value.id, title: value.title, revision: value.revision })}
+                  style={styles.trashedInlineAction}
+                >
+                  <Text style={styles.trashedInlineActionText}>{t('umedaWork.trash.moveToTrash')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
           {!pane.persistent ? (
             <ChevronRight size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
@@ -504,45 +682,29 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
               renderViewModeSegmented()
             )}
             <View style={styles.detailActionGroup}>
-              {item.kind === 'task' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => void perform(() => runtime!.execute({
-                    operation: 'update',
-                    request_id: randomUUID(),
-                    summary: t(item.status === 'done' ? 'umedaWork.reopenedSummary' : 'umedaWork.completedSummary', { title: item.title }),
-                    changes: [{ id: item.id, expected_revision: item.revision, status: item.status === 'done' ? 'todo' : 'done' }],
-                  }))}
-                  style={({ pressed }) => [styles.detailActionPrimary, pressed && styles.rowPressed, busy && styles.disabledControl]}
-                >
-                  <Text style={styles.actionBtnPrimaryText}>
-                    {t(item.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete')}
-                  </Text>
-                </Pressable>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => setForm({ kind: item.kind, item })}
-                style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
-              >
-                <Pencil size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-                <Text style={styles.actionBtnText}>{t('umedaWork.edit')}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
-        <ScrollView contentContainerStyle={pane.persistent && !inDrawer ? styles.detailContentWide : styles.detailContentCompact}>
-          <View style={styles.detailMeasure}>
-            {/* Phone / Home detail action bar */}
-            {!pane.persistent || home ? (
-              <View style={styles.detailActionBar}>
-                <View style={styles.detailKindTag}>
-                  <Text style={styles.sectionTitle}>{t(`umedaWork.kind.${item.kind}`)}</Text>
-                </View>
-                <View style={styles.detailActionGroup}>
+              {typeof item.deleted_at === 'number' ? (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => restoreTrashedItem(item)}
+                    style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                  >
+                    <RotateCcw size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                    <Text style={styles.actionBtnText}>{t('umedaWork.trash.restore')}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => confirmPurgeItem(item)}
+                    style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                  >
+                    <Trash2 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                    <Text style={styles.actionBtnText}>{t('umedaWork.trash.purge')}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
                   {item.kind === 'task' ? (
                     <Pressable
                       accessibilityRole="button"
@@ -569,12 +731,128 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                     <Pencil size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
                     <Text style={styles.actionBtnText}>{t('umedaWork.edit')}</Text>
                   </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('umedaWork.trash.moveToTrash')}
+                    disabled={busy}
+                    onPress={() => confirmTrashItem(item)}
+                    style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                  >
+                    <Trash2 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                  </Pressable>
+                </>
+              )}
+            </View>
+          </View>
+        ) : null}
+
+        <ScrollView contentContainerStyle={pane.persistent && !inDrawer ? styles.detailContentWide : styles.detailContentCompact}>
+          <View style={styles.detailMeasure}>
+            {/* Phone / Home detail action bar */}
+            {!pane.persistent || home ? (
+              <View style={styles.detailActionBar}>
+                <View style={styles.detailKindTag}>
+                  <Text style={styles.sectionTitle}>{t(`umedaWork.kind.${item.kind}`)}</Text>
+                </View>
+                <View style={styles.detailActionGroup}>
+                  {typeof item.deleted_at === 'number' ? (
+                    <>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={() => restoreTrashedItem(item)}
+                        style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                      >
+                        <RotateCcw size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                        <Text style={styles.actionBtnText}>{t('umedaWork.trash.restore')}</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={() => confirmPurgeItem(item)}
+                        style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                      >
+                        <Trash2 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                        <Text style={styles.actionBtnText}>{t('umedaWork.trash.purge')}</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <>
+                      {item.kind === 'task' ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={busy}
+                          onPress={() => void perform(() => runtime!.execute({
+                            operation: 'update',
+                            request_id: randomUUID(),
+                            summary: t(item.status === 'done' ? 'umedaWork.reopenedSummary' : 'umedaWork.completedSummary', { title: item.title }),
+                            changes: [{ id: item.id, expected_revision: item.revision, status: item.status === 'done' ? 'todo' : 'done' }],
+                          }))}
+                          style={({ pressed }) => [styles.detailActionPrimary, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                        >
+                          <Text style={styles.actionBtnPrimaryText}>
+                            {t(item.status === 'done' ? 'umedaWork.reopen' : 'umedaWork.complete')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={() => setForm({ kind: item.kind, item })}
+                        style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                      >
+                        <Pencil size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                        <Text style={styles.actionBtnText}>{t('umedaWork.edit')}</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('umedaWork.trash.moveToTrash')}
+                        disabled={busy}
+                        onPress={() => confirmTrashItem(item)}
+                        style={({ pressed }) => [styles.detailActionBtn, pressed && styles.rowPressed, busy && styles.disabledControl]}
+                      >
+                        <Trash2 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                      </Pressable>
+                    </>
+                  )}
                 </View>
               </View>
             ) : null}
 
             {/* Clean title */}
             <Text style={styles.detailTitle}>{item.title}</Text>
+
+            {typeof item.deleted_at !== 'number' && itemTrashedParents.length > 0 ? (
+              <View style={styles.trashedParentBanner}>
+                {itemTrashedParents.map(parent => (
+                  <View key={parent.id} style={styles.trashedParentBannerItem}>
+                    <Text style={styles.notice}>
+                      {t('umedaWork.trash.parentTrashedNotice', {
+                        kind: t(`umedaWork.kind.${parent.kind}`),
+                        title: parent.title,
+                      })}
+                    </Text>
+                    <View style={styles.trashedBannerActions}>
+                      <MainWindowOptionButton
+                        disabled={busy}
+                        label={item.kind === 'task' ? t('umedaWork.trash.convertToStandalone') : t('umedaWork.trash.detachDeletedParent')}
+                        onPress={() => detachTrashedParents(item, [parent])}
+                      />
+                      <MainWindowOptionButton
+                        disabled={busy}
+                        label={t('umedaWork.trash.restoreParent', { kind: t(`umedaWork.kind.${parent.kind}`) })}
+                        onPress={() => restoreParentById(parent)}
+                      />
+                      <MainWindowOptionButton
+                        disabled={busy}
+                        label={t('umedaWork.trash.moveToTrash')}
+                        onPress={() => confirmTrashItem(item)}
+                      />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
             {/* Strictly aligned key-value metadata card */}
             <View style={styles.metaCard}>
@@ -593,7 +871,10 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                   <Text style={styles.metaFieldLabel}>{t('umedaWork.relatedProjects')}</Text>
                   <View style={styles.metaLinkWrap}>
                     {[...item.project_ids, ...item.goal_ids].map(id => {
-                      const resolved = relatedTitles[id] ? stripWikiLinks(relatedTitles[id]) : t('umedaWork.openRelated');
+                      const trashedParent = itemTrashedParents.find(entry => entry.id === id);
+                      const resolved = trashedParent
+                        ? stripWikiLinks(trashedParent.title)
+                        : relatedTitles[id] ? stripWikiLinks(relatedTitles[id]) : t('umedaWork.openRelated');
                       return (
                         <Pressable
                           key={id}
@@ -602,8 +883,8 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                           onPress={() => setSelected(id)}
                           style={({ pressed }) => [styles.metaLinkPill, pressed && styles.rowPressed]}
                         >
-                          <Link2 size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.activeGlyph} />
-                          <Text numberOfLines={1} style={styles.metaLinkText}>{resolved}</Text>
+                          <Link2 size={iconSize.xs} strokeWidth={iconStroke.regular} color={trashedParent ? colors.textTertiary : colors.activeGlyph} />
+                          <Text numberOfLines={1} style={trashedParent ? styles.metaLinkTextTrashed : styles.metaLinkText}>{resolved}</Text>
                         </Pressable>
                       );
                     })}
@@ -756,6 +1037,46 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
               </View>
             ) : null}
 
+            {/* Cross-boundary links to KOS & Bookshelf */}
+            {item.knowledge_links && item.knowledge_links.length > 0 ? (
+              <View style={styles.relatedSection}>
+                <Text style={styles.sectionTitle}>{t('umedaWork.knowledgeLinks.title')}</Text>
+                <View style={styles.relatedList}>
+                  {item.knowledge_links.map(link => {
+                    const isBook = /\.(pdf|epub)$/i.test(link.path);
+                    const label = link.title ?? link.path.split('/').at(-1) ?? link.path;
+                    return (
+                      <View key={`${link.vault_id}:${link.document_id ?? link.path}`} style={styles.relatedRow}>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => push(isBook ? '/bookshelf' : '/vault')}
+                          style={({ pressed }) => [styles.relatedTaskBody, pressed && styles.rowPressed]}
+                        >
+                          {isBook ? (
+                            <BookOpen size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                          ) : (
+                            <FileText size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                          )}
+                          <Text numberOfLines={1} style={styles.relatedTitle}>{label}</Text>
+                        </Pressable>
+                        {typeof item.deleted_at !== 'number' ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('umedaWork.knowledgeLinks.remove')}
+                            disabled={busy}
+                            onPress={() => removeKnowledgeLink(item, link)}
+                            style={styles.clearSearchBtn}
+                          >
+                            <X size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
             {/* Progress timeline distinguishing ○ user vs ● agent entries with subtle vertical rail */}
             <View style={styles.timelineSection}>
               <View style={styles.timelineHeader}>
@@ -799,7 +1120,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                         </View>
                         <View style={styles.timelineBody}>
                           <Text style={styles.recordMeta}>
-                            {`${formatRecordTimestamp(record.created_at)} · ${actorLabel}`}
+                            {`${formatRecordTimestamp(record.recorded_at ?? record.created_at)} · ${actorLabel}${record.progress ? ` · ${record.progress.percent}%` : ''}${typeof record.recorded_at === 'number' ? ` · ${t('umedaWork.backfilledBadge')}` : ''}`}
                           </Text>
                           <Text style={styles.recordSummary}>
                             {record.operation === 'create'
@@ -1003,8 +1324,8 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                     </View>
                   ) : null}
 
-                  {/* Horizontal scrollable status filter pills (List view only) */}
-                  {viewMode === 'list' ? (
+                  {/* Horizontal scrollable status filter pills (List view only, hidden on Trash tab) */}
+                  {viewMode === 'list' && activeTab !== 'trash' ? (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsRow}>
                       {WORK_STATUS_FILTERS.map(filter => {
                         const active = statusFilter === filter;
@@ -1051,7 +1372,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                         label={t('umedaWork.sync.compare')}
                         onPress={() => void perform(async () => {
                           const detail = await runtime.replica({ operation: 'conflict', request_id: conflict.request_id }) as unknown as WorkConflict;
-                          setReading(`${t('umedaWork.sync.explanation')}\n\n${(['local', 'remote'] as const).map(side => `# ${t(`umedaWork.sync.${side}Version`)}\n\n${detail[side].map(v => `## ${v.title}\n\n${t(`umedaWork.state.${v.status}`)}${v.progress ? ` · ${v.progress.percent}% · ${v.progress.basis}` : ''}\n\n${splitWorkDescription(v.description).body}`).join('\n\n')}`).join('\n\n')}`);
+                          setReading(`${t('umedaWork.sync.explanation')}\n\n${(['local', 'remote'] as const).map(side => `# ${t(`umedaWork.sync.${side}Version`)}\n\n${detail[side].map(v => `## ${v.title}\n\n${t(`umedaWork.state.${v.status}`)}${typeof v.deleted_at === 'number' ? ` · ${t('umedaWork.trash.parentTrashedBadge')}` : ''}${v.progress ? ` · ${v.progress.percent}% · ${v.progress.basis}` : ''}\n\n${splitWorkDescription(v.description).body}`).join('\n\n')}`).join('\n\n')}`);
                         })}
                       />
                       <MainWindowOptionButton
@@ -1093,6 +1414,40 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
               />
             ) : null}
 
+            {activeTab === 'trash' && !home ? (
+              <ScrollView style={styles.fill} contentContainerStyle={pane.persistent ? styles.splitListContent : styles.compactListContent}>
+                {trashedItems.length > 0 ? (
+                  <View style={styles.trashTopBar}>
+                    <MainWindowOptionButton disabled={busy} label={t('umedaWork.trash.emptyTrash')} onPress={confirmEmptyTrash} />
+                  </View>
+                ) : null}
+                {trashedItems.length === 0 ? (
+                  <View style={styles.emptyWrap}>
+                    <Text style={styles.emptyTitle}>{t('umedaWork.trash.empty')}</Text>
+                    <Text style={styles.notice}>{t('umedaWork.trash.emptyHint')}</Text>
+                  </View>
+                ) : (
+                  trashedItems.map(entry => (
+                    <View key={entry.id} style={styles.trashCardRow}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => { setReading(null); setForm(null); setSelected(entry.id); }}
+                        style={styles.trashCardBody}
+                      >
+                        <Text numberOfLines={2} style={styles.rowTitleDone}>{entry.title}</Text>
+                        <Text style={styles.percentText}>
+                          {`${t(`umedaWork.kind.${entry.kind}`)}${typeof entry.deleted_at === 'number' ? ` · ${formatRecordTimestamp(entry.deleted_at)}` : ''}`}
+                        </Text>
+                      </Pressable>
+                      <View style={styles.trashCardActions}>
+                        <MainWindowOptionButton disabled={busy} label={t('umedaWork.trash.restore')} onPress={() => restoreTrashedItem(entry)} />
+                        <MainWindowOptionButton disabled={busy} label={t('umedaWork.trash.purge')} onPress={() => confirmPurgeItem(entry)} />
+                      </View>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            ) : (
             <FlatList
               testID="work.list"
               style={!pane.persistent && !home && viewMode === 'timeline' ? styles.hidden : styles.fill}
@@ -1119,9 +1474,10 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
                 </View>
               ) : undefined}
             />
+            )}
 
             {/* iOS thumb-friendly floating + create button anchored cleanly at bottom-right */}
-            {!pane.persistent && !home && !hasDetail && viewMode === 'list' ? (
+            {!pane.persistent && !home && !hasDetail && viewMode === 'list' && activeTab !== 'trash' ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={newItemLabel}
@@ -1220,13 +1576,14 @@ function WorkForm({ kind, item, saved, cancelRef }: { kind: WorkItemKind; item?:
   const original = splitWorkDescription(item?.description ?? '');
   const [title, setTitle] = useState(item?.title ?? ''), [body, setBody] = useState(original.body), [status, setStatus] = useState(item?.status ?? (kind === 'task' ? 'todo' : 'doing'));
   const [percent, setPercent] = useState(item?.progress ? String(item.progress.percent) : ''), [basis, setBasis] = useState(item?.progress?.basis ?? '');
+  const [recordedAtText, setRecordedAtText] = useState('');
   const [goals, setGoals] = useState(item?.goal_ids ?? []), [projects, setProjects] = useState(item?.project_ids ?? []), [targets, setTargets] = useState<WorkItemSummary[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const attempt = useRef<{ payload: string; id: string } | null>(null), lock = useRef(false), alive = useRef(true);
   const navigation = usePrimaryNavigation();
   const [leaving, setLeaving] = useState(false), disablePrevention = useRef<() => void>(() => {});
   const dirty = title !== (item?.title ?? '') || body !== original.body || status !== (item?.status ?? (kind === 'task' ? 'todo' : 'doing'))
-    || percent !== (item?.progress ? String(item.progress.percent) : '') || basis !== (item?.progress?.basis ?? '')
+    || percent !== (item?.progress ? String(item.progress.percent) : '') || basis !== (item?.progress?.basis ?? '') || !!recordedAtText.trim()
     || JSON.stringify(goals) !== JSON.stringify(item?.goal_ids ?? []) || JSON.stringify(projects) !== JSON.stringify(item?.project_ids ?? []);
   const guard = useCallback<NavigationLeaveGuard>(leave => {
     if (lock.current) return;
@@ -1260,9 +1617,21 @@ function WorkForm({ kind, item, saved, cancelRef }: { kind: WorkItemKind; item?:
   const save = useCallback(async () => {
     if (lock.current || !title.trim()) return;
     if (kind !== 'task' && percent && (!Number.isFinite(Number(percent)) || Number(percent) < 0 || Number(percent) > 100 || !basis.trim())) { setError(t('umedaWork.progressNeedsBasis')); return; }
+    const parsedRecordedAt = recordedAtText.trim() ? parseFlexibleWorkDateTime(recordedAtText) : null;
+    if (recordedAtText.trim() && parsedRecordedAt === null) { setError(t('umedaWork.progressTimeInvalid')); return; }
     lock.current = true; setBusy(true); setError('');
     const fields = { title, description: body + original.metadataSuffix, project_ids: projects, goal_ids: goals };
-    const content = item ? { operation: 'update' as const, summary: t('umedaWork.editedSummary', { title }), changes: [{ id: item.id, expected_revision: item.revision, ...fields, status, progress: kind === 'task' || !percent ? null : { percent: Number(percent), basis } }] } : { operation: 'create' as const, kind, ...fields };
+    const isHistoricalBackfill = Boolean(item && kind !== 'task' && parsedRecordedAt !== null && item.progress && parsedRecordedAt < (item.progress.recorded_at ?? item.updated_at));
+    const omitProgress = isHistoricalBackfill && !percent;
+    const progressPatch = kind === 'task' || omitProgress ? {} : { progress: !percent ? null : { percent: Number(percent), basis: basis.trim() } };
+    const content = item
+      ? {
+          operation: 'update' as const,
+          summary: (parsedRecordedAt !== null && basis.trim()) ? basis.trim() : t('umedaWork.editedSummary', { title }),
+          ...(parsedRecordedAt !== null ? { recorded_at: parsedRecordedAt } : {}),
+          changes: [{ id: item.id, expected_revision: item.revision, ...fields, status, ...progressPatch }],
+        }
+      : { operation: 'create' as const, kind, ...fields };
     const serialized = JSON.stringify(content);
     if (attempt.current?.payload !== serialized) attempt.current = { payload: serialized, id: randomUUID() };
     try {
@@ -1271,7 +1640,7 @@ function WorkForm({ kind, item, saved, cancelRef }: { kind: WorkItemKind; item?:
       if (alive.current) saved();
     } catch (failure) { if (alive.current) setError(failure instanceof Error && failure.message.includes('WORK_VERSION_CONFLICT') ? t('umedaWork.conflict') : t('umedaWork.saveFailed')); }
     finally { lock.current = false; if (alive.current) setBusy(false); }
-  }, [title, body, status, kind, percent, basis, projects, goals, item, original.metadataSuffix, saved, t]);
+  }, [title, body, status, kind, percent, basis, recordedAtText, projects, goals, item, original.metadataSuffix, saved, t]);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.formRoot}>
@@ -1318,6 +1687,17 @@ function WorkForm({ kind, item, saved, cancelRef }: { kind: WorkItemKind; item?:
 
           {item && kind !== 'task' ? (
             <>
+              <Text style={styles.sectionTitle}>{t('umedaWork.progressTime')}</Text>
+              <TextInput
+                accessibilityLabel={t('umedaWork.progressTime')}
+                value={recordedAtText}
+                onChangeText={setRecordedAtText}
+                maxLength={19}
+                placeholder="YYYY-MM-DD HH:mm"
+                placeholderTextColor={colors.textPlaceholder}
+                style={styles.input}
+              />
+              <Text style={styles.notice}>{t('umedaWork.progressTimeHint')}</Text>
               <Text style={styles.sectionTitle}>{t('umedaWork.progress')}</Text>
               <TextInput
                 accessibilityLabel={t('umedaWork.progress')}
@@ -2413,5 +2793,99 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   formSaveWrap: {
     paddingTop: spacing.sm,
+  },
+  groupTitleTrashed: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+    textDecorationLine: 'line-through',
+    flexShrink: 1,
+  },
+  trashedBadgeText: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+  },
+  trashedParentRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  trashedParentChip: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    borderRadius: radius.micro,
+    backgroundColor: colors.surfaceChip,
+  },
+  trashedParentChipText: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+    textDecorationLine: 'line-through',
+  },
+  trashedInlineAction: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    borderRadius: radius.micro,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  trashedInlineActionText: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
+  },
+  metaLinkTextTrashed: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+    textDecorationLine: 'line-through',
+    flexShrink: 1,
+  },
+  trashedParentBanner: {
+    marginTop: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.container,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    gap: spacing.sm,
+  },
+  trashedParentBannerItem: {
+    gap: spacing.xs,
+  },
+  trashedBannerActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  trashTopBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: spacing.sm,
+  },
+  trashCardRow: {
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderRadius: radius.container,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    gap: spacing.sm,
+  },
+  trashCardBody: {
+    gap: spacing.xs,
+  },
+  trashCardActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
 });

@@ -35,7 +35,7 @@ export async function syncWork(ports: WorkSyncPorts): Promise<boolean> {
     if (response.status !== 200) {
       const error = (response.body as { error?: unknown })?.error;
       if (response.status >= 400 && response.status < 500 && typeof error === 'string' && ['WORK_VERSION_CONFLICT', 'WORK_REQUEST_REUSED', 'WORK_NOT_FOUND', 'WORK_INVALID_RELATION', 'WORK_INVALID_INPUT'].includes(error)) {
-        if (envelope.request.operation !== 'create' && envelope.request.operation !== 'update') throw new Error('WORK_INVALID_INPUT');
+        if (envelope.request.operation !== 'create' && envelope.request.operation !== 'update' && envelope.request.operation !== 'purge') throw new Error('WORK_INVALID_INPUT');
         await ports.replica({ operation: 'reject', request_id: envelope.request.request_id, error }); ports.changed();
       } else throw new Error('WORK_SYNC_UNAVAILABLE');
     }

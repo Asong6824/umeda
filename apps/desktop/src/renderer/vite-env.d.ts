@@ -1161,6 +1161,7 @@ type ElectronLocalDbSessionListUsageOptions = Omit<
 
 interface ElectronAPI {
   workManagement: import('@cindy/maker-shared/work-management').WorkManagementApi;
+  creationStudio: import('@cindy/maker-shared/creation-studio').CreationStudioApi;
   kosLibrary: {
     available(): Promise<boolean>;
     call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;

@@ -1,13 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { VaultSummary } from '@cindy/device-link';
 import type { LibraryModel } from '../library/model';
-import { bookshelfBooks, bookshelfReading, type ShelfBook } from '../bookshelf/model';
+import { bookshelfBooks, bookshelfReading, bookshelfTrashBooks, type ShelfBook } from '../bookshelf/model';
 import { loadReaders } from '../reader/load';
 import { readerIdentity } from '../reader/identity';
 import { t, tf } from '../messages';
 import { flushBeforeLeave } from '../host';
 import { DocumentReader } from './DocumentReader';
 import { BookCategoryEditor } from './BookCategoryEditor';
+import { DeleteFileDialog } from './LibraryTools';
+import { VersionHistory } from './VersionHistory';
 import { Icon } from './Icons';
 import { BOOKSHELF_PATH, type BookshelfClassification, type ShelfEdit } from '../bookshelf/state';
 import { uniqueId } from '../library/ports';
@@ -33,6 +35,11 @@ function resolveShelfLayout(): ShelfLayoutTier {
 export function BookshelfApp({ store }: { store: LibraryModel }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const books = useMemo(() => bookshelfBooks(store), [store, snapshot]);
+  const trashBooks = useMemo(() => bookshelfTrashBooks(store), [store, snapshot]);
+  const canTrash = snapshot.catalog.capabilities?.includes('vault-library-v1') === true;
+  const [bookToDelete, setBookToDelete] = useState<ShelfBook | null>(null);
+  const [restoringId, setRestoringId] = useState('');
+  const [trashHistory, setTrashHistory] = useState<ShelfBook | null>(null);
   const [layoutTier, setLayoutTier] = useState<ShelfLayoutTier>(resolveShelfLayout);
   const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -103,10 +110,51 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
   const categoryReady = !!classification && !classification.unavailableVaultIds.length;
   const selectedCategory = classification?.tabs.find(item => `tab:${item.id}` === tab);
   const scoped = books.filter(book => vaultId === 'all' || book.vaultId === vaultId);
+  const scopedTrash = trashBooks.filter(book => vaultId === 'all' || book.vaultId === vaultId);
   const inTab = (book: ShelfBook, value: string) => value === 'all' || (value === 'unclassified'
     ? !(classification?.memberships[book.id]?.length) : classification?.memberships[book.id]?.includes(value.slice(4)));
   const shown = scoped.filter(book => inTab(book, tab)
     && (!term || `${book.title} ${book.author} ${book.file.path}`.toLocaleLowerCase().includes(term)));
+  const shownTrash = scopedTrash.filter(book => !term || `${book.title} ${book.author} ${book.file.path}`.toLocaleLowerCase().includes(term));
+  const deleteBook = async (book: ShelfBook) => {
+    const current = store.getSnapshot();
+    if (!book.file.revision || current.pending.some(edit => edit.vaultId === book.vaultId && edit.path === book.file.path)) {
+      throw Object.assign(new Error('DOCUMENT_SYNC_REQUIRED'), { status: 423 });
+    }
+    try { await store.deleteFile(book.vaultId, book.file.path, book.file.revision); }
+    catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 409 || status === 404) void store.refresh().catch(() => {});
+      throw error;
+    }
+    setOpened(value => value.filter(item => !(item.vaultId === book.vaultId && item.file.path === book.file.path)));
+    setNotice(t('bookDeleted'));
+  };
+  const restoreBook = async (book: ShelfBook) => {
+    if (restoringId) return;
+    setRestoringId(book.id);
+    try {
+      let before: number | undefined, targetRevision: number | null = null, sawPurged = false;
+      for (let page = 0; page < 10; page++) {
+        const result = await store.history(book.vaultId, book.file.path, before);
+        const match = result.files.find(item => !item.deleted && !item.purged);
+        if (match) { targetRevision = match.revision; break; }
+        if (result.files.some(item => !item.deleted && item.purged)) sawPurged = true;
+        if (!result.more || !result.files.length) break;
+        before = result.files.at(-1)?.revision;
+      }
+      if (targetRevision === null) {
+        setNotice(t(sawPurged ? 'bookRestorePurged' : 'bookRestoreFailed'));
+        return;
+      }
+      await store.restore(book.vaultId, book.file.path, targetRevision, book.file.revision);
+      setNotice(t('bookRestored'));
+    } catch {
+      setNotice(t('bookRestoreFailed'));
+    } finally {
+      setRestoringId('');
+    }
+  };
   const close = () => setOpened(value => value.slice(0, -1));
   const refresh = async () => { try { await store.refresh(); setInitError(false); const value = await store.readBookshelf(); setClassification(value); setCategoryError(value.unavailableVaultIds.length ? t('shelfCategoryReadError') : ''); } catch { setInitError(true); setNotice(t('readError')); } };
   const closeCategoryForm = () => { setCategoryForm(null); setConfirmRemove(false); if (categoryOpener.current?.isConnected) categoryOpener.current.focus(); else shell.current?.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]')?.focus(); };
@@ -202,9 +250,9 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
           event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
           buttons[next].focus(); buttons[next].click();
         }}>
-          {[{ id: 'all', name: t('filterAll') }, { id: 'unclassified', name: t('shelfUnclassified') }, ...(classification?.tabs ?? []).map(item => ({ id: `tab:${item.id}`, name: item.name }))].map(item =>
-            <button key={item.id} role="tab" aria-selected={tab === item.id} aria-controls="bookshelf-results" tabIndex={tab === item.id ? 0 : -1} disabled={item.id !== 'all' && (!categoryReady || categoryBusy)} title={item.name} onClick={() => { setTab(item.id); setCategoryForm(null); }}>
-              <span>{item.name}</span><small>{item.id === 'all' || categoryReady ? scoped.filter(book => inTab(book, item.id)).length : '—'}</small>
+          {[{ id: 'all', name: t('filterAll') }, { id: 'unclassified', name: t('shelfUnclassified') }, ...(classification?.tabs ?? []).map(item => ({ id: `tab:${item.id}`, name: item.name })), ...(canTrash ? [{ id: 'trash', name: t('trash') }] : [])].map(item =>
+            <button key={item.id} role="tab" aria-selected={tab === item.id} aria-controls="bookshelf-results" tabIndex={tab === item.id ? 0 : -1} disabled={item.id !== 'all' && item.id !== 'trash' && (!categoryReady || categoryBusy)} title={item.name} onClick={() => { setTab(item.id); setCategoryForm(null); }}>
+              <span>{item.name}</span><small>{item.id === 'trash' ? scopedTrash.length : item.id === 'all' || categoryReady ? scoped.filter(book => inTab(book, item.id)).length : '—'}</small>
             </button>)}
         </div>
         <button className="bookshelf-new-category" disabled={!categoryReady || categoryBusy || !snapshot.catalog.vaults.length} onClick={event => openCategoryForm('create', event.currentTarget)}><Icon name="plus" />{t('shelfNewCategory')}</button>
@@ -223,9 +271,20 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
         }}>{t('shelfRemoveCategory')}</button>{confirmRemove && <p role="status">{t('shelfRemoveCategoryHint')}</p>}</>}
       </form>}
       {categoryError && <div className="bookshelf-category-error" role="alert"><span>{categoryError}</span><button onClick={() => void refresh()} disabled={categoryBusy}>{t('retry')}</button></div>}
-      <div ref={shelfScroll} className="bookshelf-scroll" id="bookshelf-results" role="tabpanel" aria-label={selectedCategory?.name ?? (tab === 'unclassified' ? t('shelfUnclassified') : t('filterAll'))}>
+      <div ref={shelfScroll} className="bookshelf-scroll" id="bookshelf-results" role="tabpanel" aria-label={tab === 'trash' ? t('trash') : selectedCategory?.name ?? (tab === 'unclassified' ? t('shelfUnclassified') : t('filterAll'))}>
         {(snapshot.error || initError) && !!books.length && <p className="error-notice" role="alert">{t('readError')}</p>}
-        {(snapshot.error || initError) && !books.length ? <div className="bookshelf-empty" role="alert"><h2>{t('readError')}</h2><button onClick={() => void refresh()}><Icon name="refresh" />{t('retry')}</button></div> : snapshot.loading && !books.length ? <p className="empty">{t('loading')}</p> : !shown.length ? <div className="bookshelf-empty"><Icon name="book" width={32} height={32} /><h2>{t(term || tab !== 'all' || vaultId !== 'all' ? 'noSearchResult' : 'bookshelfEmpty')}</h2><p>{t(term || tab !== 'all' || vaultId !== 'all' ? 'bookshelfSearchHint' : 'bookshelfEmptyHint')}</p></div> : <>
+        {tab === 'trash' ? (!shownTrash.length ? <div className="bookshelf-empty"><Icon name="trash" width={32} height={32} /><h2>{t(term ? 'noSearchResult' : 'shelfTrashEmpty')}</h2><p>{t(term ? 'bookshelfSearchHint' : 'shelfTrashEmptyHint')}</p></div> : <div className="bookshelf-trash-list">
+          {shownTrash.map(book => <article key={`${book.id}:${book.file.revision}`} className="bookshelf-trash-row">
+            <div className="bookshelf-trash-info">
+              <strong title={book.title}>{book.title}</strong>
+              <small>{[book.format.toUpperCase(), book.vaultName, book.file.modifiedAt > 0 ? new Date(book.file.modifiedAt).toLocaleString() : ''].filter(Boolean).join(' · ')}</small>
+            </div>
+            <div className="bookshelf-trash-actions">
+              <button type="button" className="primary" disabled={restoringId === book.id} onClick={() => void restoreBook(book)}>{t(restoringId === book.id ? 'restoringBook' : 'restoreBook')}</button>
+              <button type="button" disabled={restoringId === book.id} onClick={() => setTrashHistory(book)}>{t('versionHistory')}</button>
+            </div>
+          </article>)}
+        </div>) : (snapshot.error || initError) && !books.length ? <div className="bookshelf-empty" role="alert"><h2>{t('readError')}</h2><button onClick={() => void refresh()}><Icon name="refresh" />{t('retry')}</button></div> : snapshot.loading && !books.length ? <p className="empty">{t('loading')}</p> : !shown.length ? <div className="bookshelf-empty"><Icon name="book" width={32} height={32} /><h2>{t(term || tab !== 'all' || vaultId !== 'all' ? 'noSearchResult' : 'bookshelfEmpty')}</h2><p>{t(term || tab !== 'all' || vaultId !== 'all' ? 'bookshelfSearchHint' : 'bookshelfEmptyHint')}</p></div> : <>
           {readingHero.length > 0 && <section className="bookshelf-hero-section" aria-label={t('currentlyReading')}>
             {!isPhone && <div className="bookshelf-section-head"><h2>{t('currentlyReading')}</h2></div>}
             <div className="bookshelf-hero-strip">
@@ -262,6 +321,7 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
               if (classifying === book.id) { closeClassification(); return; }
               classifyOpener.current = event.currentTarget; setClassifying(book.id);
             }}><Icon name="tag" width={14} height={14} /></button>
+            {canTrash && book.file.revision > 0 && <button type="button" aria-label={`${t('moveToTrash')} · ${book.title}`} title={t('moveToTrash')} onClick={() => setBookToDelete(book)}><Icon name="trash" width={14} height={14} /></button>}
           </div>} open={() => {
             focusBook.current = book.id; setOpened([{ vaultId: book.vaultId, file: book.file }]);
           }} />)}</div>
@@ -272,7 +332,12 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
     {finder && findBooks && <BookFinder call={findBooks} close={closeFinder} downloaded={async () => { await refresh(); }} open={openImported} askAgent={askFinderAgent} />}
     {classifying && classification && books.some(book => book.id === classifying) && <BookCategoryEditor key={classifying} bookId={classifying} title={books.find(book => book.id === classifying)!.title} opener={classifyOpener.current} classification={classification}
       edit={async edit => (await editCategory(edit, true))!} readAgain={async () => { categoryGeneration.current++; await store.refresh(); const value = await store.readBookshelf(); setClassification(value); setCategoryError(value.unavailableVaultIds.length ? t('shelfCategoryReadError') : ''); return value; }} close={closeClassification} />}
-    {lastOpened && <div className="bookshelf-reader"><DocumentReader key={`${lastOpened.vaultId}:${lastOpened.file.path}:${lastOpened.location ?? ''}`} embedded store={store} vaultId={lastOpened.vaultId} file={lastOpened.file} files={store.files(lastOpened.vaultId)} startEditing={false} initialLocation={lastOpened.location} onClose={close} onOpen={openRelated} notice={setNotice} /></div>}
+    {lastOpened && <div className="bookshelf-reader"><DocumentReader key={`${lastOpened.vaultId}:${lastOpened.file.path}:${lastOpened.location ?? ''}`} embedded store={store} vaultId={lastOpened.vaultId} file={lastOpened.file} files={store.files(lastOpened.vaultId)} startEditing={false} initialLocation={lastOpened.location} onClose={close} onOpen={openRelated} onDelete={canTrash && lastOpened.file.revision > 0 ? file => { const target = books.find(item => item.vaultId === lastOpened.vaultId && item.file.path === file.path); if (target) setBookToDelete(target); } : undefined} notice={setNotice} /></div>}
+    {bookToDelete && <DeleteFileDialog name={bookToDelete.title} hint={t('deleteBookHint')} deleteFile={() => deleteBook(bookToDelete)} onClose={() => setBookToDelete(null)} />}
+    {trashHistory && <div className="document-overlay"><article className="document-reader" role="dialog" aria-modal="true" aria-label={t('trash')}>
+      <header className="reader-header"><div className="reader-title"><strong>{trashHistory.title}</strong></div><button type="button" className="icon-button" aria-label={t('close')} onClick={() => setTrashHistory(null)}><Icon name="close" /></button></header>
+      <div className="trash-history"><VersionHistory store={store} vaultId={trashHistory.vaultId} file={trashHistory.file} onRestored={() => { setTrashHistory(null); setNotice(t('bookRestored')); }} /></div>
+    </article></div>}
     {notice && <div className="toast" role="status">{notice}</div>}
   </div>;
 }

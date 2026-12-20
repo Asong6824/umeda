@@ -1,0 +1,993 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  BarChart3,
+  ExternalLink,
+  FilePlus2,
+  Film,
+  FileText,
+  FolderOpen,
+  FolderPlus,
+  Link2,
+  Paperclip,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  CREATION_ARTIFACT_ROLES,
+  CREATION_PLATFORM_PRESETS,
+  CREATION_STAGES_BY_KIND,
+  formatCompactMetric,
+  formatDurationSeconds,
+  platformDisplayLabel,
+  platformsForKind,
+  type CreationArtifactRole,
+  type CreationKnownKind,
+  type CreationLocalArtifact,
+  type CreationPublicationStatus,
+  type CreationPublicationWithLatest,
+  type CreationSettings,
+  type CreationStage,
+  type CreationWorkDetail as CreationWorkDetailData,
+} from '@cindy/maker-shared/creation-studio';
+import type { WorkItemSummary, WorkKnowledgeLink } from '@cindy/maker-shared/work-management';
+import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/input';
+import { WorkKnowledgeLinksSection } from '@/features/work-management/WorkKnowledgeLinksSection';
+import { toast } from '@/lib/toast';
+import { cn } from '@/lib/utils';
+import { requestCreation } from './client';
+import { CreationMetricChart } from './CreationMetricChart';
+
+interface CreationWorkDetailProps {
+  detail: CreationWorkDetailData;
+  settings: CreationSettings | null;
+  workProjects: WorkItemSummary[];
+  workTasks: WorkItemSummary[];
+  onCloseMobile: () => void;
+  onUpdated: () => Promise<void>;
+  onDeleteWork: (workId: string, title: string) => void;
+}
+
+const PUB_STATUSES: CreationPublicationStatus[] = ['planned', 'draft', 'published', 'taken_down', 'archived'];
+
+function formatBytes(bytes: number | null | undefined): string {
+  if (!bytes || !Number.isFinite(bytes)) return '—';
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+export function CreationWorkDetail({
+  detail,
+  settings,
+  workProjects,
+  workTasks,
+  onCloseMobile,
+  onUpdated,
+  onDeleteWork,
+}: CreationWorkDetailProps) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { work, publications = [], snapshots_by_publication } = detail;
+  const workArtifacts = work.artifacts ?? [];
+  const workProductionMeta = work.production_meta ?? {};
+  const workTags = work.tags ?? [];
+
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(work.title);
+  const [summaryDraft, setSummaryDraft] = useState(work.summary);
+  const [tagsDraft, setTagsDraft] = useState(workTags.join(', '));
+  const [savingMeta, setSavingMeta] = useState(false);
+
+  // Local artifact binding form
+  const [artifactFormOpen, setArtifactFormOpen] = useState(false);
+  const [artRole, setArtRole] = useState<CreationArtifactRole>('video');
+  const [artLabel, setArtLabel] = useState('');
+  const [artPath, setArtPath] = useState('');
+  const [artVariant, setArtVariant] = useState('');
+  const [savingArtifact, setSavingArtifact] = useState(false);
+
+  const [coverPreviews, setCoverPreviews] = useState<Record<string, string>>({});
+
+  // Publication form state
+  const [pubFormOpen, setPubFormOpen] = useState(false);
+  const [editingPubId, setEditingPubId] = useState<string | null>(null);
+  const [pubPlatform, setPubPlatform] = useState<string>(platformsForKind(work.kind, settings)[0] ?? 'douyin');
+  const [pubStatus, setPubStatus] = useState<CreationPublicationStatus>('published');
+  const [pubTitle, setPubTitle] = useState(work.title);
+  const [pubCaption, setPubCaption] = useState('');
+  const [pubTags, setPubTags] = useState('');
+  const [pubCoverVariant, setPubCoverVariant] = useState('');
+  const [pubCollection, setPubCollection] = useState('');
+  const [pubItemId, setPubItemId] = useState('');
+  const [pubUrl, setPubUrl] = useState('');
+  const [pubPublishedAt, setPubPublishedAt] = useState('');
+  const [pubNotes, setPubNotes] = useState('');
+  const [savingPub, setSavingPub] = useState(false);
+
+  // Metric snapshot form state
+  const [metricPubId, setMetricPubId] = useState<string | null>(null);
+  const [metricViews, setMetricViews] = useState('');
+  const [metricLikes, setMetricLikes] = useState('');
+  const [metricComments, setMetricComments] = useState('');
+  const [metricFavorites, setMetricFavorites] = useState('');
+  const [metricShares, setMetricShares] = useState('');
+  const [metricFollowers, setMetricFollowers] = useState('');
+  const [metricCompletion, setMetricCompletion] = useState('');
+  const [metricAvgSec, setMetricAvgSec] = useState('');
+  const [metricCtr, setMetricCtr] = useState('');
+  const [metricNote, setMetricNote] = useState('');
+  const [savingMetric, setSavingMetric] = useState(false);
+
+  useEffect(() => {
+    setTitleDraft(work.title);
+    setSummaryDraft(work.summary);
+    setTagsDraft((work.tags ?? []).join(', '));
+    setEditingMeta(false);
+    setArtifactFormOpen(false);
+    setPubFormOpen(false);
+    setMetricPubId(null);
+  }, [work.id, work.updated_at]);
+
+  // Load cover image previews lazily for bound cover artifacts that exist on this machine
+  useEffect(() => {
+    let alive = true;
+    setCoverPreviews({});
+    const coverArtifacts = (work.artifacts ?? []).filter((a) => a.role === 'cover' && a.exists !== false).slice(0, 6);
+    for (const art of coverArtifacts) {
+      void requestCreation({ operation: 'read_artifact_preview', work_id: work.id, artifact_id: art.id })
+        .then((res) => {
+          if (alive && res.preview_data_url) {
+            setCoverPreviews((prev) => ({ ...prev, [art.id]: res.preview_data_url as string }));
+          }
+        })
+        .catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [work.id, work.artifacts]);
+
+  const stages = useMemo(() => {
+    const known = work.kind as CreationKnownKind;
+    return CREATION_STAGES_BY_KIND[known] ?? CREATION_STAGES_BY_KIND.video;
+  }, [work.kind]);
+
+  const availablePlatforms = useMemo(() => {
+    const ids = new Set<string>([
+      ...platformsForKind(work.kind, settings),
+      ...CREATION_PLATFORM_PRESETS.map((p) => p.id),
+      ...publications.map((p) => p.platform),
+    ]);
+    return [...ids];
+  }, [work.kind, settings, publications]);
+
+  const tasksForSelectedProject = useMemo(() => {
+    if (!work.work_project_id) return workTasks;
+    const matched = workTasks.filter((task) => task.project_ids?.includes(work.work_project_id!));
+    return matched.length > 0 ? matched : workTasks;
+  }, [workTasks, work.work_project_id]);
+
+  const coverArtifacts = useMemo(
+    () => workArtifacts.filter((a) => a.role === 'cover'),
+    [workArtifacts],
+  );
+
+  const metaEntries = useMemo(
+    () => Object.entries(workProductionMeta).filter(([, value]) => value !== null && value !== ''),
+    [workProductionMeta],
+  );
+
+  const handleStageChange = async (nextStage: CreationStage) => {
+    try {
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, stage: nextStage } });
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const handleSaveMeta = async () => {
+    if (!titleDraft.trim()) return;
+    setSavingMeta(true);
+    try {
+      const tags = tagsDraft.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+      await requestCreation({
+        operation: 'upsert_work',
+        work: { id: work.id, title: titleDraft.trim(), summary: summaryDraft, tags },
+      });
+      setEditingMeta(false);
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    } finally {
+      setSavingMeta(false);
+    }
+  };
+
+  const handlePickAndBindArtifact = async (mode: 'file' | 'directory') => {
+    try {
+      const res = await requestCreation({ operation: 'pick_local_file', mode });
+      if (!res.picked) return;
+      const picked = res.picked;
+      const nextArtifacts = [
+        ...workArtifacts.map(({ exists: _ignored, ...rest }) => rest),
+        {
+          role: picked.suggested_role,
+          label: picked.name,
+          path: picked.path,
+          variant: picked.suggested_variant,
+          device_hint: picked.device_hint,
+          size_bytes: picked.size_bytes,
+        },
+      ];
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
+      await onUpdated();
+      toast.success(t('umedaCreation.artifacts.bound'));
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const handleAddManualArtifact = async () => {
+    if (!artPath.trim()) return;
+    setSavingArtifact(true);
+    try {
+      const nextArtifacts = [
+        ...workArtifacts.map(({ exists: _ignored, ...rest }) => rest),
+        {
+          role: artRole,
+          label: artLabel.trim() || undefined,
+          path: artPath.trim(),
+          variant: artVariant.trim() || null,
+        },
+      ];
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
+      setArtifactFormOpen(false);
+      setArtLabel('');
+      setArtPath('');
+      setArtVariant('');
+      await onUpdated();
+      toast.success(t('umedaCreation.artifacts.bound'));
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    } finally {
+      setSavingArtifact(false);
+    }
+  };
+
+  const handleRemoveArtifact = async (artifactId: string) => {
+    try {
+      const nextArtifacts = workArtifacts
+        .filter((a) => a.id !== artifactId)
+        .map(({ exists: _ignored, ...rest }) => rest);
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const handleOpenArtifact = async (art: CreationLocalArtifact, reveal: boolean) => {
+    try {
+      await requestCreation({ operation: 'open_artifact', work_id: work.id, artifact_id: art.id, reveal });
+    } catch {
+      toast.error(t('umedaCreation.errors.openLocalFailed'));
+    }
+  };
+
+  const handleWorkLinkChange = async (patch: { work_project_id?: string | null; work_task_id?: string | null }) => {
+    try {
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, ...patch } });
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const handleKnowledgeLinksChange = async (nextLinks: WorkKnowledgeLink[]) => {
+    try {
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, knowledge_links: nextLinks } });
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const openNewPublicationForm = (platformPreset?: string) => {
+    const chosenPlatform = platformPreset ?? platformsForKind(work.kind, settings)[0] ?? 'douyin';
+    const presetMeta = CREATION_PLATFORM_PRESETS.find((p) => p.id === chosenPlatform);
+    setEditingPubId(null);
+    setPubPlatform(chosenPlatform);
+    setPubStatus('published');
+    setPubTitle(work.title);
+    setPubCaption('');
+    setPubTags(workTags.join(', '));
+    setPubCoverVariant(presetMeta?.defaultCoverVariant ?? '');
+    setPubCollection(work.series_title ?? '');
+    setPubItemId('');
+    setPubUrl('');
+    setPubPublishedAt(new Date().toISOString().slice(0, 16));
+    setPubNotes('');
+    setPubFormOpen(true);
+  };
+
+  const openEditPublicationForm = (pub: CreationPublicationWithLatest) => {
+    setEditingPubId(pub.id);
+    setPubPlatform(pub.platform);
+    setPubStatus(pub.status);
+    setPubTitle(pub.platform_title || work.title);
+    setPubCaption(pub.caption);
+    setPubTags(pub.tags.join(', '));
+    setPubCoverVariant(pub.cover_variant ?? '');
+    setPubCollection(pub.collection_name ?? '');
+    setPubItemId(pub.platform_item_id ?? '');
+    setPubUrl(pub.platform_url ?? '');
+    setPubPublishedAt(pub.published_at ? new Date(pub.published_at).toISOString().slice(0, 16) : '');
+    setPubNotes(pub.notes);
+    setPubFormOpen(true);
+  };
+
+  const handleSavePublication = async () => {
+    if (!pubPlatform.trim()) return;
+    setSavingPub(true);
+    try {
+      const parsedTime = pubPublishedAt ? Date.parse(pubPublishedAt) : null;
+      await requestCreation({
+        operation: 'upsert_publication',
+        publication: {
+          ...(editingPubId ? { id: editingPubId } : {}),
+          work_id: work.id,
+          platform: pubPlatform.trim(),
+          status: pubStatus,
+          platform_title: pubTitle.trim() || work.title,
+          caption: pubCaption,
+          tags: pubTags.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+          cover_variant: pubCoverVariant.trim() || null,
+          collection_name: pubCollection.trim() || null,
+          platform_item_id: pubItemId.trim() || null,
+          platform_url: pubUrl.trim() || null,
+          published_at: parsedTime && Number.isFinite(parsedTime) ? parsedTime : null,
+          notes: pubNotes,
+        },
+      });
+      setPubFormOpen(false);
+      await onUpdated();
+      toast.success(t('umedaCreation.publication.saved'));
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    } finally {
+      setSavingPub(false);
+    }
+  };
+
+  const handleDeletePublication = async (pubId: string) => {
+    try {
+      await requestCreation({ operation: 'delete_publication', id: pubId });
+      await onUpdated();
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    }
+  };
+
+  const openMetricForm = (pubId: string) => {
+    setMetricPubId(pubId);
+    setMetricViews('');
+    setMetricLikes('');
+    setMetricComments('');
+    setMetricFavorites('');
+    setMetricShares('');
+    setMetricFollowers('');
+    setMetricCompletion('');
+    setMetricAvgSec('');
+    setMetricCtr('');
+    setMetricNote('');
+  };
+
+  const handleSaveMetric = async () => {
+    if (!metricPubId) return;
+    const parseOptNum = (v: string): number | null => {
+      const trimmed = v.trim();
+      if (!trimmed) return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : null;
+    };
+    setSavingMetric(true);
+    try {
+      await requestCreation({
+        operation: 'record_metrics',
+        entries: [
+          {
+            publication_id: metricPubId,
+            views: parseOptNum(metricViews),
+            likes: parseOptNum(metricLikes),
+            comments: parseOptNum(metricComments),
+            favorites: parseOptNum(metricFavorites),
+            shares: parseOptNum(metricShares),
+            new_followers: parseOptNum(metricFollowers),
+            completion_rate: parseOptNum(metricCompletion),
+            avg_watch_sec: parseOptNum(metricAvgSec),
+            ctr: parseOptNum(metricCtr),
+            note: metricNote.trim(),
+            source: 'manual',
+          },
+        ],
+      });
+      setMetricPubId(null);
+      await onUpdated();
+      toast.success(t('umedaCreation.metrics.saved'));
+    } catch {
+      toast.error(t('umedaCreation.errors.saveFailed'));
+    } finally {
+      setSavingMetric(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5 p-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-12 text-[var(--text-secondary)] hover:bg-[var(--surface-hover-soft)] xl:hidden"
+            >
+              <ArrowLeft size={13} aria-hidden="true" />
+              {t('umedaCreation.back')}
+            </button>
+            <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
+              {work.kind === 'video' ? <Film size={11} aria-hidden="true" /> : <FileText size={11} aria-hidden="true" />}
+              {t(`umedaCreation.kind.${work.kind}`, { defaultValue: work.kind })}
+            </span>
+            {work.series_title && (
+              <span className="text-12 text-[var(--text-secondary)]">{work.series_title}</span>
+            )}
+            {work.slug && (
+              <code className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 text-[var(--text-tertiary)]">
+                {work.slug}
+              </code>
+            )}
+          </div>
+          {editingMeta ? (
+            <div className="flex flex-col gap-2">
+              <Input value={titleDraft} onChange={setTitleDraft} placeholder={t('umedaCreation.form.titlePlaceholder')} />
+              <Textarea rows={3} value={summaryDraft} onChange={setSummaryDraft} placeholder={t('umedaCreation.form.summaryPlaceholder')} />
+              <Input value={tagsDraft} onChange={setTagsDraft} placeholder={t('umedaCreation.form.tagsPlaceholder')} />
+              <div className="flex items-center gap-2">
+                <Button size="xs" disabled={savingMeta} onClick={() => { void handleSaveMeta(); }}>
+                  {t('umedaCreation.save')}
+                </Button>
+                <Button size="xs" variant="secondary" onClick={() => setEditingMeta(false)}>
+                  {t('umedaCreation.cancel')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-18 font-semibold text-[var(--text-primary)]">{work.title}</h2>
+              {work.summary && (
+                <p className="mt-1 whitespace-pre-wrap text-13 text-[var(--text-secondary)]">{work.summary}</p>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <select
+            aria-label={t('umedaCreation.stage.label')}
+            value={work.stage}
+            onChange={(e) => { void handleStageChange(e.target.value as CreationStage); }}
+            className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 text-12 text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+          >
+            {stages.map((st) => (
+              <option key={st} value={st}>
+                {t(`umedaCreation.stage.${st}`, { defaultValue: st })}
+              </option>
+            ))}
+          </select>
+          {!editingMeta && (
+            <Button size="xs" variant="secondary" onClick={() => setEditingMeta(true)}>
+              {t('umedaCreation.edit')}
+            </Button>
+          )}
+          <Button
+            size="xs"
+            variant="secondary"
+            tone="danger"
+            aria-label={t('umedaCreation.delete')}
+            onClick={() => onDeleteWork(work.id, work.title)}
+          >
+            <Trash2 size={12} aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Entity File Bindings & Production Metadata */}
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-13 font-medium text-[var(--text-primary)]">
+              <Paperclip size={13} aria-hidden="true" />
+              {t('umedaCreation.artifacts.title')}
+            </h3>
+            <p className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.artifacts.hint')}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button size="xs" variant="secondary" onClick={() => { void handlePickAndBindArtifact('file'); }}>
+              <FilePlus2 size={12} aria-hidden="true" />
+              {t('umedaCreation.artifacts.bindFile')}
+            </Button>
+            <Button size="xs" variant="secondary" onClick={() => { void handlePickAndBindArtifact('directory'); }}>
+              <FolderPlus size={12} aria-hidden="true" />
+              {t('umedaCreation.artifacts.bindDir')}
+            </Button>
+            <Button size="xs" variant="secondary" onClick={() => setArtifactFormOpen((v) => !v)}>
+              <Plus size={12} aria-hidden="true" />
+              {t('umedaCreation.artifacts.manualPath')}
+            </Button>
+          </div>
+        </div>
+
+        {metaEntries.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {metaEntries.map(([key, value]) => (
+              <span key={key} className="rounded bg-[var(--surface)] px-2 py-0.5 text-11 text-[var(--text-secondary)]">
+                {key === 'duration_sec' && typeof value === 'number'
+                  ? `${t('umedaCreation.artifacts.duration')}: ${formatDurationSeconds(value)}`
+                  : `${key}: ${String(value)}`}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {artifactFormOpen && (
+          <div className="mb-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] p-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <select
+                value={artRole}
+                onChange={(e) => setArtRole(e.target.value as CreationArtifactRole)}
+                className="h-8 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
+              >
+                {CREATION_ARTIFACT_ROLES.map((role) => (
+                  <option key={role} value={role}>{t(`umedaCreation.artifactRole.${role}`)}</option>
+                ))}
+              </select>
+              <Input value={artLabel} onChange={setArtLabel} placeholder={t('umedaCreation.artifacts.labelPlaceholder')} />
+              <Input value={artVariant} onChange={setArtVariant} placeholder={t('umedaCreation.artifacts.variantPlaceholder')} />
+              <Input
+                className="sm:col-span-3"
+                value={artPath}
+                onChange={setArtPath}
+                placeholder="/path/to/file-or-directory"
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <Button size="xs" disabled={savingArtifact || !artPath.trim()} onClick={() => { void handleAddManualArtifact(); }}>
+                {t('umedaCreation.save')}
+              </Button>
+              <Button size="xs" variant="secondary" onClick={() => setArtifactFormOpen(false)}>
+                {t('umedaCreation.cancel')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {coverArtifacts.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {coverArtifacts.map((art) => (
+              <button
+                key={art.id}
+                type="button"
+                disabled={art.exists === false}
+                onClick={() => { void handleOpenArtifact(art, true); }}
+                className="overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--surface)] text-left hover:border-[var(--accent-emphasis)] disabled:opacity-60"
+              >
+                {coverPreviews[art.id] ? (
+                  <img src={coverPreviews[art.id]} alt={art.label} className="h-20 w-auto max-w-[140px] object-cover" />
+                ) : (
+                  <div className="flex h-20 w-24 items-center justify-center px-2 text-center text-11 text-[var(--text-tertiary)]">
+                    {art.variant || art.label}
+                  </div>
+                )}
+                <div className="border-t border-[var(--border-default)] px-2 py-0.5 text-11 text-[var(--text-secondary)]">
+                  {art.variant || art.label}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {workArtifacts.length === 0 ? (
+          <p className="text-12 text-[var(--text-tertiary)]">{t('umedaCreation.artifacts.empty')}</p>
+        ) : (
+          <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)] bg-[var(--surface)]">
+            {workArtifacts.map((art) => (
+              <li key={art.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
+                      {t(`umedaCreation.artifactRole.${art.role}`)}
+                    </span>
+                    <span className="truncate text-12 font-medium text-[var(--text-primary)]">{art.label}</span>
+                    {art.variant && (
+                      <span className="rounded bg-[var(--surface-elevated)] px-1.5 py-0.5 text-10 text-[var(--text-tertiary)]">
+                        {art.variant}
+                      </span>
+                    )}
+                    {art.size_bytes != null && (
+                      <span className="text-11 text-[var(--text-tertiary)]">{formatBytes(art.size_bytes)}</span>
+                    )}
+                    {art.exists === false && (
+                      <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 text-[var(--text-tertiary)]">
+                        {art.device_hint
+                          ? t('umedaCreation.artifacts.otherDevice', { device: art.device_hint })
+                          : t('umedaCreation.artifacts.notOnThisDevice')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 truncate text-11 text-[var(--text-tertiary)]">{art.path}</div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {art.exists !== false && (
+                    <>
+                      <Button size="xs" variant="secondary" onClick={() => { void handleOpenArtifact(art, true); }}>
+                        <FolderOpen size={11} aria-hidden="true" />
+                        {t('umedaCreation.artifacts.reveal')}
+                      </Button>
+                      <Button size="xs" variant="secondary" onClick={() => { void handleOpenArtifact(art, false); }}>
+                        {t('umedaCreation.artifacts.open')}
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    tone="danger"
+                    aria-label={t('umedaCreation.delete')}
+                    onClick={() => { void handleRemoveArtifact(art.id); }}
+                  >
+                    <Trash2 size={11} aria-hidden="true" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Work Management & KOS Integration */}
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
+        <h3 className="mb-3 flex items-center gap-1.5 text-13 font-medium text-[var(--text-primary)]">
+          <Link2 size={14} aria-hidden="true" />
+          {t('umedaCreation.links.title')}
+        </h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+              {t('umedaCreation.links.workProject')}
+            </label>
+            <div className="flex items-center gap-1.5">
+              <select
+                value={work.work_project_id ?? ''}
+                onChange={(e) => { void handleWorkLinkChange({ work_project_id: e.target.value || null }); }}
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
+              >
+                <option value="">{t('umedaCreation.links.unlinked')}</option>
+                {workProjects.map((project) => (
+                  <option key={project.id} value={project.id}>{project.title}</option>
+                ))}
+              </select>
+              {work.work_project_id && (
+                <Button size="xs" variant="secondary" onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_project_id!)}`)}>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+              {t('umedaCreation.links.workTask')}
+            </label>
+            <div className="flex items-center gap-1.5">
+              <select
+                value={work.work_task_id ?? ''}
+                onChange={(e) => { void handleWorkLinkChange({ work_task_id: e.target.value || null }); }}
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
+              >
+                <option value="">{t('umedaCreation.links.unlinked')}</option>
+                {tasksForSelectedProject.map((task) => (
+                  <option key={task.id} value={task.id}>{task.title}</option>
+                ))}
+              </select>
+              {work.work_task_id && (
+                <Button size="xs" variant="secondary" onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_task_id!)}`)}>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-[var(--border-default)] pt-3">
+          <WorkKnowledgeLinksSection
+            links={work.knowledge_links ?? []}
+            disabled={false}
+            onChange={handleKnowledgeLinksChange}
+          />
+        </div>
+      </section>
+
+      {/* Multi-platform Publications & Metric Snapshots */}
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-13 font-medium text-[var(--text-primary)]">{t('umedaCreation.publication.sectionTitle')}</h3>
+            <p className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.agentHint')}</p>
+          </div>
+          <Button size="xs" onClick={() => openNewPublicationForm()}>
+            <Plus size={12} aria-hidden="true" />
+            {t('umedaCreation.publication.add')}
+          </Button>
+        </div>
+
+        {pubFormOpen && (
+          <div className="mb-4 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] p-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platform')}</label>
+                <select
+                  value={pubPlatform}
+                  onChange={(e) => setPubPlatform(e.target.value)}
+                  className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
+                >
+                  {availablePlatforms.map((pl) => (
+                    <option key={pl} value={pl}>{platformDisplayLabel(pl, i18n.language)}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.status')}</label>
+                <select
+                  value={pubStatus}
+                  onChange={(e) => setPubStatus(e.target.value as CreationPublicationStatus)}
+                  className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
+                >
+                  {PUB_STATUSES.map((st) => (
+                    <option key={st} value={st}>{t(`umedaCreation.pubStatus.${st}`)}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platformTitle')}</label>
+                <Input value={pubTitle} onChange={setPubTitle} />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platformUrl')}</label>
+                <Input value={pubUrl} onChange={setPubUrl} placeholder="https://..." />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platformItemId')}</label>
+                <Input value={pubItemId} onChange={setPubItemId} placeholder="aweme_id / BV..." />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.coverVariant')}</label>
+                <Input value={pubCoverVariant} onChange={setPubCoverVariant} placeholder="3x4 / 4x3 / default" />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.publishedAt')}</label>
+                <Input type="datetime-local" value={pubPublishedAt} onChange={setPubPublishedAt} />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.collection')}</label>
+                <Input value={pubCollection} onChange={setPubCollection} />
+              </div>
+              <div>
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.tags')}</label>
+                <Input value={pubTags} onChange={setPubTags} placeholder="tag1, tag2" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.notes')}</label>
+                <Textarea rows={2} value={pubNotes} onChange={setPubNotes} />
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Button size="xs" disabled={savingPub} onClick={() => { void handleSavePublication(); }}>
+                {t('umedaCreation.save')}
+              </Button>
+              <Button size="xs" variant="secondary" onClick={() => setPubFormOpen(false)}>
+                {t('umedaCreation.cancel')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {publications.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[var(--border-default)] px-4 py-6 text-center">
+            <p className="text-13 text-[var(--text-secondary)]">{t('umedaCreation.publication.empty')}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              {platformsForKind(work.kind, settings).map((pl) => (
+                <Button key={pl} size="xs" variant="secondary" onClick={() => openNewPublicationForm(pl)}>
+                  <Plus size={11} aria-hidden="true" />
+                  {platformDisplayLabel(pl, i18n.language)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {publications.map((pub) => {
+              const snaps = snapshots_by_publication[pub.id] ?? [];
+              const latest = pub.latest_metrics;
+              return (
+                <div key={pub.id} className="rounded-lg border border-[var(--border-default)] bg-[var(--surface)] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-medium text-[var(--text-primary)]">
+                        {platformDisplayLabel(pub.platform, i18n.language)}
+                      </span>
+                      <span
+                        className={cn(
+                          'rounded px-1.5 py-0.5 text-11',
+                          pub.status === 'published'
+                            ? 'bg-[var(--surface-chip)] font-medium text-[var(--accent-emphasis)]'
+                            : 'bg-[var(--surface-chip)] text-[var(--text-secondary)]',
+                        )}
+                      >
+                        {t(`umedaCreation.pubStatus.${pub.status}`)}
+                      </span>
+                      {pub.published_at && (
+                        <span className="text-11 text-[var(--text-tertiary)]">
+                          {new Date(pub.published_at).toLocaleDateString()}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <Button size="xs" variant="secondary" onClick={() => openMetricForm(pub.id)}>
+                        <BarChart3 size={11} aria-hidden="true" />
+                        {t('umedaCreation.metrics.record')}
+                      </Button>
+                      <Button size="xs" variant="secondary" onClick={() => openEditPublicationForm(pub)}>
+                        {t('umedaCreation.edit')}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        tone="danger"
+                        aria-label={t('umedaCreation.delete')}
+                        onClick={() => { void handleDeletePublication(pub.id); }}
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="mt-1.5 text-13 font-medium text-[var(--text-primary)]">{pub.platform_title}</div>
+                  {pub.platform_url && (
+                    <a
+                      href={pub.platform_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-0.5 inline-flex items-center gap-1 text-11 text-[var(--accent-emphasis)] hover:underline"
+                    >
+                      <ExternalLink size={11} aria-hidden="true" />
+                      <span className="max-w-[300px] truncate">{pub.platform_url}</span>
+                    </a>
+                  )}
+                  {pub.notes && <p className="mt-1 text-12 text-[var(--text-secondary)]">{pub.notes}</p>}
+
+                  {latest && (
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.views')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.views)}</div>
+                      </div>
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.completion')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">
+                          {latest.completion_rate !== null ? `${latest.completion_rate}%` : '—'}
+                        </div>
+                      </div>
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.likes')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.likes)}</div>
+                      </div>
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.favorites')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.favorites)}</div>
+                      </div>
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.comments')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.comments)}</div>
+                      </div>
+                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.newFollowers')}</div>
+                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.new_followers)}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {metricPubId === pub.id && (
+                    <div className="mt-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3">
+                      <div className="mb-2 text-12 font-medium text-[var(--text-primary)]">{t('umedaCreation.metrics.recordTitle')}</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <Input value={metricViews} onChange={setMetricViews} placeholder={t('umedaCreation.metrics.views')} />
+                        <Input value={metricLikes} onChange={setMetricLikes} placeholder={t('umedaCreation.metrics.likes')} />
+                        <Input value={metricComments} onChange={setMetricComments} placeholder={t('umedaCreation.metrics.comments')} />
+                        <Input value={metricFavorites} onChange={setMetricFavorites} placeholder={t('umedaCreation.metrics.favorites')} />
+                        <Input value={metricShares} onChange={setMetricShares} placeholder={t('umedaCreation.metrics.shares')} />
+                        <Input value={metricFollowers} onChange={setMetricFollowers} placeholder={t('umedaCreation.metrics.newFollowers')} />
+                        <Input value={metricCompletion} onChange={setMetricCompletion} placeholder={t('umedaCreation.metrics.completionPlaceholder')} />
+                        <Input value={metricAvgSec} onChange={setMetricAvgSec} placeholder={t('umedaCreation.metrics.avgWatchPlaceholder')} />
+                        <Input value={metricCtr} onChange={setMetricCtr} placeholder={t('umedaCreation.metrics.ctrPlaceholder')} />
+                      </div>
+                      <Input
+                        className="mt-2"
+                        value={metricNote}
+                        onChange={setMetricNote}
+                        placeholder={t('umedaCreation.metrics.notePlaceholder')}
+                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        <Button size="xs" disabled={savingMetric} onClick={() => { void handleSaveMetric(); }}>
+                          {t('umedaCreation.save')}
+                        </Button>
+                        <Button size="xs" variant="secondary" onClick={() => setMetricPubId(null)}>
+                          {t('umedaCreation.cancel')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {snaps.length >= 2 && (
+                    <div className="mt-3">
+                      <CreationMetricChart snapshots={snaps} viewsLabel={t('umedaCreation.metrics.viewsTrend')} />
+                    </div>
+                  )}
+
+                  {snaps.length > 0 && (
+                    <div className="mt-2.5 overflow-x-auto">
+                      <table className="w-full text-left text-11 text-[var(--text-secondary)]">
+                        <thead>
+                          <tr className="border-b border-[var(--border-default)] text-[var(--text-tertiary)]">
+                            <th className="py-1 pr-2 font-normal">{t('umedaCreation.metrics.capturedAt')}</th>
+                            <th className="py-1 pr-2 font-normal">{t('umedaCreation.metrics.views')}</th>
+                            <th className="py-1 pr-2 font-normal">{t('umedaCreation.metrics.completion')}</th>
+                            <th className="py-1 pr-2 font-normal">{t('umedaCreation.metrics.likes')}</th>
+                            <th className="py-1 pr-2 font-normal">{t('umedaCreation.metrics.favorites')}</th>
+                            <th className="py-1 font-normal">{t('umedaCreation.metrics.source')}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-default)]">
+                          {[...snaps].reverse().slice(0, 8).map((snap) => (
+                            <tr key={snap.id}>
+                              <td className="py-1 pr-2 whitespace-nowrap">
+                                {new Date(snap.captured_at).toLocaleString()}
+                                {snap.hours_since_publish !== null && (
+                                  <span className="ml-1 text-[var(--text-tertiary)]">(+{snap.hours_since_publish}h)</span>
+                                )}
+                              </td>
+                              <td className="py-1 pr-2 font-medium text-[var(--text-primary)]">{formatCompactMetric(snap.views)}</td>
+                              <td className="py-1 pr-2">{snap.completion_rate !== null ? `${snap.completion_rate}%` : '—'}</td>
+                              <td className="py-1 pr-2">{formatCompactMetric(snap.likes)}</td>
+                              <td className="py-1 pr-2">{formatCompactMetric(snap.favorites)}</td>
+                              <td className="py-1 text-[var(--text-tertiary)]">
+                                {snap.source === 'agent_capture' ? 'Agent' : t('umedaCreation.metrics.manualSource')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

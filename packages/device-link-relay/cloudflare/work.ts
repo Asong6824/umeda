@@ -50,7 +50,7 @@ export class UmedaWork extends DurableObject<RelayEnvironment> {
       const url = new URL(request.url);
       if (url.pathname === `${WORK_SYNC_PREFIX}/commits` && request.method === 'POST') {
         const envelope = await readJson(request, 96 * 1024) as unknown as WorkEnvelope;
-        if (envelope.version !== 1 || !['create', 'update'].includes(envelope.request?.operation)) return json({ error: 'WORK_INVALID_INPUT' }, 400);
+        if (envelope.version !== 1 || !['create', 'update', 'purge'].includes(envelope.request?.operation)) return json({ error: 'WORK_INVALID_INPUT' }, 400);
         const value = this.db.transaction(() => {
           const result = runWorkStore(this.db, envelope);
           const id = String(result.request_id);

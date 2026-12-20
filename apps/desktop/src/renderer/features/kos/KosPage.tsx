@@ -42,6 +42,20 @@ function createHost(navigateHome: () => void, openNewTask: () => void, owner: Wo
         const input = parseDashboardWorkRead(payload);
         return parseDashboardWorkPage(await requestWork({ operation: 'list', ...input, limit: 50 }, owner)) as T;
       }
+      if (operation === 'workByKnowledge') {
+        const query = (payload ?? {}) as { vaultId?: unknown; documentId?: unknown; path?: unknown };
+        if (typeof query.vaultId !== 'string' || !query.vaultId || (typeof query.documentId !== 'string' && typeof query.path !== 'string')) {
+          throw new Error('INVALID_WORK_LINK_QUERY');
+        }
+        const reply = await requestWork({
+          operation: 'list',
+          knowledge_vault_id: query.vaultId,
+          ...(typeof query.documentId === 'string' && query.documentId ? { knowledge_document_id: query.documentId } : {}),
+          ...(typeof query.path === 'string' && query.path ? { knowledge_path: query.path } : {}),
+          limit: 20,
+        }, owner);
+        return { items: (reply.items ?? []).map(({ id, kind, title, status }) => ({ id, kind, title, status })) } as T;
+      }
       if (operation === 'workActivity') {
         const input = parseDashboardWorkActivityRead(payload);
         // The shared dashboard source validates and unwraps the response.
