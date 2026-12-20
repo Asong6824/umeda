@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ghostInstallApprovalToken, type InstalledGhost } from '../../../shared/ghost.js';
-import { PluginMarketLedger } from '../../plugin-market/ledger.js';
+import { PluginMarketLedger } from '../pluginLedger.js';
 import { StableOwnerPostCommitCoordinator } from '../../stableOwnerPostCommit.js';
 import { GhostManager, type GhostManagerOptions } from '../GhostManager.js';
 import { resolveGhostFirstPartyPrivilege } from '../ghostFirstPartyPrivilege.js';

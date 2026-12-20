@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillhubContentChange, SkillhubPublishComparison } from '../../shared/skillhubPublishComparison';
 import type { Skill } from './scanner';
-import type { SkillhubMarketService } from './marketService';
+type SkillhubMarketService = any;
 import { isIgnoredSkillPackagePath } from './packageIgnore';
 import { activePublishedReviewVersion } from '../../shared/skillhubPublishedStatus';
 

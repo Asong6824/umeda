@@ -35,7 +35,7 @@ import {
   type SqlRow,
 } from '../../maker-host/codex-local-sessions.js';
 import { stripCompleteIdeOpenedFileBlocks } from '../../maker-host/imported-user-content.js';
-import { writeMigratedTranscript } from '../../session-share/migrationTranscriptWriter.js';
+import { writeMigratedTranscript } from '../../task-archive/migrationTranscriptWriter.js';
 import { isZstdPath, parseJsonLine, readFirstLine, readLines } from '../lineReader.js';
 import type {
   NativeMaterialization,

@@ -1,4 +1,4 @@
-import { isCompanionShadowed } from '../companion-cloud/homes';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { getDbClient } from '../localDb/client/current';

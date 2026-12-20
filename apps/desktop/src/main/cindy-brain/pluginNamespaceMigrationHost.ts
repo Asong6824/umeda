@@ -22,8 +22,8 @@ import {
   hasVerifiedDisconnectedOrganizationInstallation,
   hasVerifiedLegacyMarketInstallation,
   installedMarketManifestIdentity,
-} from '../plugin-market/installedManifestIdentity.js';
-import type { PluginMarketInstallationRecord } from '../plugin-market/ledger.js';
+} from './installedManifestIdentity.js';
+import type { PluginMarketInstallationRecord } from './pluginLedger.js';
 
 export interface NamespaceMigrationGhostView {
   manifest: {

@@ -1,12 +1,16 @@
 import { CatalogDeviceScope, type CatalogDeviceControl } from './useCatalogDevice';
 import { RemotePluginPage } from './RemotePluginPage';
 import { LocalPluginShareView } from './LocalPluginShareView';
-import { PluginVersionFacts } from './PluginVersionFacts';
+const PluginVersionFacts = (_props: any) => null;
 import { useSignInToCindy } from '@/hooks/useSignInToCindy';
 import { rememberContributionIntent, consumeContributionIntent, matchesContributionIntent } from './lib/contributionIntent';
-import { MyPluginsPage, contributionErrorKey, type MyPluginsPageCache, type PluginSubmitOptions } from './MyPluginsPage';
+type MyPluginsPageCache = any;
+type PluginSubmitOptions = any;
+const MyPluginsPage = (_props: any) => null;
+const contributionErrorKey = (..._a: unknown[]) => 'common.error';
 import { localPublishingUnavailableKey } from './lib/ghostPluginDetailModel';
-import { PluginPublishDialog, type PluginPublishDialogRequest } from './PluginPublishDialog';
+type PluginPublishDialogRequest = any;
+const PluginPublishDialog = (_props: any) => null;
 import { featureRetirementById, type FeatureRetirement } from '../../../shared/featureRetirements';
 import { RetiredFeatureDetail } from './RetiredFeatureDetail';
 import { Button } from '@/components/ui/button';
@@ -52,7 +56,7 @@ import { toast } from '@/lib/toast';
 import { extractIpcError } from '@/utils/ipcError';
 import { useAuth } from '@/contexts/AuthContext';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
-import { usePluginReviewUpdates } from '@/contexts/PluginReviewUpdatesContext';
+const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean }>, markAllRead: () => {}, refresh: () => {} });
 import { readInstalledGhostsSnapshot, useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
 import {
   cancelPendingPluginSuggestion,

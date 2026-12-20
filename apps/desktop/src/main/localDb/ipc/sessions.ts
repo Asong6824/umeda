@@ -148,7 +148,7 @@ import { broadcastSubagentRunsInvalidated } from './subagentRuns.js';
 import { compactSessionToolResultsBestEffort } from '../toolResultCompaction.js';
 import { consumeWritableDirectoryPickerGrants, WritableDirectoryPickerGrantError } from '../../maker-ipc/writableDirectoryPickerGrant.js';
 import { botSessionInputBlockReason, isShadowedCompanionSession } from '../../maker-ipc/botSessionInputGuard.js';
-import { isCompanionShadowed } from '../../companion-cloud/homes.js';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 
 export { setSessionRuntimeCleanup } from '../sessionRuntimeCleanup.js';
 

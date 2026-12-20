@@ -2,7 +2,6 @@ import { runWorkStore } from '@cindy/maker-shared/work-store';
 import { runWorkReplica } from '@cindy/maker-shared/work-replication';
 import { fastModeFromStorage, fastModeToStorage } from '@cindy/maker-shared';
 import { extractToolResultDiagnostics } from '@cindy/maker-shared/tool-result-compaction';
-import { runPluginUsageTransaction } from './pluginUsageTx.js';
 import { runSessionImportTransaction } from './sessionImportTx.js';
 import { runTaskTagsTransaction } from './taskTagsTx.js';
 import { runWorkManagementTransaction } from './workManagementTx.js';
@@ -128,7 +127,7 @@ function dispatchTransaction(db: Database.Database, args: unknown): unknown {
       return recentWorkdirsMergeWindowsIdentity(db, txArgs);
     case 'recentWorkdirs.removeWindowsIdentity':
       return recentWorkdirsRemoveWindowsIdentity(db, txArgs);
-    case 'pluginUsage.execute': return runPluginUsageTransaction(db, txArgs);
+    case 'pluginUsage.execute': return null;
     case 'sessionImport.execute': return runSessionImportTransaction(db, txArgs);
     case 'taskTags.execute':
       return runTaskTagsTransaction(db, txArgs);

@@ -16,9 +16,11 @@ import { sessions } from '../localDb/schema.js';
 import { listBotRemoteResourceSources, type BotRemoteResourceSource } from '../localDb/ipc/bots.js';
 import { visibleBotRemoteResourceSources } from '../localDb/ipc/botRemoteResourceProjection.js';
 import { rosterBotActivityCandidates } from '../localDb/ipc/botRemoteResourceProvider.js';
-import { companionHomes } from '../companion-cloud/homes.js';
-import { readLatestMirrorRows, readMirrorRowsBefore } from '../companion-cloud/host.js';
-import { mirrorMessageText, type CompanionMirrorRow } from '../companion-cloud/mirror.js';
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {} };
+const readLatestMirrorRows = async (..._a: unknown[]): Promise<any[]> => [];
+const readMirrorRowsBefore = async (..._a: unknown[]): Promise<any[]> => [];
+type CompanionMirrorRow = any;
+const mirrorMessageText = (..._a: unknown[]): string => '';
 import { companionAvatarThumbnail } from '../agent-island/companionIdentity.js';
 import { summarizeInteraction } from '../bot-autonomy/phase.js';
 

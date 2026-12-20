@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { PluginMarketInstallationRecord } from '../../plugin-market/ledger.js';
-import { createOrganizationPrefixStore } from '../../plugin-market/organizationPrefixStore.js';
+import type { PluginMarketInstallationRecord } from '../pluginLedger.js';
+import { createOrganizationPrefixStore } from '../organizationPrefixStore.js';
 import {
   bindPendingMarketRecordToInspectedPackage,
   loadGhostFirstPartyFactsLoader,

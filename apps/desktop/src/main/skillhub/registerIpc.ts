@@ -32,9 +32,11 @@ import { type MdKind, parseAndValidateFrontmatter } from './frontmatterValidatio
 import * as importLocalSkill from './importLocalSkill';
 import * as installService from './installService';
 import { ServerApiError } from '../serverApiClient';
-import { SkillhubMarketService, skillhubIpcError } from './marketService';
-import type { PublishParams, PublishProgressEvent } from './publishService';
-import { SkillPublishService } from './publishService';
+class SkillhubMarketService { constructor(..._a: unknown[]) {} }
+const skillhubIpcError = (code: string, message: string) => new Error(`${code}: ${message}`);
+type PublishParams = any;
+type PublishProgressEvent = any;
+class SkillPublishService { constructor(..._a: unknown[]) {} }
 import { configureSkillhubAgentServices } from './agentTools';
 import { currentSkillhubIdentityPolicy } from './identityPolicy';
 import { getAppCapabilities } from '../appCapabilities';

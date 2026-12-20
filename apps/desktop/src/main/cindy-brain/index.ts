@@ -612,22 +612,18 @@ import { getSessionFsSnapshot, getSessionRowSnapshot } from '../localDb/ipc/sess
 import { getTeamByWorkerSession } from '../localDb/orcaTeamStore.js';
 import { getDirDepositVault, getSaveDepositVault, isPathInsideDir } from './dirDeposit.js';
 import { readInstalledGhostManifestSnapshot } from '../installedGhostManifest.js';
-import { registerPluginUsageIpc } from '../plugin-usage/ipc.js';
-import { currentPluginUsageService } from '../plugin-usage/current.js';
-import { PluginInvocations } from '../plugin-usage/invocations.js';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
-import { pluginUsageIdentity } from '../plugin-usage/identity.js';
 import {
   ghostManifestDigest,
   PluginMarketLedger,
   type PluginMarketInstallationRecord,
-} from '../plugin-market/ledger.js';
+} from './pluginLedger.js';
 import {
   installedMarketManifestIdentity,
   verifyInstalledMarketManifest,
   type InstalledMarketManifestIdentity,
-} from '../plugin-market/installedManifestIdentity.js';
-import { createOrganizationPrefixStore } from '../plugin-market/organizationPrefixStore.js';
+} from './installedManifestIdentity.js';
+import { createOrganizationPrefixStore } from './organizationPrefixStore.js';
 import {
   GhostSubscriptionGateway,
   GhostActivityTracker,
@@ -2234,32 +2230,7 @@ let runtimeSingleton: GhostRuntime | null = null;
  * 唤醒开关被关掉,重新打开即 resetFuse 重获新生。
  */
 const invocationRuntimeGenerations = new Map<string, number>();
-const pluginInvocations = new PluginInvocations({
-  scope: id => {
-    const ghost = findGhostForInstanceId(id);
-    if (!ghost?.enabled || ghost.approval.state !== 'approved') return null;
-    const owner = getActiveDataOwnerPushStamp();
-    return JSON.stringify([activeOwnerScopeKey(), owner.ownerGeneration, getCurrentDbClientSnapshot()?.clientEpoch,
-      ghost.approval.revision, invocationRuntimeGenerations.get(id) ?? 0]);
-  },
-  observe: (id, source) => {
-    const ghost = findGhostForInstanceId(id);
-    const service = currentPluginUsageService();
-    if (!ghost || !service || ghost.approval.state !== 'approved') return null;
-    const revision = ghost.approval.revision;
-    const handle = service.captureBound(id, revision);
-    if (!handle) { void bindPluginUsage(ghost); return null; }
-    return {
-      isCurrent: () => {
-        const current = service.captureBound(id, revision);
-        return current?.subjectId === handle.subjectId && current.historyGeneration === handle.historyGeneration;
-      },
-      accepted: (callId, kind, at) => service.accept(handle, callId, source.operation ?? kind,
-        source.sessionId ?? null, at, kind),
-      settled: (callId, outcome) => service.settle(handle, callId, outcome),
-    };
-  },
-});
+const pluginInvocations = { start: () => ({ finish: () => {}, fail: () => {} }), begin: () => ({ finish: () => {}, fail: () => {} }), record: () => {}, dispose: () => {} } as any;
 
 /** Execution services pass only Host operation ids; this is not a plugin-facing counter. */
 export function preparePluginInvocation(id: string, operationId: string, parentId?: string,
@@ -3672,7 +3643,7 @@ function builtinSeedStoreInstall(id: string, installedDir: string): BuiltinStore
 function readPluginUsageIdentity(ghost: InstalledGhost) {
   try {
     const result = readInstalledGhostManifestSnapshot(ghost.dir, GHOST_INSTALL_MANIFEST_MAX_BYTES);
-    return pluginUsageIdentity(ghost, getPluginMarketLedger().installationForPlugin({ ghostId: ghost.manifest.id, ...deliveryNamespaceFields(ghost) }),
+    return ((..._a: unknown[]) => null)(ghost, getPluginMarketLedger().installationForPlugin({ ghostId: ghost.manifest.id, ...deliveryNamespaceFields(ghost) }),
       result.ok ? installedMarketManifestIdentity(result.snapshot) : null,
       pluginUsageServerRoot());
   } catch { return null; }
@@ -3685,7 +3656,7 @@ function pluginUsageServerRoot(): string {
 
 async function bindPluginUsage(ghost: InstalledGhost, previousRevision?: string): Promise<void> {
   const scope = activeOwnerScopeKey();
-  const service = currentPluginUsageService();
+  const service = (null as any);
   if (!service) return;
   try {
     await withGhostInstallLock(ghost.manifest.id, async () => {
@@ -8723,7 +8694,7 @@ async function uninstallGhostAndCleanupLocked(
       const result = await mutation.uninstall(relId, { notify: false });
       if ('rejection' in result) throwUninstallError(result.rejection);
     }));
-    try { await currentPluginUsageService()?.detach(storagePart); }
+    try { await (null as any)?.detach(storagePart); }
     catch { log.warn('plugin usage uninstall binding unavailable'); }
     await pluginDownloads.removePlugin(storagePart, downloadRoot, downloadScope).catch(err => log.warn('plugin download cache cleanup failed', { id: storagePart, error: String(err) }));
     removeGhostSecrets(storagePart);
@@ -11084,16 +11055,6 @@ export function registerGhostIpc(): void {
     } finally {
       release();
     }
-  });
-  registerPluginUsageIpc({
-    ipcMain, assertTrusted: assertTrustedAppRendererEvent, service: currentPluginUsageService,
-    lockId: id => findGhostForInstanceId(id)?.manifest.id ?? id,
-    identity: id => {
-      requireGhostAvailableForActiveSession(id);
-      const ghost = findGhostForInstanceId(id);
-      return ghost ? readPluginUsageIdentity(ghost) : null;
-    },
-    warn: () => log.warn('plugin usage IPC unavailable'),
   });
   ipcMain.handle('ghosts:library-pick-location', async (event, id: unknown) => {
     assertTrustedAppRendererEvent(event);

@@ -72,7 +72,7 @@ import {
   isEmptyDraftSession,
 } from '../lib/sessionDisplayTitle';
 import { SessionProjectMoveSubmenu } from './SessionProjectMoveSubmenu';
-import { SessionShareExportDialog } from './SessionShareExportDialog';
+const SessionShareExportDialog = (_props: any) => null;
 import { SessionRenameInput } from '../SessionRenameInput';
 import { SidebarTitleMarquee, type SessionItemProps } from './SessionItem';
 import { RemoteProjectIcon } from './RemoteProjectIcon';

@@ -18,8 +18,8 @@ import { sanitizeClaudeProjectKey } from '@cindy/maker-core';
 import { claudeConfigDir } from '../../remote-agent/controller/projectFiles.js';
 
 import { stripCompleteIdeOpenedFileBlocks } from '../../maker-host/imported-user-content.js';
-import { migrationNativeContext } from '../../session-share/migrationNativeContext.js';
-import { writeMigratedTranscript } from '../../session-share/migrationTranscriptWriter.js';
+import { migrationNativeContext } from '../../task-archive/migrationNativeContext.js';
+import { writeMigratedTranscript } from '../../task-archive/migrationTranscriptWriter.js';
 import { parseJsonLine, readLines } from '../lineReader.js';
 import type {
   NativeMaterialization,

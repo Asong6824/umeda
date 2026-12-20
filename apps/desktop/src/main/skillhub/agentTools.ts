@@ -4,8 +4,8 @@ import path from 'node:path';
 import matter from 'gray-matter';
 import type { LiziMcpSessionContext, SessionPathAuthorization, SessionPathAuthorizationRequest, SkillhubAgentCallback } from '@cindy/mcps';
 import type { SkillhubIdentityPolicy } from '../../shared/skillhubIdentityPolicy';
-import type { SkillhubMarketService } from './marketService';
-import type { SkillPublishService } from './publishService';
+type SkillhubMarketService = any;
+type SkillPublishService = any;
 
 /** Reuse the same publisher, account policy and managed roots as the Skills page. */
 export interface SkillhubAgentServices {

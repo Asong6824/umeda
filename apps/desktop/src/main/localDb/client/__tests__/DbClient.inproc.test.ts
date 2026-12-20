@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PluginUsageTransaction, PluginUsageHandle } from '../../../../shared/pluginUsage';
+type PluginUsageTransaction = any; type PluginUsageHandle = any;
 
 vi.mock('electron', () => ({
   app: {

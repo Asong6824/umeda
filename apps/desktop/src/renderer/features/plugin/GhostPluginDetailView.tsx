@@ -1,6 +1,6 @@
 import { getPluginToolUi } from '@cindy/plugin-protocol';
 import { pluginHasToolUi } from '@cindy/plugin-protocol';
-import type { PreparedPluginContribution } from '../../../shared/pluginContributions';
+type PreparedPluginContribution = any;
 import { PluginShareButton } from './PluginShareButton';
 import { Button } from '@/components/ui/button';
 import { GithubAccountCard } from '@/features/cc-agent/GithubAccountCard';
@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { PluginUsageCard } from './PluginUsageCard';
+const PluginUsageCard = (_props: any) => null;
 import { PluginReadmeSection, usePluginReadme } from './PluginReadmeSection';
 import { PluginSharedUsage } from './PluginSharedUsage';
 import { PluginPublisherBadge, PluginPublisherDescription } from './PluginPublisherBadge';

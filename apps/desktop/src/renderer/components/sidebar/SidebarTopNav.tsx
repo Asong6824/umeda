@@ -37,7 +37,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { NavigationCountBadge } from '@/components/sidebar/NavigationCountBadge';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePluginReviewUpdates } from '@/contexts/PluginReviewUpdatesContext';
+const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean }>, markAllRead: () => {} });
 import { AttentionDot, type DotTone } from '@/components/sidebar/AttentionDot';
 import { useAnyGhostUnread } from '@/cindy-brain/ghostUnreadStore';
 import { useGhostMainViews, type GhostMainViewItem } from '@/cindy-brain/ghostMainViews';

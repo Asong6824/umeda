@@ -15,8 +15,8 @@ import path from 'node:path';
 
 import { app } from 'electron';
 
-import { migrationNativeContext } from '../../session-share/migrationNativeContext.js';
-import { writeMigratedTranscript } from '../../session-share/migrationTranscriptWriter.js';
+import { migrationNativeContext } from '../../task-archive/migrationNativeContext.js';
+import { writeMigratedTranscript } from '../../task-archive/migrationTranscriptWriter.js';
 import { parseJsonLine, readFirstLine, readLines } from '../lineReader.js';
 import type {
   NativeMaterialization,

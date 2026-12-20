@@ -7,7 +7,7 @@ import {
   ghostManifestDigest,
   PluginMarketLedger,
   type PluginMarketInstallationRecord,
-} from '../../plugin-market/ledger.js';
+} from '../pluginLedger.js';
 import {
   isConnectionSecretReady,
   isReservedConnectionPluginSlug,

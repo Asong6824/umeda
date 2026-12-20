@@ -44,13 +44,13 @@ import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
 import { throwIpcError } from '../utils/ipcValidate';
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile';
 import { captureMediaRefCompensationScope } from '../cindy-media/refCompensationJournal';
-import { exportSessionShare } from '../session-share/sessionShareExport';
+import { exportSessionShare } from '../task-archive/sessionShareExport';
 import {
   commitShareImport,
   inspectShareFile,
   cancelShareDraft,
   type ShareImportDraftPrefs,
-} from '../session-share/sessionShareImport';
+} from '../task-archive/sessionShareImport';
 import type { moveSessionProjectFromHost } from '../mcp-integrations/moveSession';
 import { physicalWorktreeKey, withWorktreeResourceLocks } from '../worktree/resourceLock';
 import { GitExecError } from '../worktree/gitExec';

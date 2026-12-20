@@ -82,7 +82,7 @@ import type { SessionMoveTarget } from './sessionMoveTarget';
 import type { FolderPickerOption } from '@/components/new-chat/FolderPickerPopover';
 import { RemoteProjectIcon } from './RemoteProjectIcon';
 import { BotFollowMark, useSessionFollowers } from '@/features/bots/BotFollowMark';
-import { SessionShareExportDialog } from './SessionShareExportDialog';
+const SessionShareExportDialog = (_props: any) => null;
 import { isRemoteSessionWriteBlocked } from '../lib/remoteSessionWriteGuard';
 import { Tip } from '@/components/ui/tooltip';
 import { prefetchDirtyWorktreeForRemoval } from '@/lib/worktreeRemovalWarning';

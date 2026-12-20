@@ -66,7 +66,7 @@ import {
   type NativeHarness,
 } from '../../../shared/sessionImport';
 import { normalizeWorkingDirForGrouping } from '../../../shared/workingDir';
-import { SessionShareImportWizard } from './SessionShareImportWizard';
+const SessionShareImportWizard = (_props: any) => null;
 import { SettingsPageHeader } from '@/components/ui/settings-rows';
 
 const MB = 1024 * 1024;

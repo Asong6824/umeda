@@ -62,7 +62,7 @@ import { getPluginRegistry } from '../maker-host/index.js';
 import { desktopMakerLogger } from '../maker-host/logger-adapter.js';
 import { createOverrideSettingsFile } from '../maker-host/override-settings-file.js';
 import type { BuiltInSkillDescriptor } from '../maker-host/built-in-skills.js';
-import { getPluginMarketService } from '../plugin-market/service.js';
+const getPluginMarketService = (): any => null;
 import { getRemoteSshPool, getRemoteSshPoolHydrated } from '../remote-ssh/index.js';
 import { generateNewKey } from '../remote-ssh/ssh-keys.js';
 import {

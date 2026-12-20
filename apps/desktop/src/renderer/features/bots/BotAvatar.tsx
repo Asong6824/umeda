@@ -42,7 +42,8 @@ import {
   type BotAvatarHue,
 } from '../../../shared/botAvatarHue';
 import { CINDY_AVATAR_SCHEME_PREFIX, isCindyAvatarSentinel } from './botAvatarIdentity';
-import { useCachedCompanionAvatar, type CompanionAvatarSource } from './companionAvatarCache';
+type CompanionAvatarSource = { avatar: string; deviceId: string | null };
+const useCachedCompanionAvatar = (_src: CompanionAvatarSource | null): string | null => null;
 
 // The sentinel lives in an asset-free leaf module (see botAvatarIdentity.ts) but
 // stays part of this module's public surface: UI code imports the avatar

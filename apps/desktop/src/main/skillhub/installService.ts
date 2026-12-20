@@ -44,7 +44,7 @@ import {
   type UninstallCleanup,
 } from './uninstallJournal';
 import JSZip from 'jszip';
-import { skillhubApiFetch } from './hubApi';
+const skillhubApiFetch = async <T = any>(..._a: unknown[]): Promise<T> => { throw new Error('Skillhub market removed'); };
 import { getCurrentDataOwnerId, getCurrentUserId } from '../authManager';
 import { getAppCapabilities } from '../appCapabilities.js';
 import {

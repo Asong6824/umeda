@@ -15,13 +15,13 @@
 import { isValidGhostId, isValidGhostNetworkHostPattern } from '../../shared/ghost.js';
 import type { GhostManifest } from '../../shared/ghost.js';
 import { hasDeliveryNamespace, parsePluginInstanceId } from '../../shared/pluginIdentity.js';
-import type { PluginMarketInstallationRecord } from '../plugin-market/ledger.js';
+import type { PluginMarketInstallationRecord } from './pluginLedger.js';
 import { matchesPendingLegacyForge } from './ghostFirstPartyPrivilege.js';
 import {
   verifyInstalledMarketManifest,
   type InstalledMarketManifestIdentity,
-} from '../plugin-market/installedManifestIdentity.js';
-import { PLUGIN_MEMBER_PUBLISHER_GHOST_ID } from '../plugin-publisher/types.js';
+} from './installedManifestIdentity.js';
+const PLUGIN_MEMBER_PUBLISHER_GHOST_ID = '__removed_publisher__';
 
 export interface ConnectionAudienceIdentity {
   membershipId: string;

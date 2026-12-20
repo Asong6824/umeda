@@ -7,7 +7,7 @@ import {
   type InstalledGhost,
   type GhostTrustInfo,
 } from '../../../shared/ghost.js';
-import type { PluginMarketInstallationRecord } from '../../plugin-market/ledger.js';
+import type { PluginMarketInstallationRecord } from '../pluginLedger.js';
 import {
   deliveryNamespaceFields,
   hasDeliveryNamespace,

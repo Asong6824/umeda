@@ -1,7 +1,7 @@
 import type { CapturedAgentRequest, DelegationTarget } from './forwardedRequest.js';
 import { matchesForwardedRequest, readForwardedRequestSource, type AgentRequestReceipt, type ForwardedRequestSource } from '../../shared/forwardedRequest.js';
 import { parseBotPeerAddress, botPeerAddress, MAX_BOT_PEER_ADDRESS_CHARS } from '../../shared/botPeerAddress.js';
-import { isCompanionShadowed } from '../companion-cloud/homes.js';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 import { createHash, randomUUID } from 'node:crypto';
 import { withBotProfileLocks } from './botProfileLock.js';
 import { authorizeGroupTool, GroupToolAuthorizationError } from './botGroupToolAuthorization.js';

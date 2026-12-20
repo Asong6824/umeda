@@ -1,6 +1,6 @@
 import { isOrganizationPluginNamespace } from '../../shared/pluginIdentity.js';
 import type { InstalledGhost } from '../../shared/ghost.js';
-import type { PluginMarketAuthorizationLookup } from '../plugin-market/ledger.js';
+import type { PluginMarketAuthorizationLookup } from './pluginLedger.js';
 import type { PluginInstanceRecord, PluginInstanceReceiptFact } from './pluginInstanceRegistry.js';
 
 /** Rebuilt from existing Host facts; never grants authorship or changes installation state. */

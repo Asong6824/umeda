@@ -12,7 +12,7 @@ import {
   readInstalledGhostManifestSnapshot,
   readInstalledGhostManifestSnapshotAsync,
 } from '../installedGhostManifest.js';
-import { ghostManifestDigest } from '../plugin-market/ledger.js';
+import { ghostManifestDigest } from '../cindy-brain/pluginLedger.js';
 import { GhostInstallReceiptStore } from '../cindy-brain/ghostInstallReceipt.js';
 
 const roots: string[] = [];

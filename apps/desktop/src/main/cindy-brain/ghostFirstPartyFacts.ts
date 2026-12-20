@@ -16,8 +16,8 @@
  * organization prefix. Their conclusion stays available on a personal identity
  * and when the prefix cache has never been filled.
  */
-import type { PluginMarketInstallationRecord } from '../plugin-market/ledger.js';
-import type { OrganizationPrefixLookup } from '../plugin-market/organizationPrefixStore.js';
+import type { PluginMarketInstallationRecord } from './pluginLedger.js';
+import type { OrganizationPrefixLookup } from './organizationPrefixStore.js';
 import { isTrustedPublicCindyResource } from './ghostFirstPartyPrivilege.js';
 import type {
   GhostFirstPartyFacts,

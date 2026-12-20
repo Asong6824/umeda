@@ -34,7 +34,7 @@ import { WindowControls } from '@/components/title-bar/WindowControls';
 import { UpdateNoticeDialog } from '@/components/UpdateNoticeDialog';
 import { FeishuConflictDialogHost } from '@/components/feishuBot/FeishuConflictDialogHost';
 import { GlobalDropImportListener } from '@/components/layout/GlobalDropImportListener';
-import { SessionShareImportWizard } from '@/components/settings/SessionShareImportWizard';
+const SessionShareImportWizard = (_props: any) => null;
 import { ControlledBanner } from '@/features/remote-device/ControlledBanner';
 import { TaskRemoteDesktopButton } from '@/features/remote-desktop/TaskRemoteDesktopButton';
 import { CredentialStoreBanner } from '@/components/layout/CredentialStoreBanner';
@@ -137,8 +137,6 @@ import { botRouteForOwnedSession, createSessionEntryNavigator, findBotProfileFor
 import { readRemoteBots } from '@/features/bots/useRemoteBots';
 import { useSessionEntryLocationCommits } from '@/features/bots/useSessionEntryLocationCommits';
 import { islandEntryRouteState, requestIslandEntryAlertDisposal } from '@/features/bots/islandEntryAlert';
-import { requestProviderShareJoin } from '@/features/provider-share/joinIntent';
-import { ProviderShareGlobalHost } from '@/features/provider-share/ProviderShareGlobalHost';
 import { applyScreenshotComposeRequest } from '@/features/region-screenshot/screenshotTaskHandoff';
 import { remoteProjectsStore } from '@/features/device-link/remoteProjectsStore';
 import {
@@ -2019,8 +2017,6 @@ export function MainLayout() {
       {/* FeiShu Bot conflict dialog -- subscribes to main process push and surfaces a global modal */}
       <FeishuConflictDialogHost />
       {/* 副窗支持管理页手动审批；自动提醒与受邀申请仍只由主窗口处理。 */}
-      <ProviderShareGlobalHost manualOnly={isSecondaryWindow()} />
-      {!isSecondaryWindow() && <ChatInviteHost />}
       {/* 通话属于应用而不是任务页:切任务、换页面都不卸载;副窗只显示并转发操作。 */}
       {isSecondaryWindow() ? <RemoteVoiceCallSurface /> : <GlobalVoiceCallHost />}
       {sharedTaskInvitation && <JoinSharedTaskDialog key={sharedTaskInvitation.id} open initialInvitation={sharedTaskInvitation.link}

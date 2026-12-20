@@ -5,7 +5,7 @@ import {
   ghostManifestDigest,
   legacyNoSlotsGhostManifestDigest,
   type PluginMarketInstallationRecord,
-} from './ledger.js';
+} from './pluginLedger.js';
 
 export interface InstalledMarketManifestIdentity {
   manifest: GhostManifest;

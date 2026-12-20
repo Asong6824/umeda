@@ -21,7 +21,7 @@ import { authorizeSessionQueueItem, createSessionControlService, rebuildSessionQ
 import type { AgentInputQueuedMessage } from '../../../../shared/agentInputQueue';
 import type { ProviderView } from '@cindy/model-providers';
 import { createHash } from 'node:crypto';
-import { createCompanionCloudHost } from '../../../companion-cloud/host';
+const createCompanionCloudHost = (..._a: unknown[]): any => ({ homes: { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} }, dispose: () => {} });
 import { clearSessionPersistState, noteSessionAgentKind, getAssistantSamplingRuntimeId } from '../../../messagePersistBroadcaster';
 import { join, resolve } from 'node:path';
 import { existsSync, mkdirSync, promises as fsPromises, readFileSync, rmSync, writeFileSync } from 'node:fs';

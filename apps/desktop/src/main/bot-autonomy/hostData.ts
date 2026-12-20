@@ -14,7 +14,7 @@ import {
 } from '../localDb/schema.js';
 import type { BotSystemSkillId } from '../../shared/botSystemSkills.js';
 import { readTaskResponsibilities, responsibleSessionIds } from '../maker-ipc/botTaskResponsibility.js';
-import { isCompanionShadowed } from '../companion-cloud/homes.js';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 import { readAllowSchedulerFollow, readSystemSkillsOff, type FollowerBotState } from './follower.js';
 import type { LocalSessionMeta, OwnershipSnapshot, RemoteDeviceTarget } from './taskWatch.js';
 

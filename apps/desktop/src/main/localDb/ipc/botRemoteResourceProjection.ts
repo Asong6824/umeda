@@ -10,7 +10,7 @@ import type {
 
 import type { BotRemoteResourceSource } from './bots.js';
 import { isBotVisibleRemotely } from './botRemoteVisibility.js';
-import { isCompanionShadowed } from '../../companion-cloud/homes.js';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue.js';
 
 export const TEAMMATES_REMOTE_COLLECTION_ID = 'teammates';

@@ -33,7 +33,7 @@ import { installedGhostStoragePart } from '../../shared/pluginIdentity.js';
 import type { GhostRuntimeState } from './runtime/GhostRuntime.js';
 import { isGhostOwnerScopeUsable, type GhostOwnerScope } from './ghostOwnerScope.js';
 import { normalizeGhostModelImages } from './ghostModelImages.js';
-import type { PluginUsageOutcome } from '../../shared/pluginUsage.js';
+type PluginUsageOutcome = 'ok' | 'error' | 'cancelled' | string;
 
 /** Internal observation only; no parameters or result bodies leave the dispatcher. */
 export interface GhostCallUsageObserver {

@@ -196,18 +196,14 @@ function NavigationGate() {
     if (
       !auth.isAuthenticated && !auth.isLocalMode &&
       !inAuthGroup &&
-      segments[0] !== 'provider-share' &&
       segments[0] !== 'relay-join'
     ) {
       router.replace('/login');
       return;
     }
     if ((auth.isAuthenticated || auth.isLocalMode) && inAuthGroup) {
-      if (pendingSharedTaskInvitation) router.replace('/shared-session');
       else if (pendingRelayJoin) router.replace('/relay-join');
       else router.replace('/');
-    } else if (auth.isAuthenticated && pendingSharedTaskInvitation && segments.join('/') !== 'shared-session') {
-      router.replace('/shared-session');
     }
   }, [auth.initialized, auth.isAuthenticated, auth.isLocalMode, pendingRelayJoin, pendingSharedTaskInvitation, router, segments]);
 

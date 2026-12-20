@@ -68,7 +68,7 @@ vi.mock('../store.js', () => ({
 import { configureRoutineHost, getRoutineEngine, readRoutineLaneModel, routineTools, stopRoutines, updateBotRoutineLifecycle } from '../service.js';
 import { handleRoutineRequest } from '../../cindy-brain/routineSlot.js';
 import type { InstalledGhost } from '../../../shared/ghost.js';
-import { companionHomes } from '../../companion-cloud/homes.js';
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} };
 import { admitTaskAction, assertTaskActionCurrent, hasTaskActionAuthorization } from '../../maker-ipc/taskActionAuthorization.js';
 import { setMainLocale } from '../../i18n.js';
 beforeEach(() => { mock.readProfiles.mockImplementation(async () => mock.profiles); });

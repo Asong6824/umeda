@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companionHomes } from '../../../companion-cloud/homes.js';
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} };
 
 import {
   botRemoteCollectionItemFromSource,

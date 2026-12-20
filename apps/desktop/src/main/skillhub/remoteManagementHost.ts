@@ -28,10 +28,10 @@ import {
 } from './localSkillTarget';
 import { tryAcquireSkillInstallLock } from './installLock';
 import * as installService from './installService';
-import type { SkillhubMarketService } from './marketService';
+type SkillhubMarketService = any;
 import type { RegisterSkillhubIpcOptions } from './registerIpc';
 import type { RemoteSkillMarketItem, RemoteSkillProject } from '../../shared/remoteSkills';
-import { readRemoteSkillCatalog } from './remoteCatalog';
+const readRemoteSkillCatalog = async (..._a: unknown[]): Promise<any> => ({ skills: [] });
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function physicalRevision(skill: Skill): string {

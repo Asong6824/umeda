@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GhostManifest } from '../../../shared/ghost.js';
-import { ghostManifestDigest, type PluginMarketInstallationRecord } from '../../plugin-market/ledger.js';
+import { ghostManifestDigest, type PluginMarketInstallationRecord } from '../pluginLedger.js';
 import { loadConnectionAudienceResolver } from '../connectionAudienceResolver.js';
 import { confirmUnconfirmedInstances } from '../pluginInstanceConfirmation.js';
 import {

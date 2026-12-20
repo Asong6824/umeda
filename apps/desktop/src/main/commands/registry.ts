@@ -15,7 +15,7 @@
  */
 
 import type { DesktopCommandMeta } from '@cindy/maker-core';
-import type { MakeDoctorCommandContext } from '../../shared/cindyMakeDoctor.js';
+type MakeDoctorCommandContext = Record<string, unknown>;
 
 /**
  * 命令执行上下文 —— 调用方 (renderer 通过 IPC) 把当前会话信息透传过来,

@@ -6,8 +6,8 @@ import { defaultClaudeConfigDirCandidates } from '../maker-orchestration/claudeT
 import { readBoundClaudeConfigDir } from '../subscription-accounts/store.js';
 import { readCodexThreadStorageReadOnly } from '../maker-host/codex-thread-storage';
 import { dumpCodexThreadStateRows, importSharedCodexThread, removeSharedCodexThread } from '../maker-host/codex-local-sessions';
-import { migrationNativeContext } from '../session-share/migrationNativeContext';
-import { writeMigratedTranscript } from '../session-share/migrationTranscriptWriter';
+import { migrationNativeContext } from '../task-archive/migrationNativeContext';
+import { writeMigratedTranscript } from '../task-archive/migrationTranscriptWriter';
 import { claudeConfigDir } from './controller/projectFiles';
 import type { NativeHistoryStorage } from './nativeHistoryTransfer';
 

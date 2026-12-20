@@ -331,7 +331,7 @@ import {
 import { initGhostSetupCoordinator } from '../cindy-brain/ghostSetupCoordinator.js';
 import { classifyGhostVisibility } from '../cindy-brain/ghostVisibility.js';
 import { resolveSafe as resolveCindyMediaUrl } from '../cindy-media/blobStore.js';
-import { companionAvatarCache } from '../companion-cloud/avatarCacheHost.js';
+const companionAvatarCache: any = { resolve: async () => null, clear: () => {}, dispose: () => {} };
 import { ingestMedia } from '../cindy-media/ingest.js';
 import { removeRefs as removeMediaRefs } from '../cindy-media/ledger.js';
 import { sniffMediaMime } from '../cindy-media/sniffMediaMime.js';
@@ -684,10 +684,11 @@ import { settleClosedBotGroupTurn, settleUndispatchedBotGroupTurn } from './botG
 import { withChatServer } from './chatServer.js';
 import { createSqliteChatHistoryStore } from './chatHistoryStore.js';
 import { showDesktopChatMessage, getDesktopNotificationsEnabled } from '../notificationService.js';
-import { companionHomes, isCompanionShadowed } from '../companion-cloud/homes.js';
-import { createCompanionCloudHost } from '../companion-cloud/host.js';
-import { activeCompanionCloud } from '../companion-cloud/runtime.js';
-import { companionCloudView } from '../companion-cloud/view.js';
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} };
+const isCompanionShadowed = (_botId?: string): boolean => false;
+const createCompanionCloudHost = (..._a: unknown[]): any => ({ homes: companionHomes, dispose: () => {} });
+const activeCompanionCloud = (): any => null;
+const companionCloudView = (..._a: unknown[]): any => ({ enabled: false, actors: [], homes: [] });
 import type { CompanionCloudActionResult, CompanionCloudFailureCode, CompanionHomeChoices, CompanionMergeResult, CompanionSwitchOptions } from '../../shared/companionCloud.js';
 import { createBotGroupPlanDecider } from './botGroupPlanDecider.js';
 import { botGroupMembersVisibleRemotely, registerBotGroupRemoteResourceProvider } from './botGroupRemoteResourceProvider.js';

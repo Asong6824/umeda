@@ -1,16 +1,13 @@
+const community: any = {}; const contributionOwnerKey = () => ''; const assertContributionOwner = () => {}; const getPreparedContribution = () => null; const createPluginMarketAgentTools = () => ({}); type PluginMarketService = any;
 import { getPluginToolUi } from '@cindy/plugin-protocol';
 import { pluginToolVisible, compareCindyVersions, PLUGIN_UI_MIN_CINDY_VERSION } from '@cindy/plugin-protocol';
 import type { PluginPageCall } from '../mcp-apps/pluginPageCall.js';
 import { publishPluginAppResult, pluginModelResult } from '../mcp-apps/pluginCards.js';
-import * as community from '../plugin-contributions/host.js';
-import { contributionOwnerKey, assertContributionOwner, getPreparedContribution } from '../plugin-contributions/prepared.js';
-import { createPluginMarketAgentTools } from '../plugin-market/agentTools.js';
 import type { GhostInstallConsentPrompt } from '../cindy-brain/ghostInstallConsent.js';
 import {
   createTaskInstallConsentPrompt,
   type HostPermissionRequester,
 } from '../cindy-brain/ghostInstallConsentInteraction.js';
-import type { PluginMarketService } from '../plugin-market/service.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { getBotAuthorizationService } from '../maker-ipc/botAuthorizationService.js';
 import { isBotAuthorizationSession } from '../maker-ipc/botAuthorizationHost.js';
@@ -141,11 +138,10 @@ import {
   releaseForgePackStaging,
 } from '../cindy-brain/forgePackStaging.js';
 import { consumeForgePackForPublish } from '../cindy-brain/forgePackPublishConsume.js';
-import {
-  currentPublisherIdentity,
-  getPluginPublisherOrchestrator,
-  startPluginPublish,
-} from '../plugin-publisher/host.js';
+// Removed Phase 2B: official plugin publisher removed.
+const currentPublisherIdentity = (): any => null;
+const getPluginPublisherOrchestrator = (): any => null;
+const startPluginPublish = (..._a: unknown[]): any => ({ ok: false, error: 'Plugin publisher removed' });
 import { workdirWriteVerdict } from '../cindy-brain/fsSlot.js';
 import * as blobStore from '../cindy-media/blobStore.js';
 import { commitMessageMediaRefs } from '../cindy-media/chatAttachments.js';

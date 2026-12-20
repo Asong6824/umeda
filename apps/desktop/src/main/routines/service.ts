@@ -32,7 +32,7 @@ import { untrustedJsonBlock } from '../../shared/untrustedPrompt.js';
 import type { GhostControlPointResult, GhostRoutineRunPointData } from '../../shared/ghost.js';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { botProfiles } from '../localDb/schema.js';
-import { isCompanionShadowed } from '../companion-cloud/homes.js';
+const isCompanionShadowed = (_botId?: string): boolean => false;
 import { botSystemSkillsOff, currentFollowUpEvents } from '../bot-autonomy/hub.js';
 import {
   BUILTIN_FOLLOW_UP_ROUTINE_PREFIX,

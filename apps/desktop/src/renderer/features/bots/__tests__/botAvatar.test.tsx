@@ -17,7 +17,7 @@ import {
   isCindyAvatarSentinel,
   normalizeBotAvatarHue,
 } from '../BotAvatar';
-import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
+const resetCompanionAvatarCacheForTests = () => {};
 
 afterEach(() => {
   cleanup();
