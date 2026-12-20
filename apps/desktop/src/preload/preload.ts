@@ -314,7 +314,6 @@ import type {
   DesktopLoginAction,
   DesktopLoginActionResult,
 } from '../shared/authIpc';
-import { BILLING_INVOKE, type BillingRendererApi } from '../shared/billing';
 import {
   REGION_SCREENSHOT_COMPOSE_CHANNEL,
   type RegionScreenshotComposeRequest,
@@ -3105,32 +3104,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // apiRequest(renderer → main → 主 server 通用代理)与 imageUpload.putToOss
   // (presign 直传桥)已随 2026-07 apiBaseUrl 清理退役:renderer 对业务 server
   // 零请求;头像等上传走 main 侧 profileEdit 链路。
-  billing: {
-    getBalance: () => ipcRenderer.invoke(BILLING_INVOKE.GET_BALANCE),
-    getCreditUsage: () => ipcRenderer.invoke(BILLING_INVOKE.GET_CREDIT_USAGE),
-    getCatalog: () => ipcRenderer.invoke(BILLING_INVOKE.GET_CATALOG),
-    listOrders: (payload) => ipcRenderer.invoke(BILLING_INVOKE.LIST_ORDERS, payload),
-    listPaymentHistory: (payload) => ipcRenderer.invoke(BILLING_INVOKE.LIST_PAYMENT_HISTORY, payload),
-    getOrder: (payload) => ipcRenderer.invoke(BILLING_INVOKE.GET_ORDER, payload),
-    createTopup: (payload) => ipcRenderer.invoke(BILLING_INVOKE.CREATE_TOPUP, payload),
-    refreshTopup: (payload) => ipcRenderer.invoke(BILLING_INVOKE.REFRESH_TOPUP, payload),
-    cancelTopup: (payload) => ipcRenderer.invoke(BILLING_INVOKE.CANCEL_TOPUP, payload),
-    retryTopup: (payload) => ipcRenderer.invoke(BILLING_INVOKE.RETRY_TOPUP, payload),
-    createSubscription: (payload) =>
-      ipcRenderer.invoke(BILLING_INVOKE.CREATE_SUBSCRIPTION, payload),
-    getCurrentSubscription: () => ipcRenderer.invoke(BILLING_INVOKE.GET_CURRENT_SUBSCRIPTION),
-    cancelCurrentSubscription: () => ipcRenderer.invoke(BILLING_INVOKE.CANCEL_CURRENT_SUBSCRIPTION),
-    resumeCurrentSubscription: () => ipcRenderer.invoke(BILLING_INVOKE.RESUME_CURRENT_SUBSCRIPTION),
-    refreshSubscriptionPurchase: (payload) =>
-      ipcRenderer.invoke(BILLING_INVOKE.REFRESH_SUBSCRIPTION_PURCHASE, payload),
-    quotePlanChange: (payload) => ipcRenderer.invoke(BILLING_INVOKE.QUOTE_PLAN_CHANGE, payload),
-    confirmPlanChange: (payload) => ipcRenderer.invoke(BILLING_INVOKE.CONFIRM_PLAN_CHANGE, payload),
-    refreshPlanChange: (payload) => ipcRenderer.invoke(BILLING_INVOKE.REFRESH_PLAN_CHANGE, payload),
-    cancelPlanChange: (payload) => ipcRenderer.invoke(BILLING_INVOKE.CANCEL_PLAN_CHANGE, payload),
-    openSubscriptionPortal: () => ipcRenderer.invoke(BILLING_INVOKE.OPEN_SUBSCRIPTION_PORTAL),
-    openPaymentRedirect: (payload) =>
-      ipcRenderer.invoke(BILLING_INVOKE.OPEN_PAYMENT_REDIRECT, payload),
-  } satisfies BillingRendererApi,
 
   // ── Workdir File Browser (vscode-style file tree + content viewer) ──
   // All paths in/out are workdir-relative POSIX. Main side blocks traversal.
@@ -4478,119 +4451,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Open <userData>/logs in the OS file manager (Settings → About).
   openLogsDir: (): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('app:open-logs-dir'),
-
-  // Open <userData>/cindy-make/tools in the OS file manager (Settings → Cindy Make).
-  openCindyMakeToolsDir: (): Promise<{ success: boolean }> =>
-    ipcRenderer.invoke('app:open-cindy-make-tools-dir'),
-
-  getCindyMakeSourceStatus: (): Promise<import('../shared/cindyMakeDoctor').MakeSourceStatus> =>
-    ipcRenderer.invoke('app:get-cindy-make-source-status'),
-  cindyMakeMerge: (
-    input: import('../shared/cindyMakeMerge').CindyMakeMergeRequest,
-  ): Promise<import('../shared/cindyMakeMerge').CindyMakeMergeState | undefined> =>
-    ipcRenderer.invoke('app:cindy-make-merge', input),
-  cindyMakePersonalRemote: (
-    action: import('../shared/cindyMakePersonalRemote').CindyMakePersonalRemoteAction,
-  ): Promise<import('../shared/cindyMakePersonalRemote').CindyMakePersonalRemoteState> =>
-    ipcRenderer.invoke('app:cindy-make-personal-remote', action),
-  cindyMakeContribution: (
-    request: import('../shared/cindyMakeContribution').CindyMakeContributionRequest,
-  ): Promise<unknown> => ipcRenderer.invoke('app:cindy-make-contribution', request),
-  cindyMakeSync: (
-    request: import('../shared/cindyMakeSync').CindyMakeSyncRequest,
-  ): Promise<import('../shared/cindyMakeSync').CindyMakeSyncState> =>
-    ipcRenderer.invoke('app:cindy-make-sync', request),
-  getCindyMakeSettings: (): Promise<import('../shared/cindyMakeSettings').CindyMakeSettings> =>
-    ipcRenderer.invoke('app:get-cindy-make-settings'),
-  setCindyMakeSyncLatestBeforeBuild: (
-    enabled: boolean,
-  ): Promise<import('../shared/cindyMakeSettings').CindyMakeSettings> =>
-    ipcRenderer.invoke('app:set-cindy-make-sync-latest-before-build', enabled),
-  getCindyMakeHistory: (
-    selected?: string,
-  ): Promise<import('../shared/cindyMakeHistory').CindyMakeHistoryState> =>
-    ipcRenderer.invoke('app:cindy-make-history', selected),
-  actCindyMakeHistory: (
-    runId: string,
-    action: import('../shared/cindyMakeHistory').MakeHistoryAction,
-  ): Promise<import('../shared/cindyMakeHistory').CindyMakeHistoryState> =>
-    ipcRenderer.invoke('app:cindy-make-history-action', runId, action),
-  generateCindyMakePersonal: (
-    selection?: import('../shared/cindyMakeHistory').MakeHistoryBuildSelection[],
-  ): Promise<import('../shared/cindyMakeHistory').CindyMakeHistoryState> =>
-    ipcRenderer.invoke('app:cindy-make-history-build', selection),
-  cancelCindyMakePersonal: (
-    buildId: string,
-  ): Promise<import('../shared/cindyMakeHistory').CindyMakeHistoryState> =>
-    ipcRenderer.invoke('app:cindy-make-history-cancel-build', buildId),
-  openCindyMakeHistoryBuild: (): Promise<void> =>
-    ipcRenderer.invoke('app:cindy-make-history-open-build'),
-  cindyMakeTest: (
-    sessionId: string,
-    completionId: string,
-    action: import('../shared/cindyMakeSession').CindyMakeTestAction,
-  ): Promise<import('../shared/cindyMakeSession').CindyMakeCompletionMeta> =>
-    ipcRenderer.invoke('app:cindy-make-test', sessionId, completionId, action),
-  getCindyVersions: (): Promise<import('../shared/cindyVersions').CindyVersionsState> =>
-    ipcRenderer.invoke('app:cindy-versions-state'),
-  actCindyVersion: (
-    action: import('../shared/cindyVersions').CindyVersionAction,
-    id: string,
-  ): Promise<import('../shared/cindyVersions').CindyVersionsState> =>
-    ipcRenderer.invoke('app:cindy-versions-action', action, id),
-
-  getCindyMakeState: (): Promise<import('../shared/cindyMakeDoctor').CindyMakeGlobalState> =>
-    ipcRenderer.invoke('app:get-cindy-make-state'),
-  manageCindyMakeTask: (sessionId: string, action: 'end' | 'finish' | 'delete'): Promise<void> =>
-    ipcRenderer.invoke('app:manage-cindy-make-task', sessionId, action),
-
-  onCindyMakeState: (
-    listener: (state: import('../shared/cindyMakeDoctor').CindyMakeGlobalState) => void,
-  ): (() => void) => {
-    const wrapped = (
-      _event: Electron.IpcRendererEvent,
-      state: import('../shared/cindyMakeDoctor').CindyMakeGlobalState,
-    ) => listener(state);
-    ipcRenderer.on('maker:cindy-make:state-changed', wrapped);
-    return () => ipcRenderer.removeListener('maker:cindy-make:state-changed', wrapped);
-  },
-  onCindyMakeHistoryChanged: (
-    listener: (ownerStamp?: DataOwnerPushStamp) => void,
-  ): (() => void) => {
-    const wrapped = (_event: Electron.IpcRendererEvent, ownerStamp: unknown) => {
-      if (ownerStamp === undefined || isDataOwnerPushStamp(ownerStamp)) listener(ownerStamp);
-    };
-    ipcRenderer.on('cindy-make:history-changed', wrapped);
-    return () => ipcRenderer.removeListener('cindy-make:history-changed', wrapped);
-  },
-
-  openCindyMakeSourceDir: (): Promise<{ success: boolean }> =>
-    ipcRenderer.invoke('app:open-cindy-make-source-dir'),
-
-  // Global source preparation state: pushed to every window, whoever started it.
-  onCindyMakeSourceStatus: (
-    listener: (status: import('../shared/cindyMakeDoctor').MakeSourceStatus) => void,
-  ): (() => void) => {
-    const wrapped = (
-      _event: Electron.IpcRendererEvent,
-      status: import('../shared/cindyMakeDoctor').MakeSourceStatus,
-    ) => listener(status);
-    ipcRenderer.on('cindy-make:source-status', wrapped);
-    return () => ipcRenderer.removeListener('cindy-make:source-status', wrapped);
-  },
-  cancelCindyMakeSource: (): Promise<{ success: boolean }> =>
-    ipcRenderer.invoke('app:cancel-cindy-make-source'),
-
-  // Compatibility entry point: prepare a worktree and its dependencies.
-  prepareCindyMakeWorkspace: (
-    runId: string,
-  ): Promise<import('../shared/cindyMakeDoctor').MakeTaskWorkspace> =>
-    ipcRenderer.invoke('app:prepare-cindy-make-workspace', runId),
-  startCindyMakeTask: (
-    input: import('../shared/cindyMakeDoctor').CindyMakeTaskStart,
-  ): Promise<string> => ipcRenderer.invoke('app:start-cindy-make-task', input),
-  cancelCindyMakeTask: (runId: string): Promise<{ success: boolean }> =>
-    ipcRenderer.invoke('app:cancel-cindy-make-task', runId),
 
   // 本机重启诊断：只预填草稿，不上传或发送。
   getCrashDiagnosis: (): Promise<import('../shared/crashDiagnosis').CrashDiagnosisSummary | null> =>
@@ -7201,7 +7061,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ): Promise<{
       success: boolean;
       error?: string;
-      doctorReport?: import('../shared/cindyMakeDoctor').MakeDoctorReport;
+      doctorReport?: Record<string, unknown>;
     }> => ipcRenderer.invoke('maker:execute-desktop-command', name, ctx),
 
     startReview: (input: {
@@ -7274,7 +7134,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     onDesktopCommandTriggered: (
       handler: (payload: {
         command: string;
-        doctorReport?: import('../shared/cindyMakeDoctor').MakeDoctorReport;
+        doctorReport?: Record<string, unknown>;
         sessionId?: string;
         workingDir?: string;
         args?: string;

@@ -1,4 +1,4 @@
-import { isCindyMakeFamilySource } from '../../../../shared/cindyMakeMerge';
+const isCindyMakeMergeSession = (..._a: unknown[]) => false;
 import type { Session } from '@/lib/ccAgent.types';
 import { sessionProjectDirectory } from '@cindy/maker-shared/worktree-paths';
 

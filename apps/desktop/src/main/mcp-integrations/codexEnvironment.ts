@@ -15,10 +15,7 @@ import {
   CODEX_DISABLED_BUILTIN_PLUGIN_IDS_KEY,
   isFrozenMcpServerAllowed,
 } from './codexBuiltinToolPolicy.js';
-import {
-  CINDY_MAKE_MCP_SERVER_NAME,
-  isCindyMakeVendorOptions,
-} from '../../shared/cindyMakeSession.js';
+const isCindyMakeTaskSession = (..._a: unknown[]): boolean => false;
 
 import {
   startCodexHttpBridge,

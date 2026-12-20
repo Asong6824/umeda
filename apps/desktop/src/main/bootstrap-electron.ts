@@ -21,35 +21,6 @@ import { registerMenubarIpc } from './menubar/ipc.js';
 import { initMenubarService, stopMenubarService } from './menubar/service.js';
 import { refreshQuotaPanelsControlState } from './quota-overview/panelController.js';
 import { getQuotaOverviewService } from './quota-overview/service.js';
-import {
-  createLatestSourceVersionReader,
-  sourceChannel,
-} from './cindy-make/latestSourceVersion.js';
-import { refreshCindySourceStatus } from './cindy-make/sourceStatusRefresh.js';
-import {
-  configureUpstreamMerge,
-  actUpstreamMerge,
-  refreshUpstreamMergeProjection,
-} from './cindy-make/upstreamMergeRuntime.js';
-import {
-  configurePersonalRemote,
-  actPersonalRemote,
-  actCindyMakeContribution,
-} from './cindy-make/personalRemoteRuntime.js';
-import { configurePersonalSync, actPersonalSync } from './cindy-make/personalSyncRuntime.js';
-import {
-  configureMakeHistory,
-  getCindyMakeHistory,
-  actCindyMakeHistory,
-  generateHistoryPersonalVersion,
-  cancelHistoryPersonalVersion,
-  openHistoryPersonalBuild,
-  stopMakeHistoryBuild,
-} from './cindy-make/historyRuntime.js';
-import {
-  readCindyMakeSettings,
-  writeCindyMakeSyncLatestBeforeBuild,
-} from './cindy-make/settingsStore.js';
 import { retainProviderPresentationAfterAuthChange } from './maker-host/provider-presentation-store.js';
 import { codexAccountState } from './maker-host/codex-account-auth.js';
 import { syncSubscriptionAccountUsage } from './usage/subscriptionAccountUsage.js';
@@ -106,7 +77,6 @@ import {
   createWindowBackdropMaterialArgument,
   WINDOW_BACKDROP_MATERIAL_CHANGED_CHANNEL,
 } from '../shared/windowBackdrop.js';
-import { isAllowedBillingMailtoRequest } from '../shared/billing.js';
 import path from 'node:path';
 import fs from 'node:fs';
 import { textFilePreviewResult, TEXT_PREVIEW_LIMIT_MB } from './text-file-preview';
@@ -115,7 +85,6 @@ import { pipeline } from 'node:stream/promises';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import windowStateKeeper from 'electron-window-state';
 import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
-import { assertCindyMakeEnabled } from './cindy-make/featureGate.js';
 import {
   shouldRequestSingleInstanceLock,
   resolveSingleInstanceLockUserDataDir,
@@ -316,7 +285,6 @@ import {
   hasExclusiveSharedLegacyUserDataAccess,
   warmStaleProcessProvenance,
 } from './ownerNamespaceMigration.js';
-import { createAccountDeletionIpcHandlers } from './accountDeletionIpc';
 import * as profileEdit from './profileEdit';
 import { uploadPublicAsset } from './ossPublicUpload';
 import { toSdrAvatarImage } from './hdrAvatarToSdr';
@@ -378,54 +346,6 @@ import {
 import * as cindyMediaBlobStore from './cindy-media/blobStore';
 import * as cindyChatAttachments from './cindy-media/chatAttachments';
 import { getFixedDirectoryStats, openOrCreateFixedDirectory } from './cindy-media/fixedDirectory';
-import { openMakeSourceDirectory, openMakeToolsDirectory } from './cindy-make/toolsDirectory';
-import {
-  cancelCindySourcePreparation,
-  makeSourceRoot,
-  readCurrentCindySourceStatus,
-  subscribeCindySourceStatus,
-} from './cindy-make/sourcePreparation.js';
-import { broadcastCindyMakeSourceStatus } from './cindy-make/sourceStatusBroadcast.js';
-import { broadcastCindyMakeHistoryChanged } from './cindy-make/historyBroadcast.js';
-import { cindyMakeManager } from './cindy-make/manager.js';
-import { broadcastCindyMakeState } from './cindy-make/stateBroadcast.js';
-import {
-  createMakeToolchainEnvironment,
-  resolveMakeToolEnvironment,
-} from './cindy-make/toolchainEnvironment.js';
-import {
-  CINDY_MAKE_RUN_ID_PATTERN,
-  isCindyMakeManagedWorktreePath,
-} from './cindy-make/sourcePaths.js';
-import { prepareCindyMakeWorkspace } from './cindy-make/taskWorkspace.js';
-import { restoreCindyMakeTaskState, startCindyMakeTask, configureCindyMakeEditingGuard } from './cindy-make/taskRuntime.js';
-import { registerMakeRemoteResources } from './cindy-make/remoteRuntime.js';
-import {
-  configureCindyMakeTaskManagement,
-  manageCindyMakeTask,
-  refreshCindyMakeTaskIntegration,
-} from './cindy-make/taskManagement.js';
-import {
-  actCindyMakeTest,
-  cindyMakeTestController,
-  configureCindyMakeTestRuntime,
-} from './cindy-make/testRuntime.js';
-import {
-  actCindyVersion,
-  configureCindyVersions,
-  getCindyVersions,
-} from './cindy-make/versionService.js';
-import {
-  deliverCindyVersionOpenEvents,
-  finishCindyVersionStartup,
-  isCindyVersionLaunchPending,
-  isCindyVersionSwitching,
-  watchCindyVersionStartupResult,
-} from './cindy-make/versionStartup.js';
-import {
-  getCindyVersionLockScope,
-  isCindyPersonalRuntime,
-} from './cindy-make/versionRuntimeIdentity.js';
 import { createStorageIpcHandlers } from './cindy-media/storageIpc';
 import { registerLocalAgentConfirmationIpc, cancelLocalAgentConfirmations } from './local-agent/confirmation.js';
 import { disposeLocalAgentHost, localAgentConnections, localAgentDeveloperConnection, revokeLocalAgentConnections, setLocalAgentCreateVisibleSessions } from './local-agent/service.js';
@@ -1084,7 +1004,6 @@ import {
   focusMainWindow as activateMainWindow,
   takePendingDeepLinkFromRenderer,
 } from './deepLink.js';
-import { createMakeTestWindowBehavior } from './cindy-make/testWindowBehavior.js';
 import { registerFolderContextMenu } from './folderContextMenu.js';
 import { healWindowsShortcuts } from './windowsShortcutSelfHeal.js';
 import { CURRENT_APP_ID, CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
@@ -1156,7 +1075,6 @@ import {
   updatePersistedWindowZoom,
 } from './appearance-settings-ipc.js';
 import { applyDockIcon } from './app-icon.js';
-import { registerBillingIpc } from './billing/index.js';
 import {
   initModelAccess,
   noteManualXdKeySaved,
@@ -3417,7 +3335,7 @@ function readRelaunchActivitySources(): RelaunchBusyActivitySources {
         hostPid: process.pid,
       }),
     // script 模式 / pre-run hook 阶段的 run 不创建 session,内存来源看不到它们。
-    anySchedulerRunRunning: () => false,
+    anySchedulerRunRunning: async () => false,
   };
 }
 
@@ -3883,8 +3801,7 @@ function applyPageZoomLevel(mainWindow: BrowserWindow, nextFactor: number): numb
 //   - registerDeepLinkProtocol() 仅为 packaged client 注册 OS 协议，dev 不改变系统关联
 //   - app.on('open-url') 是 macOS-only 事件, 冷启动时也会在 ready 之前 fire,
 //     必须在 app.whenReady() 之前 attach；dev 仍接收显式投递的事件
-watchCindyVersionStartupResult();
-if (!isCindyPersonalRuntime()) registerDeepLinkProtocol();
+registerDeepLinkProtocol();
 app.on('open-url', (event, url) => {
   event.preventDefault();
   handleIncomingDeepLink(url, 'open-url');
@@ -3936,7 +3853,7 @@ app.on('open-file', (event, filePath) => {
 // reader lease 阻止之后的 primary 抢跑 migration。
 // 隔离数据实例走 `--isolated[=<名字>]`(独立 userData → 独立锁域,见 docs/dev-rules/desktop-development.md)。
 if (
-  getCindyVersionLockScope() !== null ||
+  false ||
   shouldRequestSingleInstanceLock({
     isPackaged: app.isPackaged,
     schedulerPassive: process.env.XDT_SCHEDULER_PASSIVE === '1',
@@ -3944,151 +3861,7 @@ if (
 ) {
   const realUserDataDir = app.getPath('userData');
   const lockScopeDir =
-    getCindyVersionLockScope() === 'profile'
-      ? realUserDataDir
-      : getCindyVersionLockScope() === 'dev'
-        ? path.join(realUserDataDir, 'dev-single-instance-lock')
-        : resolveSingleInstanceLockUserDataDir({
-            isPackaged: app.isPackaged,
-            userDataDir: realUserDataDir,
-          });
-  let gotTheLock: boolean;
-  if (lockScopeDir === realUserDataDir) {
-    gotTheLock = app.requestSingleInstanceLock();
-  } else {
-    // Electron 没有自定义锁作用域的 API:锁文件 / socket 按调用时刻的 userData
-    // 路径生成。这里在同步窗口内临时切换 userData 再还原——主进程单线程,中间
-    // 不会有其它 JS 观察到临时值;锁建立后内部通道与 userData 后续取值无关。
-    fs.mkdirSync(lockScopeDir, { recursive: true });
-    app.setPath('userData', lockScopeDir);
-    try {
-      gotTheLock = app.requestSingleInstanceLock();
-    } finally {
-      app.setPath('userData', realUserDataDir);
-    }
-  }
-  if (!gotTheLock) {
-    markDesktopDevStartupFailed(
-      'SINGLE_INSTANCE_OWNED',
-      'Another Cindy instance already owns this single-instance lock scope.',
-      { userDataDir: realUserDataDir, lockScopeDir },
-    );
-    app.quit();
-  } else {
-    finishCindyVersionStartup();
-    app.on('second-instance', (_event, argv) => {
-      // Windows: 用户点 cindy://(或历史 xdt-maker://)链接 / 右键 "通过 Cindy 打开" 时,
-      // OS 会再起一个本 app 实例; 单例锁把它 redirect 成 second-instance 事件,
-      // URL 或 --open-folder 参数都在 argv 里。macOS 不走这个路径(走 open-url),
-      // Linux 由 .desktop 决定。
-      //
-      // 两类入口互斥 (else if):argv 在现实里只会有其一,但如果手工命令行同时
-      // 给了两种,优先 deep link URL (历史语义先行,xdt-maker:// 比 --open-folder
-      // 早一个版本上线),避免双 dispatch / 双 navigate 让 renderer 看到一闪而过
-      // 的中间态。
-      const url = findDeepLinkInArgv(argv);
-      if (url) {
-        redactConsumedDeepLinkInArgv(argv, url);
-        handleIncomingDeepLink(url, 'second-instance');
-      } else {
-        const openFolder = findOpenFolderInArgv(argv);
-        if (openFolder) {
-          handleIncomingOpenFolder(openFolder, 'second-instance');
-        } else {
-          // 双击已关联的 .cindy(Windows):装入 + 停靠。
-          const openShareFile = findOpenShareFileInArgv(argv);
-          if (openShareFile) {
-            handleIncomingShareFile(openShareFile, 'second-instance');
-          } else {
-            const cindyFile = findCindyFileInArgv(argv);
-            if (cindyFile) void handleIncomingCindyFile(cindyFile, 'second-instance');
-          }
-        }
-      }
-      // 端点清单阻断期间(startupWindowCreationAllowed=false)禁止建窗:
-      // 否则 preload 的模块级 sendSync 找不到 handler 直接白屏,且窗口会带着
-      // 烘焙端点绕过"拉不到清单不放行"的阻断语义。deep-link 分发不受影响
-      // (deepLink 只向已有窗口投递/排队,不建窗)。
-      if (startupWindowCreationAllowed && !focusMainWindow()) {
-        createWindow();
-      }
-    });
-  }
-}
-
-if (
-  app.hasSingleInstanceLock() ||
-  (getCindyVersionLockScope() === null &&
-    !shouldRequestSingleInstanceLock({
-      isPackaged: app.isPackaged,
-      schedulerPassive: process.env.XDT_SCHEDULER_PASSIVE === '1',
-    }))
-)
-  deliverCindyVersionOpenEvents();
-
-// 冷启动 argv 扫描 — Windows 上首次点链接 / 右键 "通过 Cindy 打开" 启动 app
-// 时, URL 或 --open-folder 在 process.argv 末尾。macOS deep link 走 open-url
-// (已在上面 attach), 这里扫到也不会重复 dispatch; --open-folder 是 Windows-only
-// 入口 (mac 走 LSItemContentTypes / open-file 事件), 也不会在 mac argv 出现。
-//
-// 同 second-instance:两类入口互斥, 优先 deep link URL。
-if (process.platform !== 'darwin') {
-  const coldStartUrl = findDeepLinkInArgv(process.argv);
-  if (coldStartUrl) {
-    redactConsumedDeepLinkInArgv(process.argv, coldStartUrl);
-    handleIncomingDeepLink(coldStartUrl, 'cold-start-argv');
-  } else {
-    const coldStartOpenFolder = findOpenFolderInArgv(process.argv);
-    if (coldStartOpenFolder) {
-      handleIncomingOpenFolder(coldStartOpenFolder, 'cold-start-argv');
-    } else {
-      // 双击已关联的 .cindy 冷启动(Windows):装入发生在窗口创建前,首帧
-      // listSync 即含新意识,面板第一帧就位(规则 7)。
-      const coldStartShareFile = findOpenShareFileInArgv(process.argv);
-      if (coldStartShareFile) {
-        handleIncomingShareFile(coldStartShareFile, 'cold-start-argv');
-      } else {
-        const coldStartCindy = findCindyFileInArgv(process.argv);
-        if (coldStartCindy) void handleIncomingCindyFile(coldStartCindy, 'cold-start-argv');
-      }
-    }
-  }
-}
-
-// 启动时尝试自注册 Windows 右键菜单(显示文案走 BRAND_NAME)。fire-and-forget,
-// 完全不阻塞启动流程;失败仅 warn log。详见 folderContextMenu.ts 模块头注释。
-//
-// 位置在 single-instance 锁之后,但 app.quit() 不中止顶层同步代码,第二实例
-// (gotTheLock=false)仍会执行到这里——三个自愈都是幂等 + 全吞错,重复执行无害,
-// 不为此加门控。
-if (app.isPackaged) {
-  void registerFolderContextMenu();
-  // Windows .cindy 文件关联自注册(双击装入意识)。同款 best-effort 口径。
-  registerCindyFileAssociation();
-  // 品牌改名快捷方式自愈(XDMaker.lnk → Cindy.lnk;差量更新不重跑安装器,
-  // 存量用户靠这里换名)。同款 best-effort 口径,详见模块头注释。
-  void healWindowsShortcuts();
-}
-
-const createWindow = () => {
-  let resourceUsagePrewarmTimer: ReturnType<typeof setTimeout> | null = null;
-  const platformOptions =
-    process.platform === 'darwin'
-      ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 12, y: 16 } }
-      : { frame: false };
-
-  // 首次点击是否透传给页面。默认 true(swallow=不透传),等价于 Electron macOS
-  // acceptFirstMouse 默认值;用户在 Settings → 窗口行为里可关掉。macOS 上
-  // acceptFirstMouse 是 Cocoa 级参数,只在窗口创建时读一次,所以从 userData
-  // 落盘文件读取(renderer 每次改动都会 IPC 同步落盘),用户切完开关需要重启
-  // 应用 macOS 侧才生效。Windows 上此参数是 no-op(Chromium 忽略),Windows 侧
-  // 效果由 renderer 的 swallowActivationClick DOM adapter 承接,即时生效。
-  const swallowActivationClick = readWindowBehaviorSettings().swallowActivationClick;
-
-  // Windows uses the renderer theme-mode mirror before the first BrowserWindow exists;
-  // missing/invalid mirrors and other platforms keep the native OS-theme fallback.
-  // mac:创建期即透明底+sidebar 材质(Electron setBackgroundColor 运行时改 alpha 不可靠,是 vibrancy 不透壁纸的根因;非 CINDY 皮肤 body 不透明会自然盖住,视觉无影响)
-  const persistedTheme = process.platform === 'win32' ? readWindowThemeSnapshot() : null;
+    null;
   const isDark =
     process.platform === 'win32'
       ? resolveAppThemeIsDark(
@@ -4207,12 +3980,7 @@ const createWindow = () => {
   });
   // Main-window close policy is explicit because hidden utility windows (for
   // example the prewarmed global voice overlay) can keep the process alive.
-  const makeTestWindow = createMakeTestWindowBehavior({
-    isPackaged: app.isPackaged,
-    environment: process.env,
-    focus: () => activateMainWindow(),
-    quit: () => app.quit(),
-  });
+  const makeTestWindow = { handleClose: () => false, shouldIgnore: () => false, onWindowReady: () => {}, dispose: () => {}, isTestWindow: () => false, beforeShow: () => {}, interceptWillNavigate: () => false, interceptWindowOpen: () => false, handleDidFinishLoad: () => {} };
   mainWindow.on('close', (event) => {
     if (isQuitting) return;
     if (makeTestWindow.close(event)) return;
@@ -4325,7 +4093,7 @@ const createWindow = () => {
     });
     makeTestWindow.ready();
     refreshWindowsAppBadge();
-    if (!app.isPackaged || isCindyVersionLaunchPending())
+    if (!app.isPackaged || false)
       markDesktopDevWindowReady(mainWindow.webContents.getOSProcessId());
     worktreeMaintenanceReadyWindows.add(mainWindow);
     startReadyWorktreeMaintenance();
@@ -4673,18 +4441,6 @@ const registerIpcHandlers = () => {
     return windows.find((w) => !w.isDestroyed() && w.isMinimizable()) ?? windows[0];
   };
 
-  registerBillingIpc({
-    getMainWindow: () => mainWindowRef,
-    requirePersonalAccount: () => {
-      requireAppCapability(
-        'canUseCindyAccountServices',
-        'Billing requires a personal Cindy account.',
-      );
-      if (authManager.getAuthState().user?.membershipKind !== 'personal') {
-        throwIpcError('PERMISSION_DENIED', 'Billing is only available to personal accounts.');
-      }
-    },
-  });
 
   initAppBadgeService({
     getWindow: () => getWindow() ?? null,
@@ -6314,7 +6070,7 @@ const registerIpcHandlers = () => {
       // Plugin downloads/reconciliation retain their owner-scoped retries, but
       // must not delay AuthContext starting the owner DB or showing the app.
       authManager.requestStableOwnerPostCommit('auth-initialize');
-      if (!app.isPackaged || isCindyVersionLaunchPending()) {
+      if (!app.isPackaged || false) {
         recordDesktopDevAuthStartupResult(state, pendingCompletion, () =>
           authManager.getAuthState(),
         );
@@ -6422,36 +6178,6 @@ const registerIpcHandlers = () => {
   // Receipt and auth tokens stay in main. A successful confirm first reuses
   // the full logout account-boundary teardown, then clears only this local
   // session (the server has already revoked its refresh family).
-  const accountDeletionLog = createLogger('accountDeletion');
-  const accountDeletionHandlers = createAccountDeletionIpcHandlers({
-    getAvailability: () => authManager.getAccountDeletionAvailability(),
-    requestChallenge: () => authManager.requestAccountDeletionChallenge(),
-    confirm: (input) => authManager.confirmAccountDeletion(input),
-    getStatus: () => authManager.getAccountDeletionStatus(),
-    clearReceipt: () => authManager.clearAccountDeletionReceipt(),
-    consumeRestoredNotice: () => authManager.consumeAccountDeletionRestoredNotice(),
-    isConfirmedLocalSessionCurrent: () => authManager.isConfirmedAccountDeletionSessionCurrent(),
-    clearLocalSession: () => authManager.clearLocalSessionAfterAccountDeletion(),
-    logWarn: (message, error) => accountDeletionLog.warn(message, error),
-  });
-
-  ipcMain.handle('auth:account-deletion:get-availability', () =>
-    accountDeletionHandlers.getAvailability(),
-  );
-  ipcMain.handle('auth:account-deletion:request-challenge', () =>
-    accountDeletionHandlers.requestChallenge(),
-  );
-  ipcMain.handle('auth:account-deletion:confirm', (_event, input: unknown) =>
-    accountDeletionHandlers.confirm(input),
-  );
-  ipcMain.handle('auth:account-deletion:get-status', () => accountDeletionHandlers.getStatus());
-  ipcMain.handle('auth:account-deletion:clear-receipt', () =>
-    accountDeletionHandlers.clearReceipt(),
-  );
-  ipcMain.handle('auth:account-deletion:consume-restored-notice', () =>
-    accountDeletionHandlers.consumeRestoredNotice(),
-  );
-
   // ── Profile 编辑 IPC(设置 → 用户卡片编辑;业务体在 profileEdit.ts,
   //    资料直写 auth-server,头像经 oss-server 预签名直传) ──
 
@@ -6992,10 +6718,7 @@ const registerIpcHandlers = () => {
         // Mail links are restricted to the fixed billing inbox. Renderer content may
         // provide the localized subject/body, but it must not choose a recipient or
         // use mailto as a general-purpose external scheme.
-        const isBillingMailto = isAllowedBillingMailtoRequest(
-          url,
-          isTrustedAppRendererEvent(event),
-        );
+        const isBillingMailto = false;
         const isAllowedSystemSettingsUrl =
           process.platform === 'darwin' && allowedSystemSettingsUrls.has(url);
         if (!isWebUrl && !isBillingMailto && !isAllowedSystemSettingsUrl) {
@@ -8153,343 +7876,6 @@ const registerIpcHandlers = () => {
 
   // Settings → Cindy Make: open Cindy's private managed-tool directory.
   // The path is derived in main so the renderer cannot choose an arbitrary folder.
-  ipcMain.handle('app:open-cindy-make-tools-dir', async (event): Promise<{ success: boolean }> => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return openMakeToolsDirectory(app.getPath('userData'), {
-      openPath: (directory) => shell.openPath(directory),
-    });
-  });
-
-  const readLatestSourceVersion = createLatestSourceVersionReader((url, init) =>
-    net.fetch(url, init),
-  );
-  configureUpstreamMerge((id) => getMakerIfReady()?.getSession(id)?.isTurnRunning() ?? false);
-  ipcMain.handle('app:cindy-make-merge', async (event, input: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return actUpstreamMerge(input);
-  });
-  // Local Settings only: binding this machine's GitHub fork has no device-link grant.
-  // A failure here must not prevent the remaining IPC handlers from registering.
-  try {
-    configurePersonalRemote();
-  } catch (error) {
-    createLogger('cindy-make').warn('personal remote unavailable', {
-      error: error instanceof Error ? error.name : 'unknown',
-    });
-  }
-  ipcMain.handle('app:cindy-make-personal-remote', async (event, action: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return actPersonalRemote(action);
-  });
-  // One Sync for every personal version; local Settings only, no device-link grant.
-  try {
-    configurePersonalSync();
-  } catch (error) {
-    createLogger('cindy-make').warn('personal sync unavailable', {
-      error: error instanceof Error ? error.name : 'unknown',
-    });
-  }
-  ipcMain.handle('app:cindy-make-sync', async (event, request: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return actPersonalSync(request);
-  });
-  ipcMain.handle('app:cindy-make-contribution', async (event, request: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return actCindyMakeContribution(request);
-  });
-  ipcMain.handle('app:get-cindy-make-source-status', async (event) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    const userData = app.getPath('userData');
-    const root = makeSourceRoot(userData);
-    const channel = !app.isPackaged
-      ? 'dev'
-      : /-beta(?:\.|$)/i.test(app.getVersion())
-        ? 'beta'
-        : 'release';
-    return refreshCindySourceStatus(cindyMakeManager, {
-      readSummary: () => readCurrentCindySourceStatus(root),
-      readLocal: async () => {
-        let env: Awaited<ReturnType<typeof createMakeToolchainEnvironment>> | undefined;
-        try {
-          env = await createMakeToolchainEnvironment(userData);
-        } catch {
-          // The persisted status remains usable when tool discovery is unavailable.
-        }
-        return readCurrentCindySourceStatus(root, env);
-      },
-      readLatest: (source) => readLatestSourceVersion(source, sourceChannel(source, channel)),
-    });
-  });
-  // 源码准备是全局单例:进度广播给所有窗口,任意窗口都能停止它。
-  subscribeCindySourceStatus(broadcastCindyMakeSourceStatus);
-  cindyMakeManager.subscribe(broadcastCindyMakeState);
-  configureCindyMakeTaskManagement({
-    isAlive: (id) => getMakerIfReady()?.isSessionAlive(id),
-    isRunning: (id) => getMakerIfReady()?.getSession(id)?.isTurnRunning() ?? false,
-    isWorkspaceBusy: (workingDir) => cindyMakeTestController.isUsingWorkspace(workingDir),
-    setStatus: patchSessionMetaInDb,
-    recycle: recycleSessionWorktreeForStatusChange,
-  });
-  configureCindyMakeTestRuntime(
-    (id) => getMakerIfReady()?.getSession(id)?.isTurnRunning() ?? false,
-    broadcastCindyMakeHistoryChanged,
-  );
-  configureCindyMakeEditingGuard((id) => cindyMakeTestController.isUsingSession(id));
-  registerMakeRemoteResources((id) => getMakerIfReady()?.getSession(id)?.isTurnRunning() ?? false);
-  configureMakeHistory(
-    (id) => getMakerIfReady()?.getSession(id)?.isTurnRunning() ?? false,
-    broadcastCindyMakeHistoryChanged,
-  );
-  ipcMain.handle('app:get-cindy-make-settings', (event) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return readCindyMakeSettings();
-  });
-  ipcMain.handle(
-    'app:set-cindy-make-sync-latest-before-build',
-    (event, enabled: unknown) => {
-      assertTrustedAppRendererEvent(event);
-      assertCindyMakeEnabled();
-      if (typeof enabled !== 'boolean')
-        throwIpcError('INVALID_PARAMS', 'Invalid Cindy Make setting');
-      return writeCindyMakeSyncLatestBeforeBuild(enabled);
-    },
-  );
-  ipcMain.handle('app:cindy-make-history', async (event, selected?: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    if (
-      selected !== undefined &&
-      (typeof selected !== 'string' || !/^[A-Za-z0-9-]{1,128}$/.test(selected))
-    )
-      throwIpcError('INVALID_PARAMS', 'Invalid history selection');
-    try {
-      return await getCindyMakeHistory(selected as string | undefined);
-    } catch (error) {
-      const details = error as { name?: unknown; code?: unknown; message?: unknown };
-      const message =
-        typeof details.message === 'string'
-          ? details.message
-              .replace(/[A-Za-z]:[\\/][^\r\n]{0,240}|\\\\[^\r\n]{0,240}/g, '<path>')
-              .slice(0, 240)
-          : String(error).slice(0, 240);
-      createLogger('cindy-make:history').warn('history read failed', {
-        errorName: typeof details.name === 'string' ? details.name : undefined,
-        errorCode: typeof details.code === 'string' ? details.code : undefined,
-        errorMessage: message,
-      });
-      throwIpcError('PRECONDITION_FAILED', 'unavailable');
-    }
-  });
-  ipcMain.handle(
-    'app:cindy-make-history-action',
-    async (event, runId: unknown, action: unknown) => {
-      assertTrustedAppRendererEvent(event);
-      assertCindyMakeEnabled();
-      try {
-        return await actCindyMakeHistory(runId, action);
-      } catch (error) {
-        const message = (error as { message?: unknown }).message;
-        const reason =
-          typeof message === 'string'
-            ? /^\[PRECONDITION_FAILED\]\s*(busy|dirty|conflict|cleanupFailed|directoryBusy|unavailable|stopFailed)$/.exec(
-                message,
-              )?.[1]
-            : undefined;
-        throwIpcError('PRECONDITION_FAILED', reason ?? 'unavailable');
-      }
-    },
-  );
-  ipcMain.handle('app:cindy-make-history-build', async (event, selection: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    try {
-      return await generateHistoryPersonalVersion(selection);
-    } catch {
-      throwIpcError('PRECONDITION_FAILED', 'unavailable');
-    }
-  });
-  app.once('will-quit', stopMakeHistoryBuild);
-  ipcMain.handle('app:cindy-make-history-cancel-build', async (event, buildId: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    try {
-      return await cancelHistoryPersonalVersion(buildId);
-    } catch {
-      throwIpcError('PRECONDITION_FAILED', 'unavailable');
-    }
-  });
-  ipcMain.handle('app:cindy-make-history-open-build', async (event) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    try {
-      await openHistoryPersonalBuild();
-    } catch {
-      throwIpcError('PRECONDITION_FAILED', 'unavailable');
-    }
-  });
-  cindyMakeManager.setVersionSwitchingProbe(isCindyVersionSwitching);
-  configureCindyVersions(
-    () => cindyMakeTestController.hasActiveJobs() || cindyMakeManager.hasActiveWork(),
-    () => cindyMakeManager.isPersonalBuildRunning(),
-  );
-  ipcMain.handle('app:cindy-versions-state', async (event) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    try {
-      return await getCindyVersions();
-    } catch {
-      throwIpcError('PRECONDITION_FAILED', 'unavailable');
-    }
-  });
-  ipcMain.handle('app:cindy-versions-action', async (event, action: unknown, id: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return actCindyVersion(action, id);
-  });
-  onQuit('cindy-make-tests', () => cindyMakeTestController.stopAllAndWait(), 'async');
-  app.once('will-quit', () => cindyMakeTestController.stopAll());
-  ipcMain.handle(
-    'app:cindy-make-test',
-    async (event, sessionId: unknown, completionId: unknown, action: unknown) => {
-      assertTrustedAppRendererEvent(event);
-      assertCindyMakeEnabled();
-      return actCindyMakeTest(sessionId, completionId, action);
-    },
-  );
-  cindyMakeManager.setProjectBusyProbe(
-    (root) =>
-      getMakerIfReady()
-        ?.listActiveSessions()
-        .some((session) => {
-          return (
-            session.isTurnRunning() &&
-            root === makeSourceRoot(app.getPath('userData')) &&
-            isCindyMakeManagedWorktreePath(app.getPath('userData'), session.workDir)
-          );
-        }) ?? false,
-  );
-  ipcMain.handle('app:get-cindy-make-state', async (event) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    refreshUpstreamMergeProjection();
-    try {
-      await restoreCindyMakeTaskState();
-      for (const [runId, report] of Object.entries(cindyMakeManager.getState().tasks ?? {})) {
-        if (report.task)
-          cindyMakeManager.projectTaskSession(runId, {
-            executing:
-              getMakerIfReady()?.getSession(report.task.sessionId)?.isTurnRunning() ?? false,
-          });
-      }
-      void refreshCindyMakeTaskIntegration();
-    } catch {
-      throwIpcError('INTERNAL', 'Could not restore Cindy Make preparation state');
-    }
-    return cindyMakeManager.getState();
-  });
-  ipcMain.handle(
-    'app:manage-cindy-make-task',
-    async (event, sessionId: unknown, action: unknown) => {
-      assertTrustedAppRendererEvent(event);
-      assertCindyMakeEnabled();
-      await manageCindyMakeTask(sessionId, action).catch((error) => {
-        if (error instanceof Error && error.message.startsWith('[')) throw error;
-        throwIpcError('INTERNAL', 'cleanupFailed');
-      });
-    },
-  );
-  ipcMain.handle('app:cancel-cindy-make-source', async (event): Promise<{ success: boolean }> => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return { success: cancelCindySourcePreparation() };
-  });
-
-  ipcMain.handle('app:open-cindy-make-source-dir', async (event): Promise<{ success: boolean }> => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return openMakeSourceDirectory(app.getPath('userData'), {
-      openPath: (directory) => shell.openPath(directory),
-    });
-  });
-
-  // 个人版制作任务的独立开发目录:先从个人版基线建任务分支 + worktree。
-  // 只认 runId 形状;路径全部由 main 从 userData 派生,renderer 只拿回结果。
-  ipcMain.handle('app:start-cindy-make-task', async (event, input: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    return startCindyMakeTask(input, event.sender.id).catch((error) => {
-      if (error instanceof Error && error.message.startsWith('[')) throw error;
-      throwIpcError('INTERNAL', 'Could not start Cindy Make preparation');
-    });
-  });
-  ipcMain.handle('app:cancel-cindy-make-task', async (event, runId: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    if (typeof runId !== 'string' || !CINDY_MAKE_RUN_ID_PATTERN.test(runId))
-      throwIpcError('INVALID_PARAMS', 'Invalid Cindy Make run');
-    return { success: cindyMakeManager.cancel(runId, event.sender.id) === 'cancelled' };
-  });
-  ipcMain.handle('app:prepare-cindy-make-workspace', async (event, runId: unknown) => {
-    assertTrustedAppRendererEvent(event);
-    assertCindyMakeEnabled();
-    if (typeof runId !== 'string' || !CINDY_MAKE_RUN_ID_PATTERN.test(runId))
-      throwIpcError('INVALID_PARAMS', 'Invalid Cindy Make run');
-    const userData = app.getPath('userData');
-    try {
-      return await cindyMakeManager.withProject(makeSourceRoot(userData), async () => {
-        const signal = AbortSignal.timeout(20 * 60_000);
-        const env = await createMakeToolchainEnvironment(userData);
-        const processEnvironment = await resolveMakeToolEnvironment(
-          env,
-          ['git', 'node', 'pnpm', 'python'],
-          signal,
-        );
-        return prepareCindyMakeWorkspace(userData, runId, signal, { processEnvironment });
-      });
-    } catch {
-      throwIpcError('INTERNAL', 'Cindy Make workspace preparation failed');
-    }
-  });
-
-  // Local export bytes stay in memory; never route this to a remote host.
-  ipcMain.handle(COPY_PNG_TO_CLIPBOARD_CHANNEL, (event, params) =>
-    copyPngToClipboard(event, params, {
-      assertTrustedSender: assertTrustedAppRendererEvent,
-      decode: (bytes) => nativeImage.createFromBuffer(bytes),
-      write: (data) => clipboard.write(data),
-    }),
-  );
-
-  // Hyprland may drop Chromium clipboard writes; reuse the remote-desktop
-  // data-control writer there. Local only; never route this to a remote host.
-  // Focused app-content is the local-intent check; skip the remote lock probe.
-  ipcMain.handle(COPY_TEXT_TO_CLIPBOARD_CHANNEL, (event, params) =>
-    copyTextToClipboard(event, params, {
-      assertTrustedSender: assertTrustedAppRendererEvent,
-      assertFocusedSender: (senderEvent) => {
-        const win = BrowserWindow.fromWebContents(senderEvent.sender);
-        if (!isFocusedAppContentWindow(win)) {
-          throwIpcError('PERMISSION_DENIED', '此操作只能在 Cindy 主窗口聚焦时发起');
-        }
-      },
-      write: (text) =>
-        supportsLinuxClipboard()
-          ? writeLinuxClipboard({ text }, () => true, { checkLock: false })
-          : clipboard.writeText(text),
-      read: async () =>
-        supportsLinuxClipboard()
-          ? (await readLinuxClipboardSnapshot(false, { checkLock: false })).content.text
-          : clipboard.readText(),
-    }),
-  );
-
   // ── Native clipboard helpers (media:copy-to-clipboard) ──
   //
   // Electron's `clipboard.writeImage` writes raw bitmap data — pastable in
@@ -10248,7 +9634,6 @@ app.on('ready', async () => {
   setTimeout(() => {
     prewarmMacComputerPermissionGuideHelper();
   }, 3_000);
-  initUpdateService();
   // 设备互联(跨设备远程控制):登录后连 relay,登出即断;开关与设备列表 IPC 一并注册
   initDeviceLinkService({
     onControlledStateChanged: refreshQuotaPanelsControlState,

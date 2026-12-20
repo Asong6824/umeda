@@ -57,7 +57,7 @@ import {
   makerChatStore,
   type HistoryChatMessage,
 } from '@/lib/makerChatStore';
-import { isCindyMakeCompletionMessage, isCindyMakePreparationMessage } from '@/lib/cindyMakeComposer';
+const isCindyMakeCompletionMessage = (..._a: unknown[]) => false; const isCindyMakePreparationMessage = (..._a: unknown[]) => false;
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { createPortal, flushSync } from 'react-dom';
 import { GitFork } from 'lucide-react';

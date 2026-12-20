@@ -73,11 +73,6 @@ import {
 import { syncCanaryChannelAfterAuth } from '@/auth/canaryChannelSync';
 import { ensureDeviceId, hasStoredDeviceId } from '@/auth/deviceId';
 import { decodeJwtOrgSlug, isAccessTokenExpiring } from '@/auth/jwt';
-import {
-  maybeEnableNonXdOrgBetaDefault,
-  maybeEnableXdOrgBetaDefault,
-  shouldAttemptOrgBetaDefault,
-} from '@/auth/xdOrgBetaDefault';
 import { getAuthLocale, getLoginLanguage } from '@/auth/loginMessages';
 import { rememberSsoOrgIdentifier } from '@/auth/ssoOrgHistory';
 import {
@@ -551,67 +546,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** 登录态落地后为 xd 组织尝试打开设备级 beta；不阻塞主界面。 */
   const scheduleXdOrgBetaDefault = useCallback(
-    (token: string, expectedAuthGeneration: number) => {
-      if (!IS_OTA_SELFHOST) return;
-      const currentUser = userRef.current;
-      if (!currentUser) return;
-      const expectedUserId = currentUser.id;
-      void (async () => {
-        await prepareBetaChannelForCurrentDevice();
-        await maybeEnableXdOrgBetaDefault(
-          {
-            expectedAuthGeneration,
-            expectedUserId,
-            user: {
-              membershipKind: currentUser.membershipKind,
-              orgSlug: decodeJwtOrgSlug(token),
-              orgName: currentUser.orgName,
-            },
-          },
-          orgBetaDefaultDeps(expectedAuthGeneration, expectedUserId),
-        );
-      })().catch(() => undefined);
-    },
-    [orgBetaDefaultDeps, prepareBetaChannelForCurrentDevice],
+    (_token: string, _expectedAuthGeneration: number) => {},
+    [],
   );
 
-  /** feature-flags 返回后，仅为非 xd 组织尝试打开设备级 beta。 */
+  /** feature-flags 返回后，不再为组织自动开启 beta。 */
   const scheduleNonXdOrgBetaDefault = useCallback(
-    (
-      token: string,
-      expectedAuthGeneration: number,
-      defaultEnableBeta?: boolean,
-    ) => {
-      if (!IS_OTA_SELFHOST || defaultEnableBeta !== true) return;
-      const currentUser = userRef.current;
-      if (!currentUser) return;
-      const expectedUserId = currentUser.id;
-      const request = {
-        expectedAuthGeneration,
-        expectedUserId,
-        user: {
-          membershipKind: currentUser.membershipKind,
-          orgSlug: decodeJwtOrgSlug(token),
-          orgName: currentUser.orgName,
-        },
-      } as const;
-      if (
-        shouldAttemptOrgBetaDefault({
-          user: request.user,
-          defaultEnableBeta,
-        }) !== 'flag-enable'
-      ) {
-        return;
-      }
-      void (async () => {
-        await prepareBetaChannelForCurrentDevice();
-        await maybeEnableNonXdOrgBetaDefault(
-          request,
-          orgBetaDefaultDeps(expectedAuthGeneration, expectedUserId),
-        );
-      })().catch(() => undefined);
-    },
-    [orgBetaDefaultDeps, prepareBetaChannelForCurrentDevice],
+    (_token: string, _expectedAuthGeneration: number, _defaultEnableBeta?: boolean) => {},
+    [],
   );
 
   /** 登录态落地后异步刷新灰度标记；失败保留旧值，迟到响应按 auth generation 丢弃。 */

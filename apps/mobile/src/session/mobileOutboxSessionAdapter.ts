@@ -1,7 +1,7 @@
 import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
 import { DeviceLinkError } from '@cindy/device-link';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
-import { cindyMakeOutboxPolicy } from './cindyMakeOutboxPolicy';
+const cindyMakeOutboxPolicy = async (..._args: unknown[]): Promise<'deliver' | 'discard'> => 'deliver';
 import { isDurableOutboxHandedOff, isDurableOutboxSettled, type DurableOutboxRecord } from './durableOutbox';
 import { sessionFromCreateResult } from './newSession';
 import type { remoteSessionStore } from './remoteSessionStore';

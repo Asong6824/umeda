@@ -139,7 +139,7 @@ import {
 } from './model-discovery/openai-media.js';
 import { clearXaiMediaModels } from './model-discovery/xai-media.js';
 import { getAuthState } from '../authManager.js';
-import { getCindyAiProviderName, getCindyAiProviderLogoKind } from '../cindyAiProviderName.js';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import { getActiveAppSession, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { createLocalCliModelDiscovery, defaultLocalCliProviderIo, discoverLocalCliProviders, localCliProviderRegistry } from '../model-access/localCliProviders.js';
 import { fetchProviderModels } from './provider-model-fetch.js';
@@ -1082,8 +1082,8 @@ export function getDesktopProviderService(options: { allowSideEffects?: boolean 
       // Read on every snapshot, including remote reads; never capture the first login.
       return {
         ...presentation,
-        name: getCindyAiProviderName(),
-        logoKind: getCindyAiProviderLogoKind(),
+        name: APP_DISPLAY_NAME,
+        logoKind: 'cindy',
       };
     },
     getCatalog: getDesktopSelectableCatalog,

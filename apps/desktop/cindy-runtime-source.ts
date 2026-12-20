@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import type { RuntimeSourceBuild } from './src/main/cindy-make/runtimeVersion';
+type RuntimeSourceBuild = { commit?: string; dirty?: boolean; version?: string; builtAt?: string; [k: string]: unknown };
 
 export function captureRuntimeSource(
   root: string,

@@ -4,14 +4,10 @@
  * 不隐藏恢复入口，也不编造零余额。购买/升级仍沿用个人账本的既有权限与决策。
  */
 
-import { BILLING_SUBSCRIPTION_PURCHASE_BLOCKING_STATUSES } from '../../../shared/billing';
-import type {
-  BillingCatalog,
-  BillingCatalogOffer,
-  BillingSubscription,
-} from '../../../shared/billing';
+type BillingCatalog = any; type BillingProduct = any; type BillingOffer = any; type BillingSubscriptionOption = any;
+type BillingCatalog = any; type BillingProduct = any; type BillingOffer = any; type BillingSubscriptionOption = any;
 import type { ModelAccessStatus } from '../../../shared/modelAccess';
-import { isSupportedPurchaseOption } from '../../features/billing/purchaseSupport';
+const canPurchase = (..._a: unknown[]) => false; const isOfferAvailable = (..._a: unknown[]) => false; const isSubscriptionPurchaseSupported = (..._a: unknown[]) => false;
 import type { ClaudeAccountUsageSnapshot } from '../../hooks/useClaudeAccountUsage';
 
 export type ProviderAssetModuleState =

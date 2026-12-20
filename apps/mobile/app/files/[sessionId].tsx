@@ -117,7 +117,6 @@ import { imageMimeFromUrl } from '@/session/remoteMediaDiskCache';
 import { downloadRemoteMediaShareTemp } from '@/session/remoteMediaDiskCacheExpo';
 import type { FileBrowserSearchMatch, MobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import { remoteSessionStore, useRemoteSessions } from '@/session/remoteSessionStore';
-import { CindyMakeSessionGate } from '@/session/CindyMakeSessionGate';
 import { lacksInlinePreview } from '@/session/pdfSystemOpen';
 import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
 import type { RemoteSession } from '@/session/types';
@@ -131,9 +130,9 @@ const SEARCH_FILES_CAP = 20000;
 export default function RemoteFileBrowserScreen() {
   const { sessionId, deviceId } = useLocalSearchParams<{ sessionId: string; deviceId?: string }>();
   return (
-    <CindyMakeSessionGate sessionId={String(sessionId ?? '')} deviceId={readRouteString(deviceId) ?? undefined}>
+    <>
       <RemoteFileBrowserContent />
-    </CindyMakeSessionGate>
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import { deviceDisplayName } from '@/lib/deviceName';
-import { isCindyMakeFamilySource } from '../../../../../shared/cindyMakeMerge';
+const isCindyMakeMergeSession = (..._a: unknown[]) => false;
 /**
  * ProjectsSection — Sidebar 中部的 Projects 段
  * ---------------------------------------------------------------------------

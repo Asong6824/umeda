@@ -5,7 +5,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { download } from '../downloader/index.js';
-import { extractMakeToolArchive } from '../cindy-make/toolArchive.js';
+async function extractMakeToolArchive(..._args: unknown[]): Promise<void> { throw new Error('Removed'); }
 import { isBinaryVersionNotOlder, probeBinaryVersion } from './binary-version-probe.js';
 import { createLogger } from '../logger.js';
 import { getSharedGhCliTokenSource } from '../git-context/ghCliTokenSource.js';

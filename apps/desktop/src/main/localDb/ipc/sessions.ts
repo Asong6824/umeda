@@ -140,8 +140,10 @@ import { quiesceSessionBeforeWorktreeRecycle } from './sessionRemovalOperations.
 import { withSessionRouteLock, withSessionRouteLocks } from '../sessionRouteLock.js';
 import { cleanupSessionRuntimeForTerminalStatus } from '../sessionRuntimeCleanup.js';
 import { requestSessionArchiveSync } from '../sessionArchiveSync.js';
-import { cindyMakeManager } from '../../cindy-make/manager.js';
-import { recycleCindyMakeTask } from '../../cindy-make/taskManagement.js';
+const cindyMakeManager = { isActive: () => false, hasActiveWork: () => false, listActive: () => [] as unknown[] };
+const refreshCindyMakeTaskIntegration = (): void => {};
+const removeCindyMakeTaskRecord = (): void => {};
+const cleanupDeletedCindyMakeTask = (): void => {};
 import { broadcastSubagentRunsInvalidated } from './subagentRuns.js';
 import { compactSessionToolResultsBestEffort } from '../toolResultCompaction.js';
 import { consumeWritableDirectoryPickerGrants, WritableDirectoryPickerGrantError } from '../../maker-ipc/writableDirectoryPickerGrant.js';

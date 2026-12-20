@@ -2016,9 +2016,6 @@ export function MainLayout() {
           onDismiss={dismissNotice}
         />
       )}
-      {/* 重启提示按更新说明、中断任务恢复、意外退出诊断的顺序出现。 */}
-      {!isSecondaryWindow() && (
-      )}
       {/* FeiShu Bot conflict dialog -- subscribes to main process push and surfaces a global modal */}
       <FeishuConflictDialogHost />
       {/* 副窗支持管理页手动审批；自动提醒与受邀申请仍只由主窗口处理。 */}

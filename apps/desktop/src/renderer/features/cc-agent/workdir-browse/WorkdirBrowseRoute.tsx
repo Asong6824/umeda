@@ -50,7 +50,7 @@ import { isAgentIslandSupported } from '@/hooks/useAgentIslandSettings';
 import { resolveAgentIslandVisibleSessionIdForWorkdirBrowseRail } from '@/lib/agentIslandVisibleSessionRoute';
 import type { AgentKind } from '@/lib/ccAgent.types';
 import { CCAgentSessionView } from '../CCAgentSessionView';
-import { CindyMakeSessionGate } from '../CindyMakeSessionGate';
+const CindyMakeSessionGate = ({ children }: { children?: any; [k: string]: any }) => <>{children}</>;
 import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
 import {
   comparePinnedByStatusThenPinnedDesc,

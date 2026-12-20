@@ -10,7 +10,6 @@ import { useIsFocused } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { useAdaptiveWindow, useAdaptiveWindowDimensions } from '@/platform/AdaptiveWindowContext';
 import { useSessionHeaderHeight } from './useSessionHeaderHeight';
-import { CindyMakeSessionGate } from './CindyMakeSessionGate';
 import { SessionTaskDrawerProvider } from './SessionTaskDrawer';
 import { buildWideSessionNavLayout } from './wideSessionNav';
 import { sharedStatusRowTrailingReserve } from '@/platform/windowGeometry';
@@ -113,9 +112,7 @@ export function SessionTaskLayout({ children }: {
       }>
       <SideChatTaskBoundary key={JSON.stringify([deviceId, sessionId])} deviceId={deviceId}
         sessionId={sessionId} enabled={session?.source === 'side-chat'}>
-        <CindyMakeSessionGate sessionId={sessionId} deviceId={deviceId || undefined} ownsSessionSubscription>
-          {children({ beforeSessionSwitchRef, newSessionActionRef })}
-        </CindyMakeSessionGate>
+        {children({ beforeSessionSwitchRef, newSessionActionRef })}
       </SideChatTaskBoundary>
     </SessionTaskDrawerProvider>
   </View></SessionDrawerNavigationContext.Provider>;

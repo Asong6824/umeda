@@ -21,7 +21,7 @@ import {
 } from '../../shared/utilityModelProfiles.js';
 import { createLogger } from '../logger.js';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
-import { getCindyAiProviderName } from '../cindyAiProviderName.js';
+import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
 import { readModelDisableOverrides } from '../maker-host/model-disable-store.js';
 import { readProviderOrder } from '../maker-host/provider-order-store.js';
 import {
@@ -158,7 +158,7 @@ function settingsWire(): AuxiliaryModelSettingsState {
       catalog: {
         ...catalog,
         providers: catalog.providers.map(provider => provider.id === 'xd'
-          ? { ...provider, name: getCindyAiProviderName() } : provider),
+          ? { ...provider, name: APP_DISPLAY_NAME } : provider),
       },
       overrides: readModelDisableOverrides(),
       providerOrder: readProviderOrder(),

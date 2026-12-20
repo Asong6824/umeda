@@ -43,7 +43,7 @@
 
 import { useEffect } from 'react';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
-import { getCindyMakeMessageAttention } from '../../shared/cindyMakeAttention';
+const isCindyMakePendingAlert = (..._a: unknown[]) => false;
 import {
   addSessionAttention,
   clearSessionAttention,

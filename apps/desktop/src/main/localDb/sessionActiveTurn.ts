@@ -52,7 +52,8 @@
 import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { getDbClient } from './client/current';
-import { listCindyMakePendingFailureSessionIds } from './cindyMakeAttention';
+const classifyCindyMakeAttention = (..._a: unknown[]): string | null => null;
+const readCindyMakeAttentionRows = (..._a: unknown[]): Array<{ sessionId: string; kind: string }> => [];
 import {
   getSessionInterruptionBootAt,
   setSessionInterruptionBootAtForTests,

@@ -1,5 +1,8 @@
 import { app } from 'electron';
-import { isCindyPersonalRuntime } from '../cindy-make/versionRuntimeIdentity.js';
+const isCindyPersonalRuntime = (): boolean => false;
+const getCindyVersionLockScope = (): string | null => null;
+const getCindyPersonalRuntimeId = (): string | null => null;
+const readCindyPersonalRuntimeIdentity = (): null => null;
 import { getCachedManifest, onManifestFetched, type Manifest } from '../manifestService.js';
 import { prefetch } from './index.js';
 import { createLogger } from '../logger.js';

@@ -45,7 +45,7 @@ import {
   type ProviderConfig,
   type SocialProvider,
 } from '@cindy/auth-client';
-const readReloginFlag = (): unknown => null;
+const readReloginFlag = (): { version: string } | null => null;
 const clearReloginFlag = (): void => {};
 const enableUncustomizedBetaChannel = (): boolean => false;
 import { linuxCredentialFailureFields } from './linuxPasswordStore.js';
@@ -84,11 +84,6 @@ import {
   resolveColdStartTimeoutRecovery,
 } from './authStartupGate';
 import { syncCanaryFlagAfterAuth } from './canaryFlagSync';
-import {
-  maybeEnableNonXdOrgBetaDefault,
-  maybeEnableXdOrgBetaDefault,
-  shouldAttemptOrgBetaDefault,
-} from './xdOrgBetaDefault';
 import { canRestoreAuthSessionForMembership } from './authRealmPolicy';
 import {
   createAuthBrowserAuthorizationSlot,
@@ -3353,62 +3348,9 @@ function scheduleCanaryFlagSync(input: {
  * expectedAuthEpoch + expectedUserId 防止探测完成时已经登出 / 换号。
  * 用户手动关过(isCustomized)后不再打开;probe 失败也不写盘,下次登录再试。
  */
-function scheduleXdOrgBetaDefault(input: {
-  expectedAuthEpoch: number;
-  expectedUserId: string;
-}): void {
-  if (isPassiveSharedUserDataInstance()) return;
-  const user = currentUser;
-  if (!user) return;
-  void maybeEnableXdOrgBetaDefault(
-    {
-      expectedAuthEpoch: input.expectedAuthEpoch,
-      expectedUserId: input.expectedUserId,
-      user: {
-        membershipKind: user.membershipKind,
-        orgName: user.orgName,
-        orgSlug: decodeAccessTokenOrgSlug(accessToken),
-      },
-    },
-    {
-      readCurrentAuthIdentity: () => ({
-        authEpoch: authStateEpoch,
-        userId: currentUser?.id ?? null,
-      }),
-      readChannelState: () => ({
-        enableBeta: readUpdateChannelSettings().enableBeta,
-        isCustomized: isEnableBetaUserCustomized(),
-      }),
-      probeBetaManifest,
-      enableBeta: () =>
-        enableUncustomizedBetaChannel(
-          () =>
-            authStateEpoch === input.expectedAuthEpoch && currentUser?.id === input.expectedUserId,
-        ),
-    },
-  )
-    .then((outcome) => {
-      if (outcome.kind === 'enabled') {
-        log.info('xd org beta channel default enabled');
-        return;
-      }
-      if (outcome.reason === 'stale-auth') {
-        log.debug('discarded stale xd org beta default');
-        return;
-      }
-      log.debug('xd org beta channel default skipped: reason=%s', outcome.reason);
-    })
-    .catch((err) => {
-      log.error('xd org beta channel default threw unexpectedly', err);
-    });
-}
+function scheduleXdOrgBetaDefault(_input: unknown): void {}
 
-/** feature-flags 返回后，仅为非 xd 组织补一次设备级 beta 默认值。 */
-function scheduleNonXdOrgBetaDefault(input: {
-  expectedAuthEpoch: number;
-  expectedUserId: string;
-  defaultEnableBeta?: boolean;
-}): void {
+function scheduleNonXdOrgBetaDefault(_input: unknown): void {}): void {
   if (isPassiveSharedUserDataInstance()) return;
   const user = currentUser;
   if (!user) return;

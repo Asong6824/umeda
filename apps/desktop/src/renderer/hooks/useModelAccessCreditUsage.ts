@@ -26,7 +26,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { ModelAccessCreditUsage } from '../../shared/modelAccess';
-import { billingApi } from '../features/billing/api';
+const fetchCreditUsage = async (): Promise<any> => null; const getBillingCreditUsage = async (): Promise<any> => null;
 import { useAuth } from '../contexts/AuthContext';
 
 /** 额度变化只跟 turn 走,状态栏辅助信息不值得高频拉取。 */

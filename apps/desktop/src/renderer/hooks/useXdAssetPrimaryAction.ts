@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { billingApi } from '../features/billing/api';
+const getBillingBalance = async (): Promise<any> => null; const getBillingCatalog = async (): Promise<any> => null;
 import { useAuth } from '../contexts/AuthContext';
 import {
   canUpgradeBillingPlan,

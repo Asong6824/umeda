@@ -17,11 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  getIssueConfirmDraft,
-  saveIssueConfirmDraft,
-  type IssueConfirmDraft,
-} from '@/lib/issueConfirmDraftStore';
+const readIssueConfirmDraft = (..._a: unknown[]): any => undefined; const writeIssueConfirmDraft = (..._a: unknown[]) => {}; const clearIssueConfirmDraft = (..._a: unknown[]) => {};
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { PendingIssueConfirm } from '@/lib/makerChatStore';

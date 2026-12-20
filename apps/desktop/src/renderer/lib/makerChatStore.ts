@@ -15,7 +15,7 @@ import type { ImMessageSource } from '../../shared/imMessageSource';
 import { sharedTaskAuthorMemberId, sharedTaskAuthorName } from '@cindy/maker-shared';
 import { readBotAuthorizationCard } from '../../shared/botAuthorization';
 import { readBotStarterOptions } from '../../shared/botStarterOptions';
-import { applyCindyMakeCardAttention } from './cindyMakeAttention';
+const isCindyMakeAttentionActive = (..._a: unknown[]) => false; const cindyMakeAttentionCount = (..._a: unknown[]) => 0;
 import { confirmRemoteUsers, reserveRemoteUser } from './remoteUserHandoff';
 import { readRemoteHistoryCache, remoteHistoryCacheWriter } from './remoteHistoryCache';
 import { encodeRemoteHistory, fitsRemoteHistoryCache } from '../../shared/remoteHistoryCache';
@@ -426,11 +426,7 @@ import {
   plainTextToTiptapDoc,
   setRemoteOptimisticAttachmentUrls,
 } from '@/lib/composerDraftStore';
-import {
-  clearIssueConfirmDraft,
-  clearIssueConfirmDraftsForSession,
-  type IssueConfirmDraft,
-} from '@/lib/issueConfirmDraftStore';
+const clearIssueConfirmDraft = (..._a: unknown[]) => {};
 import {
   canStartComposerSteer,
   canStartQueuedSteer,

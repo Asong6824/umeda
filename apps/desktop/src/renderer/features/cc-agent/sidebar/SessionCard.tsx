@@ -95,7 +95,7 @@ import { SidebarRightStatusIndicator } from './SidebarRightStatusIndicator';
 import { shouldPrefetchSessionOnPointerDown } from './sessionSwitchPrefetch';
 import { useCindyMakeActivity } from './useCindyMakeActivity';
 import { SIDEBAR_LIST_ROW_ACTIVE_CLASS, SIDEBAR_LIST_ROW_HEIGHT_CLASS } from './listRowStyle';
-import { CINDY_MAKE_SESSION_SOURCE } from '../../../../shared/cindyMakeSession';
+const isCindyMakeSession = (..._a: unknown[]) => false;
 import {
   finishSessionDrag,
   isSplitGroupDragSource,

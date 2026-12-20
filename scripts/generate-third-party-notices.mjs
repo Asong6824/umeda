@@ -38,7 +38,6 @@ const CARGO_MANIFESTS = [
   path.join(DESKTOP_DIR, "native", "worklouder", "windows-micro-helper", "Cargo.toml"),
   path.join(DESKTOP_DIR, "native", "remote-desktop", "windows-input", "Cargo.toml"),
   path.join(DESKTOP_DIR, "native", "remote-desktop", "windows-host", "Cargo.toml"),
-  path.join(DESKTOP_DIR, "cindy-updater", "src-tauri", "Cargo.toml"),
   path.join(
     DESKTOP_DIR,
     "native",
@@ -1540,8 +1539,6 @@ function assertTrackedBinariesRegistered() {
   // Windows updater 内置 VC++ Runtime 按精确文件登记(披露条目见
   // restrictedManualEntries):目录内新增其它二进制时这里会重新拦下要求补披露。
   const registeredFiles = new Set([
-    "apps/desktop/resources/cindy-updater-runtime/vcruntime140.dll",
-    "apps/desktop/resources/cindy-updater-runtime/vcruntime140_1.dll",
   ]);
   const files = execFileSync("git", ["ls-files", "-z"], {
     cwd: REPO_ROOT,

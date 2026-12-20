@@ -12,7 +12,7 @@ import { providerWeeklyQuotaSource } from '../../shared/providerQuotaSource.js';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
 import { activeOwnerScopeKey } from '../appSessionState.js';
 import { getAuthState } from '../authManager.js';
-import { projectModelAccessCreditUsage } from '../billing/projection.js';
+const projectBillingCreditQuota = (..._a: unknown[]): any => null;
 import { getClientEndpoint } from '../clientEndpointsService.js';
 import { getDesktopProviderService } from '../maker-host/createDesktopProviderService.js';
 import { codexSource, claudeSource, xaiSource } from '../menubar/collect.js';

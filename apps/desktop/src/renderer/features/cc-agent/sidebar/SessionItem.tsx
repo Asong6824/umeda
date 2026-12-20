@@ -106,7 +106,7 @@ import {
 } from '../splitGroupDnd';
 import { shouldPrefetchSessionOnPointerDown } from './sessionSwitchPrefetch';
 import { useCindyMakeActivity } from './useCindyMakeActivity';
-import { CINDY_MAKE_SESSION_SOURCE } from '../../../../shared/cindyMakeSession';
+const isCindyMakeSession = (..._a: unknown[]) => false;
 
 // Module-level dedup cache for loadScheduleSidebarIndexRuns.
 // When many ungrouped automation rows mount simultaneously they all need the

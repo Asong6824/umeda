@@ -1,9 +1,9 @@
-import type { XdOrgBetaUser } from '../xdOrgBetaDefault.js';
+type OrgUser = { membershipKind?: string | null; orgId?: string | null };
 
-/** Client BYOK is scoped to signed-in organizations (including xd) with a stable organization id. */
+/** Client BYOK is scoped to signed-in organizations with a stable organization id. */
 export function isExternalOrganizationByokUser(
-  user: (XdOrgBetaUser & { orgId: string | null }) | null | undefined,
-): user is XdOrgBetaUser & { orgId: string } {
+  user: OrgUser | null | undefined,
+): user is OrgUser & { orgId: string } {
   return Boolean(
     user?.membershipKind === 'org' &&
     typeof user.orgId === 'string' &&

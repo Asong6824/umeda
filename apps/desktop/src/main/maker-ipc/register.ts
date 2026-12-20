@@ -911,18 +911,6 @@ import {
 } from '../maker-host/pi-package-mutation-grant.js';
 import { onCodexAutoResetRestored, readXaiSubscriptionUsageSnapshotForDeviceLink, readClaudeSubscriptionUsageSnapshotForDeviceLink, readCodexAccountUsageSnapshotWithWebRefresh, readCodexRateLimitsForHost } from './usage.js';
 import { requireEnum, requireObject, throwIpcError } from '../utils/ipcValidate.js';
-import { applyPersistedCindyMakeMarker } from './cindyMakeSessionStart.js';
-import { assertCindyMakeEnabled, assertCindyMakeSessionAvailable } from '../cindy-make/featureGate.js';
-import { CINDY_MAKE_SESSION_SOURCE } from '../../shared/cindyMakeSession.js';
-import { cindyMakeManager } from '../cindy-make/manager.js';
-import { assertCindyMakeWorkspace, withCindyMakeProjectUse } from '../cindy-make/projectAccess.js';
-import { isCindyMakeWorktreePath, isCindyMakeManagedWorktreePath } from '../cindy-make/sourcePaths.js';
-import { assertCindyMakeTaskReady, configureCindyMakeTaskSender, CINDY_MAKE_TASK_DISPATCH } from '../cindy-make/taskRuntime.js';
-import {
-  finishUpstreamMergeTurn,
-  interruptUpstreamMergeTurn,
-  prepareUpstreamMergeTurn,
-} from '../cindy-make/upstreamMergeRuntime.js';
 import { isIpcError, type IpcErrorCode } from '../../shared/ipc-errors.js';
 import { piPackageCommandDiagnostic } from '../maker-host/pi-package-diagnostic.js';
 import {
@@ -1613,6 +1601,40 @@ import {
   type ProductTurnFailureOwner,
 } from './productTurnFailureOwner.js';
 import { installSessionTurnObserver } from './sessionTurnObserver.js';
+
+
+// Removed Cindy Make no-op stubs (CINDY_MAKE_ENABLED is permanently false).
+const CINDY_MAKE_SESSION_SOURCE = 'cindy-make' as const;
+const CINDY_MAKE_TASK_DISPATCH = '' as const;
+const assertCindyMakeEnabled = (): void => { throw new Error('Cindy Make removed'); };
+const assertCindyMakeSessionAvailable = (_source?: unknown): void => {};
+const assertCindyMakeTaskReady = (_s?: unknown): void => {};
+const assertCindyMakeWorkspace = (_p?: unknown): void => {};
+const isCindyMakeWorktreePath = (_u?: unknown, _w?: unknown): boolean => false;
+const isCindyMakeManagedWorktreePath = (_u?: unknown, _w?: unknown): boolean => false;
+const finishUpstreamMergeTurn = (..._a: unknown[]): void => {};
+const interruptUpstreamMergeTurn = (..._a: unknown[]): void => {};
+const prepareUpstreamMergeTurn = (..._a: unknown[]): unknown => undefined;
+const applyPersistedCindyMakeMarker = (..._a: unknown[]): unknown => undefined;
+const withCindyMakeProjectUse = async <T,>(...args: unknown[]): Promise<T> => {
+  const fn = args[args.length - 1] as () => Promise<T>;
+  return fn();
+};
+const cindyMakeManager = {
+  isActive: () => false,
+  cancel: () => 'missing',
+  withProject: async <T,>(_p: unknown, fn: () => Promise<T>): Promise<T> => fn(),
+  reserveSession: () => ({ release: () => {} }),
+  releaseSession: () => {},
+  isManaged: () => false,
+  hasActiveWork: () => false,
+  listActive: () => [] as unknown[],
+  hasProject: () => false,
+  registerTask: () => {},
+  unregisterTask: () => {},
+  getTask: () => undefined,
+};
+const configureCindyMakeTaskSender = (..._a: unknown[]): void => {};
 
 const log = createLogger('maker-ipc');
 const workdirLog = createLogger('workdir-diagnostics');

@@ -21,7 +21,10 @@ import {
   type LocalAgentInstanceInfo,
 } from '../../shared/localAgent.js';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
-import { isCindyPersonalRuntime } from '../cindy-make/versionRuntimeIdentity.js';
+const isCindyPersonalRuntime = (): boolean => false;
+const getCindyVersionLockScope = (): string | null => null;
+const getCindyPersonalRuntimeId = (): string | null => null;
+const readCindyPersonalRuntimeIdentity = (): null => null;
 import { isTrustedAppRendererWindow } from '../security/trustedAppRenderer.js';
 import { localAgentModels } from './catalog.js';
 import { remoteLocalAgentModels } from './remoteCatalog.js';

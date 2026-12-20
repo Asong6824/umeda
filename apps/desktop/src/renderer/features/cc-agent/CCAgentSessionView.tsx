@@ -49,7 +49,7 @@ import {
   subscribeProvisionalDraftTaskId,
 } from './lib/provisionalDraftTaskId';
 import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
-import { CindyMakeSessionGate } from './CindyMakeSessionGate';
+const CindyMakeSessionGate = ({ children }: { children?: any; [k: string]: any }) => <>{children}</>;
 import { SessionRouteOriginGate } from './SessionRouteOriginGate';
 import { usePluginSkillSetup } from './pluginSkillSetup';
 import { useBotIslandVisibleSession } from '@/features/bots/useBotIslandVisibleSession';
@@ -93,19 +93,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { setRemoteReceiptDisplayReady } from '@/lib/sessionAttentionStore';
 import { shortSessionId } from '@/lib/sessionId';
 import { ChatInput } from '@/components/new-chat/ChatInput';
-import { CindyMakeComposerMask } from '@/components/cindy-make/CindyMakeComposerMask';
-import {
-  getCindyMakeTestRecovery,
-  getCindyMakeComposerPhase,
-  getCindyMakePendingTest,
-  getCindyMakePreparation,
-} from '@/lib/cindyMakeComposer';
-import { CindyMakeTestCard } from '@/components/cindy-make/CindyMakeTestCard';
+const CindyMakeComposerMask = (_p: any) => null;
+const isCindyMakeCompletionMessage = (..._a: unknown[]) => false; const readCindyMakeCompletionMeta = (..._a: unknown[]): any => undefined;
+const CindyMakeTestCard = (_p: any) => null;
 import { SessionResourceCards } from '@/features/device-link/SessionResourceCards';
 import { useSessionResourceCards } from '@/features/device-link/useSessionResourceCards';
-import { CindyMakeEditingActions } from '@/components/cindy-make/CindyMakeEditingActions';
-import { useCindyMakeEditing } from '@/components/cindy-make/useCindyMakeEditing';
-import { useCindyMakeState } from '@/lib/cindyMakeState';
+const CindyMakeEditingActions = (_p: any) => null;
+const useCindyMakeEditing = (..._a: unknown[]): any => ({ editing: false, busy: false, state: null });
+const useCindyMakeState = (..._a: unknown[]): any => null; const getCindyMakeState = (..._a: unknown[]): any => null;
 import { resolveLearnDesktopCommandFeedback } from '@/features/learn/desktopCommandFeedback';
 import { openSideChatTab, sideChatUnavailableKey, watchSideChatTabs } from '@/features/right-sidebar/lib/openSideChatTab';
 import { GoalIndicator } from '@/components/new-chat/GoalIndicator';

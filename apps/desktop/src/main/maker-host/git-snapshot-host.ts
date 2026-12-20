@@ -12,10 +12,7 @@ import path from 'node:path';
 import { currentOperationBudget, operationCheckpoint, operationWait } from '../utils/operationBudget';
 import { getActiveAppSession, ownerScopedUserDataPath } from '../appSessionState';
 import { SnapshotAttemptStore } from '../git-snapshot/snapshotAttemptStore';
-import {
-  isCindyMakeManagedWorktreePath,
-  makeSourceCheckoutPath,
-} from '../cindy-make/sourcePaths.js';
+const isCindyMakeManagedWorktreePath = (..._a: unknown[]): boolean => false;
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { GitSnapshotCoordinator } from '../git-snapshot/gitSnapshotCoordinator.js';

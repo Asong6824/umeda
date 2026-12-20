@@ -28,7 +28,10 @@ import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import { localDbHostUi } from './hostUi.js';
 import { userDataPath } from '../userDataPath.js';
 import { isHostClientMode } from '../host-client-mode.js';
-import { isCindyPersonalRuntime } from '../cindy-make/versionRuntimeIdentity.js';
+const isCindyPersonalRuntime = (): boolean => false;
+const getCindyVersionLockScope = (): string | null => null;
+const getCindyPersonalRuntimeId = (): string | null => null;
+const readCindyPersonalRuntimeIdentity = (): null => null;
 import fs from 'node:fs';
 
 import { createBetterSqliteDatabase } from './betterSqliteFactory';

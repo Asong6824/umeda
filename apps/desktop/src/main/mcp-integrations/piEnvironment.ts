@@ -54,10 +54,7 @@ import {
   readAllowedBuiltinPluginIds,
   readDisabledBuiltinPluginIds,
 } from './codexBuiltinToolPolicy.js';
-import {
-  CINDY_MAKE_MCP_SERVER_NAME,
-  isCindyMakeVendorOptions,
-} from '../../shared/cindyMakeSession.js';
+const isCindyMakeTaskSession = (..._a: unknown[]): boolean => false;
 import { pluginIdForKnownProviderName } from '../maker-host/plugins/builtin-plugins.js';
 // 直接取 plugins 模块的 registry 单例,不经 maker-host/index.ts —— 后者 import pi-host,
 // 从 mcp-integrations 反向 import 会成环。

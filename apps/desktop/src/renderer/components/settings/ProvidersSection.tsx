@@ -89,7 +89,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BILLING_CURRENCY, formatBillingAmount } from '@/features/billing/money';
+const formatUsd = (n: number) => String(n); const formatMoney = (n: number) => String(n); const formatCreditAmount = (n: number) => String(n);
 import { canAccessBillingSettings } from './billingVisibility';
 import { resolveXdAssetModuleState } from './providerAssetModule';
 import { useProviderSubscriptionCard } from './useProviderSubscriptionCard';

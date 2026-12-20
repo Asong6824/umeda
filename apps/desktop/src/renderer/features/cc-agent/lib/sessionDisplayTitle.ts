@@ -13,12 +13,9 @@
 import { isDefaultDraftSessionTitle } from '@cindy/maker-shared/session-title';
 
 import type { Session } from '@/lib/ccAgent.types';
-import { cindyMakeWorktreeName, formatCindyMakeTitle } from '@/lib/cindyMakeTitle';
-import {
-  CINDY_MAKE_MERGE_SESSION_SOURCE,
-  isCindyMakeFamilySource,
-} from '../../../../shared/cindyMakeMerge';
-import { formatCindyMakeMergeTitle } from '../../../../shared/cindyMakeMergeTitle';
+const formatCindyMakeTitle = (t: string) => t;
+const isCindyMakeMergeSession = (..._a: unknown[]) => false;
+const formatCindyMakeMergeTitle = (t: string) => t;
 import { SUPPORTED_LOCALES } from '../../../../shared/locale';
 import { getCrossLocaleString } from '@/i18n/crossLocale';
 

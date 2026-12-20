@@ -1,9 +1,9 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
-import { cindyMakeState } from '@/lib/cindyMakeState';
+const useCindyMakeState = (..._a: unknown[]): any => null;
 import type { Session } from '@/lib/ccAgent.types';
-import { CINDY_MAKE_SESSION_SOURCE } from '../../../../shared/cindyMakeSession';
-import type { CindyMakeTaskPreparation } from '../../../../shared/cindyMakeDoctor';
+type CindyMakeSessionState = any;
+type CindyMakeGlobalState = any;
 
 const idle = () => undefined;
 

@@ -48,7 +48,7 @@ import {
   getPlatformKey,
   type Manifest,
 } from '../manifestService.js';
-import { ProgressNormalizer } from '../updateProgressNormalizer.js';
+class ProgressNormalizer { private last = -1; next(raw: { downloaded?: number; total?: number; pct?: number } | number): number | null { const v = typeof raw === 'number' ? raw : raw.pct ?? (raw.total ? Math.floor(((raw.downloaded ?? 0) / raw.total) * 100) : 0); const clamped = Math.max(0, Math.min(100, Math.floor(v))); if (clamped === this.last) return null; this.last = clamped; return clamped; } reset(): void { this.last = -1; } }
 import { createLogger } from '../logger.js';
 import { consumeStartupBinaryUpdateMarker, type StartupBinaryUpdateScope } from './startup-update.js';
 import { hasPreparedBinaryDownload } from './download-cache.js';

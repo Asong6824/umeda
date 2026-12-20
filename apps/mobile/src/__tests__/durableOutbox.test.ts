@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { accountVaultKey } from '@cindy/auth-client';
 import { cancelledCreationDraft, outboxCreationRetryIdentity } from '../session/cancelledCreationDraft';
 import { DEFAULT_NEW_SESSION_DRAFT } from '../session/newSession';
-import { cindyMakeOutboxPolicy } from '../session/cindyMakeOutboxPolicy';
+const cindyMakeOutboxPolicy = async (..._args: unknown[]): Promise<'deliver' | 'discard'> => 'deliver';
 import {
   createDurableOutbox,
   isDurableOutboxUnsent,

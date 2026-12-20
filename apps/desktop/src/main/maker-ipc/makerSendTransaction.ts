@@ -45,7 +45,7 @@ import {
   shouldPrependMobileClientPromptNote,
 } from './mobileClientPromptNote.js';
 import { buildWireMessageSourceNote, readWireSourceDevice, readWireSourcePlugin } from './messageSourceNote.js';
-import { buildCindyMakeTaskNote } from '../cindy-make/taskNote.js';
+const applyCindyMakeTaskNote = (x: unknown) => x;
 import { SIDE_CHAT_CONTEXT } from './sideChatContext.js';
 import { getResolvedMainLocale } from '../i18n.js';
 import {

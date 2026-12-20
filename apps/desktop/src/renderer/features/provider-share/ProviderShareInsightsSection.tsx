@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { QuotaHoverCard } from '@/components/status/QuotaHoverCard';
-import { CreditPoolRowView } from '@/features/billing/CreditPoolRowView';
-import { formatBillingAmount } from '@/features/billing/money';
+const CreditPoolRowView = () => null;
+const formatMoney = (n: number) => String(n); const formatCreditAmount = (n: number) => String(n);
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProviderShareReceived } from '@cindy/device-link';

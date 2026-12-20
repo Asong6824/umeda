@@ -263,11 +263,8 @@ import { ToolPayloadLightbox } from '@/components/chat/ToolPayloadLightbox';
 import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Selection, TextSelection } from '@tiptap/pm/state';
 import * as sessionService from '@/lib/sessionService';
-import { classifyCindyMakeCommand, tryStartCindyMakeCommand } from '@/lib/cindyMakeCommand';
-import {
-  CindyMakePreflightDialog,
-  type CindyMakePreflightProps,
-} from '@/components/cindy-make/CindyMakePreflightDialog';
+const classifyCindyMakeCommand = (..._a: unknown[]) => ({ kind: 'none' as const }); const tryStartCindyMakeCommand = async (..._a: unknown[]) => ({ handled: false as const });
+type CindyMakePreflightProps = { open?: boolean; onOpenChange?: (open: boolean) => void; [k: string]: any }; const CindyMakePreflightDialog = (_p: CindyMakePreflightProps) => null;
 import { getModelById, getModelsForVendor } from '@/lib/modelDefinitions';
 import {
   addPluginSkillSetupCommands,
