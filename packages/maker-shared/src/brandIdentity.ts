@@ -148,43 +148,40 @@ export interface BrandIdentity {
  */
 export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
   displayName: BRAND_NAME,
-  executableName: 'Cindy',
+  executableName: 'Umeda',
   executableNameByRegion: Object.freeze({
-    cn: 'Cindy',
-    // 2026-07-26 与 cn 同值(见字段 doc):global 包全部可见位置显示 Cindy,
-    // 放弃 cn/global 同机双装的文件层隔离;appId / userData 仍分区。
-    global: 'Cindy',
-    dev: 'CindyDev',
+    cn: 'Umeda',
+    global: 'Umeda',
+    dev: 'UmedaDev',
   }),
   appIdByRegion: Object.freeze({
-    cn: 'com.xd.cindycn',
-    global: 'com.xd.cindy',
-    dev: 'com.xd.cindydev',
+    cn: 'app.umeda.desktop',
+    global: 'app.umeda.desktop',
+    dev: 'app.umeda.desktop.dev',
   }),
-  primaryScheme: 'cindy',
-  legacySchemes: Object.freeze(['xdt-maker']),
-  userDataDirName: 'Cindy',
+  primaryScheme: 'umeda',
+  legacySchemes: Object.freeze(['cindy', 'xdt-maker']),
+  userDataDirName: 'Umeda',
   userDataDirNameByRegion: Object.freeze({
-    cn: 'Cindy',
-    global: 'CindyGlobal',
-    dev: 'CindyDev',
+    cn: 'Umeda',
+    global: 'Umeda',
+    dev: 'UmedaDev',
   }),
-  legacyUserDataDirNames: Object.freeze(['xdt-maker']),
+  legacyUserDataDirNames: Object.freeze(['CindyGlobal', 'Cindy', 'xdt-maker']),
   legacyUserDataDirNamesByRegion: Object.freeze({
-    cn: Object.freeze(['xdt-maker']),
-    global: Object.freeze([]),
-    dev: Object.freeze([]),
+    cn: Object.freeze(['Cindy', 'xdt-maker']),
+    global: Object.freeze(['CindyGlobal', 'Cindy', 'xdt-maker']),
+    dev: Object.freeze(['CindyDev']),
   }),
   legacyDialogueUserDataDirNamesByRegion: Object.freeze({
-    cn: Object.freeze(['xdt-maker']),
-    // xdt-maker 是旧 CN 渠道的数据来源；Global 不导入或改写 CN 的历史 cwd。
-    global: Object.freeze([]),
-    dev: Object.freeze([]),
+    cn: Object.freeze(['Cindy', 'xdt-maker']),
+    global: Object.freeze(['CindyGlobal', 'Cindy', 'xdt-maker']),
+    dev: Object.freeze(['CindyDev']),
   }),
-  cdnPrefix: 'cindy',
-  updaterName: 'cindy-updater',
-  dbFilePrefix: 'cindy',
-  legacyDbFilePrefixes: Object.freeze(['xdt-maker']),
+  cdnPrefix: 'umeda',
+  updaterName: 'umeda-updater',
+  dbFilePrefix: 'umeda',
+  legacyDbFilePrefixes: Object.freeze(['cindy', 'xdt-maker']),
 });
 
 /** 按区域取 appId(AUMID / bundle id);默认 global。 */

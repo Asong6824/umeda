@@ -6,9 +6,9 @@
     "dev": "UmedaDev"
   },
   "linuxExecutableNameByRegion": {
-    "cn": "Cindy",
-    "global": "Cindy",
-    "dev": "CindyDev"
+    "cn": "Umeda",
+    "global": "Umeda",
+    "dev": "UmedaDev"
   },
   "artifactBasename": "umeda",
   "product": "umeda-desktop"

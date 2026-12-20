@@ -70,7 +70,7 @@ test('smoke CLI locates renamed apps and the compatible Linux executable', (t) =
   for (const [platform, executable] of [
     ['win32', 'Umeda.exe'],
     ['darwin', path.join('Umeda.app', 'Contents', 'MacOS', 'Umeda')],
-    ['linux', path.join(empty, 'Cindy')],
+    ['linux', path.join(empty, 'Umeda')],
   ]) {
     const result = spawnSync(process.execPath, [
       path.join(ROOT, 'apps/desktop/scripts/smoke-packaged.mjs'),
