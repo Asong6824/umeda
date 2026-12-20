@@ -22,8 +22,8 @@ import { resolveUpdateChannel, type UpdateChannel } from '@cindy/maker-shared/up
 import { supportsBetaUpdateChannel } from '../shared/updateChannelCapability';
 import { createLogger } from './logger';
 import { getClientEndpoint } from './clientEndpointsService';
-import { isBetaChannelEnabled } from './updateChannelStore';
-import { compareAppUpdateVersions, parseAppUpdateVersion } from './updateVersionPolicy';
+import { compareAppUpdateVersions, parseAppUpdateVersion } from './utils/versionCompare';
+const isBetaChannelEnabled = (): boolean => false;
 import { isRunningUnderArm64Translation } from './arm64Translation';
 
 const log = createLogger('manifestService');

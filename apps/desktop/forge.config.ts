@@ -475,8 +475,8 @@ const isWin = process.platform === 'win32';
  * the release than ship a stale updater.
  */
 function buildCindyUpdater(): void {
-  if (process.platform !== 'win32') return;
-  console.log(`[forge:prePackage] Building ${UPDATER_EXE} (Rust + Tauri)...`);
+  // Removed: Umeda is locally built from source and does not ship cindy-updater.
+  return;
 
   const updaterRoot = path.join(__dirname, 'cindy-updater', 'src-tauri');
   if (!fs.existsSync(updaterRoot)) {

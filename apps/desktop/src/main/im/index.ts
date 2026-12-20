@@ -122,7 +122,6 @@ import type { ImOrchestratorConfig } from './shared/types';
 import { bindingStore, executeDetach } from './binding';
 import { IM_DEFAULT_EFFORT_OVERRIDES, IM_DEFAULT_SETTINGS, IM_DEFAULT_SETTINGS_CHANNELS } from '../../shared/imDefaultSettings';
 import { getAuthState } from '../authManager';
-import { getUpdateStatus, isUpdateRelaunchImminent } from '../updateService';
 
 import { createLogger } from '../logger';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
@@ -885,12 +884,6 @@ export function startImConnection(): void {
     return;
   }
 
-  if (isUpdateRelaunchImminent()) {
-    log.info(
-      `startImConnection: skip (update relaunch imminent, updateService status=${getUpdateStatus()}); will connect on next cold boot`,
-    );
-    return;
-  }
 
   log.info('startImConnection: kicking off im.init()');
   // 启动期补齐历史任务的跟随记录(见 backfillLegacyImDefaultRoutesAtStartup):

@@ -17,7 +17,7 @@
  * 缓存只存按天聚合的 token / 金额行,不含会话、消息或任何凭证。
  */
 
-import { compareAppUpdateVersions } from '../updateVersionPolicy.js';
+import { compareAppUpdateVersions } from '../utils/versionCompare.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 

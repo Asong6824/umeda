@@ -614,7 +614,6 @@ const fanOutComputerPermissionGuideCancelled = createIpcFanOut(
 const fanOutComputerPermissionGuideStatusChanged = createIpcFanOut(
   'maker:computer:permission-guide-status-changed',
 );
-const fanOutAppUpdateProgress = createIpcFanOut('app-update-progress');
 // worktree 回收(归档/删除后的异步链)真正跑完 —— renderer 据此重拉 worktree 快照,
 // 否则徽标会停在回收前的旧条目上。只在本机窗口内广播。
 const fanOutWorktreeChanged = createIpcFanOut('worktree:changed');
@@ -3101,7 +3100,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       });
     },
   },
-  onAppUpdateProgress: fanOutAppUpdateProgress,
+  onAppUpdateProgress: () => () => {},
 
   // apiRequest(renderer → main → 主 server 通用代理)与 imageUpload.putToOss
   // (presign 直传桥)已随 2026-07 apiBaseUrl 清理退役:renderer 对业务 server

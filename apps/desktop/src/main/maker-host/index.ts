@@ -102,8 +102,6 @@ import { cleanupSessionTempAttachments } from '../maker-ipc/normalizeAttachments
 import { resolveGhostFsSessionSnapshot } from '../maker-ipc/ghostFsSessionSnapshot.js';
 import { HOST_CONFIRM_TIMEOUT_MS } from '../maker-ipc/hostConfirmTiming.js';
 import { getActiveInteractionRoute, requestHostInteraction } from '../maker-ipc/interactionRouter.js';
-import { setAgentAppUpdateSessionHost } from '../agent-app-update/index.js';
-import { isAppUpdateOwnerTurn } from '../agent-app-update/callerAuthority.js';
 import { markKnownOrcaWorkerSession } from '../maker-ipc/orcaManualInterrupt.js';
 import { markOrcaMcpHydratedIfNeeded } from '../maker-ipc/orcaMcpHydrationCache.js';
 import { preparePersistedOrcaSessionStart } from '../maker-ipc/orcaSessionStartOptions.js';
@@ -1216,31 +1214,6 @@ export function getMaker(): Maker {
       return session && session.instanceId === sessionInstanceId && session.getStatus() === 'active'
         && !session.remoteHostId ? session : null;
     };
-    setAgentAppUpdateSessionHost({
-      resolveCaller: ({ sessionId, sessionInstanceId }) => {
-        const session = liveLocalSession(sessionId, sessionInstanceId);
-        if (!session || isAppSessionBoundaryPending()) return 'unavailable';
-        return isAppUpdateOwnerTurn({
-          turnRunning: session.isTurnRunning(),
-          turnOrigin: session.getCurrentTurnOrigin(),
-          route: getActiveInteractionRoute(session),
-          ownerAuthoredInput: () => isActiveInputOwnerAuthored(sessionId),
-        }) ? 'owner' : 'not-owner';
-      },
-      countOtherRunningTasks: (callerSessionId) => (_maker?.listActiveSessions() ?? [])
-        .filter((session) => session.id !== callerSessionId
-          && (isSessionInTurn(session.id) || session.isTurnRunning())).length,
-      requestHostPermission: makerMemoryProviderDeps.requestHostPermission,
-      // Let the confirming turn deliver its reply first; never block the restart longer than the bound.
-      waitForCallerTurnToEnd: async ({ sessionId, sessionInstanceId }) => {
-        const deadline = Date.now() + AGENT_APP_UPDATE_TURN_DRAIN_MS;
-        while (Date.now() < deadline) {
-          const session = liveLocalSession(sessionId, sessionInstanceId);
-          if (!session || (!session.isTurnRunning() && !isSessionInTurn(sessionId))) return;
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-      },
-    });
     const orcaTeamStoreAdapter = createDesktopOrcaTeamStoreAdapter({
       getWorkerLink,
       updateWorkerStatus,

@@ -71,7 +71,6 @@ import {
 import { registerProjectManagementTools, type ProjectManagementCallbacks } from './xdt-helper/project_management.js';
 import {
   registerGetCapabilitiesTool,
-  registerAppUpdateTools,
   registerGetCurrentSessionIdTool,
   registerSetCurrentSessionTitleTool,
   registerRenameSessionsTool,
@@ -96,7 +95,6 @@ import {
   registerStartSkillLearningTool,
   registerSkillhubTools,
 } from './xdt-helper/index.js';
-import type { AppUpdateCallbacks } from './xdt-helper/app_update.js';
 import type { SkillhubAgentCallback } from './xdt-helper/skillhub.js';
 import type { SetCurrentSessionTitleDeps } from './xdt-helper/set_current_session_title.js';
 import type { RenameSessionsDeps } from './xdt-helper/rename_sessions.js';
@@ -817,7 +815,6 @@ export interface XdtHelperMcpDeps {
   github?: GithubToolCallbacks;
   getSessionProject?: import('./xdt-helper/get_current_session_id.js').GetCurrentSessionIdDeps['getSessionProject'];
   logger?: LiziMcpLogger;
-  appUpdate?: AppUpdateCallbacks;
   grokLogin?: GrokLoginCallbacks;
   /** 代输入: hand an on-screen step to the owner; values stay on the host. */
   inputHandoff?: InputHandoffCallbacks;
@@ -1006,12 +1003,6 @@ export function createXdtHelperMcpServer(
       scopeKey: () => { const ctx = resolveLiziMcpSessionContext(sessionCtx); return `${ctx.sessionId ?? ''}:${ctx.getSessionContext?.()?.sessionInstanceId ?? ''}:${ctx.agentKind ?? ''}`; },
       readRuntime: deps.runtimeCapabilities ? query => deps.runtimeCapabilities!(resolveLiziMcpSessionContext(sessionCtx), query) : undefined,
     }));
-  if (deps.appUpdate) {
-    registerAppUpdateTools(registry, {
-      getSessionContext: () => resolveLiziMcpSessionContext(sessionCtx),
-      callbacks: deps.appUpdate,
-    });
-  }
   if (deps.grokLogin)
     registerGrokLoginTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.grokLogin);
   if (deps.inputHandoff)

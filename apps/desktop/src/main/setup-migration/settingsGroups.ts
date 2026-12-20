@@ -10,7 +10,6 @@
  */
 import type { PortableOverrideSettings } from '../maker-host/override-settings-file.js';
 import { appearancePortableSettings } from '../appearance-settings-store.js';
-import { autoUpdatePortableSettings } from '../auto-update-settings-store.js';
 import { menubarPortableSettings } from '../menubar/settingsStore.js';
 import { agentResourcePortableSettings } from '../maker-host/agent-resource-settings-store.js';
 import { collaborationPortableSettings } from '../maker-host/collaboration-settings-store.js';
@@ -25,7 +24,6 @@ import { sessionRuntimeFallbackPortableSettings } from '../maker-host/session-ru
 import { silentEncryptedRetryPortableSettings } from '../maker-host/silent-encrypted-retry-store.js';
 import { silentStopAutoResumePortableSettings } from '../maker-host/silent-stop-auto-resume-store.js';
 import { subagentModelPortableSettings } from '../maker-host/subagent-model-settings-store.js';
-import { updateChannelPortableSettings } from '../updateChannelStore.js';
 import { modelPriceOverridePortableSettings } from '../usage/modelPriceOverrideStore.js';
 import { auxiliaryModelPortableSettings } from '../utility-model/auxiliary-model-settings-store.js';
 import { visionBridgePortableSettings } from '../vision-bridge/vision-bridge-settings-store.js';
@@ -59,6 +57,4 @@ export const SETUP_SETTINGS_GROUPS: readonly SetupSettingsGroup[] = [
   { id: 'providerOrder', settings: providerOrderPortableSettings },
   { id: 'modelCatalogOverrides', settings: modelCatalogOverridePortableSettings },
   { id: 'modelPriceOverrides', settings: modelPriceOverridePortableSettings },
-  { id: 'autoUpdate', settings: autoUpdatePortableSettings },
-  { id: 'updateChannel', settings: updateChannelPortableSettings },
 ];

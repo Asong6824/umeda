@@ -277,19 +277,6 @@ function getAppDisplayVersionInfo(): AppDisplayVersionInfo {
 }
 
 import {
-  initUpdateService,
-  getUpdateLockPath,
-  notifyUpdateAutoRelaunchBusyStateChanged,
-  setUpdateAutoRelaunchBusyProbe,
-} from './updateService';
-import {
-  createUpdatePresentationRecoveryController,
-  decideUpdateRelaunchBusyTransition,
-  hasUpdateRelaunchBusyActivity,
-  isMacOSUpdateRelaunch,
-  readUpdateRelaunchScheduleBusy,
-} from './updateRelaunchSafety';
-import {
   prepare as binaryPrepare,
   peekNeedsDownload as binaryPeekNeedsDownload,
   broadcastResetForStep as binaryBroadcastResetForStep,
@@ -507,7 +494,6 @@ import {
 } from './localDb/index';
 import { createDbClient, createInprocDbClient } from './localDb/client/DbClient';
 import { createLifecycleDbClientManager } from './localDb/client/lifecycleDbClient';
-import { deliverPendingAgentAppUpdateResult } from './agent-app-update/index';
 import {
   clearCurrentDbClient,
   getCurrentDbClientUserId,
@@ -2999,125 +2985,6 @@ if (started) {
 // longer wanted; if a user genuinely never used mivo, the absent file
 // remains absent and nothing happens — no migration needed.)
 
-// ── Wait for in-flight update ────────────────────────────────────────────
-// The update script creates a .updating lock file while robocopy replaces
-// app files. If we launch during that window, the exe/DLLs may be half-
-// written → crash. Block here (synchronously) until the lock disappears.
-{
-  const lockPath = getUpdateLockPath();
-  // Windows / mac 热更窗口很短。Linux pkexec 要用户输入密码，更新脚本会
-  // 心跳刷新这把锁并把自己的 PID 写进锁内容；只要 PID 还活着且心跳新鲜，
-  // 就不能清掉这把锁——否则旧进程会在安装中途启动，被 root 替换文件。
-  const maxWaitMs = process.platform === 'linux' ? 30 * 60 * 1000 : 30_000;
-  const staleAfterMs = process.platform === 'linux' ? 20_000 : 30_000;
-  const pollMs = 500;
-  const start = Date.now();
-  // 启动阶段还没有 UI，必须同步等锁。Atomics.wait 会让出 CPU，
-  // 避免原来的空转在 Linux 输密码期间占满一核。
-  const lockWait = new Int32Array(new SharedArrayBuffer(4));
-  const readLockPid = (): number | null => {
-    try {
-      const raw = fs.readFileSync(lockPath, 'utf8');
-      const pid = Number(raw.trim().split(/\s+/).pop());
-      return Number.isInteger(pid) && pid > 0 ? pid : null;
-    } catch {
-      return null;
-    }
-  };
-  const pidAlive = (pid: number): boolean => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  // 主进程在 spawn 前预建锁(持有者 = 主进程 PID),spawn 事件后退出;
-  // 更新脚本接管后再把自己的 PID 写进去。这中间有毫秒级的交接窗口:
-  // 锁里的主进程 PID 已死但 mtime 极新,不能当死锁清掉——给 5s 交接
-  // 宽限,期间继续等脚本接管。
-  const handoffGraceMs = 5_000;
-  // 孤儿心跳兜底:如果持有者 PID 已死、心跳却持续刷新锁(更新脚本被
-  // 单独 kill、心跳子进程还活着),不能无限等。心跳每次 5s 刷新,连续
-  // 3 个心跳周期都看到「PID 死 + mtime 新」就判定为孤儿,清锁继续启动。
-  const orphanGraceMs = staleAfterMs * 2 + 5_000;
-  let deadButFreshSinceMs: number | null = null;
-  // 记录是否在锁上等过,供等锁实例醒来后 exec 自己(见循环下方)。
-  let waitedForUpdateLock = false;
-  while (fs.existsSync(lockPath)) {
-    waitedForUpdateLock = true;
-    if (process.platform === 'linux') {
-      const holderPid = readLockPid();
-      // 带 PID 的新锁:活锁 = 心跳新鲜 且(持有者存活 或 处于交接宽限)。
-      if (holderPid !== null) {
-        const mtimeMs = (() => {
-          try {
-            return fs.statSync(lockPath).mtimeMs;
-          } catch {
-            return null;
-          }
-        })();
-        if (mtimeMs === null) break;
-        const ageMs = Date.now() - mtimeMs;
-        const fresh = ageMs <= staleAfterMs;
-        const inHandoff = ageMs <= handoffGraceMs;
-        const holderAlive = pidAlive(holderPid);
-        if (fresh && (holderAlive || inHandoff)) {
-          Atomics.wait(lockWait, 0, 0, pollMs);
-          continue;
-        }
-        // 心跳新鲜但持有者已死:超过交接宽限就开始计孤儿时长。
-        if (fresh && !holderAlive) {
-          if (deadButFreshSinceMs === null) deadButFreshSinceMs = Date.now();
-          if (Date.now() - deadButFreshSinceMs < orphanGraceMs) {
-            Atomics.wait(lockWait, 0, 0, pollMs);
-            continue;
-          }
-          break;
-        }
-        break;
-      }
-      // 老格式锁(没有 PID):退回原来的总时长上限。
-      if (Date.now() - start >= maxWaitMs) break;
-      Atomics.wait(lockWait, 0, 0, pollMs);
-      continue;
-    }
-    if (Date.now() - start >= maxWaitMs) break;
-    Atomics.wait(lockWait, 0, 0, pollMs);
-  }
-  // If still locked after the wait, proceed anyway (stale lock).
-  // 锁已不存在(更新脚本正常清掉)同样算已清——等锁实例必须走
-  // 「拉起新进程退出」路径,否则旧代码继续跑。
-  let lockCleared = !fs.existsSync(lockPath);
-  try {
-    fs.unlinkSync(lockPath);
-    lockCleared = true;
-  } catch {
-    lockCleared = !fs.existsSync(lockPath);
-  }
-
-  // Linux:这个实例在锁上等过(说明一次应用内更新刚刚完成)。它加载的
-  // 是安装前的旧代码,直接继续会与更新脚本刚拉起的新实例抢单实例锁,
-  // 抢赢的话旧代码会带着新资源混跑。等锁的实例醒来后拉一个新进程
-  // (加载磁盘上的新二进制)并立即退出,单实例锁两边都已是新代码。
-  // 只有锁确实删掉了才走这条路:删不掉(目录只读/权限被改)说明更新
-  // 脚本或环境仍认为更新在进行,继续按原策略放行会让自己陷入「拉起
-  // 新进程 → 新进程又见锁等待 → 再拉起」的重启循环。
-  if (process.platform === 'linux' && waitedForUpdateLock && lockCleared) {
-    try {
-      const exe = process.execPath;
-      // Imports are deliberately not carried across an update restart. The user
-      // can click the original link again; never copy its credentials to a child.
-      redactConsumedDeepLinkInArgv(process.argv);
-      const args = process.argv.slice(1);
-      spawn(exe, args, { stdio: 'inherit', detached: true }).unref();
-    } catch {
-      /* ignore */
-    }
-    process.exit(0);
-  }
-}
-
 // ── File-attachment path policy (F-FI-7 安全) ────────────────────────────
 // Shared by `read-file-for-attachment`, `peek-file-header`,
 // `text-file:read-preview` and `shell:open-path`. Blocks access to OS
@@ -3513,53 +3380,12 @@ const providerModelFocusRefreshTracker = createAppFocusAutoRefreshTracker({
 let mainWindowBackgroundThrottlingAllowed = true;
 let mainWindowHasRunningTurn = false;
 let mainWindowHasVoiceCall = false;
-const isUpdateRelaunchCandidate =
-  process.platform === 'darwin' && isMacOSUpdateRelaunch(process.argv);
-let updatePresentationRecoveryInitialized = false;
+const isUpdateRelaunchCandidate = false;
 const PAGE_ZOOM_FACTOR_MIN = 0.5;
 const PAGE_ZOOM_FACTOR_MAX = 3;
 const PAGE_ZOOM_FACTOR_STEP = 0.1;
 
-const updatePresentationRecovery = isUpdateRelaunchCandidate
-  ? createUpdatePresentationRecoveryController({
-      readScreenState: () => {
-        try {
-          return powerMonitor.getSystemIdleState(1);
-        } catch (err) {
-          updatePresentationLog.warn('failed to read initial screen lock state', {
-            error: err instanceof Error ? err.message : String(err),
-          });
-          return 'unknown';
-        }
-      },
-      readWindowState: () => {
-        const win = mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : null;
-        return { exists: win !== null, focused: win?.isFocused() === true };
-      },
-      focusWindow: () => {
-        focusMainWindow();
-      },
-      schedule: (callback, delayMs) => setTimeout(callback, delayMs),
-      cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-      onEvent: (event) => {
-        if (event === 'deferred-locked') {
-          updatePresentationLog.info('update window activation deferred until screen unlock');
-        } else if (event === 'focus-window') {
-          updatePresentationLog.info(
-            'restoring update-launched window after presentation became available',
-          );
-        } else if (event === 'paused-unknown') {
-          updatePresentationLog.warn(
-            'pausing update window recovery until an explicit screen event because state stayed unknown',
-          );
-        } else {
-          updatePresentationLog.warn(
-            'abandoning update window recovery after bounded focus attempts were denied',
-          );
-        }
-      },
-    })
-  : null;
+const updatePresentationRecovery = null;
 
 // macOS 原生 app 行为(Slack / VSCode / 微信): 关窗只 hide 不销毁,点 dock 图标
 // 直接 show 回来,renderer 不重新加载。Cmd+Q / before-quit 时把这个标志置 true,
@@ -3591,7 +3417,7 @@ function readRelaunchActivitySources(): RelaunchBusyActivitySources {
         hostPid: process.pid,
       }),
     // script 模式 / pre-run hook 阶段的 run 不创建 session,内存来源看不到它们。
-    anySchedulerRunRunning: () => readUpdateRelaunchScheduleBusy(getScheduleStorageIfInitialized()),
+    anySchedulerRunRunning: () => false,
   };
 }
 
@@ -3601,16 +3427,12 @@ const authCredentialRecovery = createAuthCredentialRecovery({
   needsRecovery: () => authManager.needsCredentialProcessRecovery(),
   readScreenState: () => powerMonitor.getSystemIdleState(1),
   isQuitting: () => isQuitting,
-  isBusy: () =>
-    hasUpdateRelaunchBusyActivity({
-      readSynchronousBusy: () =>
-        isAppSessionBoundaryPending() ||
-        authManager.isAuthFlowBusy() ||
-        getUpdateRelaunchControllers().length > 0 ||
-        hasInFlightRemoteInvokes(),
-      readScheduleBusy: async () =>
-        (await evaluateRelaunchBusyActivity(readRelaunchActivitySources())).busy,
-    }),
+  isBusy: async () =>
+    isAppSessionBoundaryPending() ||
+    authManager.isAuthFlowBusy() ||
+    getUpdateRelaunchControllers().length > 0 ||
+    hasInFlightRemoteInvokes() ||
+    (await evaluateRelaunchBusyActivity(readRelaunchActivitySources())).busy,
   relaunch: (args) => {
     app.relaunch({ args });
     app.quit(); // Normal lifecycle: flush storage and dispose background services.
@@ -3922,14 +3744,6 @@ app.on('before-quit', () => {
   authCredentialRecovery.dispose();
 });
 
-function handleUpdatePresentationLock(): void {
-  updatePresentationRecovery?.onScreenLock();
-}
-
-function handleUpdatePresentationUnlock(): void {
-  updatePresentationRecovery?.onScreenUnlock();
-}
-
 function handleProviderModelSystemResume(): void {
   void requestProviderModelAutoRefresh('system-resume');
 }
@@ -3938,22 +3752,9 @@ function handleProviderModelScreenUnlock(): void {
   void requestProviderModelAutoRefresh('screen-unlock');
 }
 
-function initializeUpdatePresentationRecovery(): void {
-  if (!updatePresentationRecovery || updatePresentationRecoveryInitialized) return;
-  updatePresentationRecoveryInitialized = true;
-  powerMonitor.on('lock-screen', handleUpdatePresentationLock);
-  powerMonitor.on('unlock-screen', handleUpdatePresentationUnlock);
-  updatePresentationRecovery.arm();
-  updatePresentationLog.info('armed one-shot update window recovery');
-}
+function initializeUpdatePresentationRecovery(): void {}
 
-function disposeUpdatePresentationRecovery(): void {
-  if (!updatePresentationRecoveryInitialized) return;
-  powerMonitor.removeListener('lock-screen', handleUpdatePresentationLock);
-  powerMonitor.removeListener('unlock-screen', handleUpdatePresentationUnlock);
-  updatePresentationRecovery?.dispose();
-  updatePresentationRecoveryInitialized = false;
-}
+function disposeUpdatePresentationRecovery(): void {}
 
 function hasFocusedAppWindow(): boolean {
   return BrowserWindow.getAllWindows().some((win) => isFocusedAppContentWindow(win));
@@ -3975,7 +3776,6 @@ function scheduleAppFocusSync(): void {
 
 app.on('browser-window-focus', (_event, win) => {
   retryPiRuntimeAfterNetworkRecovery?.();
-  if (win === mainWindowRef) updatePresentationRecovery?.onWindowFocused();
   if (appFocusSyncTimer) {
     clearTimeout(appFocusSyncTimer);
     appFocusSyncTimer = null;
@@ -4555,7 +4355,6 @@ const createWindow = () => {
     // `open` may successfully start the updated process while macOS refuses
     // frontmost activation at the lock/login window. Presentation is not an
     // installation-health signal; retain a one-shot focus grant for unlock.
-    updatePresentationRecovery?.onWindowReady();
     if (process.env.OPEN_DEVTOOLS === '1') {
       mainWindow.webContents.openDevTools();
     }
@@ -6793,26 +6592,6 @@ const registerIpcHandlers = () => {
     // codex proxy 两种 spawn 形态(oauth-bearer / env-key)都经它出口,首个 codex session spawn 时
     // 由 prepareCodexExtraSpawnConfig 懒启动(幂等);此处不再按全局开关 eager-start。
     try {
-      setUpdateAutoRelaunchBusyProbe(async () => {
-        // A remote operator may be viewing a live session or file tree without an agent turn.
-        // Keep those paths alive, but do not let the lightweight `sessions` list subscription
-        // held by every eligible device block updates forever.
-        return hasUpdateRelaunchBusyActivity({
-          readSynchronousBusy: () =>
-            getUpdateRelaunchControllers().length > 0 ||
-            hasInFlightRemoteInvokes() ||
-            anySessionInTurn(getMakerCore()),
-          readScheduleBusy: () => readUpdateRelaunchScheduleBusy(getScheduleStorageIfInitialized()),
-        });
-      });
-      // 手动更新重启(侧栏 UpdateBanner)的阻断判定。与上面那个**无人值守**探针刻意分开:
-      // 无人值守要连「有远程设备在看会话」都让路,手动重启是用户主动发起的,只该关心
-      // 「这一下会打断哪些正在跑的活」。四个活动来源的聚合与 fail-closed 口径见
-      // relaunchBusyActivity.ts,handler 与 sender 断言见 relaunchBusyActivityIpc.ts;
-      // 这里只提供来源 —— 本进程唯一能同时看到 maker、cindy-brain 与 scheduler 三侧的位置。
-      //
-      // 不进 device-link allowlist:updater 类 channel 按 allowlist 顶部注释属「永不放行」,
-      // 且远程控制端不会代替用户点被控端的更新重启。
       // Only the explicitly configured developer supervisor receives this handshake.
       // Packaged apps and ordinary dev launches retain their existing lifecycle.
       if (process.platform === 'darwin' && !app.isPackaged && process.env.CINDY_PERSONAL_MONITOR_DIR && process.env.CINDY_PERSONAL_GENERATION) {
@@ -6826,11 +6605,10 @@ const registerIpcHandlers = () => {
             && !mainWindowRef.webContents.isDestroyed() && !mainWindowRef.webContents.isCrashed(),
           remoteReady: () => getDeviceLinkStatus() === 'online',
           idle: () => powerMonitor.getSystemIdleTime() >= 120,
-          busy: () => hasUpdateRelaunchBusyActivity({
-            readSynchronousBusy: () => isAppSessionBoundaryPending() || authManager.isAuthFlowBusy()
-              || getUpdateRelaunchControllers().length > 0 || hasInFlightRemoteInvokes(),
-            readScheduleBusy: async () => (await evaluateRelaunchBusyActivity(readRelaunchActivitySources())).busy,
-          }),
+          busy: async () =>
+            isAppSessionBoundaryPending() || authManager.isAuthFlowBusy()
+            || getUpdateRelaunchControllers().length > 0 || hasInFlightRemoteInvokes()
+            || (await evaluateRelaunchBusyActivity(readRelaunchActivitySources())).busy,
           quitting: () => isQuitting,
           quit: () => app.quit(),
           updateLocalPlugins: updatePersonalLocalPlugins,
@@ -6862,7 +6640,6 @@ const registerIpcHandlers = () => {
         builtinApiKeyDeps,
         onAnySessionTurnKeepaliveChange: (isRunning) => {
           setMainWindowBackgroundThrottlingForActiveTurn(isRunning);
-          notifyUpdateAutoRelaunchBusyStateChanged();
         },
         refreshXdGatewayModels,
         waitForAccountProviderModelsReady: waitForCurrentAccountProviderModelsReady,
@@ -10054,7 +9831,6 @@ app.on('ready', async () => {
       void restoreOrcaRemoteWorkersForCurrentOwner();
       startReadyWorktreeMaintenance();
       // An Agent-approved update restarted the app: write its outcome back to the task.
-      void deliverPendingAgentAppUpdateResult();
       if (dbClientTakeover.mode === 'unchanged') {
         // 副窗口会再次走 localDb.ensureReady；同 owner 的 lifecycle client 已由首个
         // onReady 完整启动，因此这里只保留 DB 连接交接，不重复执行账号级启动维护。
@@ -10474,14 +10250,9 @@ app.on('ready', async () => {
   }, 3_000);
   initUpdateService();
   // 设备互联(跨设备远程控制):登录后连 relay,登出即断;开关与设备列表 IPC 一并注册
-  let updateRelaunchRemoteBusy = false;
   initDeviceLinkService({
     onControlledStateChanged: refreshQuotaPanelsControlState,
-    onUpdateRelaunchBusyChanged: (busy) => {
-      const transition = decideUpdateRelaunchBusyTransition(updateRelaunchRemoteBusy, busy);
-      updateRelaunchRemoteBusy = transition.nextBusy;
-      if (transition.shouldNotify) notifyUpdateAutoRelaunchBusyStateChanged();
-    },
+    onUpdateRelaunchBusyChanged: () => {},
   });
   // 上次登出时没删干净的远程会话镜像缓存(文件锁 / 权限占用),开机再清一次。
   // 不阻塞启动关键路径,失败留在队列里等下一次(见 mirrorCachePurgeQueue)。

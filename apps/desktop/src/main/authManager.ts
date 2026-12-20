@@ -45,10 +45,13 @@ import {
   type ProviderConfig,
   type SocialProvider,
 } from '@cindy/auth-client';
-import { readReloginFlag, clearReloginFlag, enableUncustomizedBetaChannel } from './updateService';
+const readReloginFlag = (): unknown => null;
+const clearReloginFlag = (): void => {};
+const enableUncustomizedBetaChannel = (): boolean => false;
 import { linuxCredentialFailureFields } from './linuxPasswordStore.js';
 import { probeBetaManifest } from './manifestService';
-import { isEnableBetaUserCustomized, readUpdateChannelSettings } from './updateChannelStore';
+const isEnableBetaUserCustomized = (): boolean => false;
+const readUpdateChannelSettings = (): { enableBeta: boolean } => ({ enableBeta: false });
 import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import * as canaryFlagStore from './canaryFlagStore';
 import { decodeAccessTokenOrgSlug } from './authTokenClaims';

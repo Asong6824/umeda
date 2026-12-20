@@ -9,7 +9,7 @@ import type {
   PluginCompanion, PluginCompanionAnswer, PluginCompanionHistory, PluginCompanionInteraction, PluginCompanionInteractionDetail, PluginCompanionInteractionKind,
   PluginCompanionMessage, PluginCompanionReply,
 } from '../../shared/pluginCompanions.js';
-import { OWNER_ONLY_HOST_CONFIRMATION_TOOL_NAMES } from '../agent-app-update/constants.js';
+import { OWNER_ONLY_HOST_CONFIRMATION_TOOL_NAMES } from '../../shared/ownerOnlyHostCards.js';
 import { isSingleBotAvatarGrapheme } from '../../shared/botAvatarValue.js';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { sessions } from '../localDb/schema.js';

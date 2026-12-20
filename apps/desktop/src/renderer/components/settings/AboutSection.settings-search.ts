@@ -19,18 +19,6 @@ export const aboutSettings = defineSettings({
     titleKey: 'settings.about.appVersionLabel',
     sectionKey: 'settings.tabs.about',
   },
-  autoUpdateLabel: {
-    id: 'settings.about.autoUpdateLabel',
-    fallbackTargetId: 'settings-panel-about',
-    tab: 'about',
-    targetId: 'settings-search-settings-about-autoUpdateLabel',
-    titleKey: 'settings.about.autoUpdateLabel',
-    descriptionKey: 'settings.about.autoUpdateDescription',
-    descriptionKeyForContext: ({ platform }) => platform === 'linux'
-      ? 'settings.about.linuxUpdateDescription' : undefined,
-    aliases: ['自动更新', '自动升级', 'auto update'],
-    sectionKey: 'settings.tabs.about',
-  },
   debugLogLabel: {
     id: 'settings.about.debugLogLabel',
     fallbackTargetId: 'settings-panel-about',

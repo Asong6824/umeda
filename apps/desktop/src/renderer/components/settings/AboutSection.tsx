@@ -23,7 +23,6 @@ import { SettingsBlock, SettingsCard, SettingsRow, SettingsSection } from '@/com
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useExperimentalFlag } from '@/hooks/useExperimentalFeatures';
-import { useAutoUpdateSettings } from '@/hooks/useAutoUpdateSettings';
 import { PiKernelVersionRow } from './PiKernelVersionRow';
 import { HARNESS_MENU_ITEM_CLASS, HarnessMenuFootnote, HarnessVersionMenuItem, HarnessVersionMenuRow } from './HarnessVersionMenuRow';
 import { DefaultOverrideControls } from './DefaultOverrideControls';
@@ -344,7 +343,6 @@ export function AboutSection() {
             title={window.electronAPI.appDisplayVersionDetail}
           />
         )}
-        <AutoUpdateToggleRow />
         <AgentVersionsRows />
         <DebugLogToggleRow />
         <SettingsBlock id={aboutSettings.logsDirLabel.targetId} className="p-0">
@@ -511,85 +509,6 @@ function SocialPlatformIcon({ id }: { id: (typeof DESKTOP_SOCIAL_LINKS)[number][
   );
 }
 
-export function AutoUpdateToggleRow() {
-  const { t } = useTranslation();
-  const isLinux = window.electronAPI?.platform === 'linux';
-  const { state, setAutoRelaunchOnIdle, reset } = useAutoUpdateSettings();
-  const [saving, setSaving] = useState(false);
-
-  if (isLinux) {
-    return (
-      <SettingsRow
-        title={<span id={aboutSettings.autoUpdateLabel.targetId}>{t(aboutSettings.autoUpdateLabel.titleKey)}</span>}
-        hint={t('settings.about.linuxUpdateDescription')}
-      />
-    );
-  }
-
-  const handleToggle = async (next: boolean) => {
-    setSaving(true);
-    try {
-      await setAutoRelaunchOnIdle(next);
-      toast.success(
-        next
-          ? t('settings.about.autoUpdateEnabledToast')
-          : t('settings.about.autoUpdateDisabledToast'),
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings.about.autoUpdateSaveFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleReset = async () => {
-    setSaving(true);
-    try {
-      await reset();
-      toast.success(t('settings.defaults.restored'));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings.defaults.restoreFailed'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const disabled = state.loading || saving;
-
-  return (
-    <SettingsRow
-      title={<span id={aboutSettings.autoUpdateLabel.targetId}>{t(aboutSettings.autoUpdateLabel.titleKey)}</span>}
-      hint={t(aboutSettings.autoUpdateLabel.descriptionKey)}
-      trailing={
-        <div className="flex shrink-0 items-center gap-2">
-          <DefaultOverrideControls
-            isCustomized={state.isCustomized}
-            disabled={disabled}
-            onReset={handleReset}
-          />
-          <Switch data-setting-id={aboutSettings.autoUpdateLabel.id}
-            checked={state.autoRelaunchOnIdle}
-            disabled={disabled}
-            onCheckedChange={handleToggle}
-            aria-label={t(aboutSettings.autoUpdateLabel.titleKey)}
-          />
-        </div>
-      }
-    />
-  );
-}
-
-/**
- * 使用统计(TapDB)开关。
- *
- * 语义是 opt-out:用户在登录页同意《隐私政策》后默认开启,这里可以随时关掉。
- * 关掉即时生效(main 广播 → tapdbClient 走 SDK optOutTracking,连 autoTrack 的
- * 自动事件也会停),不需要重启。
- *
- * 「恢复默认」只删掉开关这条 override,让它重新跟随版本默认值;同意状态是事实记录、
- * 不是配置项,不会被它清掉(configuration-and-overrides §4)。没有这个入口的话,
- * 用户把开关拨回当前默认值写入的是一个显式 true,此后再也跟不上默认值的变化。
- */
 function DebugLogToggleRow() {
   const { t } = useTranslation();
   const { enabled, setEnabled } = useExperimentalFlag('debug-network');

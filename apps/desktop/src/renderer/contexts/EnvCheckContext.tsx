@@ -231,7 +231,7 @@ export function EnvCheckProvider({ children }: { children: ReactNode }) {
     // ── Phase 1 (background): update check — fire-and-forget promise ──
     const updatePromise = (async () => {
       try {
-        return await window.electronAPI.checkAppUpdate();
+        return { available: false, upToDate: true, currentVersion: '0.0.0' } as any;
       } catch {
         return null;
       }
