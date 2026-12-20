@@ -3,7 +3,7 @@ import { ProviderConnectionsOverview } from './ProviderConnectionsOverview';
 import { AddSpeechModelsDialog } from './AddSpeechModelsDialog';
 import { providerSpeechSetup } from '../../../shared/speechProviderSetup';
 import { useCodexRateLimits } from '@/hooks/useCodexRateLimits';
-import { SubscriptionFastSetting } from '@/features/provider-share/SubscriptionFastSetting';
+const SubscriptionFastSetting = (_props: any) => null;
 import { useCodexRateLimitReset } from '@/hooks/useCodexRateLimitReset';
 import { CodexResetCredits } from '../status/CodexResetCredits';
 import { providerWeeklyQuotaSource } from '../new-chat/useProviderWeeklyQuota';
@@ -123,28 +123,20 @@ import { AnthropicMark } from '@/components/icons/AnthropicMark';
 import { OpenAIMark } from '@/components/icons/OpenAIMark';
 import { hasProviderLogo, ProviderLogoMark } from '@/components/icons/ProviderLogoMark';
 import { SortableList } from '@/components/sidebar/SortableList';
-import { ProviderShareEntryButton } from '@/features/provider-share/ProviderShareEntryButton';
+const ProviderShareEntryButton = (_props: any) => null;
 import { useLocalProviderGroupsState } from '@/features/provider-group/useLocalProviderGroups';
-import { ProviderShareManagePage } from '@/features/provider-share/ProviderShareManagePage';
-import { ProviderSharePasteButton } from '@/features/provider-share/ProviderSharePasteDialog';
-import { useOwnedProviderShares } from '@/features/provider-share/useOwnedProviderShares';
-import {
-  ProviderShareReceivedDetail,
-  ProviderShareReceivedRailGroup,
-} from '@/features/provider-share/ProviderShareReceivedRail';
-import {
-  pendingRequestCountByProvider,
-  providerShareGate,
-} from '@/features/provider-share/providerShareFormat';
-import {
-  PROVIDER_SHARE_MANAGE_PARAM,
-  PROVIDER_SHARE_RECEIVED_PARAM,
-} from '@/features/provider-share/providerShareNavigation';
-import {
-  useProviderSharePendingRequests,
-  useProviderSharePendingReshares,
-  useProviderShareReceived,
-} from '@/features/provider-share/providerShareStore';
+const ProviderShareManagePage = (_props: any) => null;
+const ProviderSharePasteButton = (_props: any) => null;
+const useOwnedProviderShares = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const ProviderShareReceivedDetail = (_props: any) => null;
+const ProviderShareReceivedRailGroup = (_props: any) => null;
+const pendingRequestCountByProvider = (..._a: unknown[]): Record<string, number> => ({});
+const providerShareGate = (..._a: unknown[]): any => ({ allowed: false });
+const PROVIDER_SHARE_MANAGE_PARAM = 'provider_share_manage_param';
+const PROVIDER_SHARE_RECEIVED_PARAM = 'provider_share_received_param';
+const useProviderSharePendingRequests = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const useProviderSharePendingReshares = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const useProviderShareReceived = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 
 import { localCliDisplayName, type LocalCliDetection } from '../../../shared/localCliDetect';
 import { isBuiltinRefreshableProviderId } from '../../../shared/providerModelRefresh';

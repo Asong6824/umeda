@@ -15,7 +15,7 @@ import {
 } from '@/lib/subscriptionPlanLabel';
 import { matchScopedWindowForModel } from '../../../shared/claudeSubscriptionUsage';
 import { isXaiWeeklyUsageCurrent } from '../../../shared/xaiSubscriptionUsage';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { CHATGPT_MODEL_PREFIX } from '../../../shared/subscriptionModels';
 import { RESET_PENDING_MAX_MS } from '../status/quotaResetRollup';
 import {

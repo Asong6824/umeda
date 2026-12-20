@@ -15,15 +15,14 @@
 // 纯 JS(不进 @expo/fingerprint / 不改 runtimeVersion),可随热更下发。
 
 import { clearSharedTaskInvitationIntent, receiveSharedTaskInvitationIntent } from '@/device-link/sharedTaskInvitationIntent';
-import {
-  isProviderShareLinkPath,
-  PROVIDER_SHARE_LINK_ROUTE,
-  receiveProviderShareLinkIntent,
-} from '@/device-link/providerShareLinkIntent';
+const isProviderShareLinkPath = (..._a: unknown[]): boolean => false;
+const PROVIDER_SHARE_LINK_ROUTE = (..._a: unknown[]): any => null;
+const receiveProviderShareLinkIntent = (..._a: unknown[]): any => null;
 import { isRelayJoinPath, RELAY_JOIN_ROUTE, receiveRelayJoinIntent } from '@/device-link/relayJoinIntent';
 import { WECHAT_APP_ID, WECHAT_UNIVERSAL_LINK } from '@/config/env';
 import { isWechatSdkCallback } from '@/auth/wechatCallback';
-import { isChatInviteLinkPath, receiveChatInviteLink } from '@/chat/chatInviteIntent';
+const isChatInviteLinkPath = (..._a: unknown[]): boolean => false;
+const receiveChatInviteLink = (..._a: unknown[]): any => null;
 
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   try {

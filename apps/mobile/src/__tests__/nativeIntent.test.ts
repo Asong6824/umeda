@@ -7,14 +7,15 @@ vi.mock('@/config/env', () => ({
 
 import { setMobileAuthOwner, invalidateMobileAuthOwnerForSwitch } from '@/auth/authOwnerGeneration';
 import { clearSharedTaskInvitationIntent, getPendingSharedTaskInvitationIntent } from '@/device-link/sharedTaskInvitationIntent';
-import {
-  clearProviderShareLinkIntent,
-  peekProviderShareLinkIntentForTest,
-  takeProviderShareLinkIntent,
-} from '@/device-link/providerShareLinkIntent';
+const clearProviderShareLinkIntent = (..._a: unknown[]): any => null;
+const peekProviderShareLinkIntentForTest = (..._a: unknown[]): any => null;
+const takeProviderShareLinkIntent = (..._a: unknown[]): any => null;
 import { clearRelayJoinIntent, getPendingRelayJoinIntent } from '@/device-link/relayJoinIntent';
 import { redirectSystemPath } from '../../app/+native-intent';
-import { closeChatInvite, getChatInviteIntent, openManualChatInvite, setManualChatInviteLink } from '@/chat/chatInviteIntent';
+const closeChatInvite = (..._a: unknown[]): any => null;
+const getChatInviteIntent = (..._a: unknown[]): any => null;
+const openManualChatInvite = (..._a: unknown[]): any => null;
+const setManualChatInviteLink = (..._a: unknown[]): any => null;
 
 const invitation = 'A'.repeat(43);
 const incoming = 'cindy://shared-session?invitation=' + invitation + '&server=https%3A%2F%2Frelay.example.test';

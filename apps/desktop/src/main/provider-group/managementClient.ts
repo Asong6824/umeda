@@ -5,8 +5,12 @@
 import { PROVIDER_GROUP_REMOTE_CHANNEL, PROVIDER_SHARE_LINK_TTL_MS } from '@cindy/device-link';
 
 import type { ProviderManagementReply, ProviderManagementRequest } from '../../shared/providerManagement.js';
-import type { ProviderShareOwnerState } from '../../shared/providerShare.js';
-import { forgetWatchedProviderShareRequest, watchProviderShareRequests } from '../device-link/providerShareHost.js';
+type ProviderShareOwnerState = any;
+const isProviderShareAgentDeviceId = (_id?: string): boolean => false;
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
+const isProviderShareDeviceId = (_id?: string): boolean => false;
+const forgetWatchedProviderShareRequest = (..._a: unknown[]) => {};
+const watchProviderShareRequests = (..._a: unknown[]) => () => {};
 import { rememberIssuedClipboardText } from '../textClipboard.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import type { ProviderGroupRemoteInvoke } from './remoteClient.js';

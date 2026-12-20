@@ -134,10 +134,11 @@ import { isSharedTaskAvailable, isSharedTaskRelayOnline, openRemoteLink, remoteB
 import { captureSharedTaskAgentCommand } from '../device-link/sharedTaskCommands.js';
 import { tryGetSharedTaskHost } from '../device-link/sharedTaskRuntime.js';
 import { runWithSharedTaskCallerGuard } from '../device-link/sharedTaskApi.js';
-import { isCrossRegionProviderShareTarget, renewCrossRegionProviderShareLink } from '../device-link/providerShareCrossRegion.js';
+const isCrossRegionProviderShareTarget = (..._a: unknown[]): boolean => false;
+const renewCrossRegionProviderShareLink = async (..._a: unknown[]): Promise<any> => null;
 import { handleListDevices, defaultDeps as deviceDirectoryDeps } from '../device-link/ipc.js';
-import { parseProviderShareAgentDeviceId } from '../device-link/providerShareGuest.js';
-import { isProviderShareCredentialConsentSkipped } from '../device-link/providerShareGuestPrefs.js';
+const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
+const isProviderShareCredentialConsentSkipped = (..._a: unknown[]): boolean => false;
 import { t } from '../i18n.js';
 import { MACHINE_STATUS_CHANNEL } from '@cindy/device-link';
 import { invokeDeviceValue } from '../maker-ipc/orcaRemoteWorkers.js';

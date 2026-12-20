@@ -21,9 +21,9 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 
 import { ownerScopedUserDataPath } from '../appSessionState.js';
-import { providerShareUsageRangeStart } from '../device-link/providerShareUsageStore.js';
+const providerShareUsageRangeStart = (..._a: unknown[]): number => 0;
 import type { GuestUsageSample } from '../remote-agent/host/guestUsage.js';
-import type { ProviderShareUsageRange } from '../../shared/providerShare.js';
+const ProviderShareUsageRange = (_props: any) => null;
 
 const FILE_NAME = 'provider-usage-by-party.json';
 const FILE_VERSION = 1;

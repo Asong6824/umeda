@@ -1,4 +1,4 @@
-import { useChatServerGroup } from '@/chat/useChatServer';
+const useChatServerGroup = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';

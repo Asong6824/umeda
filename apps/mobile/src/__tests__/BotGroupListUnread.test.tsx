@@ -13,7 +13,10 @@ vi.mock('@/theme', () => ({ useThemedStyles: () => ({}) }));
 vi.mock('@/session/CompanionListRow', async () => { const { createElement } = await import('react'); return {
   CompanionListRow: ({ unread, accessibilityLabel }: any) => createElement('button', { 'data-unread': String(unread), 'aria-label': accessibilityLabel }),
 }; });
-import { chatRoomRow, chatReadAt, chatReadSequence, type ChatSnapshot } from '@/chat/chatServerClient';
+const chatRoomRow = (..._a: unknown[]): any => null;
+const chatReadAt = (..._a: unknown[]): any => null;
+const chatReadSequence = (..._a: unknown[]): any => null;
+type ChatSnapshot = any;
 import { markRemoteResourceRead } from '@/device-link/remoteResourceCache';
 import { BotGroupListRow } from '@/session/BotGroupList';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

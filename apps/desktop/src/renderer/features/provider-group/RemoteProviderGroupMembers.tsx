@@ -19,7 +19,8 @@ import type {
   ProviderGroupMemberStatus,
   ProviderGroupView,
 } from '../../../shared/providerGroup';
-import { providerShareComputerName, useProviderShareOwnerNameOf } from '../provider-share/providerShareNames';
+const providerShareComputerName = (..._a: unknown[]): any => null;
+const useProviderShareOwnerNameOf = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { GroupMemberQuota, groupMemberQuotaTarget } from './GroupMemberQuota';
 import { GroupMemberDetailsButton, GroupMemberVersion } from './GroupMemberVersion';
 import {

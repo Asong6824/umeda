@@ -39,7 +39,7 @@ import {
   type VendorIconKind,
 } from '@/components/sidebar/VendorIcon';
 import { useDeviceLinkDeviceList } from '@/features/device-link/useDeviceLinkDeviceList';
-import { useProviderShareAgentDevices } from '@/features/provider-share/useProviderShareAgentDevices';
+const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 import { useCindyMakeActivity } from './useCindyMakeActivity';
 
 /**

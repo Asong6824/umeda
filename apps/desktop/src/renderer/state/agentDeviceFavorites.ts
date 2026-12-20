@@ -4,7 +4,7 @@ import {
   parseAgentDeviceFavoriteSource,
   type AgentDeviceFavoriteSource,
 } from '@cindy/device-link';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import {
   addModelFavorite,
   getModelFavorite,

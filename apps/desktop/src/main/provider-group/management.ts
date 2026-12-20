@@ -2,7 +2,8 @@
 import type { ProviderManagementReply, ProviderManagementRequest } from '../../shared/providerManagement.js';
 import type { ProviderGroupManagementCommand, ProviderShareManagementCommand } from '../../shared/providerManagement.js';
 import { isProviderManagementRequest } from '../../shared/providerManagement.js';
-import { executeProviderShareManagementCommand, parseProviderShareCommand } from '../device-link/providerShareRuntime.js';
+const executeProviderShareManagementCommand = async (..._a: unknown[]): Promise<any> => ({ ok: false, error: 'Provider share removed' });
+const parseProviderShareCommand = (..._a: unknown[]): any => null;
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { createProviderGroupCommandDeps, executeProviderGroupCommand, parseProviderGroupCommand } from './ipc.js';
 import { captureProviderManagementScope } from './managementScope.js';

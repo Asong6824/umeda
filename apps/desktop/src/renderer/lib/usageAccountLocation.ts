@@ -5,7 +5,7 @@
  * 电脑上用那台的登录与供应商发模型请求,余量事实也只在那台。任务所在电脑(本机,或远程控制的
  * 被控电脑)的账号与这一轮无关,不能拿来展示。
  */
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 
 export type UsageAccountLocation =
   /** Agent 就在任务所在电脑:本机任务读本机,远程控制的任务读被控电脑(原有行为)。 */

@@ -28,7 +28,7 @@ import type {
   InteractionDecision,
   InteractionRequest,
 } from '@cindy/maker-core';
-import { isProviderShareCredentialSessionApproval } from '../../../shared/providerShareCredentialConsent';
+const isProviderShareCredentialSessionApproval = (..._a: unknown[]): boolean => false;
 
 export type SessionPermissionRequest = Pick<
   Extract<InteractionRequest, { kind: 'permission' }>,

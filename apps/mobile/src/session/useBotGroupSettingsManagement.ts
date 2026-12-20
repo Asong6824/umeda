@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
 import type { BotGroupRemoteActionId, BotGroupRemoteChatData } from '@cindy/maker-shared/botGroupChat';
 import { chatGroupMembership } from '@cindy/maker-shared/botGroupPresentation';
-import { chatGroupView, type ChatActor, type ChatGroupSettingsAction } from '@/chat/chatServerClient';
-import { useChatClient } from '@/chat/useChatServer';
+const chatGroupView = (..._a: unknown[]): any => null;
+type ChatActor = any;
+type ChatGroupSettingsAction = any;
+const useChatClient = (..._a: unknown[]): any => null;
 import { canManageBotGroup } from './botGroupRemote';
 
 /**

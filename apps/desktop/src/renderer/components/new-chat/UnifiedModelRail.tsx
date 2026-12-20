@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
-import { useProviderShareWeeklyQuota } from '@/features/provider-share/useProviderShareWeeklyQuota';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
+const useProviderShareWeeklyQuota = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 import { History, LayoutGrid, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 

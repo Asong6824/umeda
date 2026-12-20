@@ -1,6 +1,7 @@
-import { withAvailabilityPolicyMutation } from './providerShareAvailabilityPolicy.js';
+const withAvailabilityPolicyMutation = async <T>(_id: string | undefined, fn: () => Promise<T>): Promise<T> => fn();
 import fs from 'node:fs';
-import { isProviderShareMemberBudget, type ProviderShareMemberBudget } from '../../shared/providerShareBudget.js';
+type ProviderShareMemberBudget = any;
+const isProviderShareMemberBudget = (_v: unknown): boolean => false;
 import { activeOwnerScopeKey, ownerScopedUserDataPath } from '../appSessionState.js';
 import { createLogger } from '../logger.js';
 import { createOverrideSettingsFile } from '../maker-host/override-settings-file.js';

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { isProviderSharePeer } from '@cindy/device-link';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { getActiveAppSession } from '../../appSessionState';
 import { createNativeHistoryTransfer, transferNativeHistory, type NativeHistoryEndpoint } from '../nativeHistoryTransfer';
 import { nativeHistoryStorage } from '../nativeHistoryStorage';

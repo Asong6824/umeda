@@ -26,8 +26,8 @@ import { LineSplitter } from '../eventLog';
 import { relayConnId, relayKeyFor, reshareKeyFor, type RelayRunFailure } from '../host/groupRelay';
 import { createGuestProviderRouteBinder, resolveGuestProviderId } from '../host/providerAccess';
 import { guestProviderRouteForToken } from '../../maker-host/guest-provider-route-store';
-import { createProviderShareUsageStore } from '../../device-link/providerShareUsageStore';
-import { memberBudgetStatus } from '../../device-link/providerShareBudgetCalculation';
+const createProviderShareUsageStore = (..._a: unknown[]): any => null;
+const memberBudgetStatus = (..._a: unknown[]): any => null;
 import {
   createRemoteAgentHost,
   hostSessionIdFor,

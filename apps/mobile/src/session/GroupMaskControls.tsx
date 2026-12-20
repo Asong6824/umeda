@@ -7,7 +7,7 @@ import { Text, TextInput } from '@/components/AppText';
 import { MainWindowActionButton } from '@/components/MobilePrimitives';
 import { useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { spacing, radius, typeScale, lineHeight, fontWeight, iconSize } from '@/theme/tokens';
-import { chatMemberAvatar } from '@/chat/chatServerClient';
+const chatMemberAvatar = (..._a: unknown[]): any => null;
 import { botGroupMemberAvatar } from './botGroupRemote';
 import { NativeSwitch, showConfirm } from '@/platform/chrome';
 import { CompanionSheet } from './CompanionSheet';

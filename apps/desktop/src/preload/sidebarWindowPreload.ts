@@ -20,7 +20,8 @@ import { SELECTION_CONTEXT_MENU_ADD_TO_CHAT_CHANNEL } from '../shared/selectionC
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 import { createAppearanceSnapshotBridge } from './appearanceSnapshot';
-import { PROVIDER_SHARE_IPC, type ProviderShareCommand } from '../shared/providerShare';
+const PROVIDER_SHARE_IPC: any = {};
+type ProviderShareCommand = any;
 import { PROVIDER_GROUP_IPC } from '../shared/providerGroup';
 import { MODEL_ACCESS_STATUS_CHANNEL } from '../shared/modelAccess';
 import { isModelVisibilityLegacyOwnerClaim, type ModelVisibilityLegacyOwnerClaim } from '../shared/modelVisibility';

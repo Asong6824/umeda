@@ -96,13 +96,12 @@ import { tryUploadPeerAttachment } from './filePeer';
 import { withSourceFileAccessRecovery, releaseSourceFileAccessUploads } from './sourceFileAccessRecovery';
 import { parseSharedTaskPeer, scrubSharedProviderCatalog } from '@cindy/device-link';
 import { withSharedTaskMedia } from './sharedTaskMediaContext.js';
-import {
-  isProviderShareRefusal,
-  noteProviderShareAccessFailure,
-  parseProviderShareAgentDeviceId,
-  resolveRemoteAgentTargetWhenReady,
-} from './providerShareGuest.js';
-import { crossRegionInvoke, isCrossRegionProviderShareTarget } from './providerShareCrossRegion.js';
+const isProviderShareRefusal = (..._a: unknown[]): boolean => false;
+const noteProviderShareAccessFailure = (..._a: unknown[]): any => null;
+const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
+const resolveRemoteAgentTargetWhenReady = (..._a: unknown[]): any => null;
+const crossRegionInvoke = (..._a: unknown[]): any => null;
+const isCrossRegionProviderShareTarget = (..._a: unknown[]): boolean => false;
 import { readProviderDirectoryContinuity, invalidateProviderDirectoryContinuity,
   providerDirectoryGeneration } from './providerMetadataContinuity.js';
 import {

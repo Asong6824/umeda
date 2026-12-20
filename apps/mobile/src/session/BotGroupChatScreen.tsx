@@ -12,7 +12,7 @@ import { BotGroupTopicImageShare } from './BotGroupTopicImageShare';
 import { ShareMessageCheckbox } from './ShareMessageCheckbox';
 import { ShareSelectAllButton } from './ShareSelectAllButton';
 import { shareSelectionStore, useShareSelectionActive, useShareSelectionRevision } from './shareSelectionStore';
-import { pendingChatMessage } from '@/chat/chatOutbox';
+const pendingChatMessage = (..._a: unknown[]): any => null;
 import { useDelayedConnectionNotice } from '@/components/ConnectionNoticeOverlay';
 import type { DurableOutboxRecord } from './durableOutbox';
 /**

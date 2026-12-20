@@ -39,7 +39,10 @@ import type {
   ProviderGroupUsageLimit,
 } from '../../shared/providerGroup.js';
 import { providerGroupMemberKey } from '../../shared/providerGroup.js';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+type ProviderShareOwnerState = any;
+const isProviderShareAgentDeviceId = (_id?: string): boolean => false;
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
+const isProviderShareDeviceId = (_id?: string): boolean => false;
 import {
   interruptedTurnResumeDelayMs,
   type InterruptedTurnErrorSignals,

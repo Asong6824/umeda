@@ -10,7 +10,7 @@ import {
   useOwnRemoteProviders,
   type OwnRemoteProvider,
 } from '../OwnRemoteProviders';
-import { useOwnedProviderShares } from '@/features/provider-share/useOwnedProviderShares';
+const useOwnedProviderShares = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 
 vi.mock('react-i18next', () => ({

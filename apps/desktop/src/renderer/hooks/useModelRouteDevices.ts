@@ -18,7 +18,7 @@ import {
   controlledTaskReadableShareIds,
   selectControlledTaskAgentDevices,
 } from '@/lib/controlledTaskAgentLocation';
-import { useProviderShareAgentDevices } from '@/features/provider-share/useProviderShareAgentDevices';
+const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 
 export interface ModelRouteDevices {
   catalogHostDeviceId?: string;

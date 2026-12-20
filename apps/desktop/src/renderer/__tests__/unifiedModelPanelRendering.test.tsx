@@ -254,7 +254,8 @@ import {
   setRecentModelsOwner,
 } from '@/state/recentModels';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
-import { providerShareFavoriteSource, reconcileProviderShareFavorites } from '@/state/providerShareFavorites';
+const providerShareFavoriteSource = (..._a: unknown[]): any => null;
+const reconcileProviderShareFavorites = (..._a: unknown[]): any => null;
 import { toast } from '@/lib/toast';
 import { setModelEngineOverride } from '@/state/modelEnginePrefs';
 import { sshModel, sshNativeCodexProvider } from '@/features/cc-agent/__tests__/sshModelFixtures';

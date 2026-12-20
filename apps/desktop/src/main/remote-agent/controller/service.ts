@@ -1,4 +1,6 @@
-import { lookupShareAvailability, allocateShareAvailability, reportShareAvailabilityStatus } from '../../device-link/providerShareAvailability.js';
+const lookupShareAvailability = async (..._a: unknown[]): Promise<any> => null;
+const allocateShareAvailability = async (..._a: unknown[]): Promise<any> => null;
+const reportShareAvailabilityStatus = async (..._a: unknown[]): Promise<any> => {};
 /**
  * 远程 Agent 的控制端接线：Maker 遇到「Agent 在另一台电脑上运行」的任务时调用这里。
  *
@@ -33,8 +35,11 @@ import {
 } from '@cindy/maker-core';
 import { parseProviderSharePeer, providerShareHostPeer } from '@cindy/device-link';
 import { createLogger } from '../../logger.js';
-import { findReceivedShare, parseProviderShareAgentDeviceId, providerShareAccessEpoch,
-  onProviderShareReceivedChanged } from '../../device-link/providerShareGuest.js';
+const getReceivedShares = (..._a: unknown[]): any[] => [];
+const onProviderShareReceivedChanged = (..._a: unknown[]) => () => {};
+const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
+const providerShareAccessEpoch = (): number => 0;
+const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
 import { credentialGrantFor } from '../executor/credentialGrants';
 import type { ExecutorCaptureHooks } from '../executor/executor';
 import type { PdfTextExtractor } from '../executor/files';

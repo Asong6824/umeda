@@ -10,7 +10,9 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
   multiRemove: vi.fn(async (keys: string[]) => { keys.forEach((key) => disk.delete(key)); }),
 } }));
 import { cacheChatRoster, readCachedChatRoster, cacheRemoteResourceHome, cacheRemoteResourceItems, cachedTaskFollowers, clearRemoteResourceCache, isRemoteResourceUnread, markRemoteResourceRead, readRemoteResourceSnapshot, remoteResourceCacheRevision, subscribeRemoteResourceCache } from '@/device-link/remoteResourceCache';
-import { chatReadAt, chatRoomRow, type ChatSnapshot } from '@/chat/chatServerClient';
+const chatReadAt = (..._a: unknown[]): any => null;
+const chatRoomRow = (..._a: unknown[]): any => null;
+type ChatSnapshot = any;
 const rows = (deviceId: string, lastReplyAt: number) => [{
   key: `${deviceId}:bot:writer`, host: { deviceId, deviceName: deviceId },
   item: { ref: { collectionId: 'teammates', kind: 'bot', id: 'writer' }, display: { title: 'Writer', lastReplyAt }, revision: '1', links: [] },

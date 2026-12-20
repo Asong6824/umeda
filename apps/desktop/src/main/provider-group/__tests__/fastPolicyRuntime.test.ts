@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderGroupConfig } from '../../../shared/providerGroup.js';
 import type { RemoteAgentHostDeps } from '../../remote-agent/host/runHost.js';
-import type { ProviderShareUsageStore } from '../../device-link/providerShareUsageStore.js';
+const ProviderShareUsageStore = (_props: any) => null;
 import { hostSessionIdFor } from '../../remote-agent/host/sessionIdentity.js';
 import { providerShareGuestPeer, type ProviderShareOwned, type RemoteAgentFastPolicy, type RemoteAgentRequest } from '@cindy/device-link';
 

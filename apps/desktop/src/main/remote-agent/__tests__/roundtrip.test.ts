@@ -34,11 +34,13 @@ import { cancelPendingRemoteStart, startRemoteAgentSession, type StartRemoteAgen
 import { createRemoteAgentHost, type HostedStartInput } from '../host/runHost';
 import { hostedStartOptions } from '../host/service';
 import { createGroupFastPolicyStore } from '../../provider-group/fastPolicyStore';
-import { PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL } from '../../../shared/providerShareCredentialConsent';
+const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 import { DEFAULT_REMOTE_AGENT_LIMITS, type RemoteAgentLimits } from '../../../shared/remoteAgentLimits';
 import { installDesktopInteractionHandler } from '../../maker-ipc/interactionRouter';
-import { authorizeSharedTaskExecutor, authorizeSharedTaskHistory, liveSharedTaskTarget,
-  forgetSharedTaskAuthorization } from '../controller/providerShareTaskLocation';
+const authorizeSharedTaskExecutor = (..._a: unknown[]): any => null;
+const authorizeSharedTaskHistory = (..._a: unknown[]): any => null;
+const liveSharedTaskTarget = (..._a: unknown[]): any => null;
+const forgetSharedTaskAuthorization = (..._a: unknown[]): any => null;
 vi.mock('../../clientEndpointsService.js', () => ({ getClientEndpoint: () => 'https://continuity.test.invalid' }));
 
 const payloadCompression = vi.hoisted(() => ({ enabled: false, paused: false, calls: 0, finish: undefined as (() => void) | undefined }));

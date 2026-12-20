@@ -1,4 +1,4 @@
-import { withAvailabilityPolicyMutation } from '../device-link/providerShareAvailabilityPolicy.js';
+const withAvailabilityPolicyMutation = async <T>(_id: string | undefined, fn: () => Promise<T>): Promise<T> => fn();
 /**
  * 远程 Agent 的供应商级授权。
  *

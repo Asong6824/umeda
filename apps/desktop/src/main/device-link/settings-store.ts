@@ -1,4 +1,4 @@
-import { withAvailabilityPolicyMutation } from './providerShareAvailabilityPolicy.js';
+const withAvailabilityPolicyMutation = async <T>(_id: string | undefined, fn: () => Promise<T>): Promise<T> => fn();
 /**
  * device-link-settings-store —— 跨设备远程控制的 main 端持久化设置。
  *

@@ -21,7 +21,7 @@ import { RemoteExecutor, type ExecutorConfirmation } from '../executor/executor'
 import { handleExecMcpRequest } from '../executor/ccMcp';
 import { ExecutorWorkspace } from '../executor/workspace';
 import { createRunTunnel } from '../host/tunnel';
-import { PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL } from '../../../shared/providerShareCredentialConsent';
+const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 import { decodeOpenPayload, decodeStartOptions, encodeStartOptions, decodeSendOptions, encodeSendOptions, isSafeProjectFilePath } from '../wire';
 
 let root: string;

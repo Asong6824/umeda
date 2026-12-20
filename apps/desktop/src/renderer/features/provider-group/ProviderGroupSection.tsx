@@ -43,7 +43,8 @@ import {
   type ProviderGroupMemberStatus,
   type ProviderGroupStrategy,
 } from '../../../shared/providerGroup';
-import { providerShareComputerName, useProviderShareOwnerNameOf } from '../provider-share/providerShareNames';
+const providerShareComputerName = (..._a: unknown[]): any => null;
+const useProviderShareOwnerNameOf = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { GroupMemberQuota, groupMemberQuotaTarget } from './GroupMemberQuota';
 import { GroupMemberReshare, reshareSummaryText } from './GroupMemberReshare';
 import { GroupMemberDetailsButton, GroupMemberVersion } from './GroupMemberVersion';

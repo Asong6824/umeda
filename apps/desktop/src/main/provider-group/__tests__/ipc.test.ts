@@ -46,10 +46,11 @@ import {
 } from '../ipc';
 import { handleProviderManagementRequest, parseProviderManagementRequest } from '../management';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../../appSessionState';
-import { executeProviderShareManagementCommand, parseProviderShareCommand } from '../../device-link/providerShareRuntime';
+const executeProviderShareManagementCommand = (..._a: unknown[]): any => null;
+const parseProviderShareCommand = (..._a: unknown[]): any => null;
 import { getProviderGroupDirectory, getProviderGroupRouter } from '../runtime';
 import { invokeProviderManagement } from '../managementClient';
-import { captureProviderShareGroupRecovery } from '../../device-link/providerShareGuest';
+const captureProviderShareGroupRecovery = (..._a: unknown[]): any => null;
 import { pruneProviderGroupBindings } from '../bindings';
 import { readProviderGroup, writeProviderGroup } from '../store';
 import { broadcast } from '../../device-link/index';

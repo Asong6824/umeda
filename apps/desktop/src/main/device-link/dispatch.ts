@@ -1,9 +1,9 @@
-import { configureStandbyGuestCleanup } from './providerShareAvailabilityGuests.js';
-import { prepareShareAvailability } from './providerShareAvailability.js';
+const configureStandbyGuestCleanup = (..._a: unknown[]) => {};
+const prepareShareAvailability = async (..._a: unknown[]) => {};
 import { parseKimiUsageRequest, isKimiCodingProvider } from '../../shared/kimiCodingUsage.js';
 import { isOpenCodeGoProvider, parseOpenCodeGoUsageRequest } from '../../shared/opencodeGoUsage.js';
 import { readKimiCodingAccountUsage, readOpenCodeGoAccountUsage } from '../maker-host/provider-account-usage.js';
-import { PROVIDER_SHARE_INSIGHTS_CHANNEL } from '../../shared/providerShareInsights.js';
+const PROVIDER_SHARE_INSIGHTS_CHANNEL = 'provider-share:insights';
 import { hasRichAnswer, compactRichAnswer, richAnswerText } from '@cindy/maker-shared/rich-answer';
 import type { RemoteAgentLimitUsage } from '../../shared/remoteAgentLimits.js';
 import { executeTaskTags, TASK_TAG_CHANNEL } from '../localDb/ipc/taskTags.js';
@@ -64,7 +64,9 @@ import { compactToolCardResult } from '../../shared/toolResultPersistCap.js';
 
 import { StallDiagnostics, diagnosticChannel, diagnosticRef, diagnosticOperation } from '@cindy/device-link';
 import { RemoteInvokeTiming, observeRemoteInvoke } from './remoteInvokeTiming.js';
-import { delegatedProviderShareGuestAccess, delegatedProviderShareLeases, invalidateProviderShareDelegation } from './providerShareDelegatedAccess.js';
+const delegatedProviderShareGuestAccess = (..._a: unknown[]): any => null;
+const delegatedProviderShareLeases = (..._a: unknown[]): any[] => [];
+const invalidateProviderShareDelegation = (..._a: unknown[]) => {};
 import { observeRemoteSendPush } from './remoteSendTrace.js';
 import {
   computeAllowlistHash,

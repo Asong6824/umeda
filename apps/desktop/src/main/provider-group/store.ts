@@ -1,4 +1,4 @@
-import { withAvailabilityPolicyMutation } from '../device-link/providerShareAvailabilityPolicy.js';
+const withAvailabilityPolicyMutation = async <T>(_id: string | undefined, fn: () => Promise<T>): Promise<T> => fn();
 /**
  * 供应商组设置：按账号存在本机(`provider-group-prefs.json`)，不同步到其他电脑。
  * 组只是「这台电脑上这个供应商」的一项设置，没有账号级的组(docs/product-rules/provider-groups.md §3)。

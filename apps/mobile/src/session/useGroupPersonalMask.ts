@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import type { ChatMaskAction, ChatMaskMention, ChatMaskSettings, ChatMaskState, BotGroupRemoteActionId } from '@cindy/maker-shared/botGroupChat';
-import { useChatClient } from '@/chat/useChatServer';
+const useChatClient = (..._a: unknown[]): any => null;
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 
 type RemoteAct = (action: BotGroupRemoteActionId, input?: Record<string, unknown>) => Promise<unknown>;

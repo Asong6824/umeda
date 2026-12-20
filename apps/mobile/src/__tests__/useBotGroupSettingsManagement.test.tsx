@@ -5,7 +5,9 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { chatGroupView, createChatServerClient, type ChatSnapshot } from '@/chat/chatServerClient';
+const chatGroupView = (..._a: unknown[]): any => null;
+const createChatServerClient = (..._a: unknown[]): any => null;
+type ChatSnapshot = any;
 const h = vi.hoisted(() => ({ api: null as any, enabled: true, uuid: 0 }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => `operation-${++h.uuid}` }));
 vi.mock('@/chat/useChatServer', () => ({ useChatClient: () => h.api }));

@@ -13,7 +13,7 @@ import type { NewSessionRemoteAgentPick } from './newSession';
 import { matchesEntry, mobileUnifiedEntries } from './unifiedMobileModels';
 
 import { toDeviceListItems } from '@/device-link/devices';
-import type { ProviderShareCatalogEntry } from '@/device-link/providerShareCatalogCache';
+const ProviderShareCatalogEntry = (..._a: unknown[]): any => null;
 
 import { isProviderShareAgentDeviceId } from './providerShareAgentDevice';
 

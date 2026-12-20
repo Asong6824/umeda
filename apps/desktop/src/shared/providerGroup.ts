@@ -5,7 +5,8 @@
  * 电脑上已开「允许被远程调用」的、别人分享给这个账号的)合成一组；之后这个供应商的使用按组策略
  * 选一台组内电脑运行 Agent。产品规则见 docs/product-rules/provider-groups.md。
  */
-import { isProviderShareAgentDeviceId, PROVIDER_SHARE_AGENT_DEVICE_PREFIX } from './providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
 import type { ProviderManagementRequest, ProviderManagementResult } from './providerManagement';
 import { readProviderMetadataContinuity, type ProviderMetadataContinuity } from '@cindy/device-link';
 

@@ -1,7 +1,7 @@
 import { scrubSharedProviderCatalog, type InvokeResultPayload } from '@cindy/device-link';
 import { MODEL_CATALOG_READ_CHANNELS, type ControlledModelLocation } from '../../shared/controlledModelCatalog.js';
 import { extractIpcError } from '../../shared/ipcError.js';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { throwIpcError } from '../utils/ipcValidate.js';
 
 export interface ControlledModelCatalogDeps {

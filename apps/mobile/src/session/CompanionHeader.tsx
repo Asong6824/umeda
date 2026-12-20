@@ -13,8 +13,8 @@ import { dueTodos, useCompanionGlanceTodos, useGlanceDueSeen } from './useCompan
 import { CompanionPresenceRing } from './CompanionPresenceRing';
 import { CompanionProfileSheet } from './CompanionProfileSheet';
 import { useTeammateNavigation } from './useTeammateNavigation';
-import { CloudHomeSwitchSheet } from './CloudHomeSwitchSheet';
-import { useCloudCompanionHome } from '@/chat/useCloudCompanion';
+const CloudHomeSwitchSheet = (_props: any) => null;
+const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });
 import { useIsFocused, useRouter } from 'expo-router';
 
 /** Presence dot before the computer name (the list's dot, sized for a 12pt line). */

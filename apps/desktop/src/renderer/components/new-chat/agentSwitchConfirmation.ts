@@ -1,5 +1,5 @@
 import type { ConfirmOptions } from '@/components/ui/confirm-dialog-provider';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 
 /**
  * 隐藏的本地用户 override（规则 20）：键缺失 = 系统默认“显示确认”；用户勾选

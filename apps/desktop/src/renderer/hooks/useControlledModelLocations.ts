@@ -7,7 +7,7 @@ import { extractIpcError } from '@/utils/ipcError';
 import { evictControlledDeviceProviders, evictDeviceProviders, refreshControlledDeviceProviders } from './useDeviceProviders';
 import { evictControlledDeviceCapabilities, evictDeviceCapabilities, refreshControlledDeviceCapabilities } from './useAgentCapabilities';
 import { refreshControlledAvailableAgents } from './useAvailableAgents';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 
 const EMPTY_LOCATIONS: ControlledModelLocation[] = [];
 

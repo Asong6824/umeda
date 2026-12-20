@@ -8,7 +8,7 @@ import { captureProviderManagementScope } from './managementScope.js';
 import { activeOwnerScopeKey } from '../appSessionState.js';
 import { readProviderGroup, listProviderGroups } from './store.js';
 import { groupFastPolicyStore } from './fastPolicyStore.js';
-import { checkProviderShareDelegation } from '../device-link/providerShareApi.js';
+const checkProviderShareDelegation = async (..._a: unknown[]): Promise<any> => null;
 import { hostSessionIdFor } from '../remote-agent/host/sessionIdentity.js';
 
 const eligible = (group: string) =>

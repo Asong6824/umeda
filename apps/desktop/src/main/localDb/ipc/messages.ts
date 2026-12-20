@@ -57,7 +57,7 @@ import {
   isSyntheticTriggerText,
   mergeDismissedIntoErrorContent,
 } from '../../../shared/interruptedTurn.js';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { resolveStaleCodexSubscriptionValueEstimate } from '../../../shared/codexSubscriptionValue.js';
 import { buildTurnUsageDetails, normalizeTurnUsageDetails } from '../../../shared/turnUsageDetails.js';
 import { readSessionCostDetails } from '../../usage/sessionCostDetails.js';

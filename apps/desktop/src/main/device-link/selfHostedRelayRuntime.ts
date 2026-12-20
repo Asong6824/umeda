@@ -68,7 +68,6 @@ import {
   setKeepAwakeEnabled,
 } from './index.js';
 import { getDeviceLinkInvokeContext } from './invoke-context.js';
-import { providerShareLinkApp } from './providerShareApi.js';
 import {
   activeRelayOrigin,
   activeSelfHostedRelay,
@@ -453,7 +452,7 @@ async function createJoinLink(): Promise<CommandResult> {
         code: body.code,
         ownerPublicKey: owner.ownerPublicKey,
         pairSecret,
-        app: activeRelayOrigin() === 'cloudflare' ? 'umeda' : providerShareLinkApp(),
+        app: 'umeda',
       }),
       expiresAt,
     };
@@ -822,7 +821,7 @@ function deploy(input: { sshHostId: string; address: string; name: string; repla
       baseUrl,
       replaceExisting: input.replaceExisting,
       init,
-      preferMirror: providerShareLinkApp() === 'cindycn',
+      preferMirror: false,
       onStep,
       onProgress,
       assertCurrent: assertOwner,

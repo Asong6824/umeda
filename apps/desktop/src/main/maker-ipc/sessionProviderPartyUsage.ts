@@ -12,7 +12,7 @@
 import type { AgentEvent, Session } from '@cindy/maker-core';
 
 import { PROVIDER_GROUP_LOCAL_MEMBER_KEY } from '../../shared/providerGroup.js';
-import { PROVIDER_SHARE_AGENT_DEVICE_PREFIX } from '../../shared/providerShare.js';
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
 import type { ProviderGroupBinding } from '../provider-group/bindings.js';
 import { createGuestUsageMeter, type GuestUsageSample } from '../remote-agent/host/guestUsage.js';
 

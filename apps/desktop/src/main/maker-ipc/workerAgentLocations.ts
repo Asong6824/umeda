@@ -1,5 +1,6 @@
 import { handleListDevices, defaultDeps as deviceDirectoryDeps } from '../device-link/ipc.js';
-import { getReceivedShares, providerShareAgentDeviceId } from '../device-link/providerShareGuest.js';
+const getReceivedShares = (..._a: unknown[]): any[] => [];
+const providerShareAgentDeviceId = (..._a: unknown[]): string => '';
 import { isExecutionDeviceCandidate } from './orcaRemoteWorkers.js';
 import type { ControlledModelLocation } from '../../shared/controlledModelCatalog.js';
 

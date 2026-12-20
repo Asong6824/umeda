@@ -31,7 +31,7 @@ import type {
 import type { ExecutorAction } from '../executor/gate';
 import type { ExecutorConfirmation } from '../executor/executor';
 import type { ExecutorWorkspace } from '../executor/workspace';
-import { isProviderShareCredentialSessionApproval } from '../../../shared/providerShareCredentialConsent';
+const isProviderShareCredentialSessionApproval = (..._a: unknown[]): boolean => false;
 import { encodeSendOptions, encodeUserMessage } from '../wire';
 import { RemoteAgentRemoteError, type RemoteAgentRunClient } from './runClient';
 import { localPlanReview, RemoteEventProjection } from './eventProjection';

@@ -1,6 +1,6 @@
 /** Resolve an application's initial group route without creating a Cindy task. */
 import type { AgentKind } from '@cindy/maker-core';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import type { ProviderGroupRemoteClient } from '../provider-group/remoteClient.js';
 import type { ProviderGroupBinding } from '../provider-group/bindings.js';
 import type { ProviderGroupRouter } from '../provider-group/router.js';

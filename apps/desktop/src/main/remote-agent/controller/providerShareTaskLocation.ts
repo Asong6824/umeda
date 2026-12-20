@@ -1,13 +1,17 @@
-import { allocateShareAvailability, lookupShareAvailability, reportShareAvailabilityStatus } from '../../device-link/providerShareAvailability.js';
+const allocateShareAvailability = (..._a: unknown[]): any => null;
+const lookupShareAvailability = (..._a: unknown[]): any => null;
+const reportShareAvailabilityStatus = (..._a: unknown[]): any => null;
 import { parseProviderSharePeer, providerShareHostPeer, type RemoteAgentKind } from '@cindy/device-link';
 
 import { getRemoteLinkCloseEpoch, openRemoteLink, remoteBackgroundInvoke } from '../../device-link/index.js';
-import { isCrossRegionProviderShareTarget, renewCrossRegionProviderShareLink } from '../../device-link/providerShareCrossRegion.js';
-import { parseProviderShareAgentDeviceId } from '../../device-link/providerShareGuest.js';
+const isCrossRegionProviderShareTarget = (..._a: unknown[]): boolean => false;
+const renewCrossRegionProviderShareLink = (..._a: unknown[]): any => null;
+const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
 import { RemoteAgentRunClient, remoteAgentInvoker } from './runClient.js';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../../appSessionState.js';
 import { getClientEndpoint } from '../../clientEndpointsService.js';
-import { findReceivedShare, providerShareAccessEpoch } from '../../device-link/providerShareGuest.js';
+const findReceivedShare = (..._a: unknown[]): any => null;
+const providerShareAccessEpoch = (..._a: unknown[]): any => null;
 import { probeSharedTask, sharedTaskFailureReason, sharedTaskRecoveryError, sharedTaskRecoveryReason } from '../../../shared/sharedTaskRecovery.js';
 
 type SharedTaskAuthorization = { availability?: boolean; target: string; direct: boolean; reused?: boolean; generation?: string; leaseDeadline?: number; wallDeadline?: number; authorizedUntil?: number; renewAt?: number };

@@ -71,8 +71,8 @@ import { useHasAnyRemoteTarget } from '@/hooks/useHasAnyReadyRemoteHost';
 import { useSelectableDevices } from '@/hooks/useControllableDevices';
 import { useModelRouteDevices } from '@/hooks/useModelRouteDevices';
 import { modelCatalogKey } from '../../../shared/controlledModelCatalog';
-import { useProviderShareAgentDevices } from '@/features/provider-share/useProviderShareAgentDevices';
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
+const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { isSharedTaskPeer } from '@cindy/device-link';
 import {
   controlledComputerSupportsRemoteAgent,

@@ -12,13 +12,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  ProviderShareDialog,
-  ProviderShareDialogFooter,
-  ProviderShareDialogTitle,
-} from '@/features/provider-share/ProviderShareDialog';
-import { ProviderSharePasteDialog } from '@/features/provider-share/ProviderSharePasteDialog';
-import { providerShareComputerName } from '@/features/provider-share/providerShareNames';
+const ProviderShareDialog = (_props: any) => null;
+const ProviderShareDialogFooter = (_props: any) => null;
+const ProviderShareDialogTitle = (_props: any) => null;
+const ProviderSharePasteDialog = (_props: any) => null;
+const providerShareComputerName = (..._a: unknown[]): string => '';
 import { cn } from '@/lib/utils';
 import { providerGroupManagementCommand } from './providerManagement';
 

@@ -5,7 +5,7 @@ import { ensureManagedOllamaReadyForSession } from '../local-model-runtime/prefl
 import { createLogger } from '../logger.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { getSessionProvider } from '../maker-host/session-provider-store.js';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { verdictForModelRoute } from '../maker-host/model-route-guard-live.js';
 import { describeModelRouteRejection } from '../maker-host/model-route-guard.js';
 import { SilentStopTurnLeaseGate, SessionTurnLeaseTracker } from './sessionTurnLease.js';

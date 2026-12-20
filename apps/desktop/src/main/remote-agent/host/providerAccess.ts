@@ -13,7 +13,7 @@ import { isProviderSharePeer } from '@cindy/device-link';
 import { registerGuestProviderRoute, guestProviderModelAllowed } from '../../maker-host/guest-provider-route-store.js';
 import { providerWeeklyQuotaSource } from '../../../shared/providerQuotaSource.js';
 import type { GuestRequestUsage } from '../../maker-host/guest-provider-route-store.js';
-import { isMemberBudgetPaused } from '../../../shared/providerShareBudget.js';
+const isMemberBudgetPaused = (..._a: unknown[]): boolean => false;
 import type { RemoteAgentHostDeps } from './runHost.js';
 
 /** Shared users and same-account group relays both need a guest-isolated proxy binding. */

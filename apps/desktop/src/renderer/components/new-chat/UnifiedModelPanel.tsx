@@ -1,20 +1,16 @@
 import { useRemoteModelFavorites } from '@/state/useRemoteModelFavorites';
 import type { ControlledModelFavoriteSource } from '../../../shared/controlledModelCatalog';
-import {
-  parseProviderShareFavoriteSource,
-  providerShareFavoriteRegionsOf,
-  useProviderShareFavorites,
-  useProviderShareFavoriteSources,
-} from '@/state/providerShareFavorites';
+const parseProviderShareFavoriteSource = (..._a: unknown[]): any => null;
+const providerShareFavoriteRegionsOf = (..._a: unknown[]): any => null;
+const useProviderShareFavorites = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
+const useProviderShareFavoriteSources = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import {
   agentDeviceOfFavorite,
   LOCAL_MODEL_FAVORITE_STORE,
   useAgentDeviceFavorites,
 } from '@/state/agentDeviceFavorites';
-import {
-  ensureProviderShareReceivedStarted,
-  requestProviderShareFavoriteRegions,
-} from '@/features/provider-share/providerShareStore';
+const ensureProviderShareReceivedStarted = (..._a: unknown[]): any => null;
+const requestProviderShareFavoriteRegions = (..._a: unknown[]): any => null;
 import { toast } from '@/lib/toast';
 import { matchesModelName } from '@/lib/modelDisplayNames';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -44,7 +40,7 @@ import { flashScrollbar } from '@/lib/scrollbarAutoHide';
 import { stopWheelPropagation } from '@/lib/stopWheelPropagation';
 import { MORPH_CONTENT_RESIZE_EVENT } from '@/components/ui/morph-popover';
 
-import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 
 import { ModelConfigFlyout, type ModelConfigFlyoutState } from './ModelConfigFlyout';
 // ModelSelector 反过来也 import 本文件 —— ESM 循环 import 在这里安全:两边用到的都是

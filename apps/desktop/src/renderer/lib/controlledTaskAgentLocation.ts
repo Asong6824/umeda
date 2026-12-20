@@ -9,7 +9,7 @@
  * 这里保留旧主机的直接读取判定。支持 maker:model-catalog:read 的主机由
  * useModelRouteDevices 提供权威名单和目录，不使用控制端可读性限制。
  */
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 
 /**
  * 被控电脑支持远程 Agent:它投影的任务带 agentDeviceId 字段(值可以是 null)。旧版被控电脑不投影

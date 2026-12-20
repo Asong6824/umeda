@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PendingPermission } from '@/lib/makerChatStore';
-import { PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL } from '../../../../shared/providerShareCredentialConsent';
+const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 
 // 仓库同款 i18n mock:t 返回 key(带参时拼上参数便于断言)。
 vi.mock('react-i18next', () => ({

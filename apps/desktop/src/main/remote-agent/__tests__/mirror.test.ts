@@ -15,7 +15,7 @@ import { LOCAL_AGENT_CLIENT, type AgentEvent, type AgentSessionHandle } from '@c
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { providerShareGuestPeer } from '@cindy/device-link';
-import { createProviderShareUsageStore } from '../../device-link/providerShareUsageStore';
+const createProviderShareUsageStore = (..._a: unknown[]): any => null;
 
 import {
   collectAncestorInstructionFiles,

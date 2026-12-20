@@ -30,7 +30,7 @@ import { companionGlanceOutputs } from './companionProfileData';
 import { useRemoteCompanionQuery } from './useRemoteCompanionQuery';
 import type { useCompanionGlanceTodos } from './useCompanionGlanceTodos';
 
-import { useCloudCompanionHome } from '@/chat/useCloudCompanion';
+const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });
 import { remoteSessionStore, useRemoteHomeSessions } from './remoteSessionStore';
 import { taskTeammateKey, isTeammateTask } from './teammateTaskSource';
 import type { RemoteSession } from './types';

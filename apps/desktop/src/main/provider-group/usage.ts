@@ -8,7 +8,10 @@ import {
 import { codexLimitBucketKey, matchCodexBucketForModel, resolveCodexBucketTable } from '@cindy/maker-shared/codex-usage-buckets';
 import { accountUsageLimitFromWindows, claudeAccountUsageLimit } from '../../shared/accountUsageLimit.js';
 import type { ProviderGroupMember, ProviderGroupMemberQuota } from '../../shared/providerGroup.js';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+type ProviderShareOwnerState = any;
+const isProviderShareAgentDeviceId = (_id?: string): boolean => false;
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
+const isProviderShareDeviceId = (_id?: string): boolean => false;
 
 export const PROVIDER_GROUP_USAGE_MAX_AGE_MS = 10 * 60_000;
 export const PROVIDER_GROUP_USAGE_READ_TIMEOUT_MS = 1_500;

@@ -24,7 +24,7 @@ import { tapWindowBroadcast } from '../device-link/broadcast-tap.js';
 import { broadcast, getSelfDeviceId, remoteBackgroundInvoke, remoteInvoke } from '../device-link/index.js';
 import { isProviderManagementRequest } from '../../shared/providerManagement.js';
 import { getDeviceLinkInvokeContext } from '../device-link/invoke-context.js';
-import { captureProviderShareGroupRecovery } from '../device-link/providerShareGuest.js';
+const captureProviderShareGroupRecovery = (..._a: unknown[]): any => null;
 import { createLogger } from '../logger.js';
 import { MAKER_PUSH } from '../maker-ipc/channels.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';

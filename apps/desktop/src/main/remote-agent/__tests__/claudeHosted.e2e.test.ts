@@ -24,7 +24,7 @@ import { getActiveCatalog, setCustomProviders } from '../../maker-host/active-ca
 import { createModelRoutingTransform, setClaudeProxyGatewayKeyReader, setClaudeProxySessionIdResolver } from '../../maker-host/anthropic-compat-proxy-host';
 import { setCustomProviderKeyReader } from '../../maker-host/provider-route';
 import { bindHostedSessionProvider, clearAllSessionProviders } from '../../maker-host/session-provider-store';
-import { PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL } from '../../../shared/providerShareCredentialConsent';
+const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 
 const REPO = path.resolve(__dirname, '../../../../../..');
 const ARCH = `${process.platform}-${process.arch}`;

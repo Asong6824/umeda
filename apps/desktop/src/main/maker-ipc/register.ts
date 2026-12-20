@@ -102,7 +102,7 @@ import { checkDeviceRoute } from '../remote-agent/controller/deviceRouteCheck.js
 import { cancelPendingRemoteStart } from '../remote-agent/controller/startRemote.js';
 import { createNativeHistoryRelocator } from '../remote-agent/controller/relocateNativeHistory.js';
 import { forgetCredentialGrants } from '../remote-agent/executor/credentialGrants.js';
-import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import {
   isProviderGroupReleased,
   listRemoteProviderGroupBindings,
@@ -147,7 +147,7 @@ import { createProviderGroupHeldRecovery, createProviderGroupHeldTurnErrors } fr
 import { createProviderGroupHeldWorkerTerminals } from '../provider-group/heldWorkerTerminals.js';
 import { providerGroupSwitchCause } from '../provider-group/failurePolicy.js';
 import { listProviderGroups, readProviderGroup } from '../provider-group/store.js';
-import { providerGroupReshare } from '../provider-group/reshareRuntime.js';
+const providerGroupReshare: any = { start: () => {}, stop: () => {}, sync: async () => {}, refresh: async () => {}, notifyChanged: () => {}, handleHostChanged: () => {}, handleGroupChanged: () => {} };
 import {
   isRemoteProviderInvocationAllowed,
   setRemoteProviderInvocationEnabled,
@@ -442,7 +442,7 @@ import { materializeSshRemoteMedia } from '../file-browser/ssh-media.js';
 import { readGeneratedImageFile, MAX_GENERATED_IMAGE_BYTES } from '../cindy-media/generatedMedia.js';
 import { createGeneratedImageDelivery } from '../cindy-media/generatedImageDelivery.js';
 import { authorizeSharedTaskHistory, liveSharedTaskTarget } from '../remote-agent/controller/providerShareTaskLocation.js';
-import { resolveRemoteAgentTarget } from '../device-link/providerShareGuest.js';
+const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
 import { setGeneratedImageRecovery } from '../cindy-media/generatedImageRecovery.js';
 import {
   getCurrentDbClientSnapshot,

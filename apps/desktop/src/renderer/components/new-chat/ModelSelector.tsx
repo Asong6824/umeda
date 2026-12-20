@@ -1,5 +1,6 @@
 import { deviceDisplayName } from '@/lib/deviceName';
-import { ProviderShareQuotaViewingContext, useProviderShareQuotaViewing } from '@/features/provider-share/useProviderShareWeeklyQuota';
+const ProviderShareQuotaViewingContext: any = { Provider: ({ children }: any) => children };
+const useProviderShareQuotaViewing = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 import { SpeedIcon } from './SpeedIcon';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { DisplayPricingDetails } from '@/components/DisplayPricingDetails';
@@ -124,7 +125,8 @@ import {
 } from '@/lib/providerModels';
 import type { Effort } from '@/lib/userPreferences.types';
 import type { SessionRuntimeProfileProjection } from '@/lib/ccAgent.types';
-import { isProviderShareAgentDeviceId, providerShareIdOfAgentDeviceId } from '../../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
+const providerShareIdOfAgentDeviceId = (..._a: unknown[]): any => null;
 import {
   CHATGPT_MODEL_PREFIX,
   XAI_MODEL_PREFIX,

@@ -1,4 +1,4 @@
-import { withAvailabilityPolicyMutation } from '../device-link/providerShareAvailabilityPolicy.js';
+const withAvailabilityPolicyMutation = async <T>(_id: string | undefined, fn: () => Promise<T>): Promise<T> => fn();
 import { bindModelSourceSnapshot, acceptsModelSourceSnapshot, modelSourceRequestSignature, issueModelSourceSnapshot } from '../maker-host/model-source-snapshots.js';
 import { buildModelsFetchRequest } from '../maker-host/provider-model-fetch.js';
 import { getProviderRouteCredentialRevision } from '../maker-host/provider-route.js';

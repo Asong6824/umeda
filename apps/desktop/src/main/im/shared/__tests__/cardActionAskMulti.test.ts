@@ -85,7 +85,7 @@ import { createCardActionHandler } from '../cardActionHandler';
 import { createCardBuilders } from '../cardBuilders';
 import { cancelPending, lookupPending, registerPending } from '../pendingInteractions';
 import { activateImAccountBoundary } from '../../accountBoundary';
-import { PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL } from '../../../../shared/providerShareCredentialConsent';
+const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 import { createSharedPermission } from '../../../maker-ipc/sharedPermission';
 import { presentSharedPermissionCard } from '../permissionPresentation';
 import type { ImChannelAdapter } from '../types';

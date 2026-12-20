@@ -1,5 +1,5 @@
 import { readChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
-import { useChatOutboxDelivery } from '@/chat/useChatOutboxDelivery';
+const useChatOutboxDelivery = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Alert, AppState } from "react-native";
 import { useAuth } from "@/auth/AuthContext";

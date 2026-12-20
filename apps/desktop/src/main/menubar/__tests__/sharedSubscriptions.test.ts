@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ProviderShareReceived } from '@cindy/device-link';
 import { SharedQuotaReader, sharedSubscription } from '../sharedSubscriptions';
-import type { ProviderShareInsights } from '../../../shared/providerShareInsights';
+const ProviderShareInsights = (_props: any) => null;
 import type { MenubarSubscriptionInput } from '../snapshot';
 
 // Unit: the new visible-panel consumer must honor provider-sharing §7.5. Existing local

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { ModelSelectorContent } from '@/components/new-chat/ModelSelector';
 import { useTransientModelPickerPreferences } from '@/components/new-chat/modelPickerPreferences';
-import { useProviderShareAgentDevices } from '@/features/provider-share/useProviderShareAgentDevices';
+const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 import { useModelPickerAgents } from '@/hooks/useAvailableAgents';
 import { useSelectableDevices } from '@/hooks/useControllableDevices';
 import { cn } from '@/lib/utils';

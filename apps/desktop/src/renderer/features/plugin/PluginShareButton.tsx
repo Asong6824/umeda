@@ -3,7 +3,7 @@ import { Share2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ChromeIconButton } from '@/components/title-bar/ChromeIconButton';
 import { Spinner } from '@/components/ui/spinner';
-import { ShareDialog } from '@/features/share/ShareDialog';
+const ShareDialog = (_props: any) => null;
 import { useAuth } from '@/contexts/AuthContext';
 import { ghostInstallApprovalToken, type InstalledGhost } from '../../../shared/ghost';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity';

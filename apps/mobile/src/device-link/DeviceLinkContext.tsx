@@ -83,10 +83,8 @@ import {
   evictDeviceProviders,
   type DeviceProvidersPayload,
 } from '@/device-link/deviceProvidersCache';
-import {
-  clearAllProviderShareCatalogs,
-  evictProviderShareCatalogs,
-} from '@/device-link/providerShareCatalogCache';
+const clearAllProviderShareCatalogs = (..._a: unknown[]): any => null;
+const evictProviderShareCatalogs = (..._a: unknown[]): any => null;
 import {
   evictAgentCapabilitiesForDevice,
   resetAgentCapabilitiesCache,

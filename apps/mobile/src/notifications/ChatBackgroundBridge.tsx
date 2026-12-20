@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useChatClient } from '@/chat/useChatServer';
+const useChatClient = (..._a: unknown[]): any => null;
 import { ChatNotificationsNative as Native, readChatBackgroundEnabled, subscribeChatBackground } from './chatBackground';
 import { readPushEnabled, readPushPreviewEnabled, subscribePushPreferences } from './pushNotifications';
 

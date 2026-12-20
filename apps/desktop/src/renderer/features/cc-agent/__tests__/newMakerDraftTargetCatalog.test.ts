@@ -10,7 +10,7 @@ import { parseDeviceProvidersPayload } from '@/hooks/useDeviceProviders';
 import { extractIpcError } from '@/utils/ipcError';
 import { dbToMakerAgentKind, normalizeDbAgentKind } from '../../../../shared/agentKindConversion';
 import { modelCatalogKey } from '../../../../shared/controlledModelCatalog';
-import { isProviderShareAgentDeviceId } from '../../../../shared/providerShare';
+const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import {
   resolveDeviceLinkDraftDefaults,
   shouldReseedDeviceLinkDraftDefaults,

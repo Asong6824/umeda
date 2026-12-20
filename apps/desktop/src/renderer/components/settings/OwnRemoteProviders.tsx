@@ -20,7 +20,7 @@ import { remoteAgentProviders } from '@/components/new-chat/unifiedModelSelectio
 import { QuotaHoverCard } from '@/components/status/QuotaHoverCard';
 import { Tip } from '@/components/ui/tooltip';
 import { RemoteProviderGroupMembers } from '@/features/provider-group/RemoteProviderGroupMembers';
-import { ProviderShareEntryButton } from '@/features/provider-share/ProviderShareEntryButton';
+const ProviderShareEntryButton = (_props: any) => null;
 import { useLocalProviderGroups } from '@/features/provider-group/useLocalProviderGroups';
 import { useControllableDevices } from '@/hooks/useControllableDevices';
 import { useDevicesProviders } from '@/hooks/useDevicesProviders';
@@ -28,7 +28,7 @@ import { providerDisplayName } from '@/lib/providerDisplayName';
 import { providerMonogram } from '@/lib/providerModels';
 import { collectRemoteProviderGroups, remoteProviderEntryKey } from '@/lib/remoteProviderGroups';
 import { cn } from '@/lib/utils';
-import { PROVIDER_SHARE_AGENT_DEVICE_PREFIX } from '../../../shared/providerShare';
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
 import { providerGroupDeviceCount, type ProviderGroupConfig } from '../../../shared/providerGroup';
 
 import { ReadOnlyProviderModelSection, readOnlyProviderModels } from './ReadOnlyProviderModels';

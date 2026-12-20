@@ -9,10 +9,10 @@
 import type { ProviderView } from '@cindy/model-providers';
 import { readProviderRunningTurns, readProviderShareGuestRunning, type ProviderMetadataContinuity, type ProviderShareReceived } from '@cindy/device-link';
 
-import {
-  PROVIDER_SHARE_AGENT_DEVICE_PREFIX,
-  isProviderShareAgentDeviceId,
-} from '../../shared/providerShare.js';
+type ProviderShareOwnerState = any;
+const isProviderShareAgentDeviceId = (_id?: string): boolean => false;
+const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
+const isProviderShareDeviceId = (_id?: string): boolean => false;
 import {
   providerGroupMemberKey,
   readProviderGroupAppVersion,

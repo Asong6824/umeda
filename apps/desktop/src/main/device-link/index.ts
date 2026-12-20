@@ -1,6 +1,7 @@
 import { startWorkSync, wakeWorkSync } from '../work-management/sync';
 import { WORK_CHANGE_NOTICE } from '@cindy/maker-shared/work-replication';
-import { PROVIDER_SHARE_AVAILABILITY_CAPABILITY, readShareAvailabilityCatalog } from './providerShareAvailability.js';
+const PROVIDER_SHARE_AVAILABILITY_CAPABILITY = '';
+const readShareAvailabilityCatalog = async (..._a: unknown[]): Promise<any> => null;
 import { pluginDeviceSync } from '../cindy-brain/index.js';
 import { PLUGIN_SYNC_CHANNEL } from '../cindy-brain/deviceSyncSlot.js';
 import { PluginSyncAccess } from './pluginSyncAccess.js';
@@ -162,19 +163,23 @@ import { resetAll as resetSubscriptionRefs, snapshotSubscriptions } from './subs
 import { getControllersForTopic } from './subscriptions';
 import { getKnownControllerIds } from './subscriptions';
 import { startSharedTaskRuntime, stopSharedTaskRuntime } from './sharedTaskRuntime.js';
-import { startProviderShareRuntime, stopProviderShareRuntime } from './providerShareRuntime.js';
+const startProviderShareRuntime = (..._a: unknown[]) => {};
+const stopProviderShareRuntime = (..._a: unknown[]) => {};
 import { tapRemoteModelCatalogChange } from './broadcast-tap.js';
 import { handleProviderMetadataSourcePush, invokeProviderMetadataContinuity, invalidateProviderMetadataContinuity, onProviderDirectoryDenied, onProviderMetadataDenied } from './providerMetadataContinuity.js';
 import { retireControlOffRetention } from './controlOffRetention.js';
 import { bumpDeviceAccessGeneration, noteControllerAccessAllowed, syncRemoteControlAccessGeneration } from './remoteControlAccess.js';
-import {
-  isProviderShareRefusal,
-  getReceivedShares,
-  noteProviderShareAccessFailure,
-  PROVIDER_SHARE_UNAVAILABLE_MESSAGE,
-  resolveRemoteAgentTargetWhenReady,
-} from './providerShareGuest.js';
-import { crossRegionInvoke, isCrossRegionProviderShareTarget } from './providerShareCrossRegion.js';
+const getReceivedShares = (..._a: unknown[]): any[] => [];
+const onProviderShareReceivedChanged = (..._a: unknown[]) => () => {};
+const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
+const providerShareAgentDeviceId = (..._a: unknown[]): string => '';
+const captureProviderShareGroupRecovery = (..._a: unknown[]): any => null;
+const providerShareAccessEpoch = (): number => 0;
+const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
+const resetProviderShareGuestForTests = () => {};
+const isProviderShareCredentialConsentSkipped = (..._a: unknown[]): boolean => false;
+const crossRegionInvoke = async (..._a: unknown[]): Promise<any> => ({ ok: false, error: { code: 'REMOVED', message: 'Cross-region share removed' } });
+const isCrossRegionProviderShareTarget = (..._a: unknown[]): boolean => false;
 import { sharedTaskApi } from './sharedTaskApi.js';
 import {
   MobileNotifyDeduper,

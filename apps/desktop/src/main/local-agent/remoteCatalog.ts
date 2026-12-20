@@ -3,7 +3,7 @@ import type { AgentKind } from '@cindy/maker-core';
 import { readDeviceProviderViews } from '../remote-agent/controller/deviceCatalog.js';
 import { remoteBackgroundInvoke } from '../device-link/index.js';
 import { deviceLinkApiFetch } from '../device-link/deviceLinkApi.js';
-import { getReceivedShares } from '../device-link/providerShareGuest.js';
+const getReceivedShares = (..._a: unknown[]): any[] => [];
 import { readDeviceLinkSettings } from '../device-link/settings-store.js';
 import type { DeviceLinkDeviceView } from '../../shared/deviceLinkIpc.js';
 import { t } from '../i18n.js';

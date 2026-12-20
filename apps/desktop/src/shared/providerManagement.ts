@@ -3,7 +3,8 @@ import type {
   ProviderGroupCommandResult,
   ProviderGroupLocalCommand,
 } from './providerGroup';
-import type { ProviderShareCommand, ProviderShareCommandResult } from './providerShare';
+const ProviderShareCommand = (_props: any) => null;
+const ProviderShareCommandResult = (_props: any) => null;
 
 export type ProviderGroupManagementCommand = Extract<
   ProviderGroupLocalCommand,

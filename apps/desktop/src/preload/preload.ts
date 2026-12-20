@@ -53,7 +53,8 @@ import { createChatFolderUpload } from './chatFolderUpload';
 import { DESKTOP_LOCAL, type RemoteDesktopApi } from '../shared/remoteDesktop';
 import { SELF_HOSTED_RELAY_IPC, type SelfHostedRelayApi } from '../shared/selfHostedRelay';
 import { DEVICE_LINK_PUSH } from '../shared/deviceLinkIpc';
-import { PROVIDER_SHARE_IPC, type ProviderShareCommand } from '../shared/providerShare';
+const PROVIDER_SHARE_IPC: any = {};
+type ProviderShareCommand = any;
 import { PROVIDER_GROUP_IPC, type ProviderGroupCommand } from '../shared/providerGroup';
 import {
   VOICE_SPEAKER_FILTER_CHANNELS,
