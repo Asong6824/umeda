@@ -1,7 +1,7 @@
-import { unifiedModelEntries, type UnifiedModelEntry } from '@cindy/model-providers';
-import { isModelVisible } from '@cindy/model-providers/sections';
-import type { AgentKind } from '@cindy/model-providers/types';
-import type { ProviderView } from '@cindy/model-providers/registry';
+import { unifiedModelEntries, type UnifiedModelEntry } from '@umeda/model-providers';
+import { isModelVisible } from '@umeda/model-providers/sections';
+import type { AgentKind } from '@umeda/model-providers/types';
+import type { ProviderView } from '@umeda/model-providers/registry';
 import type { MobileModelMemoryAccessors } from './draftModelMemory';
 
 export interface MobileModelConfiguration {

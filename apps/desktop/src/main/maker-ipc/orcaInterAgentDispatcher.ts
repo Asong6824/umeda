@@ -1,10 +1,10 @@
 import {
   formatAgentMessage,
   formatOrcaCommunicationMessage,
-} from '@cindy/orca-workflow';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT } from '@cindy/maker-core';
+} from '@umeda/orca-workflow';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT } from '@umeda/maker-core';
 import { restoreAutoReviewUserIntent, type AutoReviewHistoryMessage } from './autoReviewUserIntent.js';
-import type { AgentKind, SessionSendOptions, SessionSendResult, UserMessage } from '@cindy/maker-core';
+import type { AgentKind, SessionSendOptions, SessionSendResult, UserMessage } from '@umeda/maker-core';
 
 import type {
   AgentInputCreateOpts,

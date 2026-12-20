@@ -1,13 +1,13 @@
-import { fastModeToStorage } from '@cindy/maker-shared';
-import { extractToolResultDiagnostics, sanitizeToolResultDiagnostics } from '@cindy/maker-shared/tool-result-compaction';
+import { fastModeToStorage } from '@umeda/maker-shared';
+import { extractToolResultDiagnostics, sanitizeToolResultDiagnostics } from '@umeda/maker-shared/tool-result-compaction';
 import { runSessionImportTransaction } from '../worker/opHandlers/sessionImportTx.js';
 import { runTaskTagsTransaction } from '../worker/opHandlers/taskTagsTx.js';
-import { runWorkReplica } from '@cindy/maker-shared/work-replication';
-import { runWorkStore } from '@cindy/maker-shared/work-store';
+import { runWorkReplica } from '@umeda/maker-shared/work-replication';
+import { runWorkStore } from '@umeda/maker-shared/work-store';
 import { runWorkManagementTransaction } from '../worker/opHandlers/workManagementTx.js';
 import { recordMediaSpend } from '../worker/opHandlers/mediaSpendTx.js';
 import { recordPiUsage } from '../worker/opHandlers/piUsageTx.js';
-import { createAutoReviewIntentProjection } from '@cindy/maker-shared/auto-review-intent';
+import { createAutoReviewIntentProjection } from '@umeda/maker-shared/auto-review-intent';
 import { batchAutoReviewProjection, readAutoReviewProjection } from '../autoReviewProjection.js';
 import { CLOSE_SHARED_TASKS_FOR_SESSION_SQL } from '../sharedTaskClosureSql.js';
 import fs from 'node:fs';

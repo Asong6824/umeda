@@ -8,9 +8,9 @@ const h = vi.hoisted(() => ({
 }));
 
 
-vi.mock('@cindy/model-providers', async (importOriginal) => ({
-  findCatalogModel: (await importOriginal<typeof import('@cindy/model-providers')>()).findCatalogModel,
-  connectedProvidersForAgent: (await importOriginal<typeof import('@cindy/model-providers')>()).connectedProvidersForAgent,
+vi.mock('@umeda/model-providers', async (importOriginal) => ({
+  findCatalogModel: (await importOriginal<typeof import('@umeda/model-providers')>()).findCatalogModel,
+  connectedProvidersForAgent: (await importOriginal<typeof import('@umeda/model-providers')>()).connectedProvidersForAgent,
   effectiveSourceIdForModel: h.effectiveSourceIdForModel,
   getModel: vi.fn(() => null),
   isExclusiveXaiModelId: (model: string | null | undefined) =>

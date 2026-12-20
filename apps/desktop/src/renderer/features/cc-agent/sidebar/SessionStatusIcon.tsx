@@ -25,7 +25,7 @@ import type { Session } from '@/lib/ccAgent.types';
 import { isOrcaLeadSession } from '@/lib/orcaSessionIdentity';
 import { useComposerDraftPresence } from '@/hooks/useComposerDraftPresence';
 import { useSessionPausedQueue } from '@/hooks/useSessionPausedQueue';
-import { useGhostSessionBusy } from '@/cindy-brain/ghostSessionActivityStore';
+import { useGhostSessionBusy } from '@/umeda-brain/ghostSessionActivityStore';
 import { useSessionAttentionKind } from '@/lib/sessionAttentionStore';
 import {
   mergeOrcaLeadAttentionKind,

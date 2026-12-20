@@ -9,7 +9,7 @@ import {
   type ProviderPreset,
   type ProviderRuntimeModelConfig,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export type SpeechService = 'minimax' | 'elevenlabs' | 'openai' | 'bailian';
 

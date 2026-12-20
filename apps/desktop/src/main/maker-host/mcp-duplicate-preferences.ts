@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { app } from 'electron';
-import { workspaceSettingsFiles } from '@cindy/maker-core';
+import { workspaceSettingsFiles } from '@umeda/maker-core';
 import { activeOwnerScopeKey, ownerScopedUserDataPath } from '../appSessionState.js';
 import { createLogger } from '../logger.js';
 import { readCustomMcpToken } from '../secrets/providerSecretStore.js';

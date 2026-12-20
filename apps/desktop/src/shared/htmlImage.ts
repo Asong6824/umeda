@@ -52,8 +52,10 @@ function isSafeHtmlImageSrc(src: string): boolean {
   return (
     SAFE_HTML_IMAGE_SRC_RE.test(src) ||
     src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
     src.startsWith('cindy-media://') ||
     src.startsWith('xdt-file://') ||
+    src.startsWith('umeda-remote-media://') ||
     src.startsWith('cindy-remote-media://')
   );
 }

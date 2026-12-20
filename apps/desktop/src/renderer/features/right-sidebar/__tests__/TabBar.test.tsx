@@ -13,7 +13,7 @@ const render = (ui: ReactElement, options?: RenderOptions) =>
 // react-i18next 走 key 透传(仓库同款,见 RightSidebarShell.test.ts):label 直接是 i18n key。
 // 「+」菜单的插件分组:声明面板 / mainView 的已启用插件。无桥环境下用桩供数据。
 const installedGhostsMock = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => installedGhostsMock.list,
   readInstalledGhostsSnapshot: () => installedGhostsMock.list,
 }));

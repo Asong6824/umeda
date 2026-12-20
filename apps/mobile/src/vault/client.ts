@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import { VaultClient, type VaultFile, type VaultInfo } from '@cindy/device-link';
+import { VaultClient, type VaultFile, type VaultInfo } from '@umeda/device-link';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { vaultStorageScope } from './scope';

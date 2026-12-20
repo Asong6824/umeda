@@ -9,7 +9,7 @@
  * - 主人关掉某伙伴的系统技能「跟进」时，它既不跟自己开的任务，也不当总调度（同暂停处理）。
  */
 
-import type { RoutineRun } from '@cindy/maker-scheduler';
+import type { RoutineRun } from '@umeda/maker-scheduler';
 import { HOST_SESSIONS_SOURCE_ID, type WatchedSession } from '../../shared/botAutonomy.js';
 import { readBotSystemSkillsOff, type BotSystemSkillId } from '../../shared/botSystemSkills.js';
 import { isPendingForFallback } from './events.js';

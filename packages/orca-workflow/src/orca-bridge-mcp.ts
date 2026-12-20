@@ -7,7 +7,7 @@ import {
   ORCA_NESTED_REPORT_ERROR_CODE,
   ORCA_NESTED_REPORT_ERROR_MESSAGE,
   toSessionDispatchOutcome,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   AgentEvent,
   AgentKind,
@@ -17,12 +17,12 @@ import type {
   McpProviderContext,
   Session,
   SessionDispatchOutcome,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   isProductTurnDoneEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
-import { promptSafeSourceName } from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/turn-continuation';
+import { promptSafeSourceName } from '@umeda/maker-shared/message-source';
 
 const MAX_CAPTURED_TEXT = 64 * 1024;
 

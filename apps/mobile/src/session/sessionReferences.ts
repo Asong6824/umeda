@@ -1,7 +1,7 @@
 import {
   DL_HISTORY_MESSAGES_CHANNEL,
   DL_SESSION_REFERENCE_CAPABILITY_CHANNEL,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
 import {
   createSessionLinkPattern,
@@ -9,12 +9,12 @@ import {
   resolveSessionLinkDeviceId,
   trimSessionLinkMatch,
 } from '@/session/sessionLinks';
-import { isSyntheticTriggerText } from '@cindy/maker-shared/synthetic-trigger';
+import { isSyntheticTriggerText } from '@umeda/maker-shared/synthetic-trigger';
 import {
   agentInputMessageReferenceKey,
   collectInlineMessageReferenceKeys,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 
 export const MAX_MOBILE_SESSION_REFERENCES = 8;
 export const MAX_MOBILE_REFERENCE_MESSAGES = 20;

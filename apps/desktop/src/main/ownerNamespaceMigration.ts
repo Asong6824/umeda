@@ -16,8 +16,8 @@ import {
   NO_LEGACY_GHOST_RECOVERY,
   type LegacyGhostRecoveryStatus,
 } from '../shared/legacyGhostRecovery.js';
-import { readLegacyGhostApprovalProjection } from './cindy-brain/GhostManager.js';
-import { withGhostInstallLock } from './cindy-brain/ghostInstallLock.js';
+import { readLegacyGhostApprovalProjection } from './umeda-brain/GhostManager.js';
+import { withGhostInstallLock } from './umeda-brain/ghostInstallLock.js';
 import {
   GHOST_MANIFEST_MAX_BYTES,
   readBoundedFileNoFollow,
@@ -38,7 +38,7 @@ const LEGACY_PATHS = [
   'dialogues',
   'learn',
   'maker-memory',
-  'cindy-brain',
+  'umeda-brain',
   'brain',
   'builtin-tools-settings.json',
   'slack-hook.json',
@@ -782,7 +782,7 @@ function hasBlockingProvisioningStateSync(legacyRoot: string, targetRoot: string
 }
 
 function sharedLegacyGhostRootDirs(userDataDir: string): string[] {
-  return [path.join(userDataDir, 'cindy-brain'), path.join(userDataDir, 'brain')];
+  return [path.join(userDataDir, 'umeda-brain'), path.join(userDataDir, 'brain')];
 }
 
 function ownerScopedLegacyGhostRootDir(userDataDir: string, ownerKey: string): string {
@@ -821,7 +821,7 @@ export function listLegacyOwnerProjectionRoots(userDataDir: string): string[] {
     }
     roots.push(
       path.join(ownerRoot, 'brain'),
-      path.join(ownerRoot, 'cindy-brain'),
+      path.join(ownerRoot, 'umeda-brain'),
       path.join(ownerRoot, 'ghost-install-state'),
     );
   }
@@ -1004,7 +1004,7 @@ export function listLegacyGhostTombstoneRoots(
   userDataDir = app.getPath('userData'),
 ): string[] {
   const ownerKey = dataOwnerStorageKey(ownerId);
-  const targetRoot = path.join(userDataDir, 'owners', ownerKey, 'cindy-brain');
+  const targetRoot = path.join(userDataDir, 'owners', ownerKey, 'umeda-brain');
   const sharedDiscovery = scanLegacyGhostDirsInRoots(sharedLegacyGhostRootDirs(userDataDir));
   const scopedDiscovery = scanLegacyGhostDirsInRoots([
     ownerScopedLegacyGhostRootDir(userDataDir, ownerKey),
@@ -1100,7 +1100,7 @@ export function getLegacyGhostRecoveryStatus(
   const scopedDiscovery = scanLegacyGhostDirsInRoots([
     ownerScopedLegacyGhostRootDir(root, ownerKey),
   ]);
-  const targetRoot = path.join(root, 'owners', ownerKey, 'cindy-brain');
+  const targetRoot = path.join(root, 'owners', ownerKey, 'umeda-brain');
   const sharedLegacyGhosts = sharedDiscovery.ghosts;
   const scopedLegacyGhosts = scopedDiscovery.ghosts;
   const legacyGhosts = options.rejectReservedIds
@@ -1315,7 +1315,7 @@ export async function recoverLegacyGhostPlugins(
   // owner claim when an unrelated installed plugin has a corrupt ghost.json
   // (e.g. leftover FIFO after a sync conflict).  Pattern from
   // getLegacyGhostRecoveryStatusForActiveSession (checklist item 6.5a).
-  const targetRoot = path.join(userDataDir, 'owners', ownerKey, 'cindy-brain');
+  const targetRoot = path.join(userDataDir, 'owners', ownerKey, 'umeda-brain');
   const earlyRecoveryMarkerRead = readLegacyGhostRecoveryMarkerSync(
     userDataDir,
     ownerKey,

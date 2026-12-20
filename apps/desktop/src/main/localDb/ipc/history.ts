@@ -6,7 +6,7 @@
  */
 import { ipcMain } from 'electron';
 import { eq } from 'drizzle-orm';
-import { DL_HISTORY_MESSAGES_CHANNEL } from '@cindy/device-link';
+import { DL_HISTORY_MESSAGES_CHANNEL } from '@umeda/device-link';
 
 import {
   getMessagesForHistory,
@@ -20,7 +20,7 @@ import { getDbClient } from '../client/current';
 import { sessions } from '../schema';
 import { readLatestSessionTerminal, type SessionTerminalHint } from '../sessionTerminal';
 import { requireObject, requireString, throwIpcError } from '../../utils/ipcValidate';
-import { redactSensitiveTextDeep } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveTextDeep } from '@umeda/maker-shared/error-redaction';
 
 const VALID_AGENT_KINDS: readonly HistoryAgentKind[] = ['cc', 'codex', 'pi', 'antigravity'];
 const VALID_ORDERS: readonly HistoryOrder[] = ['asc', 'desc'];

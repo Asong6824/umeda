@@ -1,7 +1,7 @@
 // 浏览器自动化 desktop host(L3)。维护者指南(架构 + 踩坑 + 上游同步):
 // packages/browser-control-runtime/upstream/MAINTAINING.md
 //
-// Keep this import FIRST (above @cindy/browser-control-runtime): it sets
+// Keep this import FIRST (above @umeda/browser-control-runtime): it sets
 // XDT_BROWSER_RUNTIME_DIR before the runtime import below reads it into its eager
 // CONFIG_DIR const (see browser-runtime-env.ts). No import-order autofix is
 // configured, so this position is stable.
@@ -15,9 +15,9 @@ import {
   setBrowserControlRuntimeConfig,
   type BrowserProxyRoute,
   type BrowserControlRuntime,
-} from '@cindy/browser-control-runtime';
+} from '@umeda/browser-control-runtime';
 
-import type { BrowserMcpDeps } from '@cindy/mcps';
+import type { BrowserMcpDeps } from '@umeda/mcps';
 
 import { createLogger } from '../logger.js';
 import { genericOAuthSecretIo } from '../secrets/providerSecretStore.js';
@@ -355,7 +355,7 @@ const initialKind = readBrowserBackendSettings().kind;
  * serialized.
  *
  * The controller implements `BrowserControlRuntime` (its `.call` matches the
- * contract verbatim) so @cindy/mcps consumes it as the runtime with no adapter.
+ * contract verbatim) so @umeda/mcps consumes it as the runtime with no adapter.
  */
 /**
  * Page-control provider for the user's own browser: the browserExtension plugin
@@ -606,7 +606,7 @@ export function getBrowserMcpDeps(): {
     saveUserRecipe: (input) => writeUserRecipe(input),
     // Controller implements `BrowserControlRuntime` — the MCP tool layer never sees
     // the backend split. Swapping the active backend (Phase 5) is invisible from
-    // @cindy/mcps' perspective.
+    // @umeda/mcps' perspective.
     getRuntime: () => backendController,
     resolveProfile: (profile) => resolveBackendProfile(backendController.kind, profile, () =>
       activeManagedProfileName(readBrowserBackendSettings().useRealProfile)),

@@ -17,8 +17,8 @@
  *   120 字符的合法伙伴 id 拼出超过 128 字符的规则 id、永远没有内置规则。
  * - tier：unit（真实引擎 + 内存 load/save；状态表 IO 为内存 fake；时间由 now() 推进）。
  */
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
-import { RoutineEngine, type RoutineEngineDeps, type RoutineState } from '@cindy/maker-scheduler';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
+import { RoutineEngine, type RoutineEngineDeps, type RoutineState } from '@umeda/maker-scheduler';
 import type { AutonomyEngine } from '../runtime.js';
 import { describe, expect, it, vi } from 'vitest';
 

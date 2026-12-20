@@ -2,7 +2,7 @@ import {
   appendProviderRequestPath, isLoopbackProviderUrl, providerProtocolCandidates,
   providerModelRecord, providerPresetModelRecord,
   type PiModelApi, type ProviderProtocolCandidate, type ProviderModelRecord,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type { ProviderConnectionProbeSpec, ProviderConnectionTestResult, ProtocolProbeDecision } from '../../shared/providerConnectionTest.js';
 import { classifyProviderError } from '../../shared/providerErrors.js';
 import { invocationModelRecord, probePiProvider, readBoundedResponseText } from './pi-provider-transport.js';

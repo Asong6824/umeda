@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Session, SessionMeta } from '@cindy/maker-core';
+import type { Session, SessionMeta } from '@umeda/maker-core';
 
 import { restoreSessionForGoal, type RestoreGoalSessionDeps } from '../sessionRestore';
 

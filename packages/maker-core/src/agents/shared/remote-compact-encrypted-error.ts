@@ -12,4 +12,4 @@
 export {
   REMOTE_COMPACT_ENCRYPTED_CONTENT_REASON,
   isRemoteCompactEncryptedContentError,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';

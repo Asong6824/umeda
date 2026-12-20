@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { parseRemoteCredentialRequest } from '@cindy/device-link';
+import { parseRemoteCredentialRequest } from '@umeda/device-link';
 import {
   credentialSigningIdentity,
   credentialSigningArguments,
@@ -51,7 +51,7 @@ async function resolveBinary(): Promise<string> {
     const binary = path.join(directory, binaryName);
     try {
       await fs.access(binary);
-      await fs.access(path.join(directory, 'CindyRemoteCredentials_CindyRemoteCredentials.bundle'));
+      await fs.access(path.join(directory, 'UmedaRemoteCredentials_UmedaRemoteCredentials.bundle'));
       await exec('/usr/bin/codesign', credentialVerificationArguments(binary, signingIdentity));
       return binary;
     } catch {
@@ -100,8 +100,8 @@ async function resolveBinary(): Promise<string> {
       const outputDirectory = location.stdout.trim();
       await fs.copyFile(path.join(outputDirectory, binaryName), temporary);
       await fs.cp(
-        path.join(outputDirectory, 'CindyRemoteCredentials_CindyRemoteCredentials.bundle'),
-        path.join(directory, 'CindyRemoteCredentials_CindyRemoteCredentials.bundle'),
+        path.join(outputDirectory, 'UmedaRemoteCredentials_UmedaRemoteCredentials.bundle'),
+        path.join(directory, 'UmedaRemoteCredentials_UmedaRemoteCredentials.bundle'),
         { recursive: true },
       );
       await fs.chmod(temporary, 0o755);

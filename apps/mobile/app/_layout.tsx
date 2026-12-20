@@ -82,7 +82,7 @@ import {
   useStartupOtaGate,
 } from '@/update/useStartupOtaGate';
 import { useUpdateChannelGate } from '@/update/useUpdateChannelGate';
-import type { UpdateChannel } from '@cindy/maker-shared/update-channel';
+import type { UpdateChannel } from '@umeda/maker-shared/update-channel';
 import { useStartupEndpointGate } from '@/config/useStartupEndpointGate';
 import { IS_OTA_SELFHOST } from '@/config/env';
 import { hasLiveNewSessionCreation } from '@/session/newSessionCreation';

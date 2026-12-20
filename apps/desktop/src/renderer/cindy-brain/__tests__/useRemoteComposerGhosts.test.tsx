@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRemoteComposerGhosts } from '../useRemoteComposerGhosts';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
-import { sharedTaskHostPeer } from '@cindy/device-link';
+import { sharedTaskHostPeer } from '@umeda/device-link';
 
 const invoke = vi.fn();
 // The hook installs one module-level push listener for the cache's lifetime.

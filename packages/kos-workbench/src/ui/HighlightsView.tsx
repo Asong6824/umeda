@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { collectHighlights, type HighlightCollection, type HighlightItem } from '../cards/highlights';
 import { t } from '../messages';

@@ -17,7 +17,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const installedGhostsMock = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => installedGhostsMock.list,
   readInstalledGhostsSnapshot: () => installedGhostsMock.list,
 }));

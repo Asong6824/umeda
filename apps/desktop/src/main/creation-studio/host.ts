@@ -1,5 +1,5 @@
-import type { CreationRequest } from '@cindy/maker-shared/creation-studio';
-import type { CreationStudioCallback } from '@cindy/mcps';
+import type { CreationRequest } from '@umeda/maker-shared/creation-studio';
+import type { CreationStudioCallback } from '@umeda/mcps';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState';
 import { getDbClient, tryGetDbClient } from '../localDb/client/current';
 import { executeCreationStudioRequest } from './service';

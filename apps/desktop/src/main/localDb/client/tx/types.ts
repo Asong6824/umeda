@@ -1,4 +1,4 @@
-import type { TaskTagRequest, TaskTagResult } from '@cindy/maker-shared';
+import type { TaskTagRequest, TaskTagResult } from '@umeda/maker-shared';
 import type { ChatCacheTransaction, ChatCacheResult } from '../../worker/opHandlers/chatCacheTx.js';
 
 export type DbTxName =
@@ -1387,8 +1387,8 @@ export interface MediaSpendArgs {
 }
 
 export type DbTxArgsByName = {
-  'umedaWork.replica': import('@cindy/maker-shared/work-replication').WorkReplicaRequest;
-  'umedaWork.execute': import('@cindy/maker-shared/work-management').WorkManagementTransaction;
+  'umedaWork.replica': import('@umeda/maker-shared/work-replication').WorkReplicaRequest;
+  'umedaWork.execute': import('@umeda/maker-shared/work-management').WorkManagementTransaction;
   'usage.recordMediaSpend': MediaSpendArgs;
   'usage.recordPiUsage': import('../../worker/opHandlers/piUsageTx.js').PiUsageWrite[];
   'authorization.readProjection': { sessionId: string; leadId: string };

@@ -29,7 +29,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ReactNode } from 'react';
-import type { SchedulerEvent } from '@cindy/maker-scheduler';
+import type { SchedulerEvent } from '@umeda/maker-scheduler';
 import { createPortal } from 'react-dom';
 import {
   Archive,
@@ -46,8 +46,8 @@ import {
 } from 'lucide-react';
 import { useNavigate, useMatch, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { projectDraftSessionTitle } from '@cindy/maker-shared/session-title';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { projectDraftSessionTitle } from '@umeda/maker-shared/session-title';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 
 import { cn } from '@/lib/utils';
 import { provisionalDraftTaskId, subscribeProvisionalDraftTask } from './provisionalDraftTask';
@@ -80,7 +80,7 @@ import { useActiveMainView } from '@/hooks/useActiveMainView';
 import { NavigationCountBadge } from '@/components/sidebar/NavigationCountBadge';
 import { useViewedBotSessionId } from '@/features/bots/useViewedBotSessionId';
 import { sharedTaskErrorKey } from '@/features/device-link/sharedTaskCompatibility';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { stripTrailingPathSeparators } from '../../../shared/pathText';
 import {
   SessionAttentionUrgencyProvider,
@@ -168,7 +168,7 @@ import { sessionActivityMs } from './lib/dateSessionGrouping';
 import { matchesSidebarSessionStatus } from './lib/sidebarSessionStatusFilter';
 import { observeSidebarTaskChanges } from './lib/sidebarTaskObserver';
 import { sortProjectsForSidebar, sortSessionsForSidebar } from './lib/sidebarProjectSorting';
-import { resolveDisplayedProjectOrder } from '@cindy/maker-shared/project-order-sync';
+import { resolveDisplayedProjectOrder } from '@umeda/maker-shared/project-order-sync';
 import {
   controllerManualOrderForDevice,
   projectOrderWriteScopeForSelection,

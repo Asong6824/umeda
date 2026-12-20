@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { useGhostMainViews } from '@/cindy-brain/ghostMainViews';
-import { GhostPanelError, GhostWebviewBody } from '@/cindy-brain/ghostPanelBody';
-import { useGhostRuntimeState } from '@/cindy-brain/runtimeStates';
+import { useGhostMainViews } from '@/umeda-brain/ghostMainViews';
+import { GhostPanelError, GhostWebviewBody } from '@/umeda-brain/ghostPanelBody';
+import { useGhostRuntimeState } from '@/umeda-brain/runtimeStates';
 import {
   CONTENT_HEADER_HEIGHT_PX,
   useIsContentHeaderHidden,

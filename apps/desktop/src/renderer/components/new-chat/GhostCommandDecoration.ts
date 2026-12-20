@@ -29,7 +29,7 @@ import {
   findGhostByCommandIncludingDisabled,
   ghostCommandTokenLength,
   parseGhostCommandToken,
-} from '@/cindy-brain/ghostCommand';
+} from '@/umeda-brain/ghostCommand';
 import type { GhostCommandSource } from '../../../shared/ghostComposer';
 import { listGhostsByCommand } from '../../../shared/pluginIdentity';
 

@@ -27,7 +27,7 @@
  */
 
 import type { TFunction } from 'i18next';
-import type { CommandIntentAction } from '@cindy/maker-shared';
+import type { CommandIntentAction } from '@umeda/maker-shared';
 
 import { INTENT_ROW_VERB_KEY } from '../../../shared/agentActionVerbKeys';
 

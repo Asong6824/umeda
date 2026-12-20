@@ -1,5 +1,5 @@
 import { net } from 'electron';
-import type { PiBinaryUpdateFailureStage } from '@cindy/maker-core';
+import type { PiBinaryUpdateFailureStage } from '@umeda/maker-core';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';

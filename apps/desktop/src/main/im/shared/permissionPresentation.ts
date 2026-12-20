@@ -1,10 +1,10 @@
-import type { InteractionDecision } from '@cindy/maker-core';
-import type { InteractiveCardSpec } from '@cindy/im';
+import type { InteractionDecision } from '@umeda/maker-core';
+import type { InteractiveCardSpec } from '@umeda/im';
 import {
   isExpiredPermissionDecision,
   type SharedPermission,
 } from '../../maker-ipc/sharedPermission';
-import { hasSessionPermissionUpdates } from '@cindy/maker-core';
+import { hasSessionPermissionUpdates } from '@umeda/maker-core';
 import { forgetSharedPending, registerPendingExternal } from './pendingInteractions';
 import type { SessionPermissionRequest } from './interactionCardModel';
 

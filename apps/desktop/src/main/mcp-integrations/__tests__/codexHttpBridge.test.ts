@@ -2,10 +2,10 @@ import { registerAppServer, clearAppServerConfigs } from '../../mcp-apps/runtime
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { createXdtHelperMcpServer, getLiziMcpSessionContext } from '@cindy/mcps';
+import { createXdtHelperMcpServer, getLiziMcpSessionContext } from '@umeda/mcps';
 
-import type { Logger } from '@cindy/maker-core';
-import { withToolCallAuthority } from '../../../../../../packages/lizi-mcps/src/tool-call-authority.js';
+import type { Logger } from '@umeda/maker-core';
+import { withToolCallAuthority } from '../../../../../../packages/umeda-mcps/src/tool-call-authority.js';
 import { admitTaskAction, assertTaskActionCurrent, createTaskActionAuthorizer, hasTaskActionAuthorization } from '../../maker-ipc/taskActionAuthorization.js';
 import {
   computeRemoteMcpFingerprint,
@@ -92,16 +92,16 @@ async function readAllRpcResponses(resp: Response): Promise<unknown[]> {
 describe('remote injection shared pure functions (R4 P3)', () => {
   // 这两个函数是 CC 注入 / Codex ensure / Codex drift 三条路径的唯一真源,
   // 间接测试出错时定位困难 — 这里直接锁 gate 组合与指纹敏感性。
-  const AVAILABLE = ['cindy_orca', 'orca_worker_bridge', 'cindy_memory', 'cindy_ssh'];
+  const AVAILABLE = ['cindy_orca', 'orca_worker_bridge', 'umeda_memory', 'umeda_ssh'];
 
   it('selectRemoteInjectableServerNames: gate 组合与白名单过滤', () => {
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: true, memoryEnabled: true }))
-      .toEqual(['cindy_orca', 'orca_worker_bridge', 'cindy_memory']);
+      .toEqual(['cindy_orca', 'orca_worker_bridge', 'umeda_memory']);
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: true, memoryEnabled: false }))
       .toEqual(['cindy_orca', 'orca_worker_bridge']);
     // collab 关 + memory 开 → 只出 cindy_memory。
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: false, memoryEnabled: true }))
-      .toEqual(['cindy_memory']);
+      .toEqual(['umeda_memory']);
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: false, memoryEnabled: false }))
       .toEqual([]);
     // cindy_ssh 等非白名单 server 任何 gate 组合下都不可选(上面四例已隐含,
@@ -110,7 +110,7 @@ describe('remote injection shared pure functions (R4 P3)', () => {
       for (const memoryEnabled of [true, false]) {
         expect(
           selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled, memoryEnabled }),
-        ).not.toContain('cindy_ssh');
+        ).not.toContain('umeda_ssh');
       }
     }
     // memory 开但 bridge 没挂 cindy_memory → 不凭空注入。
@@ -121,23 +121,23 @@ describe('remote injection shared pure functions (R4 P3)', () => {
 
   it('computeRemoteMcpFingerprint: 对 serverNames 顺序不敏感, 对集合/成分敏感', () => {
     const base = { token: 'tok', bridgeInstanceId: 'b1', remotePort: 47921 };
-    const fp = computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_orca', 'cindy_memory'] });
+    const fp = computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_orca', 'umeda_memory'] });
     expect(fp).toMatch(/^[0-9a-f]{12}$/);
     // 顺序不敏感 — 调用方无需预排序。
-    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_memory', 'cindy_orca'] })).toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['umeda_memory', 'cindy_orca'] })).toBe(fp);
     // 集合敏感 — memory 开关翻转必须构成新代际。
     expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_orca'] })).not.toBe(fp);
     // 其余成分敏感 — token 轮换 / bridge 换代 / 端口重绑都构成新代际。
-    expect(computeRemoteMcpFingerprint({ ...base, token: 'tok2', serverNames: ['cindy_orca', 'cindy_memory'] })).not.toBe(fp);
-    expect(computeRemoteMcpFingerprint({ ...base, bridgeInstanceId: 'b2', serverNames: ['cindy_orca', 'cindy_memory'] })).not.toBe(fp);
-    expect(computeRemoteMcpFingerprint({ ...base, remotePort: 47922, serverNames: ['cindy_orca', 'cindy_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, token: 'tok2', serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, bridgeInstanceId: 'b2', serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, remotePort: 47922, serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
     expect(computeRemoteMcpFingerprint({
       ...base,
-      serverNames: ['cindy_orca', 'cindy_memory'],
+      serverNames: ['cindy_orca', 'umeda_memory'],
       sessionInstanceId: 'instance-1',
     })).not.toBe(computeRemoteMcpFingerprint({
       ...base,
-      serverNames: ['cindy_orca', 'cindy_memory'],
+      serverNames: ['cindy_orca', 'umeda_memory'],
       sessionInstanceId: 'instance-2',
     }));
   });
@@ -179,7 +179,7 @@ describe('codexHttpBridge', () => {
       confirm: async () => false,
     });
     const creator = await admitTaskAction({
-      sessionId: 'bridge-creator', server: 'cindy_helper', tool: 'send_to_session', args: {},
+      sessionId: 'bridge-creator', server: 'umeda_helper', tool: 'send_to_session', args: {},
     }, {
       key: 'creator-input', ownerInput: true, delegated: false,
       assertCurrent: async () => {
@@ -192,7 +192,7 @@ describe('codexHttpBridge', () => {
         const server = createTestServer();
         server.tool('send_to_session', {}, async () => withToolCallAuthority(authorize, {
           sessionId: getLiziMcpSessionContext()?.sessionId,
-          server: 'cindy_helper', tool: 'send_to_session', args: {},
+          server: 'umeda_helper', tool: 'send_to_session', args: {},
         }, async () => {
           await assertTaskActionCurrent();
           return { content: [{ type: 'text' as const, text: hasTaskActionAuthorization()
@@ -211,7 +211,7 @@ describe('codexHttpBridge', () => {
       'content-type': 'application/json',
     };
     let id = 0;
-    const request = (method: string, params: unknown) => fetch(current.url('cindy_helper'), {
+    const request = (method: string, params: unknown) => fetch(current.url('umeda_helper'), {
       method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
     });
     const initialized = await request('initialize', {
@@ -242,11 +242,11 @@ describe('codexHttpBridge', () => {
         }] }));
         return server;
       } },
-      pluginIdByServerName: { cindy_helper: 'cindy_helper' },
+      pluginIdByServerName: { cindy_helper: 'umeda_helper' },
       logger: noopLogger(),
     });
     const current = bridge;
-    const url = withMcpRouteIdentity(current.url('cindy_helper'), { sessionInstanceId: 'starting-instance' });
+    const url = withMcpRouteIdentity(current.url('umeda_helper'), { sessionInstanceId: 'starting-instance' });
     const headers: Record<string, string> = {
       authorization: `Bearer ${current.token}`, accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
@@ -308,7 +308,7 @@ describe('codexHttpBridge', () => {
       vendorOptions: { [CODEX_ALLOWED_BUILTIN_PLUGIN_IDS_KEY]: allowed },
     };
     if (agentKind === 'claude-code') current.registerSessionCtx(ctx.sessionId, ctx);
-    const url = withMcpRouteIdentity(current.url('cindy_helper'), {
+    const url = withMcpRouteIdentity(current.url('umeda_helper'), {
       sessionInstanceId: ctx.sessionInstanceId,
       ...(agentKind === 'claude-code' ? { sessionId: ctx.sessionId } : {}),
     });
@@ -432,7 +432,7 @@ describe('codexHttpBridge', () => {
     await remoteResp.text();
     // cindy_memory 属远端白名单 (Maker Memory 经 bridge 回本机 store) — scoped
     // token 放行;其余 in-process server (cindy_test 代表) 仍 403。
-    const remoteMemory = await postInit('cindy_memory', 'remote-persistent-token');
+    const remoteMemory = await postInit('umeda_memory', 'remote-persistent-token');
     expect(remoteMemory.status).toBe(200);
     await remoteMemory.text();
     const remoteNonCollab = await postInit('cindy_test', 'remote-persistent-token');

@@ -5,7 +5,7 @@
  */
 
 import { resolveSystemLocale, type SupportedLocale } from '../shared/locale.js';
-import { APP_DISPLAY_NAME, appDisplayText } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME, appDisplayText } from '@umeda/maker-shared/branding';
 import { DEEP_LINK_URL_PREFIX } from '../shared/deepLinkSchemes';
 import { LOGIN_CALLBACK_CHIBI } from './assets/loginCallbackAssets';
 
@@ -283,7 +283,7 @@ interface GhostOAuthResultCopy {
 }
 
 /**
- * Ghost(意识)OAuth 回调页文案。生产(cindy-brain/ghostOauthFlow)与 preview
+ * Ghost(意识)OAuth 回调页文案。生产(umeda-brain/ghostOauthFlow)与 preview
  * 脚本共用这一份表——callback copy builder 生产/preview 合一(PR0b-callback),
  * 防止两处各维护一份翻译产生漂移。
  */

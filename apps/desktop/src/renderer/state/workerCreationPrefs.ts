@@ -4,7 +4,7 @@ import {
   DEFAULT_ORCA_WORKER_AGENT,
   DEFAULT_ORCA_WORKER_EFFORT,
   DEFAULT_ORCA_WORKER_MODELS,
-} from '@cindy/maker-shared/orca-team';
+} from '@umeda/maker-shared/orca-team';
 
 import {
   DEFAULT_ORCA_WORKER_PERMISSION_MODE,
@@ -42,7 +42,7 @@ export interface WorkerCreationPrefs {
   modelSelectionByHost?: Record<string, WorkerModelSelection>;
 }
 
-// 首次默认值与手机端共用(@cindy/maker-shared/orca-team)。
+// 首次默认值与手机端共用(@umeda/maker-shared/orca-team)。
 export const DEFAULT_WORKER_CREATION_PREFS: WorkerCreationPrefs = {
   lastAgent: DEFAULT_ORCA_WORKER_AGENT,
   codex: { model: DEFAULT_ORCA_WORKER_MODELS.codex, effort: DEFAULT_ORCA_WORKER_EFFORT as Effort, fast: false, providerId: null },

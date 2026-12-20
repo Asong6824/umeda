@@ -9,8 +9,8 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { IMMessageEvent, WecomIM } from '@cindy/im';
-import { encodeWecomGroupLane } from '@cindy/im';
+import type { IMMessageEvent, WecomIM } from '@umeda/im';
+import { encodeWecomGroupLane } from '@umeda/im';
 
 const holder = vi.hoisted(() => ({ drizzle: null as unknown }));
 

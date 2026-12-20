@@ -44,7 +44,7 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, entries: [] },
   server: { middlewareMode: true, hmr: false, ws: false },
   appType: "custom",
-  ssr: { noExternal: ["@cindy/browser-control-runtime", "@jackwener/opencli"] },
+  ssr: { noExternal: ["@umeda/browser-control-runtime", "@jackwener/opencli"] },
   logLevel: "error",
 });
 let page;
@@ -70,7 +70,7 @@ try {
     "/packages/browser-control-runtime/src/runtime.ts",
   );
   const { OpenCliPage } = await vite.ssrLoadModule(
-    "/packages/lizi-mcps/src/browser/opencli-page.ts",
+    "/packages/umeda-mcps/src/browser/opencli-page.ts",
   );
   const runtime = createBrowserControlRuntime({
     config: {
@@ -117,7 +117,7 @@ try {
   await page.click("#save");
   assert.equal(await page.evaluate("window.clicks"), 1);
   const { DEFAULT_UPLOAD_DIR } = await vite.ssrLoadModule('/packages/browser-control-runtime/src/_generated/extension/src/browser/paths.ts');
-  const { withRecipeHost } = await vite.ssrLoadModule('/packages/opencli-vendor/cindy/host.ts');
+  const { withRecipeHost } = await vite.ssrLoadModule('/packages/opencli-vendor/umeda/host.ts');
   await mkdir(DEFAULT_UPLOAD_DIR, { recursive: true });
   const uploadRoot = await mkdtemp(path.join(DEFAULT_UPLOAD_DIR, 'cindy-recipe-verify-'));
   const uploadSource = path.join(scratch, 'fixture.txt');
@@ -173,7 +173,7 @@ try {
     article.html.includes("local article"),
     "Readability sources must be bundled",
   );
-  const { executeAdapter } = await vite.ssrLoadModule('/packages/opencli-vendor/cindy/index.ts');
+  const { executeAdapter } = await vite.ssrLoadModule('/packages/opencli-vendor/umeda/index.ts');
   const read = await executeAdapter('web/read', { url, stdout: true, wait: 0, 'download-images': false }, page);
   assert.ok(read[0].markdown.includes('local article'), 'stdout mode must return markdown to the MCP caller');
   console.log(
@@ -196,8 +196,8 @@ try {
   // Opt-in integration tier: read-only requests against public services. This
   // exercises the shipped JSON through runRecipe and the real browser runtime.
   if (process.argv.includes('--public-recipes')) {
-    const { loadRecipes } = await vite.ssrLoadModule('/packages/lizi-mcps/src/browser/recipe-loader.ts');
-    const { runRecipe } = await vite.ssrLoadModule('/packages/lizi-mcps/src/browser/recipe-runner.ts');
+    const { loadRecipes } = await vite.ssrLoadModule('/packages/umeda-mcps/src/browser/recipe-loader.ts');
+    const { runRecipe } = await vite.ssrLoadModule('/packages/umeda-mcps/src/browser/recipe-runner.ts');
     const recipes = loadRecipes();
     const cases = [
       ['app-store-search', { query: 'notion', country: 'us' }, out => out.results.some(app => /notion/i.test(app.name))],

@@ -1,4 +1,4 @@
-import { buildBotMemoryScopeKey } from '@cindy/maker-core';
+import { buildBotMemoryScopeKey } from '@umeda/maker-core';
 import {
   activeOwnerScopeKey,
   isAppSessionBoundaryPending,

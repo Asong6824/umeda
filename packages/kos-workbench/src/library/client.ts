@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@cindy/device-link';
+import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@umeda/device-link';
 import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageCleanupResult, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
 import type { LibraryRequest } from './rpc';

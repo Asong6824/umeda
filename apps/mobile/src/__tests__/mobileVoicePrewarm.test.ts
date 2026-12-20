@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AsrEvent, AsrProvider, AudioTrace } from '@cindy/voice-input-core';
+import type { AsrEvent, AsrProvider, AudioTrace } from '@umeda/voice-input-core';
 import { ApiError } from '@/api/client';
 
 const prewarmMobileRealtimeAudio = vi.fn();

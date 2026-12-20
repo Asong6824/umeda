@@ -3,7 +3,7 @@ import { buildCachedRenderItems, buildRenderItems } from '@/components/chat/Mess
 import { extractAnchorCardId, extractGhostCardId, extractToolResultMedia } from '@/components/chat/AgentActionRow';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import type { ChatMessage } from '@/lib/makerChatStore';
-import type { GhostCardSnapshot, GhostCardEntry } from '@/cindy-brain/ghostCardStore';
+import type { GhostCardSnapshot, GhostCardEntry } from '@/umeda-brain/ghostCardStore';
 
 beforeEach(() => setDataOwnerGeneration('cache-test'));
 afterEach(() => vi.restoreAllMocks());

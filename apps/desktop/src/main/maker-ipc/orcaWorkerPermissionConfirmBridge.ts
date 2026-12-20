@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
+import type { InteractionDecision, InteractionRequest } from '@umeda/maker-core';
 
 import { MAKER_PUSH } from './channels.js';
 import { HOST_CONFIRM_TIMEOUT_MS } from './hostConfirmTiming.js';

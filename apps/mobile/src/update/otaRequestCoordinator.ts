@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 
-import type { UpdateChannel } from '@cindy/maker-shared/update-channel';
+import type { UpdateChannel } from '@umeda/maker-shared/update-channel';
 
 import { OTA_SERVER_BASE_URL } from '@/config/env';
 import { updateChannelRequestHeaders } from './canaryChannelStore';

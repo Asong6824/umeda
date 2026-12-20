@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SESSION_ACTIVITY_CHANNEL } from '@cindy/device-link';
+import { SESSION_ACTIVITY_CHANNEL } from '@umeda/device-link';
 import { i18n } from '@/i18n';
 import { buildMobileHomePresentation } from '@/session/mobileHome';
 import { remoteSessionStore } from '@/session/remoteSessionStore';

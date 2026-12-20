@@ -1,7 +1,7 @@
-import { sharedTaskHostPeer } from '@cindy/device-link';
-import { sharedTaskGuestPeer } from '@cindy/device-link';
+import { sharedTaskHostPeer } from '@umeda/device-link';
+import { sharedTaskGuestPeer } from '@umeda/device-link';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSharedTaskApi, parseSharedTaskSnapshot, type SharedTaskDetail } from '@cindy/device-link';
+import { createSharedTaskApi, parseSharedTaskSnapshot, type SharedTaskDetail } from '@umeda/device-link';
 import type { SharedTaskJournalEntry } from '../../localDb/sharedTasks.js';
 import { SharedTaskHost, type SharedTaskHostOptions } from '../sharedTaskHost.js';
 import { captureSharedTaskAgentCommand, executeSharedTaskAccountCommand, executeSharedTaskHostCommand } from '../sharedTaskCommands.js';

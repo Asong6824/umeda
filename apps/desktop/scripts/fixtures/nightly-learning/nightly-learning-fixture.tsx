@@ -1,4 +1,4 @@
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 import { mountPage, subscription } from '../../ui-page/harness';
 import { BotRoutines } from '../../../src/renderer/features/bots/BotRoutines';
 import { ConfirmDialogProvider } from '../../../src/renderer/components/ui/confirm-dialog-provider';

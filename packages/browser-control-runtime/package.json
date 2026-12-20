@@ -1,5 +1,5 @@
 {
-  "name": "@cindy/browser-control-runtime",
+  "name": "@umeda/browser-control-runtime",
   "version": "0.0.0",
   "private": true,
   "description": "Neutral browser automation runtime adapter for xdt-maker",

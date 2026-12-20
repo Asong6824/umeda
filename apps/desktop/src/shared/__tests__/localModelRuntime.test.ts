@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUNDLED_CATALOG } from '@cindy/model-providers';
+import { BUNDLED_CATALOG } from '@umeda/model-providers';
 const catalogSpec = BUNDLED_CATALOG.modelRegistry!.localModels!;
 
 import {

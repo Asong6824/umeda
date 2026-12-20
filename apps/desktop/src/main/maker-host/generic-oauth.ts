@@ -1,8 +1,8 @@
 import { resolveCopilotAccountUrl } from './copilot-account-url.js';
 import { issueModelSourceSnapshot, modelSourceRequestSignature } from './model-source-snapshots.js';
 import { collectModelDiscoveryPages } from './model-discovery-pages.js';
-import { providerOAuthContract } from '@cindy/model-providers';
-import { isOpenRouterModelsUrl, type DiscoveredModel } from '@cindy/model-providers';
+import { providerOAuthContract } from '@umeda/model-providers';
+import { isOpenRouterModelsUrl, type DiscoveredModel } from '@umeda/model-providers';
 /**
  * generic-oauth —— 目录 `auth.oauth` 描述符驱动的通用 OAuth Runner。
  *
@@ -24,8 +24,8 @@ import { isOpenRouterModelsUrl, type DiscoveredModel } from '@cindy/model-provid
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
-import type { AgentKind, OAuthProviderDescriptor } from '@cindy/model-providers';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@umeda/maker-shared/branding';
+import type { AgentKind, OAuthProviderDescriptor } from '@umeda/model-providers';
 
 import {
   buildOAuthReturnAction,
@@ -894,4 +894,4 @@ export async function discoverGenericOAuthModels(
 }
 
 
-export { parseModelsListResponse } from "@cindy/model-providers";
+export { parseModelsListResponse } from "@umeda/model-providers";

@@ -2,7 +2,7 @@
  * 失败时按任务实际路由读取定位信息；目录不可读也保留任务名和模型 ID。
  */
 import { eq } from 'drizzle-orm';
-import { actualSourceIdForModel } from '@cindy/model-providers';
+import { actualSourceIdForModel } from '@umeda/model-providers';
 
 import { dbToMakerAgentKind } from '../../../shared/agentKindConversion.js';
 import { getDbClient } from '../../localDb/client/current';

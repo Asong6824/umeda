@@ -20,7 +20,7 @@ import {
   type PluginOauthAction,
   type PluginOauthPhase,
   type PluginOauthRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { OauthBox } from './box.js';
 import { withRemoteOauthContext, type RemoteOauthContext } from './context.js';
 
@@ -39,7 +39,7 @@ export interface OauthTransactionDeps {
   run(action: PluginOauthAction): Promise<boolean> | boolean;
   settingsRequest?(
     peer: string,
-    request: import('@cindy/device-link').PluginSettingsRequest,
+    request: import('@umeda/device-link').PluginSettingsRequest,
   ): Promise<unknown>;
   now?: () => number;
 }

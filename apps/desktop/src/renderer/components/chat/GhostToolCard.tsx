@@ -1,10 +1,10 @@
 import { GhostCardSessionLink } from './GhostCardSessionLink';
-import { ghostCardSessionLinkId } from '@cindy/maker-shared/ghost-card-form';
+import { ghostCardSessionLinkId } from '@umeda/maker-shared/ghost-card-form';
 import { createRoot } from 'react-dom/client';
 import { MediaScrubber } from '@/components/ui/media-scrubber';
 import { GhostMailHistory } from './GhostMailHistory';
 import { GhostCardForm } from './GhostCardForm';
-import { readGhostCardForm, readGhostCardSupersededBy, readMailCard, mailCardStatus, mailSendRemainingFraction, isLegacyMailCard, readGhostCardFormChange, mergeGhostCardFormValues, trackGhostCardFormDelivery, releaseGhostCardFormDelivery, pendingGhostCardFormDelivery, ghostCardLinkOpensDirectly } from '@cindy/maker-shared/ghost-card-form';
+import { readGhostCardForm, readGhostCardSupersededBy, readMailCard, mailCardStatus, mailSendRemainingFraction, isLegacyMailCard, readGhostCardFormChange, mergeGhostCardFormValues, trackGhostCardFormDelivery, releaseGhostCardFormDelivery, pendingGhostCardFormDelivery, ghostCardLinkOpensDirectly } from '@umeda/maker-shared/ghost-card-form';
 import { openMailCard } from '@/features/right-sidebar/lib/mailPreview';
 import sliderCss from '@/components/ui/slider.css?inline';
 /**
@@ -55,18 +55,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { findInstalledGhostByInstanceId } from '../../../shared/pluginIdentity';
 import {
   getGhostCardSnapshot,
   listSpawnCards,
   noteCardMeasuredHeight,
   subscribeGhostCards,
-} from '@/cindy-brain/ghostCardStore';
-import { useGhostCardThemeVars } from '@/cindy-brain/useGhostCardThemeVars';
+} from '@/umeda-brain/ghostCardStore';
+import { useGhostCardThemeVars } from '@/umeda-brain/useGhostCardThemeVars';
 import { alignFrameWithGate } from '@/lib/hiddenAnimationGate';
-import { startGhostCardLiveIndicators } from '@/cindy-brain/ghostCardLive';
-import { fillGhostCardPrStatus, fillGhostCardTaskAutoArchiveHint, readPrStatusSlotKey } from '@/cindy-brain/ghostCardPrStatus';
+import { startGhostCardLiveIndicators } from '@/umeda-brain/ghostCardLive';
+import { fillGhostCardPrStatus, fillGhostCardTaskAutoArchiveHint, readPrStatusSlotKey } from '@/umeda-brain/ghostCardPrStatus';
 import {
   cancelGhostCardTaskAutoArchive,
   getGhostCardTaskAutoArchiveState,
@@ -75,13 +75,13 @@ import {
   onGhostCardTaskAutoArchiveChange,
   requestGhostCardTaskArchive,
   setGhostCardTaskAutoArchiveArmed,
-} from '@/cindy-brain/ghostCardTaskArchive';
-import { fillGhostCardIcons } from '@/cindy-brain/ghostCardIcons';
+} from '@/umeda-brain/ghostCardTaskArchive';
+import { fillGhostCardIcons } from '@/umeda-brain/ghostCardIcons';
 import { usePrStatuses, useTaskPrArchiveEligibility } from '@/contexts/PrRefsContext';
 import {
   extractGhostCardGallerySrcs,
   ghostCardGalleryId,
-} from '@/cindy-brain/ghostCardGallery';
+} from '@/umeda-brain/ghostCardGallery';
 import {
   GHOST_CARD_ACTION_INFLIGHT_MS,
   GHOST_CARD_HEIGHT_MAX,

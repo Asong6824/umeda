@@ -2,25 +2,25 @@ import { app, dialog, ipcMain, screen, BrowserWindow, type Display, type OpenDia
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { release as getOsRelease } from 'node:os';
-import { SESSION_ACTIVITY_CHANNEL, type SessionActivityPayload } from '@cindy/device-link';
+import { SESSION_ACTIVITY_CHANNEL, type SessionActivityPayload } from '@umeda/device-link';
 import {
   isTerminalAgentErrorEvent,
   type AgentEvent,
   type InteractionDecision,
   type InteractionRequest,
-} from '@cindy/maker-core';
-import type { SchedulerEvent } from '@cindy/maker-scheduler';
-import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
+} from '@umeda/maker-core';
+import type { SchedulerEvent } from '@umeda/maker-scheduler';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@umeda/maker-shared/branding';
 import {
   projectSessionActivity,
   type SessionActivitySnapshot,
   type SessionActivityTransition,
-} from '@cindy/maker-shared/session-activity';
-import { isDefaultDraftSessionTitle } from '@cindy/maker-shared/session-title';
+} from '@umeda/maker-shared/session-activity';
+import { isDefaultDraftSessionTitle } from '@umeda/maker-shared/session-title';
 import {
   isProductTurnCompletionTailEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
+} from '@umeda/maker-shared/turn-continuation';
 import type { ApplicationMenuCommand } from '../../shared/applicationMenuCommands.js';
 
 import {

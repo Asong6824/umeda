@@ -62,7 +62,7 @@ import { useRemoteDevices } from '@/features/device-link/remoteProjectsStore';
 import {
   projectOrderWriteLedger,
   resolveDisplayedProjectOrder,
-} from '@cindy/maker-shared/project-order-sync';
+} from '@umeda/maker-shared/project-order-sync';
 import {
   controllerManualOrderForDevice,
   projectOrderWriteScopeForSelection,

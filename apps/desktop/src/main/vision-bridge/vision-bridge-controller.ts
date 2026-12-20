@@ -14,7 +14,7 @@ import {
   type ProxyLogger,
   type RequestTransform,
   type RequestTransformCtx,
-} from '@cindy/anthropic-compat-proxy';
+} from '@umeda/anthropic-compat-proxy';
 
 /** 视觉桥 transform 所需的两个能力（对应 createVisionBridge 的 isTargetModel / describeImage）。 */
 export interface VisionBridgeController {

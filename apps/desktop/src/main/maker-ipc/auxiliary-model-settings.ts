@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Settings IPC for the shared auxiliary-model chain. */
 
 import { ipcMain } from 'electron';
-import type { Catalog, ModelDisableOverrides } from '@cindy/model-providers';
+import type { Catalog, ModelDisableOverrides } from '@umeda/model-providers';
 
 import {
   isValidAuxiliaryModelListInput,
@@ -21,7 +21,7 @@ import {
 } from '../../shared/utilityModelProfiles.js';
 import { createLogger } from '../logger.js';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { readModelDisableOverrides } from '../maker-host/model-disable-store.js';
 import { readProviderOrder } from '../maker-host/provider-order-store.js';
 import {

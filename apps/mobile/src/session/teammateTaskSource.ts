@@ -1,6 +1,6 @@
-import type { RemoteResourceAvatar } from '@cindy/device-link';
+import type { RemoteResourceAvatar } from '@umeda/device-link';
 import type { HostedRemoteCollectionItem } from '@/device-link/remoteResources';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import type { RemoteSession } from './types';
 
 /** Display attribution only; never used as authorization for a task. */

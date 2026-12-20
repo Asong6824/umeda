@@ -1,5 +1,5 @@
-import { truncateChannelHistory, channelHistoryTime } from '@cindy/slack-hook-protocol';
-import type { IMMessageEvent } from '@cindy/im';
+import { truncateChannelHistory, channelHistoryTime } from '@umeda/slack-hook-protocol';
+import type { IMMessageEvent } from '@umeda/im';
 import { createFenceNeutralizer } from './groupWindowCore';
 
 const neutralize = createFenceNeutralizer(['reply_context']);

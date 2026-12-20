@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CONTROLLER_CAPABILITY_PROVIDER_LOGO_KINDS_V2,
   PROVIDER_SHARE_RECEIVED_CATALOGS_CHANNEL,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';

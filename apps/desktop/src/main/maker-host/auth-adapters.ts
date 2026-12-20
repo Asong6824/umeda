@@ -36,7 +36,7 @@ import type {
   AuthAdapterOptions,
   AuthLoginOptions,
   AuthState,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { getCachedBinaryStatus, isVettedAgentBinaryPath } from '../agent-binaries/index.js';
 import { createLogger } from '../logger.js';
 import { prepareCodexGlobalSkillsLinks } from './codex-global-skills.js';
@@ -127,7 +127,7 @@ import {
   restoreNativeProviderAuthForRecovery,
   unbindNativeProviderAuth,
 } from './nativeProviderAuthBinding.js';
-import { getGhostSetupChangeBus } from '../cindy-brain/ghostSetupChangeBus.js';
+import { getGhostSetupChangeBus } from '../umeda-brain/ghostSetupChangeBus.js';
 
 const execFileP = promisify(execFile);
 const log = createLogger('auth-adapters');

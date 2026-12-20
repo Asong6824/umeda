@@ -2,8 +2,8 @@ import { kimiUsageWindowMinutes } from '../../../shared/kimiCodingUsage';
 import { opencodeGoUsageWindowMinutes } from '../../../shared/opencodeGoUsage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProviderView } from '@cindy/model-providers';
-import { matchCodexBucketForModel } from '@cindy/maker-shared/codex-usage-buckets';
+import type { ProviderView } from '@umeda/model-providers';
+import { matchCodexBucketForModel } from '@umeda/maker-shared/codex-usage-buckets';
 import {
   FIVE_HOUR_WINDOW_MINUTES,
   formatCompactTimeUntilReset,

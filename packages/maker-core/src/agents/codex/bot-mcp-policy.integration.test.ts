@@ -36,7 +36,7 @@ it.skipIf(!binaryPath).each([
     if (req.url === '/responses') {
       requests.push(message);
       const item = requests.length === 1
-        ? { type: 'custom_tool_call', id: 'fc', call_id: 'call', name: 'exec', input: 'text(await tools.mcp__cindy_helper__routine_list({}));' }
+        ? { type: 'custom_tool_call', id: 'fc', call_id: 'call', name: 'exec', input: 'text(await tools.mcp__umeda_helper__routine_list({}));' }
         : { type: 'message', role: 'assistant', id: 'msg', content: [{ type: 'output_text', text: 'fixture complete' }] };
       res.writeHead(200, { 'content-type': 'text/event-stream', connection: 'close' });
       res.end([
@@ -92,7 +92,7 @@ it.skipIf(!binaryPath).each([
         skillPolicy: { mode: 'allowlist', configured: [], catalog: [] },
         toolsetPolicy: { mode: 'allowlist', configured: [], catalog: [] },
         mcpPolicy: { mode: 'allowlist', configured: external ? ['fixture_external', 'codex_apps'] : [], catalog: [
-          { name: 'cindy_helper', source: 'builtin' },
+          { name: 'umeda_helper', source: 'builtin' },
           { name: 'fixture_external', source: 'custom' },
           { name: 'codex_apps', source: 'harness' },
         ] },
@@ -122,7 +122,7 @@ it.skipIf(!binaryPath).each([
       expect(requests).toHaveLength(2);
       expect(duringToolError).toBeUndefined();
       expect(duringToolReport?.tools.map(tool => tool.name)).toEqual(external ? ['external_echo'] : []);
-      expect(await handle.readMcpServerTools?.('cindy_helper')).toMatchObject({ state: 'connected', tools: [{ name: 'routine_list' }] });
+      expect(await handle.readMcpServerTools?.('umeda_helper')).toMatchObject({ state: 'connected', tools: [{ name: 'routine_list' }] });
       const report = await handle.readMcpServerTools?.('fixture_external');
       if (external) expect(report).toMatchObject({ state: 'connected', tools: [{ name: 'external_echo' }] });
       else expect(report?.tools).toEqual([]);

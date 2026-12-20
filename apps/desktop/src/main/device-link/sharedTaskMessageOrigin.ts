@@ -1,6 +1,6 @@
-import { readMessageSourceGroup } from '@cindy/maker-shared/message-source';
-import { queueItemVisibleText } from '@cindy/maker-shared/queue';
-import { projectMcpAppContent } from '@cindy/maker-shared/mcp-apps';
+import { readMessageSourceGroup } from '@umeda/maker-shared/message-source';
+import { queueItemVisibleText } from '@umeda/maker-shared/queue';
+import { projectMcpAppContent } from '@umeda/maker-shared/mcp-apps';
 
 const HOOK_SCHEDULE_ID_PREFIX = 'hook:';
 

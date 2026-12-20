@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { app } from 'electron';
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 import {
   renderManagedMcpBlock,
@@ -310,7 +310,7 @@ describe('mergeManagedMcpBlock', () => {
 });
 
 describe('mergeManagedMcpBlock helper-scalar residue (#4776)', () => {
-  const HELPER_SERVERS = ['cindy_orca', 'cindy_helper'];
+  const HELPER_SERVERS = ['cindy_orca', 'umeda_helper'];
   const block = renderManagedMcpBlock({ remotePort: 47921, serverNames: HELPER_SERVERS, tokenFingerprint: 'fp-new' });
   const BEGIN = '# >>> cindy-remote-mcp (managed, do not edit) >>>';
   const END = '# <<< cindy-remote-mcp <<<';
@@ -740,7 +740,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     const result = await ensureRemoteCodexMcpBridge(host, {
       ensureBridgeStarted: async () => ({
         port: 38080,
-        serverNames: ['cindy_orca', 'cindy_memory', 'orca_worker_bridge', 'cindy_ssh'],
+        serverNames: ['cindy_orca', 'umeda_memory', 'orca_worker_bridge', 'umeda_ssh'],
         bridgeInstanceId: 'bridge-1',
       }),
       hasLiveTurnOnHost: () => false,
@@ -750,8 +750,8 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     expect(written).not.toBeNull();
     expect(written).toContain('[mcp_servers.cindy_orca]');
     expect(written).toContain('[mcp_servers.orca_worker_bridge]');
-    expect(written).not.toContain('cindy_memory');
-    expect(written).not.toContain('cindy_ssh');
+    expect(written).not.toContain('umeda_memory');
+    expect(written).not.toContain('umeda_ssh');
   });
 
   it('adds cindy_memory to the managed block when Maker Memory is globally enabled', async () => {
@@ -761,7 +761,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     const result = await ensureRemoteCodexMcpBridge(host, {
       ensureBridgeStarted: async () => ({
         port: 38080,
-        serverNames: ['cindy_orca', 'cindy_memory', 'orca_worker_bridge', 'cindy_ssh'],
+        serverNames: ['cindy_orca', 'umeda_memory', 'orca_worker_bridge', 'umeda_ssh'],
         bridgeInstanceId: 'bridge-1',
       }),
       hasLiveTurnOnHost: () => false,
@@ -772,7 +772,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     expect(written).not.toBeNull();
     expect(written).toContain('[mcp_servers.cindy_orca]');
     expect(written).toContain('[mcp_servers.cindy_memory]');
-    expect(written).not.toContain('cindy_ssh');
+    expect(written).not.toContain('umeda_ssh');
   });
 
   it('keeps cindy_memory injected when collab is disabled but Maker Memory stays on', async () => {
@@ -780,7 +780,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     const result = await ensureRemoteCodexMcpBridge(host, {
       ensureBridgeStarted: async () => ({
         port: 38080,
-        serverNames: ['cindy_orca', 'cindy_memory', 'orca_worker_bridge'],
+        serverNames: ['cindy_orca', 'umeda_memory', 'orca_worker_bridge'],
         bridgeInstanceId: 'bridge-1',
       }),
       hasLiveTurnOnHost: () => false,
@@ -800,7 +800,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     // 注入过 → merge('') 无漂移:不写 config, 不重启 daemon。
     const { host, execCmds } = fakeHost('host-no-whitelist', '');
     const result = await ensureRemoteCodexMcpBridge(host, {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => false,
     });
     expect(result.ok).toBe(true);
@@ -817,7 +817,7 @@ describe('ensureRemoteCodexMcpBridge server whitelist', () => {
     const existing = `model = "gpt-5.5"\n\n${stale}\n`;
     const { host, execCmds, inputs } = fakeHost('host-cleanup', existing);
     const result = await ensureRemoteCodexMcpBridge(host, {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => false,
     });
     expect(result.ok).toBe(true);
@@ -982,7 +982,7 @@ describe('ensureRemoteCodexMcpBridge drift self-heal (appliedFingerprint)', () =
     const stale = renderManagedMcpBlock({ remotePort: 47925, serverNames: SERVERS, tokenFingerprint: 'fp-old' });
     const { host, execCmds } = fakeHost('host-cleanup-quiet', `model = "gpt-5.5"\n\n${stale}\n`);
     const result = await ensureRemoteCodexMcpBridge(host, {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => false,
     });
     expect(result.ok).toBe(true);
@@ -1003,7 +1003,7 @@ describe('ensureRemoteCodexMcpBridge drift self-heal (appliedFingerprint)', () =
       }),
     } as unknown as RemoteHost;
     const second = await ensureRemoteCodexMcpBridge(host2, {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => false,
     });
     expect(second.ok).toBe(true);
@@ -1200,7 +1200,7 @@ describe('codex-connector R20 regressions', () => {
       },
     } as unknown as RemoteHost;
     const deps = {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => false,
     };
 
@@ -1316,7 +1316,7 @@ describe('codex-connector R21 regressions', () => {
       },
     } as unknown as RemoteHost;
     const deps = (live: boolean) => ({
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridgeInstanceId: 'bridge-1' }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridgeInstanceId: 'bridge-1' }),
       hasLiveTurnOnHost: () => live,
     });
 
@@ -1562,7 +1562,7 @@ describe('codex-connector R27 regressions', () => {
 
 describe('remote helper transport', () => {
   const helperConfigOpts = {
-    bridgeInstanceId: 'helper-bridge', serverNames: ['cindy_helper'],
+    bridgeInstanceId: 'helper-bridge', serverNames: ['umeda_helper'],
     collabEnabled: false, makerMemoryEnabled: false,
   };
 
@@ -1570,7 +1570,7 @@ describe('remote helper transport', () => {
   it('keeps the shared helper disabled and enables a bound ordinary thread with collab and memory off', async () => {
     const { host, inputs } = fakeHost('host-helper-only', '');
     const ensured = await ensureRemoteCodexMcpBridge(host, {
-      ensureBridgeStarted: async () => ({ port: 38991, serverNames: ['cindy_helper'], bridgeInstanceId: 'helper-bridge' }),
+      ensureBridgeStarted: async () => ({ port: 38991, serverNames: ['umeda_helper'], bridgeInstanceId: 'helper-bridge' }),
       isCollabEnabled: () => false, isMakerMemoryEnabled: () => false,
     });
     expect(ensured.ok).toBe(true);
@@ -1597,7 +1597,7 @@ describe('remote helper transport', () => {
   it.each(['first-injection', 'helper-added', 'token', 'bridge'] as const)(
     'withholds the helper during deferred %s and exposes it after bootstrap', async (drift) => {
       const { host, execCmds } = fakeHost(`host-helper-deferred-${drift}`, '');
-      const bridge = { port: 38991, serverNames: [...SERVERS, 'cindy_helper'], bridgeInstanceId: 'helper-bridge' };
+      const bridge = { port: 38991, serverNames: [...SERVERS, 'umeda_helper'], bridgeInstanceId: 'helper-bridge' };
       const opts = () => ({ ...bridge, collabEnabled: true, makerMemoryEnabled: false });
       const deps = (live: boolean) => ({
         ensureBridgeStarted: async () => bridge,
@@ -1608,7 +1608,7 @@ describe('remote helper transport', () => {
           if (drift === 'helper-added') bridge.serverNames = [...SERVERS];
           expect((await ensureRemoteCodexMcpBridge(host, deps(false))).ok).toBe(true);
         }
-        bridge.serverNames = [...SERVERS, 'cindy_helper'];
+        bridge.serverNames = [...SERVERS, 'umeda_helper'];
         if (drift === 'token') vi.mocked(getRemoteMcpBridgeToken).mockReturnValue('test-rotated-token');
         if (drift === 'bridge') bridge.bridgeInstanceId = 'helper-bridge-next';
         // Check both before and after ensure: a stale persisted fingerprint must
@@ -1642,7 +1642,7 @@ describe('remote App transports', () => {
     registerAppServer('example', () => ({ id: 'example', url: 'https://example.invalid/mcp', transport: 'http' }));
     try {
       const { host, inputs } = fakeHost(`host-app-${helper}`, '');
-      const serverNames = ['example', ...(helper ? ['cindy_helper'] : [])];
+      const serverNames = ['example', ...(helper ? ['umeda_helper'] : [])];
       expect(await ensureRemoteCodexMcpBridge(host, {
         ensureBridgeStarted: async () => ({ port: 38991, serverNames, bridgeInstanceId: 'app-bridge' }),
         isCollabEnabled: () => false, isMakerMemoryEnabled: () => false,

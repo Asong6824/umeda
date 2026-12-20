@@ -7,7 +7,7 @@ import {
   buildPeerAttachmentRef,
   parsePeerAttachmentRef,
   type PeerAttachment,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { ownerScopedUserDataPath } from '../appSessionState';
 import { captureDataOwnerBroadcastScope, isDataOwnerBroadcastScopeCurrent } from './broadcast-tap';
 import { getDeviceLinkInvokeContext } from './invoke-context';

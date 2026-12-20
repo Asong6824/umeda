@@ -8,7 +8,7 @@ import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { IMHost, IMSecretReadResult } from '@cindy/im';
+import type { IMHost, IMSecretReadResult } from '@umeda/im';
 
 import {
   activeOwnerScopeKey,
@@ -175,7 +175,7 @@ function readSecretResult(name: string): IMSecretReadResult {
   }
 }
 
-/** @cindy/im secret adapter whose logical keys follow the active data owner. */
+/** @umeda/im secret adapter whose logical keys follow the active data owner. */
 export const ownerScopedImSecrets: ImSecrets = {
   isAvailable: () => safeStorage.isEncryptionAvailable() && scopedSecretPath('probe') !== null,
   write(name, plaintext) {

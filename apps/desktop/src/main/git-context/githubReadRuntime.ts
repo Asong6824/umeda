@@ -1,4 +1,4 @@
-import type { GithubReadMethod } from '@cindy/maker-shared';
+import type { GithubReadMethod } from '@umeda/maker-shared';
 
 /** One Host registration; MCP and scripts must not import the IPC registration graph. */
 interface GithubReadRuntime {

@@ -1,9 +1,9 @@
-import { sanitizeXaiTools } from '@cindy/model-compat';
+import { sanitizeXaiTools } from '@umeda/model-compat';
 import WebSocket, { WebSocketServer } from 'ws';
 import { createServer, type Server } from 'node:http';
 import { once } from 'node:events';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createAnthropicCompatProxy, type ProxyHandle } from '@cindy/anthropic-compat-proxy';
+import { createAnthropicCompatProxy, type ProxyHandle } from '@umeda/anthropic-compat-proxy';
 import { clearCodexTextOnlyPolicies, codexTextOnlyRequestGuard, codexTextOnlyWebSocketTransforms, createCodexTextOnlyResponseGuard, isCodexTextOnly, registerCodexTextOnlyPolicy, validateCodexTextOnlyResponse } from '../codex-text-only-policy';
 
 const closers: Array<() => Promise<unknown> | void> = [];

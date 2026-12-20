@@ -7,7 +7,7 @@
  *
  * **不另写一套逻辑**: 生命周期(惰性占位、1.5s 尾沿节流、首帧 send 后续 edit、单帧
  * 上限、NO_REPLY 不落地、失败等下一窗口)与终稿收口(Rich → HTML → 纯文本、分段、
- * 落地后删过程载体)直接复用个人 bot 的同一个 handle(@cindy/im
+ * 落地后删过程载体)直接复用个人 bot 的同一个 handle(@umeda/im
  * `startTelegramTurnCarrier`); 渲染用同一个 `markdownToTelegramHtml`; HTML 被拒回落、
  * not modified、429 退避用同一组 `outboundPolicy` 判据。本模块只把
  * `TelegramStreamingDeps` 落到 msg.op 上:
@@ -31,7 +31,7 @@ import {
   type MessageOpPurpose,
   type MessageOpResultPayload,
   type TaskAttachment,
-} from '@cindy/slack-hook-protocol';
+} from '@umeda/slack-hook-protocol';
 import {
   callWithTelegramRateLimitRetry,
   chunkTelegramSource,
@@ -40,7 +40,7 @@ import {
   sendTelegramHtmlWithFallback,
   startTelegramTurnCarrier,
   type TelegramStreamingDeps,
-} from '@cindy/im';
+} from '@umeda/im';
 
 import {
   abortableSleep,

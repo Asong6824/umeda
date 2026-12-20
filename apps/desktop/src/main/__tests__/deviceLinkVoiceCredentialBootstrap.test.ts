@@ -33,7 +33,7 @@ import {
   type InvokeResultPayload,
   type LinkOpenPayload,
   type WsLike,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { DEVICE_LINK_PUSH } from '../../shared/deviceLinkIpc';

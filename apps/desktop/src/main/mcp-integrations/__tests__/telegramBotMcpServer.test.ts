@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TelegramApiError } from '@cindy/im';
+import { TelegramApiError } from '@umeda/im';
 
 import {
   beginChannelToolScope,

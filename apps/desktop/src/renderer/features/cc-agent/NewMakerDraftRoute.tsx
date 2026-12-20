@@ -73,7 +73,7 @@ import { useModelRouteDevices } from '@/hooks/useModelRouteDevices';
 import { modelCatalogKey } from '../../../shared/controlledModelCatalog';
 const useProviderShareAgentDevices = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import {
   controlledComputerSupportsRemoteAgent,
   selectControlledTaskAgentDevices,
@@ -217,7 +217,7 @@ import {
   readPluginRecommendationSnapshot,
   type HomeTaskSuggestion,
 } from './pluginHomeSuggestions';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity.js';
 import {
   getPendingPluginSuggestion,
@@ -226,26 +226,26 @@ import {
   type PluginSuggestionRequest,
 } from './pendingPluginSuggestion';
 import { pluginSetupRoute, usePluginSkillSetup } from './pluginSkillSetup';
-import { filterGhostsForWorkdir, useWorkdirDisabledGhostIds } from '@/cindy-brain/ghostWorkdirFilter';
+import { filterGhostsForWorkdir, useWorkdirDisabledGhostIds } from '@/umeda-brain/ghostWorkdirFilter';
 import type { Effort, PermissionMode } from '@/lib/userPreferences.types';
 import {
   type AttachedFile,
   type MentionedResource,
 } from '@/lib/fileTypes';
 import type { PastedTextRange, SlashCommandRange } from '@/lib/imageRef';
-import type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
+import type { AgentInputReference } from '@umeda/maker-shared/agent-input-projection';
 import {
   DEFAULT_DRAFT_SESSION_TITLE,
   deriveOptimisticSessionTitle,
   normalizeAutoTitle,
-} from '@cindy/maker-shared/session-title';
+} from '@umeda/maker-shared/session-title';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { InvisibleWindowDragStrip } from '@/components/layout/windowDrag';
 import {
   attachGhostMediaToSession,
   getGhostMediaHandoverFromDataTransfer,
-} from '@/cindy-brain/ghostMediaHandover';
+} from '@/umeda-brain/ghostMediaHandover';
 import { isGlobalDropIntercepted } from '@/lib/globalDropIntercept';
 import { classifyUnclassifiedDroppedItems, getDroppedFileItems } from '@/lib/fileDrop';
 import { createLogger } from '@/lib/logger';
@@ -307,7 +307,7 @@ import {
   providerOffersModel,
   connectedProvidersForAgent,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { isSubscriptionDirectModel } from '../../../shared/subscriptionModels';
 import {
   resolveDeviceLinkDraftDefaults,

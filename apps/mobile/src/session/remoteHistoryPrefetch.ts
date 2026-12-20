@@ -7,8 +7,8 @@ import {
   mergeHistoryPrefetchRequest, type HistoryPrefetchRequest,
   nextHistoryCacheReceipt,
   readContinuousHistoryPage,
-} from '@cindy/maker-shared/message-window';
-import { isSharedTaskPeer } from '@cindy/device-link';
+} from '@umeda/maker-shared/message-window';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import type { MobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import { fitsHistoryDisk, historyDiskAuthority, readHistoryDisk, writeHistoryDisk } from './remoteHistoryDiskCache';
 import {

@@ -2,9 +2,9 @@
  * 单轮费用计算。定价先看实际 billing route，再看模型；模型名不再决定来源。
  */
 
-import { isByokProviderId, type AgentKind } from '@cindy/model-providers';
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
-import type { UsageBillingSource } from '@cindy/maker-shared/usage-cost-details';
+import { isByokProviderId, type AgentKind } from '@umeda/model-providers';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
+import type { UsageBillingSource } from '@umeda/maker-shared/usage-cost-details';
 
 import { gatewayLedgerCurrency, getModelPriceQuote } from '../../shared/modelPriceQuote.js';
 import {

@@ -14,8 +14,8 @@
  * 稳定标识符边界由本模块常量和相关测试维护，不随展示名迁移。
  */
 
-/** Existing Agent identity. UI consumers must use APP_DISPLAY_NAME instead. */
-export const BRAND_NAME = 'Cindy';
+/** Primary Agent identity. */
+export const BRAND_NAME = 'Umeda';
 
 /** Personal Umeda client presentation only. Never use for system prompts or storage identity. */
 export const APP_DISPLAY_NAME = 'Umeda';
@@ -47,6 +47,6 @@ export function appDisplayResources<T>(bundle: T): T {
 
 /** Display the provisioned default teammate without rewriting its saved profile. */
 export function companionDisplayName(bot: { id: string; templateId?: string; name: string }): string {
-  return (bot.templateId === 'cindy' || bot.id === 'cindy-default') && bot.name === BRAND_NAME
+  return (bot.templateId === 'cindy' || bot.id === 'cindy-default') && (bot.name === BRAND_NAME || bot.name === 'Cindy')
     ? APP_DISPLAY_NAME : bot.name;
 }

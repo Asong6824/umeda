@@ -1,4 +1,4 @@
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 
 export interface TurnModelIdentity {
   agentKind: AgentKind;

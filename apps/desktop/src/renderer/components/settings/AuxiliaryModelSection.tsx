@@ -8,7 +8,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { SelectParts as Select } from '@/components/ui/select';
 import { SETTINGS_HINT, SettingsBlock, SettingsCard, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';
 
-import { OneshotModelPinPicker } from '@/cindy-brain/OneshotModelPinPicker';
+import { OneshotModelPinPicker } from '@/umeda-brain/OneshotModelPinPicker';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProviders } from '@/hooks/useProviders';
 import { createLogger } from '@/lib/logger';

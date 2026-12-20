@@ -1,5 +1,5 @@
-import type { AgentKind, Effort } from '@cindy/maker-core';
-import { EFFORT_VALUES } from '@cindy/model-providers';
+import type { AgentKind, Effort } from '@umeda/maker-core';
+import { EFFORT_VALUES } from '@umeda/model-providers';
 
 /** Runtime validation for effort values crossing IPC and Device Link boundaries. */
 export function isSupportedRuntimeEffort(value: unknown): value is Effort {

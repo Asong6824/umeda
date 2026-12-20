@@ -15,10 +15,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { and, desc, eq, sql } from 'drizzle-orm';
-import type { IdentityKey } from '@cindy/im';
-import type { AgentKind, Effort, PermissionMode } from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
-import { permissionModeOrAsk } from '@cindy/maker-shared/permission-mode';
+import type { IdentityKey } from '@umeda/im';
+import type { AgentKind, Effort, PermissionMode } from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
+import { permissionModeOrAsk } from '@umeda/maker-shared/permission-mode';
 
 import { getDbClient } from '../../localDb/client/current';
 import { normalizeDbAgentKind } from '../../../shared/agentKindConversion';

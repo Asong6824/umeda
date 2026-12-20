@@ -12,7 +12,7 @@ import type {
   AudioTrace,
   AudioGate,
   RefinementResult,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
 import { createMobileVoiceControllerSession } from '@/session/mobileVoiceController';
 import { mobileVoiceEmptyTranscriptError } from '@/session/mobileVoiceInput';

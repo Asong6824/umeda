@@ -40,7 +40,7 @@ import {
   sourcesForModel,
   type AgentKind,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export type ModelRouteVerdict =
   | { kind: 'pass' }

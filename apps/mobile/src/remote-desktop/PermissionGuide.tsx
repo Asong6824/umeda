@@ -5,7 +5,7 @@ import {
   desktopPermissionReady,
   type RemoteDesktopPermissions,
   type RemoteDesktopRequest,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { PermissionGuideView } from "./PermissionGuideView";
 
 export function PermissionGuide({

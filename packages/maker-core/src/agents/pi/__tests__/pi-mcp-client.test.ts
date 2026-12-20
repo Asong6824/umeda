@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../cindy-bridge-source.js';
+import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../umeda-bridge-source.js';
 
 // Execute the generated extension's actual client and registered gateway. Pi
 // loads this standalone source, so importing a parallel client would miss bugs.

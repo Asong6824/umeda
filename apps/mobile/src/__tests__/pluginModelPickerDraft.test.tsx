@@ -13,7 +13,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PluginModelPicker } from '@/plugins/PluginModelPicker';
-import type { PluginModelPickerRequest } from '@cindy/device-link';
+import type { PluginModelPickerRequest } from '@umeda/device-link';
 
 const state = vi.hoisted(() => ({
   view: null as any,

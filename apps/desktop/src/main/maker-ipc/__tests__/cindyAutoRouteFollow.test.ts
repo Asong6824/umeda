@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PendingAgentSwitchIntent } from '../sessionAgentSwitchHandler.js';
 
-import type { CatalogModel, ProviderSource, ProviderView } from '@cindy/model-providers';
+import type { CatalogModel, ProviderSource, ProviderView } from '@umeda/model-providers';
 
 import {
   cindyAutoRouteToFollow,

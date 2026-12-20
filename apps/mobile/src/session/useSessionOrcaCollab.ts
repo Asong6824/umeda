@@ -11,9 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import type { ProviderView } from '@cindy/model-providers/registry';
-import type { AgentKind } from '@cindy/model-providers/types';
-import type { OrcaExecutionDeviceView } from '@cindy/device-link';
+import type { ProviderView } from '@umeda/model-providers/registry';
+import type { AgentKind } from '@umeda/model-providers/types';
+import type { OrcaExecutionDeviceView } from '@umeda/device-link';
 import type { MobileModelOption } from '@/session/agentCapabilities';
 import { confirmFullAccessChange } from '@/session/fullAccessConfirmation';
 import {
@@ -46,7 +46,7 @@ import {
   parseOrcaTeamWorkers,
   readOrcaTeamLeadSessionId,
   type OrcaCollaborationSettings,
-} from '@cindy/maker-shared/orca-team';
+} from '@umeda/maker-shared/orca-team';
 import { subscribeRemoteOrcaWorkerChanged } from '@/device-link/DeviceLinkContext';
 import { canSubmitOrcaWorkerForm, isPredefinedOrcaRole } from '@/session/ContextSheetCollabView';
 import { normalizeMobileAgentCapabilities } from '@/session/agentCapabilities';

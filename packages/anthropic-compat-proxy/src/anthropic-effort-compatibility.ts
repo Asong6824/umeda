@@ -2,4 +2,4 @@
 export {
   omitUnsupportedAnthropicEffort,
   createAnthropicEffortCompatibilityRule
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';

@@ -1,7 +1,7 @@
 import { activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending } from '../../appSessionState.js';
-import { getGhostManager, getGhostSetupAssessment, isGhostAvailableForActiveSession } from '../../cindy-brain/index.js';
-import { canUseGithubHostCredentials } from '../../cindy-brain/GhostManager.js';
-import { isGhostDisabledForWorkdir } from '../../cindy-brain/ghostWorkdirPrefs.js';
+import { getGhostManager, getGhostSetupAssessment, isGhostAvailableForActiveSession } from '../../umeda-brain/index.js';
+import { canUseGithubHostCredentials } from '../../umeda-brain/GhostManager.js';
+import { isGhostDisabledForWorkdir } from '../../umeda-brain/ghostWorkdirPrefs.js';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity.js';
 import { getSessionFsSnapshot } from '../../localDb/ipc/sessions.js';
 import { getSharedGhCliTokenSource } from '../../git-context/ghCliTokenSource.js';

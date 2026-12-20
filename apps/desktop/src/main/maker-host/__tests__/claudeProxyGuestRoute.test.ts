@@ -40,9 +40,9 @@ vi.mock('../anthropic-responses-bridge-host', () => ({
   },
 }));
 
-import { DEVICE_HOSTED_GUEST_ROUTE_HEADER } from '@cindy/maker-core';
-import { buildRegistry, buildUserProvider } from '@cindy/model-providers';
-import type { RoutingDecision } from '@cindy/anthropic-compat-proxy';
+import { DEVICE_HOSTED_GUEST_ROUTE_HEADER } from '@umeda/maker-core';
+import { buildRegistry, buildUserProvider } from '@umeda/model-providers';
+import type { RoutingDecision } from '@umeda/anthropic-compat-proxy';
 
 import {
   createModelRoutingTransform,

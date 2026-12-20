@@ -14,8 +14,8 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildTodoReferenceHref } from '@cindy/maker-shared/agent-input-projection';
-import { todoLocalDate, type TeammateTodo } from '@cindy/maker-shared/teammate-todo';
+import { buildTodoReferenceHref } from '@umeda/maker-shared/agent-input-projection';
+import { todoLocalDate, type TeammateTodo } from '@umeda/maker-shared/teammate-todo';
 import type { BotChatIdentity } from '../BotSessionContentHeader';
 
 const h = vi.hoisted(() => ({

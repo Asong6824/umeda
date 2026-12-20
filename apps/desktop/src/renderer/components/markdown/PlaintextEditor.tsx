@@ -56,7 +56,7 @@ import {
   markdownFormattingKeymap,
   markdownLivePreviewPlugin,
   markdownMouseSelection,
-} from '@cindy/kos-workbench/editor/markdownLivePreview';
+} from '@umeda/kos-workbench/editor/markdownLivePreview';
 
 import { cn } from '@/lib/utils';
 import {

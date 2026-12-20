@@ -2,7 +2,7 @@
  * 本机窗口的组命令入口；同账号远程管理由专用命令转交组所在电脑。
  */
 import { ipcMain } from 'electron';
-import { supportsSubscriptionFastPolicy } from '@cindy/model-providers';
+import { supportsSubscriptionFastPolicy } from '@umeda/model-providers';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
 
 import { activeOwnerScopeKey } from '../appSessionState.js';

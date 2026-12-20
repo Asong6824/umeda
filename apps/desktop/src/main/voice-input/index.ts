@@ -23,7 +23,7 @@ import {
   type TextModelClient,
   type VoiceInputRendererEvent,
   type VoiceTimelineEvent,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 import { createLogger } from '../logger.js';
 import { getVoiceInputRateLimitMessage } from './voiceInputStartError.js';
 import {

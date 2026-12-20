@@ -17,8 +17,8 @@
  *      (i18n `effortLevels.*`),绝不把翻译过的文案回灌进配置。
  */
 
-import type { ProviderView, UnifiedAgentCapability, UnifiedModelEntry } from '@cindy/model-providers';
-import { remoteInvocationModels, resolveStoredModelEntry, displayNameOfStoredModelId } from '@cindy/model-providers';
+import type { ProviderView, UnifiedAgentCapability, UnifiedModelEntry } from '@umeda/model-providers';
+import { remoteInvocationModels, resolveStoredModelEntry, displayNameOfStoredModelId } from '@umeda/model-providers';
 
 import type { AgentKind } from '@/hooks/useAgentCapabilities';
 import type { SelectableVendor } from '@/lib/agentVendors';

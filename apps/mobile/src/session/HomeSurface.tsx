@@ -1,6 +1,6 @@
 import { UMEDA_STANDALONE } from '@/config/standalone';
 import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { taskListSessionTarget } from './sessionDrawerNavigation';
 import type { ViewInstance } from 'react-native';
 import { useTaskListNavigation } from './useTaskListNavigation';
@@ -51,7 +51,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Text } from '@/components/AppText';
-import { DeviceLinkError, isSharedTaskPeer, type DeviceView, type PresenceSnapshot } from '@cindy/device-link';
+import { DeviceLinkError, isSharedTaskPeer, type DeviceView, type PresenceSnapshot } from '@umeda/device-link';
 import { useSharedTasks } from '@/device-link/useSharedTasks';
 import { splitSharedHomeGroup, type SharedHomeRole } from '@/session/sharedHomeGroup';
 import {
@@ -238,7 +238,7 @@ import {
   resolveProjectOrderWriteScope,
   UNAVAILABLE_PROJECT_ORDER_SNAPSHOT,
   type SyncedProjectOrderSnapshot,
-} from '@cindy/maker-shared/project-order-sync';
+} from '@umeda/maker-shared/project-order-sync';
 import {
   buildHomeSections,
   homeRowsShareRenderData,

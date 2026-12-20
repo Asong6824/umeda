@@ -1,4 +1,4 @@
-import { formatCompactTokens } from '@cindy/maker-shared/usage-format';
+import { formatCompactTokens } from '@umeda/maker-shared/usage-format';
 import type { RemoteSessionListItem } from './sessionList';
 import { formatRemoteMoney, resolveSessionTotalMoney } from './remoteMoney';
 

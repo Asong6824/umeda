@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 import { CodexResetAutoUse, DEFAULT_CODEX_RESET_AUTO_USE, type CodexResetAutoUseDeps } from '../codexResetAutoUse';
 
 // Tier unit: observable redemption/resume boundaries. Fake time and RPC, never real credits.

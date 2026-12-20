@@ -1,4 +1,4 @@
-import { truncateChannelHistory, channelHistoryTime, CHANNEL_HISTORY_ATTACHMENT_TEXT_MAX_CHARS } from '@cindy/slack-hook-protocol';
+import { truncateChannelHistory, channelHistoryTime, CHANNEL_HISTORY_ATTACHMENT_TEXT_MAX_CHARS } from '@umeda/slack-hook-protocol';
 /**
  * main/im/telegram/groupWindow.ts
  * ---------------------------------------------------------------------------
@@ -16,7 +16,7 @@ import { truncateChannelHistory, channelHistoryTime, CHANNEL_HISTORY_ATTACHMENT_
  *     (调试期的常态)两套窗口互不污染。
  */
 
-import type { TelegramGroupWindowEntry } from '@cindy/im';
+import type { TelegramGroupWindowEntry } from '@umeda/im';
 
 import { createChannelGroupWindow } from '../shared/channelGroupWindow';
 import {

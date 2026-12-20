@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { WorkTimelineEvent } from '@cindy/maker-shared/work-management';
+import type { WorkTimelineEvent } from '@umeda/maker-shared/work-management';
 import { cn } from '@/lib/utils';
 import { isFinishedWork, type WorkProjectPaletteSlot, type WorkTimelineRow } from './timelineModel';
 

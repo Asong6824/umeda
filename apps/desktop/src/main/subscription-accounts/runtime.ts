@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { getCodexHome } from '../maker-host/codex-home-path.js';
 import { mkdir } from 'node:fs/promises';
-import { type AuthState, type NativeSubscriptionAccount } from '@cindy/maker-core';
-import { matchScopedWindowForModel } from '@cindy/maker-shared/subscription-usage';
+import { type AuthState, type NativeSubscriptionAccount } from '@umeda/maker-core';
+import { matchScopedWindowForModel } from '@umeda/maker-shared/subscription-usage';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import {
   bindNativeProviderAuth,
@@ -13,7 +13,7 @@ import { pickProviderGroupMember } from '../provider-group/scheduler.js';
 import { providerGroupMemberUsageState } from '../provider-group/usage.js';
 import { providerGroupCodexUsageFromReads } from '../provider-group/usage.js';
 import { providerGroupCodexUsageSnapshot } from '../provider-group/usage.js';
-import { codexLimitBucketKey } from '@cindy/maker-shared/codex-usage-buckets';
+import { codexLimitBucketKey } from '@umeda/maker-shared/codex-usage-buckets';
 import {
   mergeClaudeSubscriptionUsageSnapshot,
   parseClaudeSdkRateLimitInfo,

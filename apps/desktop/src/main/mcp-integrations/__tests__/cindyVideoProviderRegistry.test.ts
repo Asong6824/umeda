@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createXaiVideoProvider, XAI_VIDEO_CATALOG_MODEL_ID } from '../../cindy-proxy-media/video/providers/xai.js';
+import { createXaiVideoProvider, XAI_VIDEO_CATALOG_MODEL_ID } from '../../umeda-proxy-media/video/providers/xai.js';
 
 const state = vi.hoisted(() => ({ baseUrl: '', createService: vi.fn(), createStorage: vi.fn() }));
 vi.mock('../../model-access/effectiveEndpoint.js', () => ({ effectiveXdGatewayBaseUrl: () => state.baseUrl }));
-vi.mock('../../cindy-proxy-media/service.js', () => ({ createCindyProxyMediaService: state.createService }));
-vi.mock('../../cindy-media/generatedMedia.js', () => ({ createBlobImageStorage: state.createStorage, createBlobVideoStorage: state.createStorage }));
+vi.mock('../../umeda-proxy-media/service.js', () => ({ createCindyProxyMediaService: state.createService }));
+vi.mock('../../umeda-media/generatedMedia.js', () => ({ createBlobImageStorage: state.createStorage, createBlobVideoStorage: state.createStorage }));
 vi.mock('../../imageCacheStore.js', () => ({ resolveSafe: vi.fn() }));
 vi.mock('../../secrets/providerSecretStore.js', () => ({ getProviderSecretStore: () => { throw new Error('Discovery must not read credentials'); } }));
 vi.mock('../../appCapabilities.js', () => ({ getAppCapabilities: () => ({ canUseCindyGateway: false }) }));

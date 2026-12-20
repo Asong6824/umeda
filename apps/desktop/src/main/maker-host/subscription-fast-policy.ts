@@ -1,5 +1,5 @@
-import { supportsSubscriptionFastPolicy, type ProviderView } from '@cindy/model-providers';
-import type { StartSessionOptions } from '@cindy/maker-core';
+import { supportsSubscriptionFastPolicy, type ProviderView } from '@umeda/model-providers';
+import type { StartSessionOptions } from '@umeda/maker-core';
 import { activeOwnerScopeKey } from '../appSessionState.js';
 import { readProviderGroupBinding } from '../provider-group/bindings.js';
 import { readProviderGroup } from '../provider-group/store.js';

@@ -4,7 +4,7 @@ import { IMESSAGE_GROUP_WINDOW, sanitizeGroupWindowName } from '../shared/channe
 import { captureImContext } from '../../../shared/imMessageSource';
 import { createLogger } from '../../logger';
 import fs from 'node:fs';
-import type { BlueBubblesIM } from '@cindy/im';
+import type { BlueBubblesIM } from '@umeda/im';
 import { ownerScopedImUserDataPath } from '../ownerScopedStorage';
 import type { ImChannelAdapter, ImOrchestratorConfig } from '../shared/types';
 import { createImOrchestrator } from '../shared/orchestrator';

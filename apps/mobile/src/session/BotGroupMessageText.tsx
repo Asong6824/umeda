@@ -3,18 +3,18 @@ import type { ViewInstance } from 'react-native';
 /**
  * 群正文按需启用富文本和 HTTP(S) 链接；其它回看入口保持轻量，本人消息保留原文。
  */
-import { botGroupBodyParts } from '@cindy/maker-shared/botGroupPresentation';
-import type { BotGroupAuthorKind } from '@cindy/maker-shared/botGroupChat';
+import { botGroupBodyParts } from '@umeda/maker-shared/botGroupPresentation';
+import type { BotGroupAuthorKind } from '@umeda/maker-shared/botGroupChat';
 import { memo, useContext, useId, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Platform, ScrollView, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { latexToUnicodeApproximation } from '@cindy/maker-shared/math-markdown';
+import { latexToUnicodeApproximation } from '@umeda/maker-shared/math-markdown';
 import { HighlightedCodeText } from './HighlightedCodeText';
 import { MarkdownCodeCopyButton } from './MarkdownCodeCopyButton';
 import { MermaidDiagramWebView } from './mermaidWebView';
 import { MathFormulaWebView } from './mathWebView';
-import { hasRichAnswer } from '@cindy/maker-shared/rich-answer';
-import { splitBotGroupMentionSegments, type BotGroupTextSegment } from '@cindy/maker-shared/botGroupMentions';
+import { hasRichAnswer } from '@umeda/maker-shared/rich-answer';
+import { splitBotGroupMentionSegments, type BotGroupTextSegment } from '@umeda/maker-shared/botGroupMentions';
 import { Text } from '@/components/AppText';
 import { MarkdownSelectableText, MarkdownSelectableSpan } from './MarkdownSelectableText';
 import { fontWeight, monoFont, useThemedStyles, type ThemeColors } from '@/theme';

@@ -14,7 +14,7 @@
  * 这是 main 进程内部约束, 没有"用户自定义命令覆盖 desktop 默认"的需求。
  */
 
-import type { DesktopCommandMeta } from '@cindy/maker-core';
+import type { DesktopCommandMeta } from '@umeda/maker-core';
 type MakeDoctorCommandContext = Record<string, unknown>;
 
 /**

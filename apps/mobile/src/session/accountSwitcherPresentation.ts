@@ -1,5 +1,5 @@
 import type { MobileSavedAccount } from '@/auth/mobileAccountVault';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 
 export interface AccountSwitcherPresentation {
   imageUrl: string | null;

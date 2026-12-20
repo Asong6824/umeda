@@ -6,7 +6,7 @@ import {
   preflightTodoEvents,
   type TodoPatch,
   type TeammateTodo,
-} from '@cindy/maker-shared/teammate-todo';
+} from '@umeda/maker-shared/teammate-todo';
 import {
   activeOwnerScopeKey,
   isAppSessionBoundaryPending,

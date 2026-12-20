@@ -1,5 +1,5 @@
 Pod::Spec.new do |s|
-  s.name = 'CindyRemoteCredentialsModule'
+  s.name = 'UmedaRemoteCredentialsModule'
   s.version = '0.1.0'
   s.summary = 'Native remote desktop credential bridge for Cindy.'
   s.description = 'Bridges opaque credential sessions without JavaScript password access.'
@@ -12,5 +12,5 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.source_files = '**/*.{h,m,swift}'
   s.dependency 'ExpoModulesCore'
-  s.dependency 'CindyRemoteCredentials', '= 0.1.0'
+  s.dependency 'UmedaRemoteCredentials', '= 0.1.0'
 end

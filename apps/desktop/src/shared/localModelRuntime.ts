@@ -14,7 +14,7 @@ import {
   type LocalModelCatalog,
   type LocalCatalogModel,
   type LocalModelVariant,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { MANAGED_LLAMACPP_PROVIDER_ID } from './llamaCpp.js';
 
 export const MANAGED_OLLAMA_PROVIDER_ID = 'cindy-local-ollama';

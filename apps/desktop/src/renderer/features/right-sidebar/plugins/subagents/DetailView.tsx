@@ -30,7 +30,7 @@ import type {
   SubagentChildRun,
   SubagentRunDetail,
   SubagentTranscriptEntry,
-} from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/maker-shared/subagent-workspace';
 
 import { AssistantMessage } from '@/components/chat/AssistantMessage';
 import { MarkdownRenderer } from '@/components/chat/MarkdownRenderer';

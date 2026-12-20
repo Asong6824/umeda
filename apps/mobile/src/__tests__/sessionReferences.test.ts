@@ -4,7 +4,7 @@ import {
   DL_HISTORY_MESSAGES_CHANNEL,
   DL_SESSION_REFERENCE_CAPABILITY_CHANNEL,
   sharedTaskHostPeer,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { i18n } from '@/i18n';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
 import {

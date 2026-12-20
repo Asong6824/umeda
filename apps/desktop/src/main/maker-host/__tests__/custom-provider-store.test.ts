@@ -22,7 +22,7 @@ import {
   validateCustomProviderConfig,
 } from '../custom-provider-store.js';
 import { buildUserProvider, mergeDiscoveredRuntimeModels, parseModelsListResponse,
-  type CustomProviderConfig } from '@cindy/model-providers';
+  type CustomProviderConfig } from '@umeda/model-providers';
 import { mapCodexAppServerModelsToCatalog } from '../codex-model-discovery.js';
 
 const CREATE_SQL = `

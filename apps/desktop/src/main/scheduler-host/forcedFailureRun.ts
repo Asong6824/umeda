@@ -1,4 +1,4 @@
-import type { ScheduleRun } from '@cindy/maker-scheduler';
+import type { ScheduleRun } from '@umeda/maker-scheduler';
 
 /**
  * 把「卡死守卫强制收口」这件事翻译成一条**终态** run,供通知渠道渲染。

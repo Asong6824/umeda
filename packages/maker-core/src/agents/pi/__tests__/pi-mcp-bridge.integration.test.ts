@@ -27,8 +27,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 
-import { createXdtHelperMcpServer } from '../../../../../lizi-mcps/src/lizi_xdtHelperMcpServer.js';
-import { createWorkerSpecSchema } from '../../../../../lizi-mcps/src/xdt-helper/create_worker.js';
+import { createXdtHelperMcpServer } from '../../../../../umeda-mcps/src/umedaHelperMcpServer.js';
+import { createWorkerSpecSchema } from '../../../../../umeda-mcps/src/umeda-helper/create_worker.js';
 
 import { PiAgent } from '../index.js';
 import type { AgentDeps, AgentSessionHandle, PiExtraSpawnConfig } from '../../base-agent.js';
@@ -186,12 +186,12 @@ function latestToolResultContent(request: Record<string, unknown>): string {
 function scriptedAnthropicTurn(requestBody: string): string {
   const toolResultCount = countToolResults(requestBody);
   if (requestBody.includes('discover Cindy controls')) {
-    const call = (tool: string, args: Record<string, unknown>) => ({ name: 'cindy_mcp_call_tool', input: { server: 'cindy_helper', tool, args } });
+    const call = (tool: string, args: Record<string, unknown>) => ({ name: 'cindy_mcp_call_tool', input: { server: 'umeda_helper', tool, args } });
     const calls = [
-      { name: 'cindy_mcp_list_tools', input: { server: 'cindy_helper', tool: 'list_tools' } },
+      { name: 'cindy_mcp_list_tools', input: { server: 'umeda_helper', tool: 'list_tools' } },
       call('list_tools', { query: '壁纸' }),
       call('list_tools', { key: 'appearance.wallpaper' }),
-      { name: 'cindy_mcp_list_tools', input: { server: 'cindy_helper', tool: 'call_tool' } },
+      { name: 'cindy_mcp_list_tools', input: { server: 'umeda_helper', tool: 'call_tool' } },
       call('call_tool', { name: 'get_capabilities', args: { scope: 'control', key: 'appearance.wallpaper', operation: 'update_app_settings' } }),
       call('call_tool', { name: 'update_app_settings', args: { section: 'appearance', patch: { uiSize: 17 } } }),
       call('call_tool', { name: 'get_app_settings', args: { section: 'appearance' } }),
@@ -696,9 +696,9 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
           : isContacts
             ? 'cindy_contacts'
             : isHelper
-              ? 'cindy_helper'
+              ? 'umeda_helper'
               : isMemory
-                ? 'cindy_memory'
+                ? 'umeda_memory'
               : 'cindy_echo',
         version: '1.0.0',
       });
@@ -902,7 +902,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
       // 又让假 server 能观察到真 pi 是否原样转发该 query(见 seenMcpUrls 断言)。
       preparePiExtraSpawnConfig: async (_providers, ctx): Promise<PiExtraSpawnConfig> => {
         if (bridgeMode === 'controls') return {
-          mcpBridge: { token: MCP_TOKEN, servers: [{ name: 'cindy_helper', url: mcpUrl + '/controls' }] },
+          mcpBridge: { token: MCP_TOKEN, servers: [{ name: 'umeda_helper', url: mcpUrl + '/controls' }] },
         };
         if (bridgeMode === 'recovery') {
           return { mcpBridge: { token: MCP_TOKEN, servers: [{ name: 'recovery', url: mcpUrl + '/recovery' }] } };
@@ -1036,7 +1036,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
               servers: [
                 { name: 'cindy_workspace', url: `${mcpUrl}/workspace${sessionQuery}` },
                 { name: 'cindy_contacts', url: `${mcpUrl}/contacts${sessionQuery}` },
-                { name: 'cindy_helper', url: `${mcpUrl}/helper${sessionQuery}` },
+                { name: 'umeda_helper', url: `${mcpUrl}/helper${sessionQuery}` },
               ],
             },
           };
@@ -1048,7 +1048,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
           return {
             mcpBridge: {
               token: MCP_TOKEN,
-              servers: [{ name: 'cindy_memory', url: `${mcpUrl}/memory${sessionQuery}` }],
+              servers: [{ name: 'umeda_memory', url: `${mcpUrl}/memory${sessionQuery}` }],
               botMemoryFacade: true,
             },
           };
@@ -1148,7 +1148,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
       { callerSessionId: 'control-owner', operation: 'get', section: 'appearance' },
     ]);
     expect(latestToolResultContent(requests.at(-1)!)).toContain('17');
-    expect(approvals).toContain('mcp__cindy_helper__call_tool');
+    expect(approvals).toContain('mcp__umeda_helper__call_tool');
     expect(events.some(event => event.type === 'text' && (event.data as { text?: string }).text?.includes('Controls verified'))).toBe(true);
   });
 
@@ -1342,7 +1342,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
             message: "Please review the release risk.",
           }]);
       expect(permissions).toEqual([{
-        toolName: "mcp__cindy_helper__send_to_agent",
+        toolName: "mcp__umeda_helper__send_to_agent",
             input: {
               target_id: 'bot-b',
               message: "Please review the release risk.",
@@ -1379,7 +1379,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
       { name: 'stop_session_task', args: { task_id: 'task-fixture', mode: 'request-stop' } },
     ]);
     expect(permissions).toEqual(taskControlCalls.map(({ name, args }) => ({
-      toolName: `mcp__cindy_helper__${name}`, input: args,
+      toolName: `mcp__umeda_helper__${name}`, input: args,
     })));
     expect(requests).toHaveLength(7);
   });
@@ -1408,7 +1408,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
         instruction: 'Build and verify a standalone HTML demo.',
       }]);
       expect(permissions).toEqual([{
-        toolName: 'mcp__cindy_helper__start_session_task',
+        toolName: 'mcp__umeda_helper__start_session_task',
         input: {
           title: 'Build the demo',
           working_dir: '/repo',
@@ -1467,14 +1467,14 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
         },
       }]);
       expect(permissions).toEqual([{
-        toolName: 'mcp__cindy_memory__call_tool',
+        toolName: 'mcp__umeda_memory__call_tool',
         input: botMemoryCalls[0],
       }]);
       const startupToolNames = (requests[0]?.tools as Array<{ name?: string }> | undefined)
         ?.map((tool) => tool.name) ?? [];
       expect(startupToolNames).toContain('bot_memory');
       expect(startupToolNames).toContain('cindy_mcp_list_tools');
-      expect(startupToolNames).not.toContain('mcp__cindy_memory__call_tool');
+      expect(startupToolNames).not.toContain('mcp__umeda_memory__call_tool');
       expect(requests).toHaveLength(2);
       const finalText = events
         .filter((event) => event.type === 'text')

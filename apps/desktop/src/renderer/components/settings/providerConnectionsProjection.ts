@@ -1,4 +1,4 @@
-import type { AgentKind, ProviderView } from '@cindy/model-providers';
+import type { AgentKind, ProviderView } from '@umeda/model-providers';
 
 /** Display origins only. Never project headers, credentials, paths or URL parameters. */
 function routeOrigin(upstream: string | undefined): string | null {

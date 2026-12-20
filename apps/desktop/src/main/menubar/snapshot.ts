@@ -17,7 +17,7 @@ import {
   resetTimeLevel,
   willLeaveQuotaUnused,
   type QuotaLevel,
-} from '@cindy/maker-shared/quota-level';
+} from '@umeda/maker-shared/quota-level';
 import {
   type MenubarColor,
   type MenubarDetail,
@@ -303,7 +303,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** The shared quota rule (`@cindy/maker-shared/quota-level`) in the panel's level names. */
+/** The shared quota rule (`@umeda/maker-shared/quota-level`) in the panel's level names. */
 function levelOf(remaining: number): MenubarLevel {
   const level = quotaLevelFromRemaining(remaining);
   return level === 'crit' ? 'error' : level;

@@ -1,6 +1,6 @@
-import { REMOTE_AGENT_CHANNEL, parseRemoteAgentCaps, providerShareGuestPeer } from '@cindy/device-link';
-import type { RemoteAgentFastPolicy } from '@cindy/device-link';
-import { supportsSubscriptionFastPolicy } from '@cindy/model-providers';
+import { REMOTE_AGENT_CHANNEL, parseRemoteAgentCaps, providerShareGuestPeer } from '@umeda/device-link';
+import type { RemoteAgentFastPolicy } from '@umeda/device-link';
+import { supportsSubscriptionFastPolicy } from '@umeda/model-providers';
 import { getSelfDeviceId, remoteBackgroundInvoke } from '../device-link/index.js';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
 import { notifySubscriptionFastPolicyChanged } from '../maker-host/subscription-fast-policy.js';

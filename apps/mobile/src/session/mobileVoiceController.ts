@@ -15,7 +15,7 @@ import {
   type VoiceInputDraftSource,
   type VoiceInputState,
   type VoiceTimelineEvent,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 import { i18n } from '@/i18n';
 import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
 import { redactMobileVoiceCredentialText } from '@/session/mobileVoiceCredentialRedaction';

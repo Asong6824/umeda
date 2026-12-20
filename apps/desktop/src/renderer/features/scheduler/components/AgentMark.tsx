@@ -13,7 +13,7 @@ import { CodexMark } from '@/components/icons/CodexMark';
 import { ClaudeMark } from '@/components/icons/ClaudeMark';
 import { PiMark } from '@/components/icons/PiMark';
 import { AntigravityMark } from '@/components/icons/AntigravityMark';
-import type { AgentKind } from '@cindy/maker-scheduler';
+import type { AgentKind } from '@umeda/maker-scheduler';
 
 interface Props {
   agentKind: AgentKind;

@@ -10,7 +10,7 @@ import {
   type VaultPurgeResult,
   type VaultSummary,
   type VaultFile,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { EDIT_MAX_BYTES, summaryFromText, localDay, parseMetadata } from '../documents';
 import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';

@@ -25,10 +25,10 @@ vi.mock('../../clientEndpointsService.js', () => ({
 vi.mock('../../maker-host/model-disable-store.js', () => ({
   readModelDisableOverrides: readModelDisableOverridesMock,
 }));
-vi.mock('../../cindy-media/providerMediaRuntime.js', () => ({
+vi.mock('../../umeda-media/providerMediaRuntime.js', () => ({
   listProviderMediaModels: listProviderMediaModelsMock,
 }));
-vi.mock('../../cindy-brain/mediaDisplayVisibility.js', () => ({
+vi.mock('../../umeda-brain/mediaDisplayVisibility.js', () => ({
   isCatalogMediaModelVisible: isCatalogMediaModelVisibleMock,
 }));
 

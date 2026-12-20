@@ -17,7 +17,7 @@
  * 本模块只放可测的纯遍历逻辑;maker-host 负责装配 deps 并在重建点调用。
  */
 
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 import { ensureRemoteCodexMcpBridge, type RemoteMcpBridgeEndpoint } from '../remote-ssh/codex-remote-mcp.js';
 

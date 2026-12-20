@@ -11,7 +11,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CreationRequest, CreationResponse, CreationWorkDetail, CreationWorkWithPublications } from '@cindy/maker-shared/creation-studio';
+import type { CreationRequest, CreationResponse, CreationWorkDetail, CreationWorkWithPublications } from '@umeda/maker-shared/creation-studio';
 import { CreationRoute } from '../CreationPage';
 
 vi.mock('react-i18next', () => ({

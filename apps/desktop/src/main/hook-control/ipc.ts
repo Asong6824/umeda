@@ -21,8 +21,8 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { app, ipcMain, BrowserWindow, shell, type IpcMainInvokeEvent } from 'electron';
 
-import { isModelVisible, visibleModelUnion } from '@cindy/model-providers';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { isModelVisible, visibleModelUnion } from '@umeda/model-providers';
+import { BRAND_NAME } from '@umeda/maker-shared/branding';
 
 import { createLogger } from '../logger.js';
 import { t } from '../i18n.js';
@@ -100,7 +100,7 @@ import { createHookTransport } from './transport.js';
 import { registerSlackToolBridge, unregisterSlackToolBridge } from './slackToolBridge.js';
 import { createHookBindingStore } from './bindings.js';
 import { createHookRequestLedger } from './requestLedger.js';
-import { createHookMediaStore } from '../cindy-media/hookOutbox.js';
+import { createHookMediaStore } from '../umeda-media/hookOutbox.js';
 import {
   buildGroupContextPrefix,
   listTelegramKnownGroupsForStableBinding,

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { LiziMcpSessionContext } from '@cindy/mcps';
+import type { LiziMcpSessionContext } from '@umeda/mcps';
 import { readChannelToolScope, type IMessageToolScope } from '../im/shared/channelToolScope';
 
 /** Credentials and webhook administration never enter this tool surface. */

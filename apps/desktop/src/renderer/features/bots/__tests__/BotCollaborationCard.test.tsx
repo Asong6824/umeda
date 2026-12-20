@@ -44,7 +44,7 @@ vi.mock('@/lib/makerTransport', () => ({
   makerApiForSticky: () => ({ cancelBotDelegation: mocks.cancel }),
 }));
 vi.mock('@/lib/toast', () => ({ toast: { success: mocks.toast } }));
-vi.mock('@/cindy-brain/ghostUnreadStore', () => ({ useElementVisible: () => ({ ref: () => {}, visible: false }) }));
+vi.mock('@/umeda-brain/ghostUnreadStore', () => ({ useElementVisible: () => ({ ref: () => {}, visible: false }) }));
 vi.mock('@/contexts/PrRefsContext', () => ({
   usePrActions: () => ({ registerPrConsumer: () => () => {}, invalidateRemotePrRefs: () => {} }),
   usePrRefsForSession: () => mocks.prs,

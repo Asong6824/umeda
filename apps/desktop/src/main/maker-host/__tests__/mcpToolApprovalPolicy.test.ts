@@ -13,9 +13,9 @@ describe('desktop Claude read-only allowlist', () => {
   // PR #9145: removing redundant Host consent must not let trusted MCP servers
   // bypass the task's normal review. Public policy entry, unit tier; both dispatch routes.
   it.each([
-    ['cindy_scheduler', 'schedule_delete'],
-    ['cindy_scheduler', 'routine_delete'],
-    ['cindy_helper', 'routine_delete'],
+    ['umeda_scheduler', 'schedule_delete'],
+    ['umeda_scheduler', 'routine_delete'],
+    ['umeda_helper', 'routine_delete'],
   ])('routes %s %s through ordinary per-call approval', (serverName, name) => {
     for (const toolParams of [{ id: 'automation' }, { id: 'automation', device: 'local' }]) {
       expect(getDesktopMcpToolApprovalPolicy({ serverName, toolName: name, toolParams })).toBe('prompt-each-time');
@@ -29,10 +29,10 @@ describe('desktop Claude read-only allowlist', () => {
   });
 
   it('reviews an unnamed scheduler call without turning known reads into approvals', () => {
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler', toolParams: { id: 'automation' } })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler', toolParams: { id: 'automation' } })).toBe('prompt-each-time');
     for (const name of ['schedule_get', 'schedule_list']) {
-      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler', toolName: name })).toBe('auto-approve');
-      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler',
+      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler', toolName: name })).toBe('auto-approve');
+      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler',
         toolParams: { name, args: {} } })).toBe('auto-approve');
     }
   });
@@ -41,11 +41,11 @@ describe('desktop Claude read-only allowlist', () => {
   // routes must pass the normal write review instead of trusted-server read approval.
   it('reviews Webhook release and restoration while preserving read access', () => {
     for (const tool of ['schedule_webhook_release', 'schedule_webhook_restore']) {
-      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler', toolName: tool })).toBe('prompt-each-time');
-      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler', toolName: 'call_tool',
+      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler', toolName: tool })).toBe('prompt-each-time');
+      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler', toolName: 'call_tool',
         toolParams: { name: tool, args: { id: 'whk_old' } } })).toBe('prompt-each-time');
     }
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_scheduler', toolName: 'call_tool',
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_scheduler', toolName: 'call_tool',
       toolParams: { name: 'schedule_webhook_list', args: {} } })).toBe('auto-approve');
   });
   it('allows only explicitly reviewed read-only tools', () => {
@@ -57,8 +57,8 @@ describe('desktop Claude read-only allowlist', () => {
         'mcp__cindy__ghost_info',
         'mcp__cindy__ghost_manual',
         'mcp__cindy__ghost_forge_guide',
-        'mcp__cindy_helper__list_tools',
-        'mcp__cindy_slack__slack_status',
+        'mcp__umeda_helper__list_tools',
+        'mcp__umeda_slack__slack_status',
       ]),
     );
     expect(tools).not.toEqual(
@@ -73,8 +73,8 @@ describe('desktop Claude read-only allowlist', () => {
         'WebSearch',
         'WebFetch',
         'mcp__cindy__ghost_call',
-        'mcp__cindy_helper__call_tool',
-        'mcp__cindy_slack__slack_list_tools',
+        'mcp__umeda_helper__call_tool',
+        'mcp__umeda_slack__slack_list_tools',
       ]),
     );
     expect(tools.every((tool) => !tool.includes('*'))).toBe(true);
@@ -94,17 +94,17 @@ describe('desktop Claude read-only allowlist', () => {
       'mcp__cindy_browser__list_tools',
       'mcp__cindy_android__list_tools',
       'mcp__cindy_computer__list_tools',
-      'mcp__cindy_feishu_bot__list_tools',
-      'mcp__cindy_scheduler__list_tools',
-      'mcp__cindy_ssh__list_tools',
-      'mcp__cindy_helper__list_tools',
-      'mcp__cindy_docs__read_sheet',
-      'mcp__cindy_docs__inspect_pdf',
-      'mcp__cindy_memory__list_tools',
-      'mcp__cindy_slack__slack_status',
+      'mcp__umeda_feishu_bot__list_tools',
+      'mcp__umeda_scheduler__list_tools',
+      'mcp__umeda_ssh__list_tools',
+      'mcp__umeda_helper__list_tools',
+      'mcp__umeda_docs__read_sheet',
+      'mcp__umeda_docs__inspect_pdf',
+      'mcp__umeda_memory__list_tools',
+      'mcp__umeda_slack__slack_status',
       'mcp__cindy_telegram_bot__get_chat',
-      'mcp__cindy_feishu_bot__get_chat',
-      'mcp__cindy_feishu_bot__get_message',
+      'mcp__umeda_feishu_bot__get_chat',
+      'mcp__umeda_feishu_bot__get_message',
     ]);
   });
 
@@ -135,7 +135,7 @@ describe('desktop MCP approval policy', () => {
       { toolName: 'create_shared_task_invitation', toolParams: {} },
       { toolName: 'call_tool', toolParams: { name: 'create_shared_task_invitation', args: {} } },
       { toolName: 'call_tool', toolParams: { name: 'create_shared_task_invitation', args: '{}' } },
-    ]) expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', ...call })).toBe('prompt-each-time');
+    ]) expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', ...call })).toBe('prompt-each-time');
   });
   // Contract: names never grant approval. Existing Art/contacts cases lacked local and
   // unverified instances; unit test exercises the policy used by all three harnesses.
@@ -270,7 +270,7 @@ describe('desktop MCP approval policy', () => {
   });
 
   // cindy_docs 是渐进披露 server:对外只有 list_tools / call_tool。read_sheet 与
-  // inspect_pdf 只读会话工作目录内的文件(路径由 @cindy/mcps 确定性钳制),免审批;
+  // inspect_pdf 只读会话工作目录内的文件(路径由 @umeda/mcps 确定性钳制),免审批;
   // 四个落盘工具必须继续走常规审批链 —— 一次"同意 call_tool"不能变成写盘的通行证。
   it('auto-approves only the two read-only docs tools', () => {
     // cindy_docs 六个工具自 2026-08-21 起顶层暴露(此前藏在 call_tool 二级分派后,
@@ -278,7 +278,7 @@ describe('desktop MCP approval policy', () => {
     for (const tool of ['read_sheet', 'inspect_pdf']) {
       expect(
         getDesktopMcpToolApprovalPolicy({
-          serverName: 'cindy_docs',
+          serverName: 'umeda_docs',
           toolName: tool,
           toolParams: { path: 'a.pdf' },
         }),
@@ -290,7 +290,7 @@ describe('desktop MCP approval policy', () => {
     for (const tool of ['make_docx', 'make_pptx', 'make_xlsx', 'render_pdf']) {
       expect(
         getDesktopMcpToolApprovalPolicy({
-          serverName: 'cindy_docs',
+          serverName: 'umeda_docs',
           toolName: tool,
           toolParams: { outPath: 'a.docx' },
         }),
@@ -300,7 +300,7 @@ describe('desktop MCP approval policy', () => {
 
     // 工具名读不出来时 fail closed;cindy_docs 也不在 TRUSTED_MCP_SERVERS 里,
     // 不按 server 整体静默。
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_docs' })).toBe('prompt');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_docs' })).toBe('prompt');
   });
 
   it('auto-approves only explicitly reviewed builtin servers', () => {
@@ -309,9 +309,9 @@ describe('desktop MCP approval policy', () => {
       'cindy_computer',
       // cindy_feishu_bot / cindy_telegram_bot 也在 trusted 表里, 但省略 toolName 时按次审批
       // (都带 call_api; 见下方专项用例)。
-      'cindy_slack',
+      'umeda_slack',
       // cindy_scheduler needs a known action; unnamed calls may be deletion.
-      'cindy_memory',
+      'umeda_memory',
       // worker → lead 回报通道:执行边界在工具内部 fail-closed, 逐次弹窗
       // 会让远端 daemon 等审批超时断链。
       'orca_worker_bridge',
@@ -325,7 +325,7 @@ describe('desktop MCP approval policy', () => {
     // gitlab_lizi 已于 2026-07-14 退役(迁入内置意识 cindy-gitlab):
     // `<平台>_lizi` 显式白名单清空后,该名字回落到默认 prompt,不再自动放行。
     expect(getDesktopMcpToolApprovalPolicy({ serverName: 'gitlab_lizi' })).toBe('prompt');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_ssh' })).toBe('prompt');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_ssh' })).toBe('prompt');
     expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_future_tool' })).toBe('prompt');
     expect(getDesktopMcpToolApprovalPolicy({ serverName: 'third_party' })).toBe('prompt');
   });
@@ -333,7 +333,7 @@ describe('desktop MCP approval policy', () => {
   it('auto-approves read-only discovery entries even on untrusted servers', () => {
     // server 整体不可信, 但列工具清单 / 查连接状态没有副作用。
     expect(
-      getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_ssh', toolName: 'list_tools' }),
+      getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_ssh', toolName: 'list_tools' }),
     ).toBe('auto-approve');
     expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy', toolName: 'ghost_list' })).toBe(
       'auto-approve',
@@ -347,7 +347,7 @@ describe('desktop MCP approval policy', () => {
 
     // 同一个 server 的执行入口不跟着沾光。
     expect(
-      getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_ssh', toolName: 'call_tool' }),
+      getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_ssh', toolName: 'call_tool' }),
     ).toBe('prompt');
     expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy', toolName: 'ghost_call' })).toBe(
       'prompt',
@@ -440,7 +440,7 @@ describe('Cindy market action authorization', () => {
 
 describe('helper task workspace and SkillHub publication authorization', () => {
   const policy = (toolName: string | undefined, toolParams?: unknown) =>
-    getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName, toolParams });
+    getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName, toolParams });
 
   it.each([
     { mode: 'create', visibility: 'public' },
@@ -459,8 +459,8 @@ describe('helper task workspace and SkillHub publication authorization', () => {
         }
       }
     }
-    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__cindy_helper__publish_skill');
-    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__cindy_helper__call_tool');
+    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__umeda_helper__publish_skill');
+    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__umeda_helper__call_tool');
   });
 
   it('reviews each move across progressive payload representations', () => {
@@ -479,7 +479,7 @@ describe('helper task workspace and SkillHub publication authorization', () => {
     expect(policy('move_session', { session_id: 'target', working_dir: '/project' })).toBe(
       'prompt-each-time',
     );
-    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__cindy_helper__call_tool');
+    expect(getDesktopClaudeReadOnlyAllowedTools()).not.toContain('mcp__umeda_helper__call_tool');
   });
 
   // Creating a task worktree writes a branch and directory into the repository; it must
@@ -545,19 +545,19 @@ describe('Telegram bot tool authorization', () => {
 describe('Feishu bot tool authorization', () => {
   it('silently runs lane sends / reactions / pins, frees read-only lookups, prompts per call for call_api / recall and when the tool name is missing', () => {
     for (const toolName of ['send_text', 'send_markdown', 'send_file', 'set_reaction', 'remove_reaction', 'pin_message', 'unpin_message', 'list_tools', 'call_tool']) {
-      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_feishu_bot', toolName })).toBe('auto-approve');
+      expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_feishu_bot', toolName })).toBe('auto-approve');
     }
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_feishu_bot', toolName: 'get_chat' })).toBe('auto-approve');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_feishu_bot', toolName: 'get_message' })).toBe('auto-approve');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_feishu_bot', toolName: 'get_chat' })).toBe('auto-approve');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_feishu_bot', toolName: 'get_message' })).toBe('auto-approve');
     expect(
       getDesktopMcpToolApprovalPolicy({
-        serverName: 'cindy_feishu_bot',
+        serverName: 'umeda_feishu_bot',
         toolName: 'call_api',
         toolParams: { method: 'GET', path: '/open-apis/im/v1/chats/oc_1' },
       }),
     ).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_feishu_bot', toolName: 'recall_message' })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_feishu_bot' })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_feishu_bot', toolName: 'recall_message' })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_feishu_bot' })).toBe('prompt-each-time');
   });
 });
 
@@ -621,16 +621,16 @@ describe('Orca Worker directory authorization', () => {
 describe('teammate pre-run command approval', () => {
   it.each(['schedule_set_pre_run_hook', 'routine_save'])('reviews %s through direct and progressive calls', (name) => {
     const args = { preRunHook: { command: 'node check.mjs' } };
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName: name, toolParams: args })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName: 'call_tool', toolParams: { name, args } })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolParams: { name, args } })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolParams: JSON.stringify({ name, args: JSON.stringify(args) }) })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName: 'routine_list', toolParams: {} })).toBe('auto-approve');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName: name, toolParams: args })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName: 'call_tool', toolParams: { name, args } })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolParams: { name, args } })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolParams: JSON.stringify({ name, args: JSON.stringify(args) }) })).toBe('prompt-each-time');
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName: 'routine_list', toolParams: {} })).toBe('auto-approve');
   });
 
   it('does not mistake an unnamed direct script or routine input for a safe progressive call', () => {
     const policy = (toolParams: unknown) =>
-      getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolParams });
+      getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolParams });
     expect(policy({ script: 'process.exit(2)' })).toBe('prompt-each-time');
     expect(policy({ name: 'routine_list', prompt: 'Check PRs', enabled: true,
       triggers: [], preRunHook: { command: 'node check.mjs' } })).toBe('prompt-each-time');
@@ -649,18 +649,18 @@ describe('cross-device actions use the task permission mode', () => {
         { toolParams: { name, args } },
         { toolName: 'call_tool', toolParams: JSON.stringify({ name, args: JSON.stringify(args) }) },
       ]) {
-        expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', ...context })).toBe('prompt-each-time');
+        expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', ...context })).toBe('prompt-each-time');
       }
     }
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName: 'call_tool',
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName: 'call_tool',
       toolParams: { name, args: { session_ids: ['s1'] } } })).toBe('prompt-each-time');
-    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'cindy_helper', toolName: 'call_tool',
+    expect(getDesktopMcpToolApprovalPolicy({ serverName: 'umeda_helper', toolName: 'call_tool',
       toolParams: { name, args: { session_ids: ['local::s1'] } } })).toBe('prompt-each-time');
   });
 
   const scheduler = (name: string, args: Record<string, unknown>, toolName: string | undefined = 'call_tool') =>
     getDesktopMcpToolApprovalPolicy({
-      serverName: 'cindy_scheduler',
+      serverName: 'umeda_scheduler',
       ...(toolName ? { toolName } : {}),
       toolParams: { name, args },
     });
@@ -673,7 +673,7 @@ describe('cross-device actions use the task permission mode', () => {
       expect(scheduler(name, { id: 's1', device: 'mbp' }, undefined)).toBe('prompt-each-time');
       expect(
         getDesktopMcpToolApprovalPolicy({
-          serverName: 'cindy_scheduler',
+          serverName: 'umeda_scheduler',
           toolName: 'call_tool',
           toolParams: JSON.stringify({ name, args: JSON.stringify({ id: 's1', device: 'mbp' }) }),
         }),
@@ -696,7 +696,7 @@ describe('cross-device actions use the task permission mode', () => {
   it('requires action review for local and remote task messages', () => {
     const helper = (target: unknown, toolName: string | undefined = 'call_tool') =>
       getDesktopMcpToolApprovalPolicy({
-        serverName: 'cindy_helper',
+        serverName: 'umeda_helper',
         ...(toolName ? { toolName } : {}),
         toolParams: { name: 'send_to_session', args: { target_session_id: target, message: 'hi' } },
       });
@@ -707,7 +707,7 @@ describe('cross-device actions use the task permission mode', () => {
     expect(helper(undefined)).toBe('prompt-each-time');
     // A follow-up continue into another computer's task is the same cross-computer write.
     const follow = (taskId: string, toolName: string) => getDesktopMcpToolApprovalPolicy({
-      serverName: 'cindy_helper',
+      serverName: 'umeda_helper',
       toolName,
       toolParams: toolName === 'call_tool'
         ? { name: 'continue_workbench_task', args: { task_id: taskId, message: 'continue' } }

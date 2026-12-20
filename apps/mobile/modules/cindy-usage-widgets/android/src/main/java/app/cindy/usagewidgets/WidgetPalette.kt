@@ -35,7 +35,7 @@ class WidgetPalette(val isDark: Boolean) {
   val warn = rgb(0xEA6B17)
 
   /**
-   * Quota states, shared with the Mac panel and the apps (`@cindy/maker-shared/quota-level`):
+   * Quota states, shared with the Mac panel and the apps (`@umeda/maker-shared/quota-level`):
    * plenty left is teal, 30% or less is yellow, 10% or less is red.
    */
   val plenty = themed(rgb(0x14B8A6), rgb(0x2DD4BF))

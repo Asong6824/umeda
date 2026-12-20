@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Check, Copy, CornerDownRight, Ellipsis } from 'lucide-react-native';
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import type { BotGroupAttachment, BotGroupMessageView, BotGroupThreadShareView } from '@cindy/maker-shared/botGroupChat';
+import type { BotGroupAttachment, BotGroupMessageView, BotGroupThreadShareView } from '@umeda/maker-shared/botGroupChat';
 import { Text } from '@/components/AppText';
 import { ChatReplyIcon } from '@/components/ChatReplyIcon';
 import { MainWindowActionButton } from '@/components/MobilePrimitives';

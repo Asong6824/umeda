@@ -3,7 +3,7 @@ import {
   isUmedaCommandInput, UMEDA_COMMAND_MAX_BYTES, UMEDA_COMMAND_TTL_MS,
   type UmedaCommandInput, type UmedaCommandReceipt, type UmedaCommandClaim,
   type UmedaCommandSettlement,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { RelayError } from '../src/errors';
 import type { ObjectStorage } from './runtime';
 

@@ -2,7 +2,7 @@
 export {
   normalizeResponsesToolItemIds,
   createResponsesCustomToolFunctionAdapter
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';
 export type {
   ResponsesCustomToolFunctionAdapter
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';

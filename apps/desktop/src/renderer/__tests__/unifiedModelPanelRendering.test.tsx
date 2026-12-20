@@ -17,12 +17,12 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FastMode } from '@cindy/maker-shared';
+import type { FastMode } from '@umeda/maker-shared';
 import { MemoryRouter } from 'react-router-dom';
 import { ConfirmDialogProvider } from '@/components/ui/confirm-dialog-provider';
 import { CreateWorkerPopover } from '@/features/cc-agent/CreateWorkerPopover';
 import { useTransientModelPickerPreferences } from '@/components/new-chat/modelPickerPreferences';
-import { PluginModelPickerDialog } from '@/cindy-brain/PluginModelPickerHost';
+import { PluginModelPickerDialog } from '@/umeda-brain/PluginModelPickerHost';
 import type { AgentCapabilities } from '@/hooks/useAgentCapabilities';
 
 /** 统一面板发起的深度写入带上「面板已串行」标记(见 ModelSelector 的 onEffortChangeLive)。 */

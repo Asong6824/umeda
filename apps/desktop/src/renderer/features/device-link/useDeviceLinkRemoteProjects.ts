@@ -34,10 +34,10 @@ import { evictTaskTagCatalog } from '../task-tags/taskTagEvents';
  */
 
 import { useEffect, useRef } from 'react';
-import { isSharedTaskPeer, readProviderMetadataContinuity } from '@cindy/device-link';
-import { projectScheduleEvent } from '@cindy/maker-shared/schedule-events';
-import { historyTurnEnded } from '@cindy/maker-shared/message-window';
-import { PROJECT_ALIASES_CHANGED_CHANNEL } from '@cindy/maker-shared/project-alias-sync';
+import { isSharedTaskPeer, readProviderMetadataContinuity } from '@umeda/device-link';
+import { projectScheduleEvent } from '@umeda/maker-shared/schedule-events';
+import { historyTurnEnded } from '@umeda/maker-shared/message-window';
+import { PROJECT_ALIASES_CHANGED_CHANNEL } from '@umeda/maker-shared/project-alias-sync';
 import { useAuth } from '@/contexts/AuthContext';
 import { isDeviceLinkRemotePushCurrent } from '@/lib/remoteDataOwnerPushFence';
 import { createLogger } from '@/lib/logger';

@@ -10,27 +10,27 @@ import { coordinationModelPrefix, type BotTaskCoordination } from './botTaskCoor
  * sides from quietly inventing different meanings for the same queued row.
  */
 
-import type { OutputLimitDetails } from '@cindy/maker-shared';
+import type { OutputLimitDetails } from '@umeda/maker-shared';
 
-import { stripChatQuoteMarkerLines } from '@cindy/maker-shared/chat-quotes';
-import type { SharedTaskAuthor } from '@cindy/maker-shared';
-import type { MessageSourceDevice, MessageSourcePlugin } from '@cindy/maker-shared/message-source';
-import { UI_ACTION_TRIGGER_PREFIX } from '@cindy/maker-shared/synthetic-trigger';
-import { MENTION_TOKEN_SPLIT, parseMentionToken } from '@cindy/maker-shared/mention-ref';
+import { stripChatQuoteMarkerLines } from '@umeda/maker-shared/chat-quotes';
+import type { SharedTaskAuthor } from '@umeda/maker-shared';
+import type { MessageSourceDevice, MessageSourcePlugin } from '@umeda/maker-shared/message-source';
+import { UI_ACTION_TRIGGER_PREFIX } from '@umeda/maker-shared/synthetic-trigger';
+import { MENTION_TOKEN_SPLIT, parseMentionToken } from '@umeda/maker-shared/mention-ref';
 import {
   formatAnnotationRegion,
   sanitizeAnnotationRegions,
   type AnnotationRegion,
-} from '@cindy/maker-shared/image-annotation';
+} from '@umeda/maker-shared/image-annotation';
 import {
   describeAgentInputReference,
   projectAgentFacingText,
   projectLiteralUserText,
   readAgentInputReferences,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 
-export type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
+export type { AgentInputReference } from '@umeda/maker-shared/agent-input-projection';
 
 export type AgentInputToolLoopKind = 'consecutive' | 'pingpong' | 'rotation' | 'contract';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setMobileDebugSink } from '@/debug/mobileDebugLog';
 import { gzip } from 'pako';
-import type { AsrEvent } from '@cindy/voice-input-core';
+import type { AsrEvent } from '@umeda/voice-input-core';
 import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
 import {
   MobileVolcengineSaucAsrProvider,

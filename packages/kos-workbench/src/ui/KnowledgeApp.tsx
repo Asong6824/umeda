@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from '../cards/repository';
 import { CARD_KIND_LABEL, cardsFromFiles, isWhiteboard, needsReview, resolveCard, reviewPendingHint, type Card } from '../cards/model';

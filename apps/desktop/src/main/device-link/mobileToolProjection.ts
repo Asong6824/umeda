@@ -1,12 +1,12 @@
-import { isAgentTaskToolName } from '@cindy/maker-shared/agent-task';
-import { isAgentPlanToolName } from '@cindy/maker-shared/message-render';
-import { isOrcaCommunicationTool } from '@cindy/maker-shared/message-normalize';
+import { isAgentTaskToolName } from '@umeda/maker-shared/agent-task';
+import { isAgentPlanToolName } from '@umeda/maker-shared/message-render';
+import { isOrcaCommunicationTool } from '@umeda/maker-shared/message-normalize';
 import {
   extractPayloadToolResultFiles,
   extractPayloadToolCardIds,
   parseToolResultPayload,
   formatPayloadToolUseSummary,
-} from '@cindy/maker-shared/payload-summary';
+} from '@umeda/maker-shared/payload-summary';
 
 export const MOBILE_TOOL_INPUT_BYTES = 4 * 1024;
 export const MOBILE_TOOL_RESULT_BYTES = 8 * 1024;

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
-import type { IMMessageEvent, WecomIM } from '@cindy/im';
-import { decodeWecomLane } from '@cindy/im';
+import type { IMMessageEvent, WecomIM } from '@umeda/im';
+import { decodeWecomLane } from '@umeda/im';
 
 import { captureImContext } from '../../../shared/imMessageSource';
 import type { ImChannelAdapter, ImOrchestratorConfig } from '../shared/types';

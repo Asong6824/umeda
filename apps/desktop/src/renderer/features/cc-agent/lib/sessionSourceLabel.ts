@@ -1,7 +1,7 @@
 const isCindyMakeFamilySource = (..._a: unknown[]): boolean => false;
 const isCindyMakeMergeSession = (..._a: unknown[]) => false;
 import type { Session } from '@/lib/ccAgent.types';
-import { sessionProjectDirectory } from '@cindy/maker-shared/worktree-paths';
+import { sessionProjectDirectory } from '@umeda/maker-shared/worktree-paths';
 
 import {
   normalizeWorkingDir,

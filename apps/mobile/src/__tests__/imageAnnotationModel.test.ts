@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ANNOTATION_CANVAS_SCRIPT,
   annotationStrokeWidth as sharedAnnotationStrokeWidth,
-} from '@cindy/maker-shared/image-annotation';
+} from '@umeda/maker-shared/image-annotation';
 import {
   ANNOTATION_MAX_BURN_DIMENSION,
   ANNOTATION_MIN_POINT_SCREEN_PX,

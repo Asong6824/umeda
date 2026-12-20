@@ -1,6 +1,6 @@
 import type { BotRuntimeMcpPolicy } from '../base-agent.js';
 
-const BOT_ESSENTIAL_MCP_SERVERS = new Set(['cindy_memory', 'cindy_helper', 'cindy']);
+const BOT_ESSENTIAL_MCP_SERVERS = new Set(['umeda_memory', 'umeda_helper', 'cindy']);
 
 /**
  * A Bot gets its memory, helper and shared plugin discovery gateway, plus servers the profile

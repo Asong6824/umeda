@@ -3,7 +3,7 @@ import {
   type AppearanceMode,
   type AppearanceNumberGroup,
   type AppearanceScheme,
-} from "@cindy/maker-shared/appearance-scheme";
+} from "@umeda/maker-shared/appearance-scheme";
 
 /** Merge generated scheme defaults without mutating the original platform palette. */
 export function applyAppearanceColors<T extends object>(

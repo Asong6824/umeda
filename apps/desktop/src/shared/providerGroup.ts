@@ -8,7 +8,7 @@
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 const PROVIDER_SHARE_AGENT_DEVICE_PREFIX = 'share:';
 import type { ProviderManagementRequest, ProviderManagementResult } from './providerManagement';
-import { readProviderMetadataContinuity, type ProviderMetadataContinuity } from '@cindy/device-link';
+import { readProviderMetadataContinuity, type ProviderMetadataContinuity } from '@umeda/device-link';
 
 export const PROVIDER_GROUP_IPC = {
   /** Renderer → Main：全部操作走同一个命令通道。 */

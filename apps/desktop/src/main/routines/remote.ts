@@ -7,8 +7,8 @@ import type {
   RemoteResource,
   RemoteLocalizedText,
   RemoteActionDescriptor,
-} from '@cindy/device-link';
-import type { Routine } from '@cindy/maker-scheduler';
+} from '@umeda/device-link';
+import type { Routine } from '@umeda/maker-scheduler';
 import {
   remoteResourceRegistry,
   RemoteResourceRegistryError,

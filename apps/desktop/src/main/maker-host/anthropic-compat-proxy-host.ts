@@ -46,12 +46,12 @@ import {
   type RequestTransformCtx,
   type RoutingDecision,
   type RoutingTransform,
-} from '@cindy/anthropic-compat-proxy';
+} from '@umeda/anthropic-compat-proxy';
 import { buildVisionBridgeProxyTransform } from '../vision-bridge/vision-bridge-controller.js';
 
 import { CLAUDE_PROVIDER_AUTH_PLACEHOLDER_KEY, anthropicCatalogModelIds, isAnthropicWireModel } from './claude-gateway-config.js';
 import { getActiveCatalog } from './active-catalog.js';
-import { providerModelRecord, modelWithInterface, type Provider } from '@cindy/model-providers';
+import { providerModelRecord, modelWithInterface, type Provider } from '@umeda/model-providers';
 import { outboundFetch } from './outbound-fetch.js';
 import { invocationModelRecord, requiresNativeProviderAuth } from './pi-provider-transport.js';
 import { createClaudeProviderBridge } from './claude-provider-bridge.js';

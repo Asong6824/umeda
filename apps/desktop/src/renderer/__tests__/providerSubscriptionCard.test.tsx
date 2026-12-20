@@ -2,8 +2,8 @@
 import React from 'react';
 import { cleanup, render, screen, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers';
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
+import type { ProviderView } from '@umeda/model-providers';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 import type { TFunction } from 'i18next';
 
 // #8010: quota reads also consult the controller identity. These component

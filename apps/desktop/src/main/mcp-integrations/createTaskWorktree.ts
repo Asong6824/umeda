@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { XdtHelperMcpDeps } from '@cindy/mcps';
+import type { XdtHelperMcpDeps } from '@umeda/mcps';
 import { sessions } from '../localDb/schema.js';
 import { broadcastWorktreeChanged, recycleSessionWorktreeForStatusChange } from '../localDb/ipc/sessions.js';
 import { prepareTaskWorktree } from '../maker-ipc/handoffWorktree.js';

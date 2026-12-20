@@ -1,7 +1,7 @@
 import { reconcileNewSessionCatalogDraft, reconcileNewSessionSubmitDraft, revalidateNewSessionDraftAfterAuth, restoreNewSessionFastPreference } from '@/session/newSessionRuntimeReconciliation';
 import { newSessionDraft } from './fixtures/newSession';
 import { modelNeedsReselection } from '../session/modelReselection';
-import { isCindyAutoModelId } from '@cindy/model-providers/provider-identity';
+import { isCindyAutoModelId } from '@umeda/model-providers/provider-identity';
 import { buildMobileModelSections, flattenProviderSections, isFastRestorable } from '../session/providerModelSections';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

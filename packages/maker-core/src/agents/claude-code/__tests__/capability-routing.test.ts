@@ -83,7 +83,7 @@ describe('Claude Orca caller provenance', () => {
   it('serializes the native AskUserQuestion root-only guard for remote Claude', () => {
     expect(buildClaudeRemoteRootOnlyToolGuards()).toEqual([{
       toolNamePrefix: CINDY_ASYNC_QUESTION_TOOL_NAME,
-      sourceServerId: 'cindy_helper',
+      sourceServerId: 'umeda_helper',
       invocation: 'root-only',
       denialMessage: CLAUDE_SUBAGENT_ASK_USER_QUESTION_DENIAL_REASON,
     }, {
@@ -93,7 +93,7 @@ describe('Claude Orca caller provenance', () => {
       denialMessage: CLAUDE_SUBAGENT_ASK_USER_QUESTION_DENIAL_REASON,
     }, {
       toolNamePrefix: CINDY_ASK_OWNER_TOOL_NAME,
-      sourceServerId: 'cindy_helper',
+      sourceServerId: 'umeda_helper',
       invocation: 'root-only',
       denialMessage: CLAUDE_SUBAGENT_ASK_USER_QUESTION_DENIAL_REASON,
     }]);

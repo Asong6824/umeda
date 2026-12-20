@@ -1,10 +1,10 @@
-import { getPluginToolUi } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   REMOTE_RESOURCE_CHANGED_CHANNEL,
   parseRemoteResourceChangedPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { Button } from '@/components/ui/button';
 import { AddRemoteProjectDialog } from '@/components/new-chat/AddRemoteProjectDialog';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -19,7 +19,7 @@ import { toast } from '@/lib/toast';
 import {
   GhostInstallConsentContent,
   ghostInstallConsentSourceLabel,
-} from '@/cindy-brain/GhostInstallConsentHost';
+} from '@/umeda-brain/GhostInstallConsentHost';
 import { ghostInstallApprovalToken, type InstalledGhost } from '../../../shared/ghost';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity';
 

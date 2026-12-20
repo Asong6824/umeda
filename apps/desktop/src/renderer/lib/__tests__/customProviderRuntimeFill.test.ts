@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ProviderWireProtocol } from '@cindy/model-providers';
+import type { ProviderWireProtocol } from '@umeda/model-providers';
 
 import {
   applyRuntimeFillFields,

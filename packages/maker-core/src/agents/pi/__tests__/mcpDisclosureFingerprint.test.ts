@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../cindy-bridge-source.js';
+import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../umeda-bridge-source.js';
 
 // 把 CindyMcpGateway 从 bridge 源码里切出来，在 VM 中用桩件驱动。断言都走真实入口
 // （register 后的 cindy_mcp_call_tool），不直接调内部方法：披露门、自愈放行、MCP

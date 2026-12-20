@@ -22,8 +22,8 @@ import {
 } from '@/components/settings/UnifiedModelList';
 import { __resetForTest, setModelVisibilityOwner } from '@/state/modelVisibilityPrefs';
 
-import type { CatalogModel, ProviderView } from '@cindy/model-providers';
-import { BUNDLED_CATALOG, buildUserProvider, mergeDiscoveredRuntimeModels, parseModelsListResponse } from '@cindy/model-providers';
+import type { CatalogModel, ProviderView } from '@umeda/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, mergeDiscoveredRuntimeModels, parseModelsListResponse } from '@umeda/model-providers';
 
 function model(id: string, contextWindow = 100_000): CatalogModel {
   return { id, name: id, contextWindow, efforts: [], defaultEffort: null } as CatalogModel;

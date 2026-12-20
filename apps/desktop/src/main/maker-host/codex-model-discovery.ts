@@ -1,4 +1,4 @@
-import { pickModelMetadata } from '@cindy/model-providers';
+import { pickModelMetadata } from '@umeda/model-providers';
 /**
  * codex-model-discovery —— 从 codex 的 `models_cache.json` 派生出规范化的 Codex 模型快照。
  * active-catalog 再把同一份快照投影到 Codex 与 Claude bridge,避免两边名称、排序各维护一套。
@@ -16,8 +16,8 @@ import { app } from 'electron';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { defaultEffortForCapabilities, type CatalogModel } from '@cindy/model-providers';
-import type { CodexModelListItem } from '@cindy/maker-core';
+import { defaultEffortForCapabilities, type CatalogModel } from '@umeda/model-providers';
+import type { CodexModelListItem } from '@umeda/maker-core';
 
 import { shouldSuppressLocalCodexAuth } from './codex-auth-invalidation.js';
 import { isNativeProviderAuthBound } from './nativeProviderAuthBinding.js';

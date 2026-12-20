@@ -4,7 +4,7 @@
  * 类比 VS Code 的 "Install 'code' command in PATH",且**完全对齐其实现方式**:
  * 不往 PATH 里写一份生成的脚本,而是在 `/usr/local/bin/cindy` 建一个 **symlink**,
  * 指向随 app 分发的启动器脚本 `<Cindy.app>/Contents/Resources/cli/cindy`
- * (forge.config.ts 的 extraResource 注入,见 resources/cli/cindy)。之后终端里
+ * (forge.config.ts 的 extraResource 注入,见 resources/cli/umeda)。之后终端里
  * `cindy .` 就能把当前工作目录作为工作目录在 Cindy 里打开。
  *
  * symlink 而非写脚本的好处(与 VS Code 一致):升级 app 后无需重装,symlink 始终
@@ -38,7 +38,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-import { brandExecutableName } from '@cindy/maker-shared/brand-identity';
+import { brandExecutableName } from '@umeda/maker-shared/brand-identity';
 
 import { createLogger, maskPath } from './logger';
 import {

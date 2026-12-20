@@ -2,14 +2,14 @@
  * 自动化任务 Webhook 的服务器通道：地址和密钥走 webhook-server，事件经 Desktop 主动拨出的
  * 长连接送达，本机不开端口。合同见 cindy-server 仓 docs/webhook-server.md。
  */
-import { connectionBackoffDelayMs } from '@cindy/im/connection-retry';
+import { connectionBackoffDelayMs } from '@umeda/im/connection-retry';
 import {
   parseWebhookFormat,
   resolveScheduleWebhookFormat,
   type Schedule,
   type ScheduleWebhookEvent,
   type WebhookFormat,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import WebSocket, { type ClientOptions } from 'ws';
 import type { WebhookAccountOverview } from '../../../shared/webhookAccount';
 

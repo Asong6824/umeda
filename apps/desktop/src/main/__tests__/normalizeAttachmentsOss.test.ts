@@ -46,13 +46,13 @@ vi.mock('../imageCacheStore.js', () => ({
 const BLOB_HASH = 'a'.repeat(64);
 const BLOB_URL = `cindy-media://blobs/${BLOB_HASH}.png`;
 const ingestMedia = vi.hoisted(() => vi.fn());
-vi.mock('../cindy-media/ingest.js', () => ({ ingestMedia }));
+vi.mock('../umeda-media/ingest.js', () => ({ ingestMedia }));
 const removeRefById = vi.hoisted(() => vi.fn(async () => 1));
 const deleteZeroRefBlobRecord = vi.hoisted(() => vi.fn(async () => false));
-vi.mock('../cindy-media/ledger.js', () => ({ removeRefById, deleteZeroRefBlobRecord }));
+vi.mock('../umeda-media/ledger.js', () => ({ removeRefById, deleteZeroRefBlobRecord }));
 const blobResolveSafe = vi.hoisted(() => vi.fn());
 const deleteBlobFile = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../cindy-media/blobStore.js', () => ({
+vi.mock('../umeda-media/blobStore.js', () => ({
   deleteBlobFile,
   resolveSafe: blobResolveSafe,
   mimeForExt: (ext: string) =>
@@ -87,7 +87,7 @@ import {
 } from '../maker-ipc/normalizeAttachments';
 import { QueuedAttachmentOwnershipRegistry } from '../maker-ipc/queuedAttachmentOwnership';
 import { buildAttachmentOssRef } from '../../shared/attachmentOssRef';
-import { buildPeerAttachmentRef } from '@cindy/device-link';
+import { buildPeerAttachmentRef } from '@umeda/device-link';
 import { CHAT_FOLDER_MIME } from '../../shared/chatFolderAttachment';
 
 const ATTACHMENT_SHA256 = 'a'.repeat(64);

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { parseMailMessage, parseMailReader, mailMessageFields } from '@cindy/maker-shared/mail-message';
+import { parseMailMessage, parseMailReader, mailMessageFields } from '@umeda/maker-shared/mail-message';
 import { validateGhostManifest } from '../ghost';
-import { validateGhostManifest as validateProtocolManifest } from '@cindy/plugin-protocol';
+import { validateGhostManifest as validateProtocolManifest } from '@umeda/plugin-protocol';
 // Unit: protocol and installer must reject an unusable known capability, not
 // silently accept it as a future extension (PR #6404 review). Prior tests only
 // exercised reader shape; malformed mail and cross-field links were accepted.

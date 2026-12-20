@@ -24,7 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { createBrowserControlRuntime } from '../packages/browser-control-runtime/src/runtime.ts';
-import { buildExtractFnSource } from '../packages/lizi-mcps/src/browser/extract.ts';
+import { buildExtractFnSource } from '../packages/umeda-mcps/src/browser/extract.ts';
 
 /** Tasks: a demo URL + the targeted extract spec the task actually needs. */
 const TASKS = [

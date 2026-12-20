@@ -13,7 +13,7 @@
  */
 import { ChevronRight, CircleMinus, Monitor, MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';

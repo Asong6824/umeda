@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUNDLED_CATALOG } from '@cindy/model-providers';
+import { BUNDLED_CATALOG } from '@umeda/model-providers';
 
 import { chatBridgeCapabilitiesForRoute } from '../codex-proxy-host.js';
 

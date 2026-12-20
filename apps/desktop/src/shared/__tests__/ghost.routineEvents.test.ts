@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateGhostManifest as validateProtocol } from '@cindy/plugin-protocol';
+import { validateGhostManifest as validateProtocol } from '@umeda/plugin-protocol';
 import { validateGhostManifest, ghostPermissionItems } from '../ghost.js';
 
 const manifest = {

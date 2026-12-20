@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MutableRefObject, type Dispatch, type SetStateAction } from 'react';
-import { UMEDA_SHORTCUT_MODEL } from '@cindy/device-link';
+import { UMEDA_SHORTCUT_MODEL } from '@umeda/device-link';
 import type { UseDeviceProvidersResult } from '@/device-link/useDeviceProviders';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import { isStoredAgentRestorePending, nextStoredAgentRestoreStep, canResolveStoredAgentRuntime, pickAgentDefaultRuntime, defaultPermissionModeForNewSessionAgent, resolveNewSessionAutoDefault, type NewSessionStoredPreferences, type StoredAgentRestoreState, type NewSessionAgentKind, type NewSessionRuntime, type NewSessionDraft } from './newSession';

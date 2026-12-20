@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { CardRepository } from '../cards/repository';
 import type { BacklinkGroup, OutgoingLinksResult, UnlinkedMention } from '../cards/links';
 import { displayTitle } from '../documents';

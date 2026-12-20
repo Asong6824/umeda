@@ -663,7 +663,7 @@ it('does not rewrite private Google-compatible discovery or an explicit catalog'
 });
 
  it('normalizes the real bundled Google discovery URL for all generated harnesses', async () => {
-  const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+  const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
   const preset = (BUNDLED_CATALOG.presets ?? []).find(p => p.id === 'google-gemini-api')!;
   for (const agent of ['claude-code', 'codex', 'pi'] as const) {
     const runtime = preset.runtimes[agent]!;

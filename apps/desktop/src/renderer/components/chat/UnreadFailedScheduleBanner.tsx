@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
-import { readInstalledGhostsSnapshot } from '@/cindy-brain/useInstalledGhosts';
+import { readInstalledGhostsSnapshot } from '@/umeda-brain/useInstalledGhosts';
 import type { ErrorDiagnosisSource } from '@/lib/errorDiagnosisPrompt';
 import { cn } from '@/lib/utils';
 import {
   scheduleFailureMessageKey,
   type ScheduleMissingPlugin,
-} from '@cindy/maker-shared/schedule-model';
+} from '@umeda/maker-shared/schedule-model';
 import { installedGhostStoragePart, resolvePluginInstanceQuery } from '../../../shared/pluginIdentity';
 import {
   compareFailedScheduleRuns,

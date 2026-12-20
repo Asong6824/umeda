@@ -125,14 +125,14 @@ describe('Bot MCP config', () => {
       mode: 'allowlist',
       configured: ['custom-a'],
       catalog: [
-        { name: 'cindy_memory', source: 'builtin' },
-        { name: 'cindy_helper', source: 'builtin' },
+        { name: 'umeda_memory', source: 'builtin' },
+        { name: 'umeda_helper', source: 'builtin' },
         { name: 'cindy', source: 'builtin' },
         { name: 'cindy_group_history', source: 'builtin' },
         { name: 'custom-a', source: 'custom' },
         { name: 'custom.with.dot', source: 'custom' },
       ],
-    }, new Set(['cindy_memory', 'cindy_helper', 'cindy', 'cindy_group_history', 'cindy_orca', 'custom-a', 'custom.with.dot']))).toEqual({
+    }, new Set(['umeda_memory', 'umeda_helper', 'cindy', 'cindy_group_history', 'cindy_orca', 'custom-a', 'custom.with.dot']))).toEqual({
       'features.apps': false,
       'mcp_servers.cindy_group_history.enabled': false,
       'mcp_servers.cindy_orca.enabled': false,
@@ -149,14 +149,14 @@ describe('Bot MCP config', () => {
     // as custom MCPs; it must not be pinned off like ambient builtins.
     expect(buildCodexBotMcpConfigOverrides({
       mode: 'allowlist',
-      configured: ['cindy_docs'],
+      configured: ['umeda_docs'],
       catalog: [
-        { name: 'cindy_memory', source: 'builtin' },
-        { name: 'cindy_helper', source: 'builtin' },
-        { name: 'cindy_docs', source: 'builtin' },
-        { name: 'cindy_scheduler', source: 'builtin' },
+        { name: 'umeda_memory', source: 'builtin' },
+        { name: 'umeda_helper', source: 'builtin' },
+        { name: 'umeda_docs', source: 'builtin' },
+        { name: 'umeda_scheduler', source: 'builtin' },
       ],
-    }, new Set(['cindy_memory', 'cindy_helper', 'cindy_docs', 'cindy_scheduler', 'cindy', 'cindy_group_history', 'cindy_orca', 'cindy_docs']))).toEqual({
+    }, new Set(['umeda_memory', 'umeda_helper', 'umeda_docs', 'umeda_scheduler', 'cindy', 'cindy_group_history', 'cindy_orca', 'umeda_docs']))).toEqual({
       'features.apps': false,
       'mcp_servers.cindy_scheduler.enabled': false,
       'mcp_servers.cindy_group_history.enabled': false,

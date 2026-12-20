@@ -7,7 +7,7 @@ import { utilityProcess } from 'electron';
 import {
   DocsPathError,
   type WriteDocsOutputFn,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 
 import {
   relativeOutputParentPath,

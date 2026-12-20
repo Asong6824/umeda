@@ -24,7 +24,7 @@ describe('DS-3 · 零接线守卫', () => {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
-    expect(pkg.name).toBe('@cindy/design-tokens');
+    expect(pkg.name).toBe('@umeda/design-tokens');
     expect(pkg.dependencies ?? {}).toEqual({});
     const deps = {
       ...(pkg.dependencies ?? {}),
@@ -40,18 +40,18 @@ describe('DS-3 · 零接线守卫', () => {
     // 预测红集 = 除旧三形态（from / require / src 路径）外，本清单全部为新形态。
     // 逐个点名，避免 .some(...) 弱断言互相掩盖。
     const illegal: Array<[string, string]> = [
-      ['静态具名 import', "import { surface } from '@cindy/design-tokens';"],
-      ['静态默认 import（双引号）', 'import surface from "@cindy/design-tokens";'],
-      ['命名空间 import', "import * as dt from '@cindy/design-tokens';"],
-      ['type-only import', "import type { surface } from '@cindy/design-tokens';"],
-      ['副作用 import', "import '@cindy/design-tokens';"],
-      ['动态 import()', "const layer = await import('@cindy/design-tokens');"],
-      ['动态 import() 跨行', "const layer = await import(\n  '@cindy/design-tokens'\n);"],
-      ['TS import-equals', "import dt = require('@cindy/design-tokens');"],
-      ['CJS require', "const dt = require('@cindy/design-tokens');"],
-      ['require 子路径', "const pkg = require('@cindy/design-tokens/package.json');"],
-      ['import.meta.resolve', "const url = import.meta.resolve('@cindy/design-tokens');"],
-      ['re-export', "export { surface } from '@cindy/design-tokens';"],
+      ['静态具名 import', "import { surface } from '@umeda/design-tokens';"],
+      ['静态默认 import（双引号）', 'import surface from "@umeda/design-tokens";'],
+      ['命名空间 import', "import * as dt from '@umeda/design-tokens';"],
+      ['type-only import', "import type { surface } from '@umeda/design-tokens';"],
+      ['副作用 import', "import '@umeda/design-tokens';"],
+      ['动态 import()', "const layer = await import('@umeda/design-tokens');"],
+      ['动态 import() 跨行', "const layer = await import(\n  '@umeda/design-tokens'\n);"],
+      ['TS import-equals', "import dt = require('@umeda/design-tokens');"],
+      ['CJS require', "const dt = require('@umeda/design-tokens');"],
+      ['require 子路径', "const pkg = require('@umeda/design-tokens/package.json');"],
+      ['import.meta.resolve', "const url = import.meta.resolve('@umeda/design-tokens');"],
+      ['re-export', "export { surface } from '@umeda/design-tokens';"],
       ['相对路径直读包内源码', "import { x } from '../../../packages/design-tokens/src/snapshot.ts';"],
     ];
     for (const [name, source] of illegal) {
@@ -145,9 +145,9 @@ describe('DS-3 · 零接线守卫', () => {
 
   it('自证伪：非导入语境（注释 / 普通字符串）不误报', () => {
     const legal = [
-      '// TODO(DS-8): wire "@cindy/design-tokens" here when consumers open up.',
-      "const moduleId = '@cindy/design-tokens';",
-      "console.log('migrating @cindy/design-tokens later');",
+      '// TODO(DS-8): wire "@umeda/design-tokens" here when consumers open up.',
+      "const moduleId = '@umeda/design-tokens';",
+      "console.log('migrating @umeda/design-tokens later');",
     ];
     for (const source of legal) {
       expect(containsRuntimeImportOfDesignTokens(source)).toBe(false);
@@ -158,13 +158,13 @@ describe('DS-3 · 零接线守卫', () => {
     // 旧实现把源码全文直接喂给正则，注释掉的完整 import 语句（语法齐全、
     // 只是语境是注释）会被当真实接线，无运行时接线的改动被 CI 阻断。
     const legal = [
-      "// import '@cindy/design-tokens';",
-      "/* import '@cindy/design-tokens' */",
-      "/**\n * import '@cindy/design-tokens'\n */",
-      "// const l = await import('@cindy/design-tokens');",
-      "// import { x } from '@cindy/design-tokens';",
-      "const s = \"import '@cindy/design-tokens';\";",
-      "throw new Error(\"do not import '@cindy/design-tokens' here\");",
+      "// import '@umeda/design-tokens';",
+      "/* import '@umeda/design-tokens' */",
+      "/**\n * import '@umeda/design-tokens'\n */",
+      "// const l = await import('@umeda/design-tokens');",
+      "// import { x } from '@umeda/design-tokens';",
+      "const s = \"import '@umeda/design-tokens';\";",
+      "throw new Error(\"do not import '@umeda/design-tokens' here\");",
       "// import '../../design-tokens/src/snapshot.ts';",
     ];
     for (const source of legal) {
@@ -180,12 +180,12 @@ describe('DS-3 · 零接线守卫', () => {
     // 剥除层不能反向吞掉真实接线：代码区（非注释非字符串）的 import 全形态
     // 必须照常命中。
     const illegal = [
-      "import '@cindy/design-tokens';",
-      "import { x } from '@cindy/design-tokens';",
-      "const l = await import('@cindy/design-tokens');",
-      "const x = require('@cindy/design-tokens');",
-      "// 前面有注释没关系\nimport { x } from '@cindy/design-tokens';",
-      "const note = 'a data string';\nimport { x } from '@cindy/design-tokens';",
+      "import '@umeda/design-tokens';",
+      "import { x } from '@umeda/design-tokens';",
+      "const l = await import('@umeda/design-tokens');",
+      "const x = require('@umeda/design-tokens');",
+      "// 前面有注释没关系\nimport { x } from '@umeda/design-tokens';",
+      "const note = 'a data string';\nimport { x } from '@umeda/design-tokens';",
     ];
     for (const source of illegal) {
       expect(containsRuntimeImportOfDesignTokens(source), source).toBe(true);
@@ -214,7 +214,7 @@ describe('DS-3 · 零接线守卫', () => {
     const c300 = '很长的注释内容。'.repeat(30);
     expect(
       containsRuntimeImportOfDesignTokens(
-        `import(/* ${c100} */ '@cindy/design-tokens')`,
+        `import(/* ${c100} */ '@umeda/design-tokens')`,
       ),
     ).toBe(true);
     expect(
@@ -232,7 +232,7 @@ describe('DS-3 · 零接线守卫', () => {
     // 这类自定义成员调用同被命中（宁误报不漏放，守卫拦截的是真接线）。
     expect(
       containsRuntimeImportOfDesignTokens(
-        "const x = module.require('@cindy/design-tokens');",
+        "const x = module.require('@umeda/design-tokens');",
       ),
     ).toBe(true);
     expect(
@@ -267,10 +267,10 @@ describe('DS-3 · 零接线守卫', () => {
       ).toBe(true);
     }
     const idCases: Array<[string, string]> = [
-      ['import(无插值模板，包 id)', 'import(`@cindy/design-tokens`)'],
-      ['require(无插值模板，包 id)', 'require(`@cindy/design-tokens/src/snapshot.ts`)'],
-      ['from 模板（包 id）', 'import { x } from `@cindy/design-tokens`;'],
-      ['副作用 import 模板（包 id）', 'import `@cindy/design-tokens`;'],
+      ['import(无插值模板，包 id)', 'import(`@umeda/design-tokens`)'],
+      ['require(无插值模板，包 id)', 'require(`@umeda/design-tokens/src/snapshot.ts`)'],
+      ['from 模板（包 id）', 'import { x } from `@umeda/design-tokens`;'],
+      ['副作用 import 模板（包 id）', 'import `@umeda/design-tokens`;'],
     ];
     for (const [name, source] of idCases) {
       expect(containsRuntimeImportOfDesignTokens(source), name).toBe(true);
@@ -278,7 +278,7 @@ describe('DS-3 · 零接线守卫', () => {
     // 数据语境的普通模板（非说明符位置）不误报——剥离层已剥内容。
     expect(
       containsRuntimeImportOfDesignTokens(
-        'const t = `plain template mentioning @cindy/design-tokens`;',
+        'const t = `plain template mentioning @umeda/design-tokens`;',
       ),
     ).toBe(false);
   });
@@ -420,7 +420,7 @@ describe('DS-3 · 零接线守卫', () => {
 
   it('自证伪：import.meta.glob 是构建期加载入口，必须被命中（review P2 补洞）', () => {
     // Vite 的 import.meta.glob 在构建期把匹配文件打进产品——仓内
-    // packages/lizi-mcps/src/browser/recipe-loader.ts 有实际用例。相对
+    // packages/umeda-mcps/src/browser/recipe-loader.ts 有实际用例。相对
     // glob 模式按文件位置 resolve（glob 元字符 ** /* 不影响前缀段判定）。
     expect(
       relativeSpecifierHitsDesignTokens(
@@ -540,11 +540,11 @@ describe('DS-3 · 零接线守卫', () => {
     const idCases: Array<[string, string]> = [
       [
         'readFileSync(require.resolve(包 id))',
-        "readFileSync(require.resolve('@cindy/design-tokens/semantic/color.json'), 'utf8')",
+        "readFileSync(require.resolve('@umeda/design-tokens/semantic/color.json'), 'utf8')",
       ],
       [
         '裸 require.resolve(包 id)',
-        "const p = require.resolve('@cindy/design-tokens');",
+        "const p = require.resolve('@umeda/design-tokens');",
       ],
     ];
     for (const [name, source] of idCases) {
@@ -580,15 +580,15 @@ describe('DS-3 · 零接线守卫', () => {
     const idCases: Array<[string, string]> = [
       [
         '包 id 动态 import 带注释',
-        "const l = await import(/* x */ '@cindy/design-tokens');",
+        "const l = await import(/* x */ '@umeda/design-tokens');",
       ],
       [
         '包 id 静态 import 带注释',
-        "import { x } /* load tokens */ from '@cindy/design-tokens';",
+        "import { x } /* load tokens */ from '@umeda/design-tokens';",
       ],
       [
         '包 id require 带注释',
-        "const x = require(/* tokens */ '@cindy/design-tokens');",
+        "const x = require(/* tokens */ '@umeda/design-tokens');",
       ],
     ];
     for (const [name, source] of idCases) {

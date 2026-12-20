@@ -1,7 +1,7 @@
 /**
  * 自有文件格式的 MIME 类型(未经 IANA 注册,按惯例 x- 前缀 + xd 厂商段)。
  *
- * 注册落点:Windows 注册表 Content Type(main/cindy-brain/fileAssociation.ts)、
+ * 注册落点:Windows 注册表 Content Type(main/umeda-brain/fileAssociation.ts)、
  * macOS UTI 声明(forge.config.ts 的 UTExportedTypeDeclarations,构建配置
  * 不 import 本文件,字面量需与此保持一致)。注册后 OS 拖拽进 Chromium 时
  * DataTransferItem.type 会带上这些值,renderer 得以在 drop 前(拿不到文件名

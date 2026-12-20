@@ -1,4 +1,4 @@
-import { nativeToolMediaFields, type NativeToolMedia } from '@cindy/maker-shared/tool-process-media';
+import { nativeToolMediaFields, type NativeToolMedia } from '@umeda/maker-shared/tool-process-media';
 /**
  * Codex app-server v2 Notification → maker-core 语义 AgentEvent 翻译器。
  *
@@ -26,12 +26,12 @@ import { nativeToolMediaFields, type NativeToolMedia } from '@cindy/maker-shared
 import {
   extractNonSecretErrorSignals,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import {
   stableInternalWebCitationBoundary,
   stableStandaloneModelStopTokenBoundary,
   stripInternalWebCitations,
-} from '@cindy/maker-shared/internal-citation';
+} from '@umeda/maker-shared/internal-citation';
 
 import { UsageTokenSpeedMeter } from '../shared/token-speed.js';
 import type { AgentEvent, AgentTaskStatus, AgentTaskUpdateEventData, GeneratedImageEventData } from '../../types/events.js';

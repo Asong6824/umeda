@@ -26,11 +26,11 @@ import { createLogger } from '../logger';
 import { collectStreamWithLimit, REMOTE_IMAGE_MAX_BYTES } from '../lightboxMediaActions';
 import { parseRemoteMediaUrl, REMOTE_MEDIA_SCHEME } from '../../shared/remoteMediaUrl';
 import { parseRangeHeader } from '../videoProtocol';
-import * as blobStore from '../cindy-media/blobStore';
-import * as ledger from '../cindy-media/ledger';
-import { buildRangedMediaResponse } from '../cindy-media/rangeResponse';
+import * as blobStore from '../umeda-media/blobStore';
+import * as ledger from '../umeda-media/ledger';
+import { buildRangedMediaResponse } from '../umeda-media/rangeResponse';
 import { remoteInvoke } from './index';
-import { DL_MEDIA_FETCH_CHANNEL } from '@cindy/device-link';
+import { DL_MEDIA_FETCH_CHANNEL } from '@umeda/device-link';
 import { downloadToBuffer, openMediaStream, removeRemote } from './mediaTransfer';
 import * as cache from './remoteMediaCacheStore';
 import type { RemoteMediaEntry, StreamEntry } from './remoteMediaCacheStore';
@@ -66,7 +66,7 @@ const LOCAL_BUFFER_MAX = 64 * 1024 * 1024;
  *     「被控端尚未物化落盘 → media:fetch ENOENT → 占位框」的发送端竞态;
  *   - 两端恰好持有同一内容的 blob(转发/重发)——省一次被控端真实上传。
  * 本机无此 blob(或形状不合法)返回 null,照常走远程取件,行为零变化。
- * 响应形态照抄 cindyMediaProtocol(整读 + range 切片 + immutable 缓存头 +
+ * 响应形态照抄 umedaMediaProtocol(整读 + range 切片 + immutable 缓存头 +
  * touchBlob 刷 LRU),两条本地取件路径行为一致。
  */
 async function serveLocalCindyMediaBlob(

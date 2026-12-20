@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import { createDirectRuntimeBridge, type DirectRuntime, type DirectRuntimeSession,
-  type DirectRuntimeEvents, DIRECT_LINK_DESKTOP_MAX_PEERS, DIRECT_LINK_DESKTOP_RESERVED_PEERS } from '@cindy/device-link';
+  type DirectRuntimeEvents, DIRECT_LINK_DESKTOP_MAX_PEERS, DIRECT_LINK_DESKTOP_RESERVED_PEERS } from '@umeda/device-link';
 import { DIRECT_LINK_LOCAL } from '../../shared/directLink';
 import { DesktopCaptureWindow } from '../remote-desktop/captureWindow';
 import { createLogger } from '../logger';

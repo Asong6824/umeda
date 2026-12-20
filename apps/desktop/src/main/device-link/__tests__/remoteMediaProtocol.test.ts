@@ -18,7 +18,7 @@ vi.mock('electron', () => ({
 const tryPeerFile = vi.hoisted(() => vi.fn());
 const persistentGet = vi.hoisted(() => vi.fn(async () => null));
 const persistentPut = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../../cindy-media/integrationCache', () => ({ integrationCacheGet: vi.fn(), integrationCachePut: vi.fn() }));
+vi.mock('../../umeda-media/integrationCache', () => ({ integrationCacheGet: vi.fn(), integrationCachePut: vi.fn() }));
 const owner = vi.hoisted(() => ({ key: 'owner:1', current: true }));
 vi.mock('../../appSessionState', () => ({ activeOwnerScopeKey: () => owner.key }));
 vi.mock('../remoteMediaPersistentCache', async (importOriginal) => {
@@ -65,9 +65,9 @@ vi.mock('../../file-browser/ssh-media', () => ({ serveSshRemoteMedia }));
 // cindy-media 本地优先短路的依赖:blobStore 解析、ledger LRU 刷新、fs 读盘。
 // 默认(beforeEach)设为「本机无此 blob」,既有远程管线用例语义不变。
 const blobResolveSafe = vi.hoisted(() => vi.fn());
-vi.mock('../../cindy-media/blobStore', () => ({ resolveSafe: blobResolveSafe }));
+vi.mock('../../umeda-media/blobStore', () => ({ resolveSafe: blobResolveSafe }));
 const touchBlob = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../../cindy-media/ledger', () => ({ touchBlob, hasNonCacheBlob: vi.fn(async () => true) }));
+vi.mock('../../umeda-media/ledger', () => ({ touchBlob, hasNonCacheBlob: vi.fn(async () => true) }));
 const fsReadFile = vi.hoisted(() => vi.fn());
 vi.mock('node:fs/promises', () => ({
   default: { readFile: fsReadFile },
@@ -265,7 +265,7 @@ describe('handleRemoteMedia', () => {
       expect(lookup).not.toHaveBeenCalled();
     });
 
-    it('本机命中 + range → 206 切片(照抄 cindyMediaProtocol 行为)', async () => {
+    it('本机命中 + range → 206 切片(照抄 umedaMediaProtocol 行为)', async () => {
       fsReadFile.mockResolvedValue(Buffer.from([10, 20, 30, 40]));
       const r = await handleRemoteMedia(URL_BLOB, 'bytes=1-2');
       expect(r.status).toBe(206);

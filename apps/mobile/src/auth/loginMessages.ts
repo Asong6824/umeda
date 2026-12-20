@@ -1,5 +1,5 @@
 import { resolveSystemLocale, type SupportedLocale } from "@/i18n/locale";
-import { appDisplayText } from "@cindy/maker-shared/branding";
+import { appDisplayText } from "@umeda/maker-shared/branding";
 import { getLocales } from "expo-localization";
 
 import { getManualLocaleOverride } from "@/i18n/appLanguage";

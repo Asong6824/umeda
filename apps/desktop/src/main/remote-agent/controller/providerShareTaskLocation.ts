@@ -1,7 +1,7 @@
 const allocateShareAvailability = (..._a: unknown[]): any => null;
 const lookupShareAvailability = (..._a: unknown[]): any => null;
 const reportShareAvailabilityStatus = (..._a: unknown[]): any => null;
-import { parseProviderSharePeer, providerShareHostPeer, type RemoteAgentKind } from '@cindy/device-link';
+import { parseProviderSharePeer, providerShareHostPeer, type RemoteAgentKind } from '@umeda/device-link';
 
 import { getRemoteLinkCloseEpoch, openRemoteLink, remoteBackgroundInvoke } from '../../device-link/index.js';
 const isCrossRegionProviderShareTarget = (..._a: unknown[]): boolean => false;

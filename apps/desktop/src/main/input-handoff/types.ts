@@ -1,4 +1,4 @@
-import type { InputHandoffControl, InputHandoffOption } from '@cindy/device-link';
+import type { InputHandoffControl, InputHandoffOption } from '@umeda/device-link';
 
 /**
  * Host-side shapes for 代输入. Native nodes come from the macOS AX helper

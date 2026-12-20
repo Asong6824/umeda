@@ -11,7 +11,7 @@ export interface RemoteAgentLimits {
 
 // maxRuns 的旧版解析上限为 1000，保持 wire 兼容。
 export const REMOTE_AGENT_LIMIT_MAX = 1000;
-/** 与 caps.idleReclaimMinutes 的解析上限一致(`@cindy/device-link` REMOTE_AGENT_IDLE_RECLAIM_MAX_MINUTES)。 */
+/** 与 caps.idleReclaimMinutes 的解析上限一致(`@umeda/device-link` REMOTE_AGENT_IDLE_RECLAIM_MAX_MINUTES)。 */
 export const REMOTE_AGENT_IDLE_MINUTES_MAX = 1440;
 export const DEFAULT_REMOTE_AGENT_LIMITS: Readonly<RemoteAgentLimits> = { perDevice: 16, total: 64, idleMinutes: 30 };
 

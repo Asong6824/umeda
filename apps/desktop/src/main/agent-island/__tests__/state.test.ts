@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent, InteractionRequest } from '@cindy/maker-core';
-import { DEFAULT_TOOL_ROW_WORDING } from '@cindy/maker-shared/message-presentation';
+import type { AgentEvent, InteractionRequest } from '@umeda/maker-core';
+import { DEFAULT_TOOL_ROW_WORDING } from '@umeda/maker-shared/message-presentation';
 import { DEFAULT_AGENT_ISLAND_STRINGS } from '../../../shared/agentIsland.js';
 import { buildMenubarActivities } from '../../menubar/activity.js';
 

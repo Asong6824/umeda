@@ -1,4 +1,4 @@
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { parseMetadata, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
 import { cardRef, contentDigest, metadataOf } from './model';

@@ -5,9 +5,9 @@ import {
   createMobileScheduleDraft,
   normalizeRemoteDirectoryListResult,
   normalizeRemotePathStatResults,
-} from '@cindy/maker-shared';
-import { SHARED_REMOTE_CONTROL_FIXTURE } from '@cindy/maker-shared/fixtures';
-import type { RemoteSchedule } from '@cindy/maker-shared/schedule-types';
+} from '@umeda/maker-shared';
+import { SHARED_REMOTE_CONTROL_FIXTURE } from '@umeda/maker-shared/fixtures';
+import type { RemoteSchedule } from '@umeda/maker-shared/schedule-types';
 
 import { categorizeByFilename, categorizeFile, extractExt } from '@/lib/fileTypes';
 import {

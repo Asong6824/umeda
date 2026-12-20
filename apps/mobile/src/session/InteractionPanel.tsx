@@ -1,5 +1,5 @@
 import type { ScrollViewInstance } from 'react-native';
-import { askAnswerError, askQuestionOptions } from '@cindy/maker-shared/interaction';
+import { askAnswerError, askQuestionOptions } from '@umeda/maker-shared/interaction';
 import { deviceDisplayName } from '@/device-link/deviceName';
 import { PluginSetupNativeActions } from '@/plugins/PluginSetupNativeActions';
 import { sha256 } from '@noble/hashes/sha256';
@@ -11,7 +11,7 @@ import { usePaneViewport } from '@/platform/AdaptiveWindowContext';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuardedPush } from '@/utils/useGuardedPush';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import {
   Check,
@@ -46,7 +46,7 @@ import { ChatFilePathContext, type ChatFilePathContextValue } from '@/session/ch
 import { QuestionReferenceText } from '@/session/QuestionReferenceText';
 import { formatRemoteError } from '@/device-link/remoteStatus';
 import { useMobileMakerTransport } from '@/device-link/useMobileMakerTransport';
-import { asyncQuestionNeedsSupplement, formatAsyncQuestionSupplement } from '@cindy/maker-shared/interaction';
+import { asyncQuestionNeedsSupplement, formatAsyncQuestionSupplement } from '@umeda/maker-shared/interaction';
 import { useAskCardVoice } from '@/session/useAskCardVoice';
 import { buildQueuedTextMessage } from '@/session/inputProjection';
 import {

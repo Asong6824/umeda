@@ -1,7 +1,7 @@
 /** Integration: real workerd, R2 binding and the production HTTP client; no personal content. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { VaultClient, VAULT_LEGACY_FILE_MAX_BYTES } from '@cindy/device-link';
+import { VaultClient, VAULT_LEGACY_FILE_MAX_BYTES } from '@umeda/device-link';
 import { startCloudflareRelay } from './cloudflare-runtime';
 
 const relay = await startCloudflareRelay(undefined, undefined, true);

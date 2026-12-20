@@ -3,14 +3,14 @@ import sharp from 'sharp';
 
 import { readBoundedFileNoFollow } from './utils/readBoundedFile.js';
 import { throwIpcError } from './utils/ipcValidate.js';
-import { ingestClientWallpaper } from './cindy-media/ingest.js';
-import { recycleClientWallpapers } from './cindy-media/recycler.js';
-import { withClientWallpaperLock } from './cindy-media/clientWallpaperLock.js';
+import { ingestClientWallpaper } from './umeda-media/ingest.js';
+import { recycleClientWallpapers } from './umeda-media/recycler.js';
+import { withClientWallpaperLock } from './umeda-media/clientWallpaperLock.js';
 import {
   customWallpaperStore,
   readReferencedClientWallpaperUrls,
 } from './custom-wallpaper-settings.js';
-import { sniffMediaMime } from './cindy-media/sniffMediaMime.js';
+import { sniffMediaMime } from './umeda-media/sniffMediaMime.js';
 import { createLogger } from './logger.js';
 
 const log = createLogger('custom-wallpaper');

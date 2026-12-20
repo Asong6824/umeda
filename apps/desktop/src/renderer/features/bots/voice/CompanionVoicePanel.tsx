@@ -70,7 +70,7 @@ export function CompanionVoicePanel(props: Props) {
   const latest = useRef(props);
   latest.current = props;
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const recordRef = useRef<import('@cindy/maker-core').VoiceCallRecord | undefined>(undefined);
+  const recordRef = useRef<import('@umeda/maker-core').VoiceCallRecord | undefined>(undefined);
   const ownsQuestion = () => {
     const input = latest.current.messages.findLast((message) => message.role === 'user');
     return (

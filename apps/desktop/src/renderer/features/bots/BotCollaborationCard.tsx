@@ -1,4 +1,4 @@
-import { prNumberLabel, prKindLabel } from '@cindy/maker-shared';
+import { prNumberLabel, prKindLabel } from '@umeda/maker-shared';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   ChevronDown,
@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_STATUS_QUERIES, prStatusKey, sessionPrUrl } from '@cindy/maker-shared';
-import { useElementVisible } from '@/cindy-brain/ghostUnreadStore';
+import { MAX_STATUS_QUERIES, prStatusKey, sessionPrUrl } from '@umeda/maker-shared';
+import { useElementVisible } from '@/umeda-brain/ghostUnreadStore';
 import {
   ChatSessionFileProvider,
   useChatSessionFile,

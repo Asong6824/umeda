@@ -5,7 +5,7 @@ import {
   type PluginAuthorizationRequest,
   type PluginOauthCallback,
   type PluginDeviceOpened,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type {
   PluginOauthDeviceCodeClose,
   PluginOauthDeviceCodePrompt,

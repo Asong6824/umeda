@@ -9,7 +9,7 @@
 
 import { useTranslation } from 'react-i18next';
 
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 import { useProviderAccountUsageCard } from './useProviderAccountUsageCard';
 import { Button } from '../ui/button';

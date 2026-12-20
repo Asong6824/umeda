@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import en from '../../../i18n/locales/en/common.json';
-import type { WorkItem, WorkItemKind, WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkItemKind, WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@umeda/maker-shared/work-management';
 const state = vi.hoisted(() => ({ owner: { dataOwnerId: 'fixture', dataOwnerGeneration: 1 }, error: vi.fn() }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => state.owner }));
 vi.mock('@/lib/toast', () => ({ toast: { error: state.error } }));

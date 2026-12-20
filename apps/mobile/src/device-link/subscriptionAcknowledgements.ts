@@ -1,4 +1,4 @@
-import type { Topic } from '@cindy/device-link';
+import type { Topic } from '@umeda/device-link';
 
 /** An ACK from an invalidated subscription cannot complete a still-held owner's
  * request. Re-evaluate ownership and obtain a fresh ACK, without reopening links. */

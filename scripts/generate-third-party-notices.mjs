@@ -771,7 +771,7 @@ function buildDesktopCommonEntries(apacheText, sharpPackageNames) {
       license: "Apache-2.0",
       url: "https://github.com/openai/codex/tree/977193486dfe7a88c4dab24abeafe9b754f5b13f/codex-rs/skills/src/assets/samples/skill-creator",
       licenseText: readBundledLicense(
-        "apps/desktop/resources/system-skills/cindy-skill-creator/license.txt",
+        "apps/desktop/resources/system-skills/umeda-skill-creator/license.txt",
       ),
     }),
   );
@@ -784,7 +784,7 @@ function buildDesktopCommonEntries(apacheText, sharpPackageNames) {
       license: "MIT",
       url: "https://github.com/yaml/pyyaml/tree/6.0.3",
       licenseText: readBundledLicense(
-        "apps/desktop/resources/system-skills/cindy-skill-creator/scripts/_vendor/PyYAML-LICENSE.txt",
+        "apps/desktop/resources/system-skills/umeda-skill-creator/scripts/_vendor/PyYAML-LICENSE.txt",
       ),
     }),
   );

@@ -5,8 +5,8 @@ import {
   isCodexGatewayWireModel,
   nativeDefaultSourceId,
   type ProviderView,
-} from '@cindy/model-providers';
-import type { AgentKind } from '@cindy/maker-core';
+} from '@umeda/model-providers';
+import type { AgentKind } from '@umeda/maker-core';
 
 import type { ImSessionRow } from './sessionRepo';
 

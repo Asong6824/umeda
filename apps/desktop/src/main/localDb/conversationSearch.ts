@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, inArray, isNull, ne, or } from 'drizzle-orm';
-import { normalizeProjectOrderPath } from '@cindy/maker-shared/project-order-sync';
+import { normalizeProjectOrderPath } from '@umeda/maker-shared/project-order-sync';
 
 import type {
   ConversationSearchAgentFilter,

@@ -1,4 +1,4 @@
-import type { AutoReviewDecision } from '@cindy/maker-core';
+import type { AutoReviewDecision } from '@umeda/maker-core';
 
 import type { UtilityTextResult } from '../../shared/utilityTextResult.js';
 import {

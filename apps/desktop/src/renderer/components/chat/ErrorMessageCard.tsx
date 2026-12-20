@@ -1,5 +1,5 @@
 import { localizeOutputLimit } from './outputLimitI18n';
-import { type OutputLimitDetails } from '@cindy/maker-shared';
+import { type OutputLimitDetails } from '@umeda/maker-shared';
 const isMemberBudgetPaused = (..._a: unknown[]): boolean => false;
 /**
  * ErrorMessageCard — 消息流里的静态错误记录卡
@@ -25,13 +25,13 @@ import {
   isCindyGatewayProxyTokenInvalidError,
   isResponsesLiteParallelToolCallsError,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import { isStreamInterruptedErrorMessage } from '@/utils/streamInterruptError';
 import { chatRemoteErrorGuidanceKey } from '../../lib/autoReviewUnavailableGuidance';
 import { decodeRemoteErrorMessage, remoteErrorI18nKey } from '../../lib/makerChatStore';
 import { errorReasonI18nKey } from './errorReasonI18n';
 import { getToolLoopI18nKey } from './toolLoopI18n';
-import type { ToolLoopErrorDetails } from '@cindy/maker-core';
+import type { ToolLoopErrorDetails } from '@umeda/maker-core';
 
 export function ErrorMessageCard({
   message,

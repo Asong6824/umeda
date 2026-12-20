@@ -18,13 +18,13 @@ import { CLIP_PROTOCOL, CLIP_LIMIT } from '../../../../extensions/umeda-web-clip
 import { clipperAddress } from '../../../../extensions/umeda-web-clipper/native/socket-address.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
-import { LibrarySqlService } from '../../cindy-brain/librarySqlService';
-import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../cindy-brain/libraryDbCore';
+import { LibrarySqlService } from '../../umeda-brain/librarySqlService';
+import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../umeda-brain/libraryDbCore';
 import { fixture } from '../../../../../../packages/kos-workbench/scripts/fixture';
 import { createKosLibrary, type KosLibraryDeps } from '../host';
 import { LibraryClient } from '../../../../../../packages/kos-workbench/src/library/client';
-import { LibraryService } from '@cindy/kos-workbench/library/service';
-import { dispatchLibrary } from '@cindy/kos-workbench/library/rpc';
+import { LibraryService } from '@umeda/kos-workbench/library/service';
+import { dispatchLibrary } from '@umeda/kos-workbench/library/rpc';
 import { readManagedVaultPart, managedVaultRoot } from '../../vault-sync/managed';
 import { executeBookshelfRequest } from '../bookshelf';
 import { executeKnowledgeRequest } from '../knowledge';

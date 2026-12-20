@@ -13,7 +13,7 @@
  * 整个任务关联的 PR 都确认已合并时才露出；快照、未知状态和关闭未合并均不算完成。
  */
 import { Check, CircleMinus, CircleX, Clock, type LucideIcon } from 'lucide-react';
-import { prStatusItemKeys, type PrStatusItemKey, type PrStatusItemTone } from '@cindy/maker-shared';
+import { prStatusItemKeys, type PrStatusItemKey, type PrStatusItemTone } from '@umeda/maker-shared';
 import type { PrStatusResult } from '@/lib/gitContext.types';
 import type { GhostCardTaskAutoArchiveState } from './ghostCardTaskArchive';
 import { appIconMarkup, preloadAppIconMarkup } from './ghostCardIcons';

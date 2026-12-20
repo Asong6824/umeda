@@ -11,11 +11,11 @@ import {
   LEGACY_MANAGED_REFINE_REQUEST_LIMIT,
   resolveManagedRefineRequestLimit,
   type RefineRequestBudget,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 import type {
   MobileVoiceCredentialSyncAsr,
   MobileVoiceCredentialSyncRefiner,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 import {
   assertMobileVoiceCredentialShape,
   type StoredMobileVoiceCredential,

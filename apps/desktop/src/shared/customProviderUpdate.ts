@@ -1,4 +1,4 @@
-import type { AgentKind } from '@cindy/model-providers';
+import type { AgentKind } from '@umeda/model-providers';
 
 export type CodexImageGenerationRestartPolicy = 'interrupt';
 

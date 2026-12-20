@@ -4,7 +4,7 @@ import {
   parseUserBubblePreference,
   resolveUserBubbleColors,
   type UserBubblePreference,
-} from "@cindy/maker-shared";
+} from "@umeda/maker-shared";
 import { useTheme } from "./ThemeProvider";
 import type { ThemeColors, ThemeMode } from "./tokens";
 

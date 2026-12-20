@@ -58,7 +58,7 @@ import {
   type ManagedConfigWriteToken,
   type ReadSshConfigResult,
   type RemoteAgentKind,
-} from '@cindy/maker-remote-ssh';
+} from '@umeda/maker-remote-ssh';
 
 import { createLogger } from '../logger.js';
 import { throwIpcError, requireString, requireObject, requireEnum } from '../utils/ipcValidate.js';
@@ -73,8 +73,8 @@ import { getRemoteClaudeEnv } from './claude-env.js';
 import { readClaudeApiKey } from '../maker-host/auth-adapters.js';
 import { claudeUpstreamEndpoint } from '../maker-host/runtime-configs.js';
 import { piManagerKill, piManagerList, runPiManagerUpgrade } from '../maker-host/pi-manager-client.js';
-import { ensurePiManagerDaemon } from '@cindy/maker-remote-ssh';
-import { PROTOCOL_VERSION as PI_MANAGER_PROTOCOL_VERSION } from '@cindy/maker-pi-manager';
+import { ensurePiManagerDaemon } from '@umeda/maker-remote-ssh';
+import { PROTOCOL_VERSION as PI_MANAGER_PROTOCOL_VERSION } from '@umeda/maker-pi-manager';
 import { invalidateRemotePiPathCaches, redactCredentialText } from '../maker-host/pi-remote-transport.js';
 import { serializeEnvBlock } from './env-block.js';
 import { confirmHostKeyChange } from './host-key-recovery.js';
@@ -830,7 +830,7 @@ async function ensureHydrated(): Promise<void> {
 
 /**
  * Snapshot wrapper used in IPC payloads. `HostSnapshot` lives in the
- * transport-only package (@cindy/maker-remote-ssh) and stays free of
+ * transport-only package (@umeda/maker-remote-ssh) and stays free of
  * desktop-side prefs; we wrap it here so renderer gets autoConnect +
  * agentProxy (+ tunnel 实时状态) in a single round-trip instead of having
  * to call a second IPC per row.
@@ -2693,4 +2693,4 @@ export async function cleanupRemotePiDaemonsOnHost(host: RemoteHost): Promise<vo
   }
 }
 
-export type { HostSnapshot, HostConfig } from '@cindy/maker-remote-ssh';
+export type { HostSnapshot, HostConfig } from '@umeda/maker-remote-ssh';

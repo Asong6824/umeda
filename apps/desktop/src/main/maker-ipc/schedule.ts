@@ -40,7 +40,7 @@ import path from 'node:path';
 
 import { ipcMain, BrowserWindow, app } from 'electron';
 
-import type { AgentKind, Maker } from '@cindy/maker-core';
+import type { AgentKind, Maker } from '@umeda/maker-core';
 import type {
   Scheduler,
   Schedule,
@@ -49,13 +49,13 @@ import type {
   ListFilter,
   ScheduleTemplate,
   SchedulerEvent,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import {
   BUILTIN_TEMPLATES,
   applyTemplateParams,
   stabilizePreRunHookForCreate,
   stabilizePreRunHookForUpdate,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 
 import { createLogger } from '../logger.js';
 import type { DrizzleScheduleStorage } from '../scheduler-host/storage.js';
@@ -69,7 +69,7 @@ import {
   stabilizeHookCommand,
 } from '../scheduler-host/hook-script-generator.js';
 import { resolveScriptCapabilityStatuses } from '../scheduler-host/script-capability-status.js';
-import { getGhostManager } from '../cindy-brain/index.js';
+import { getGhostManager } from '../umeda-brain/index.js';
 import { throwIpcError, requireString, requireObject } from '../utils/ipcValidate.js';
 import { tapWindowBroadcast } from '../device-link/broadcast-tap.js';
 import { isDeviceLinkInvoke } from '../device-link/invoke-context.js';

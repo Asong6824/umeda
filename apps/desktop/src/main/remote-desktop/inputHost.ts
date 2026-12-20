@@ -8,7 +8,7 @@ import type {
   DesktopInput,
   DesktopPermissionStatus,
   RemoteDesktopDisplayMode,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { HumanDesktopInput } from './inputOwnership';
 import { resolveLinuxInputBinary, isX11Desktop, x11InputGeometry } from './linuxInput';
 import { readLinuxUnlockState } from './linuxCredentials';

@@ -1,4 +1,4 @@
-import { validCardAiRequest, type CardAiReceipt } from '@cindy/kos-workbench/cards/actions';
+import { validCardAiRequest, type CardAiReceipt } from '@umeda/kos-workbench/cards/actions';
 import { NEW_MAKER_DRAFT_KEY } from '@/features/cc-agent/newMakerDraftKeys';
 import { plainTextToTiptapDoc, saveDraft } from '@/lib/composerDraftStore';
 import { resetDraftWorkspaceTargets } from '@/state/newMakerDraft';

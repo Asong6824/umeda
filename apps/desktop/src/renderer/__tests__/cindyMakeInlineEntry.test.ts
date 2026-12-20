@@ -1,4 +1,4 @@
-import { isSharedTaskPeer, sharedTaskHostPeer } from '@cindy/device-link';
+import { isSharedTaskPeer, sharedTaskHostPeer } from '@umeda/device-link';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement, isValidElement } from 'react';

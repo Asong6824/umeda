@@ -1,10 +1,10 @@
-import { describePermissionAction } from '@cindy/maker-shared/interaction';
+import { describePermissionAction } from '@umeda/maker-shared/interaction';
 import {
   AUTO_REVIEW_UNAVAILABLE_PROMPT_TEXT,
   autoReviewReasonFromMetadata,
   isAutoReviewUnavailableMetadata,
   type InteractionRequest,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 /**
  * 文本通道确认提示里的故障说明。硬编码中文，与 Desktop zh-CN 确认卡同句，

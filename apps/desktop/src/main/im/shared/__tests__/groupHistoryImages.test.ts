@@ -11,14 +11,14 @@ const f = vi.hoisted(() => ({
   rollback: vi.fn(),
   blobInfo: vi.fn(),
 }));
-vi.mock('../../../cindy-media/blobStore', () => ({
+vi.mock('../../../umeda-media/blobStore', () => ({
   resolveSafe: () => ({ absPath: '/blob/image', hash: 'hash', mimeType: 'image/png' }),
 }));
-vi.mock('../../../cindy-media/ledger', () => ({ getBlobInfo: f.blobInfo }));
+vi.mock('../../../umeda-media/ledger', () => ({ getBlobInfo: f.blobInfo }));
 vi.mock('../../../localDb/client/current', () => ({
   getCurrentDbClientSnapshot: () => f.snapshot,
 }));
-vi.mock('../../../cindy-media/integrationCache', () => ({
+vi.mock('../../../umeda-media/integrationCache', () => ({
   integrationCacheGet: f.get,
   integrationCachePut: f.put,
 }));

@@ -15,7 +15,7 @@ import {
   parseUserBubblePreference,
   userBubbleSeed,
   type UserBubblePreference,
-} from "@cindy/maker-shared";
+} from "@umeda/maker-shared";
 import { Text, TextInput } from "@/components/AppText";
 import { MainWindowActionButton } from "@/components/MobilePrimitives";
 import { ActionInfoRow } from "@/session/SettingsGroupRows";

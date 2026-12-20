@@ -7,7 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { UserMessage } from '@cindy/maker-core';
+import type { UserMessage } from '@umeda/maker-core';
 
 import { createVisionBridge } from '../vision-bridge.js';
 import type { VisionBridgeSettings } from '../vision-bridge-settings-store.js';
@@ -61,7 +61,7 @@ describe('createVisionBridge hook', () => {
     const resolveTargetModel = vi.fn(() => ({
       id: 'deepseek-v4', name: 'DeepSeek', contextWindow: 200_000,
       efforts: [], defaultEffort: null, modalities: { input: ['text', 'image'], output: ['text'] },
-    } as import('@cindy/model-providers').CatalogModel));
+    } as import('@umeda/model-providers').CatalogModel));
     const { hook } = createVisionBridge({ getProviderById: () => null, resolveTargetModel });
     const msg = userMsg('hi', '/tmp/a.png');
     expect((await hook(msg, { model: 'deepseek-v4', sessionId: 's' })).message).toBe(msg);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent } from '@cindy/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
 
 import { createGuestUsageMeter } from '../host/guestUsage';
 

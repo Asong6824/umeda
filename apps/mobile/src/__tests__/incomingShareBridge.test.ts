@@ -3,7 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { IncomingShareBridge } from '@/session/IncomingShareBridge';
-import { UMEDA_SHORTCUT_START_CAPABILITY } from '@cindy/device-link';
+import { UMEDA_SHORTCUT_START_CAPABILITY } from '@umeda/device-link';
 import type { DurableOutboxRecord } from '@/session/durableOutbox';
 
 const mock = vi.hoisted(() => ({
@@ -43,7 +43,7 @@ vi.mock('@/device-link/DeviceLinkContext', () => ({ useDeviceLink: () => ({
   readDeviceList: mock.readDevices, status: mock.linkStatus, getPresenceAvailability: mock.presence, openLink: mock.openLink,
 }) }));
 vi.mock('@/device-link/revokedDevicesStore', () => ({ useRevokedDevices: () => mock.revoked }));
-vi.mock('@/device-link/devices', async () => import('@cindy/maker-shared/device-list'));
+vi.mock('@/device-link/devices', async () => import('@umeda/maker-shared/device-list'));
 vi.mock('@/session/newSessionPreferenceStore', () => ({ readNewSessionPreferences: mock.preferences }));
 vi.mock('@/vault/runtime', () => ({ mobileLibrary: () => ({ call: mock.callLibrary }) }));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => mock.auth }));

@@ -9,14 +9,14 @@
  *   android | browser | computer | feishu_bot | wechat |
  *   scheduler | ssh | memory | docs | xdt_helper | collab(→ cindy_orca) | lsp
  *
- * @cindy/mcps/providers.ts 里的现役 MCP provider `name` 使用 `cindy_` 前缀；
+ * @umeda/mcps/providers.ts 里的现役 MCP provider `name` 使用 `cindy_` 前缀；
  * 用户配置仍使用稳定的短 plugin id。映射关系由 PROVIDER_NAME_TO_PLUGIN_ID 定义，
  * mcp-providers.ts 包装 isEnabled gate 时消费。
  */
 
 import type { Plugin, PluginId } from './types.js';
 import { ESSENTIAL_PLUGIN_IDS } from './types.js';
-import type { LiziMcpId } from '@cindy/mcps';
+import type { LiziMcpId } from '@umeda/mcps';
 
 interface BuiltinPluginMeta {
   id: PluginId;
@@ -66,26 +66,26 @@ const BUILTIN_META: BuiltinPluginMeta[] = [
 ];
 
 /**
- * @cindy/mcps/providers.ts 里的已知 MCP provider name。
+ * @umeda/mcps/providers.ts 里的已知 MCP provider name。
  * 每个内置 provider 都必须在 PROVIDER_NAME_TO_PLUGIN_ID 里有映射。
  */
 export type KnownProviderName =
   | 'cindy_android'
   | 'cindy_browser'
   | 'cindy_computer'
-  | 'cindy_feishu_bot'
-  | 'cindy_wechat'
-  | 'cindy_slack'
-  | 'cindy_scheduler'
-  | 'cindy_ssh'
-  | 'cindy_memory'
-  | 'cindy_docs'
-  | 'cindy_helper'
+  | 'umeda_feishu_bot'
+  | 'umeda_wechat'
+  | 'umeda_slack'
+  | 'umeda_scheduler'
+  | 'umeda_ssh'
+  | 'umeda_memory'
+  | 'umeda_docs'
+  | 'umeda_helper'
   | 'cindy_orca'
   | 'cindy_lsp';
 
 /**
- * MCP provider `name`(@cindy/mcps/providers.ts) → 用户可见 plugin id 的映射。
+ * MCP provider `name`(@umeda/mcps/providers.ts) → 用户可见 plugin id 的映射。
  *
  * 现役 provider name 使用 `cindy_` 前缀；用户配置使用短 id('feishu'、'memory')。
  * 这张表桥接两者，让 mcp-providers.ts
@@ -115,7 +115,7 @@ export const PROVIDER_NAME_TO_PLUGIN_ID: Record<KnownProviderName, PluginId> = {
 };
 
 /**
- * 把 @cindy/mcps 的 MCP provider name 解析成用户可见 plugin id。
+ * 把 @umeda/mcps 的 MCP provider name 解析成用户可见 plugin id。
  * 未知 name 原样透传；registry 会按 fail-open 处理为默认启用。
  */
 export function pluginIdForProviderName(name: string): PluginId {
@@ -158,14 +158,14 @@ const PLUGIN_ID_TO_MCP_ID: Record<PluginId, LiziMcpId | undefined> = {
   android: 'android',
   browser: 'browser',
   computer: 'computer',
-  feishu_bot: 'cindy_feishu_bot',
-  wechat: 'cindy_wechat',
-  slack: 'cindy_slack',
-  scheduler: 'cindy_scheduler',
-  ssh: 'cindy_ssh',
-  memory: 'cindy_memory',
-  docs: 'cindy_docs',
-  xdt_helper: 'cindy_helper',
+  feishu_bot: 'umeda_feishu_bot',
+  wechat: 'umeda_wechat',
+  slack: 'umeda_slack',
+  scheduler: 'umeda_scheduler',
+  ssh: 'umeda_ssh',
+  memory: 'umeda_memory',
+  docs: 'umeda_docs',
+  xdt_helper: 'umeda_helper',
   collab: 'cindy_orca',
   lsp: 'cindy_lsp',
 };

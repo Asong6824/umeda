@@ -2,9 +2,9 @@ import { EventEmitter } from 'node:events';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
-import { COMPUTER_TOOLS } from '@cindy/mcps/computer';
-import { readForRecovery } from '../../../../../../packages/lizi-mcps/src/computer/recovery';
+import { BRAND_NAME } from '@umeda/maker-shared/branding';
+import { COMPUTER_TOOLS } from '@umeda/mcps/computer';
+import { readForRecovery } from '../../../../../../packages/umeda-mcps/src/computer/recovery';
 import { HumanDesktopInput, HUMAN_INPUT_QUIET_MS } from '../../remote-desktop/inputOwnership';
 import * as inputOwnership from '../../remote-desktop/inputOwnership';
 

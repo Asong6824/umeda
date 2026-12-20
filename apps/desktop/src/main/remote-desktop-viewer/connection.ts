@@ -10,7 +10,7 @@ import {
   type RemoteDesktopLease,
   type RemoteDesktopCapabilities,
   transferClipboardContent,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type {
   RemoteViewerReply,
   RemoteViewerTarget,

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createBotLearningTracker } from '../botLearningTracker.js';
-import { botLearningRows } from '@cindy/maker-shared/bot-learning';
+import { botLearningRows } from '@umeda/maker-shared/bot-learning';
 const memory = {
   kind: 'memory' as const,
   key: 'preference',

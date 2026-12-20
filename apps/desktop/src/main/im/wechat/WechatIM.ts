@@ -12,7 +12,7 @@ import {
   type RichChannelIM,
   type SendFileResult,
   type StreamingTextHandle,
-} from '@cindy/im';
+} from '@umeda/im';
 import {
   asWechatIlinkError,
   chunkWechatText,
@@ -23,8 +23,8 @@ import {
   type WechatCredentials,
   type WechatInboundMessage,
   type WechatTransport,
-} from '@cindy/wechat-ilink';
-import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
+} from '@umeda/wechat-ilink';
+import type { InteractionDecision, InteractionRequest } from '@umeda/maker-core';
 import type { SharedPermission } from '../../maker-ipc/sharedPermission';
 import { INTERACTION_CHOICE_RECEIVED_TEXT, permissionOutcomeText } from '../shared/permissionPresentation';
 
@@ -34,7 +34,7 @@ import { receivedHistoryScope, recordReceivedImageMessage } from '../shared/rece
 import { captureImContext } from '../../../shared/imMessageSource';
 import type { ImSessionRepo } from '../shared/sessionRepo';
 import type { ImOrchestratorConfig } from '../shared/types';
-import type { ImFinalOutput } from '@cindy/im';
+import type { ImFinalOutput } from '@umeda/im';
 import type { ImTurnRunner } from '../shared/turnRunner';
 import {
   createWechatTurnPermissionPolicy,

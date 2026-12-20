@@ -11,7 +11,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Stats } from 'node:fs';
 import path from 'node:path';
 
-import type { ExecOpts, ExecResult } from '@cindy/maker-remote-ssh';
+import type { ExecOpts, ExecResult } from '@umeda/maker-remote-ssh';
 
 import { getRemoteFileBrowser } from '../file-browser/remote-deps.js';
 import { ensureRemoteHostReady, getRemoteSshPool } from '../remote-ssh/index.js';

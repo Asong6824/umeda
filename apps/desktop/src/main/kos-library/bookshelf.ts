@@ -1,6 +1,6 @@
-import type { BookshelfRequest } from '@cindy/mcps';
-import type { LibraryService } from '@cindy/kos-workbench/library/service';
-import { bookshelfBooks } from '@cindy/kos-workbench/bookshelf';
+import type { BookshelfRequest } from '@umeda/mcps';
+import type { LibraryService } from '@umeda/kos-workbench/library/service';
+import { bookshelfBooks } from '@umeda/kos-workbench/bookshelf';
 
 /** Agent and renderer share one App-owned service. This adapter never opens another database. */
 export async function executeBookshelfRequest(service: LibraryService, request: BookshelfRequest): Promise<Record<string, unknown>> {

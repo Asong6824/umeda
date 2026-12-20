@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   UnifiedAgentCapability,
   UnifiedModelEntry,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   UNIFIED_FLYOUT_GAP,

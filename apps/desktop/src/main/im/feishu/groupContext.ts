@@ -13,14 +13,14 @@ import type {
   FeishuRecentChatMessage,
   IMAttachment,
   IMMessageEvent,
-} from '@cindy/im';
+} from '@umeda/im';
 
 import {
   createFenceNeutralizer,
   formatImHistoryTime,
   formatImHistoryTimeNote,
 } from '../shared/groupWindowCore';
-import { channelHistoryTime, CHANNEL_HISTORY_MAX_MESSAGES, CHANNEL_HISTORY_MAX_CHARS, CHANNEL_HISTORY_ATTACHMENT_TEXT_MAX_CHARS, truncateChannelHistory, selectChannelHistory } from '@cindy/slack-hook-protocol';
+import { channelHistoryTime, CHANNEL_HISTORY_MAX_MESSAGES, CHANNEL_HISTORY_MAX_CHARS, CHANNEL_HISTORY_ATTACHMENT_TEXT_MAX_CHARS, truncateChannelHistory, selectChannelHistory } from '@umeda/slack-hook-protocol';
 
 /** 每页条数 — 飞书 im.message.list 单页上限。 */
 export const HISTORY_PAGE_SIZE = 50;

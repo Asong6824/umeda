@@ -5,7 +5,7 @@ import {
   type ClientEndpointRegion,
   type EndpointManifestFetchResult,
   type ResilientEndpointDeps,
-} from '@cindy/maker-shared/client-endpoints';
+} from '@umeda/maker-shared/client-endpoints';
 
 /** No env import: both startup and env's cross-region loader use this adapter. */
 export async function fetchMobileEndpointManifest(

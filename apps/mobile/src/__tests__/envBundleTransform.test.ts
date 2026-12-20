@@ -127,7 +127,7 @@ describe('mobile endpoint overrides after Expo bundle transform', () => {
                 },
               },
             };
-          if (id === '@cindy/maker-shared/client-endpoints') return {};
+          if (id === '@umeda/maker-shared/client-endpoints') return {};
           if (id === './endpointManifestLoader')
             return {
               resolveMobileEndpointManifest() {

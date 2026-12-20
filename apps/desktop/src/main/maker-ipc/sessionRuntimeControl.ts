@@ -1,5 +1,5 @@
-import { modelRouteLocationKey } from '@cindy/maker-shared/model-route';
-import type { AgentKind, Effort } from '@cindy/maker-core';
+import { modelRouteLocationKey } from '@umeda/maker-shared/model-route';
+import type { AgentKind, Effort } from '@umeda/maker-core';
 import type { Session as RendererSession } from '../../renderer/lib/ccAgent.types';
 import { makerToDbAgentKind } from '../../shared/agentKindConversion.js';
 import {
@@ -8,7 +8,7 @@ import {
   resolveCodexCompatibilityWireProtocol,
   type CatalogModel,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export type SessionRuntimeMutationSource = 'agent' | 'fallback';
 

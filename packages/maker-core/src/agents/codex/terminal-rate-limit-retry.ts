@@ -1,4 +1,4 @@
-import { matchesDeterministicUsageExhaustionText } from '@cindy/maker-shared/error-redaction';
+import { matchesDeterministicUsageExhaustionText } from '@umeda/maker-shared/error-redaction';
 
 import {
   codexErrorInfoTag,

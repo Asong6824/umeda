@@ -57,7 +57,7 @@ import { extractIpcError } from '@/utils/ipcError';
 import { useAuth } from '@/contexts/AuthContext';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
 const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean; status?: string }>, markAllRead: () => {}, refresh: () => {} });
-import { readInstalledGhostsSnapshot, useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { readInstalledGhostsSnapshot, useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import {
   cancelPendingPluginSuggestion,
   getPendingPluginSuggestion,
@@ -77,8 +77,8 @@ import {
   saveDraft as saveComposerDraft,
 } from '@/lib/composerDraftStore';
 import { getDraft as getWorkspaceDraft, resetDraftWorkspaceTargets } from '@/state/newMakerDraft';
-import { ghostInstallErrorKey } from '@/cindy-brain/installErrorKey';
-import { installGhostFromFile, pickAndUpdateGhost } from '@/cindy-brain/installFlow';
+import { ghostInstallErrorKey } from '@/umeda-brain/installErrorKey';
+import { installGhostFromFile, pickAndUpdateGhost } from '@/umeda-brain/installFlow';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn, basename } from '@/lib/utils';
 import { AttentionDot } from '@/components/sidebar/AttentionDot';
@@ -86,7 +86,7 @@ import {
   useGhostUnread,
   useGhostUnreadEntries,
   useGhostUnreadSummary,
-} from '@/cindy-brain/ghostUnreadStore';
+} from '@/umeda-brain/ghostUnreadStore';
 import { getLastWorkingDir, subscribeToLastWorkingDir } from '@/state/lastWorkingDir';
 import { useGlobalTabs } from '@/features/right-sidebar/globalTabs';
 import { resolveSystemLocale } from '../../../shared/locale';
@@ -150,7 +150,7 @@ import {
   readMainViewSidebarVisible,
   useMainViewVisibilityRevision,
   writeMainViewSidebarVisible,
-} from '@/cindy-brain/mainViewVisibilityStore';
+} from '@/umeda-brain/mainViewVisibilityStore';
 import { UpdateAllDialog } from './UpdateAllDialog';
 import { GhostPluginIcon } from './GhostPluginIcon';
 import { MarketPluginDetailView } from './MarketPluginDetailView';

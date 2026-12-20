@@ -10,7 +10,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { REMOTE_RESOURCE_CHANGED_CHANNEL } from '@cindy/device-link';
+import { REMOTE_RESOURCE_CHANGED_CHANNEL } from '@umeda/device-link';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { createIpcError } from '../../../../shared/ipc-errors';
 

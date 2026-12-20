@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { DurableObject } from 'cloudflare:workers';
-import { PROTOCOL_VERSION } from '@cindy/device-link-protocol';
-import { verifyRelayInitialization, type RelayInitialization } from '@cindy/device-link';
-import { nodeRelayAuthCrypto } from '@cindy/device-link/node-relay-crypto';
-import { isRelayPublicKey } from '@cindy/device-link/relay-auth';
+import { PROTOCOL_VERSION } from '@umeda/device-link-protocol';
+import { verifyRelayInitialization, type RelayInitialization } from '@umeda/device-link';
+import { nodeRelayAuthCrypto } from '@umeda/device-link/node-relay-crypto';
+import { isRelayPublicKey } from '@umeda/device-link/relay-auth';
 import { parseRelayAuthorization } from '../src/credentials';
 import { RelayError } from '../src/errors';
 import { CLOSE_DEVICE_REMOVED, DEFAULT_HUB_LIMITS, Hub } from '../src/hub';

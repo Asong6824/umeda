@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeviceLinkError, type InvokeResultPayload } from '@cindy/device-link';
+import { DeviceLinkError, type InvokeResultPayload } from '@umeda/device-link';
 import { createRemoteSessionsStatusSetter } from '../sessionStatusRemote.js';
 import { createDeviceUnresponsiveError } from '../../device-link/responsivenessTracker.js';
 import { admitTaskAction } from '../../maker-ipc/taskActionAuthorization.js';
@@ -21,7 +21,7 @@ describe('remote session archive status', () => {
     let current = true;
     const check = () => { if (!current) throw new Error('TASK_ACTION_AUTHORIZATION_EXPIRED'); };
     const decision = await admitTaskAction(
-      { server: 'cindy_helper', tool: status === 'active' ? 'unarchive_sessions' : 'archive_sessions', sessionId: 'caller', args: {} },
+      { server: 'umeda_helper', tool: status === 'active' ? 'unarchive_sessions' : 'archive_sessions', sessionId: 'caller', args: {} },
       { key: 'input', ownerInput: true, delegated: false, assertCurrent: async () => check(), assertCurrentSync: check },
     );
     if (!decision.ok || !decision.run) throw new Error('Expected admission');
@@ -48,7 +48,7 @@ describe('remote session archive status', () => {
   it('stops a batch when input authorization expires after the first receipt', async () => {
     let current = true;
     const decision = await admitTaskAction(
-      { server: 'cindy_helper', tool: 'unarchive_sessions', sessionId: 'caller', args: {} },
+      { server: 'umeda_helper', tool: 'unarchive_sessions', sessionId: 'caller', args: {} },
       { key: 'input', ownerInput: true, delegated: false, assertCurrent: async () => {
         if (!current) throw new Error('TASK_ACTION_AUTHORIZATION_EXPIRED');
       } },

@@ -2,7 +2,7 @@ import { FILE_PEER_LOCAL, type FilePeerHostApi, type FilePeerCommand } from '../
 import { contextBridge, ipcRenderer } from 'electron';
 import { RECORDING_AUDIO, type RecordingAudioApi } from '../shared/recordingAudio';
 import { DIRECT_LINK_LOCAL, type DirectLinkHostApi } from '../shared/directLink';
-import type { DirectRuntimeCommand } from '@cindy/device-link';
+import type { DirectRuntimeCommand } from '@umeda/device-link';
 import {
   DESKTOP_LOCAL,
   type DesktopCaptureApi,

@@ -1,5 +1,5 @@
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { readCachedBotWelcomeContext } from './botWelcomeContext';
 import { getEffectiveLocale } from '@/lib/localePreference';
 import { isModelEnabled, getModelVisibilityVersion } from '@/state/modelVisibilityPrefs';
@@ -7,7 +7,7 @@ import { botInvitationProgress, type BotInvitationProgress } from '../../../shar
 import { useSyncExternalStore } from 'react';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { extractIpcError } from '../../utils/ipcError';
-import { getModel } from '@cindy/model-providers';
+import { getModel } from '@umeda/model-providers';
 import { getDefaultModelForVendor } from '@/lib/modelDefinitions';
 import { pickConnectedModelForAgent } from '@/lib/draftModelCalibration';
 import { refreshLocalCatalogSnapshot } from '@/lib/localCatalogSnapshot';

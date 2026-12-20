@@ -14,7 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
 import { ModalContentArea } from '@/platform/ModalContentArea';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { fsWatchTopic } from '@cindy/device-link';
+import { fsWatchTopic } from '@umeda/device-link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -118,7 +118,7 @@ import { downloadRemoteMediaShareTemp } from '@/session/remoteMediaDiskCacheExpo
 import type { FileBrowserSearchMatch, MobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import { remoteSessionStore, useRemoteSessions } from '@/session/remoteSessionStore';
 import { lacksInlinePreview } from '@/session/pdfSystemOpen';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import type { RemoteSession } from '@/session/types';
 import { fontWeight, lineHeight, monoFont, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { docThumbSnippetType, iconSize, iconStroke, radius, spacing, typeScale } from '@/theme/tokens';

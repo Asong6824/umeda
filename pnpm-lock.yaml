@@ -80,120 +80,11 @@ importers:
         specifier: ^8.18.3
         version: 8.21.1
 
-  apps/cindy-headless:
-    dependencies:
-      '@cindy/maker-core':
-        specifier: workspace:*
-        version: link:../../packages/maker-core
-      '@cindy/mcps':
-        specifier: workspace:*
-        version: link:../../packages/lizi-mcps
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.29.0
-        version: 1.29.0(zod@4.3.6)
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.1
-      esbuild:
-        specifier: ^0.28.1
-        version: 0.28.1
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.1)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
-
   apps/desktop:
     dependencies:
       '@babel/parser':
         specifier: ^7.29.7
         version: 7.29.7
-      '@cindy/anthropic-compat-proxy':
-        specifier: workspace:*
-        version: link:../../packages/anthropic-compat-proxy
-      '@cindy/anthropic-responses-bridge':
-        specifier: workspace:*
-        version: link:../../packages/anthropic-responses-bridge
-      '@cindy/browser-control-runtime':
-        specifier: workspace:*
-        version: link:../../packages/browser-control-runtime
-      '@cindy/device-link':
-        specifier: workspace:*
-        version: link:../../packages/device-link
-      '@cindy/device-link-relay':
-        specifier: workspace:*
-        version: link:../../packages/device-link-relay
-      '@cindy/embedding-client':
-        specifier: workspace:*
-        version: link:../../packages/embedding-client
-      '@cindy/file-browser-core':
-        specifier: workspace:*
-        version: link:../../packages/file-browser-core
-      '@cindy/github-client':
-        specifier: workspace:*
-        version: link:../../packages/github-client
-      '@cindy/gitlab-client':
-        specifier: workspace:*
-        version: link:../../packages/gitlab-client
-      '@cindy/im':
-        specifier: workspace:*
-        version: link:../../packages/lizi-im
-      '@cindy/kos-workbench':
-        specifier: workspace:*
-        version: link:../../packages/kos-workbench
-      '@cindy/maker-cc-manager':
-        specifier: workspace:*
-        version: link:../../packages/maker-cc-manager
-      '@cindy/maker-core':
-        specifier: workspace:*
-        version: link:../../packages/maker-core
-      '@cindy/maker-pi-manager':
-        specifier: workspace:*
-        version: link:../../packages/maker-pi-manager
-      '@cindy/maker-remote-ssh':
-        specifier: workspace:*
-        version: link:../../packages/maker-remote-ssh
-      '@cindy/maker-scheduler':
-        specifier: workspace:*
-        version: link:../../packages/maker-scheduler
-      '@cindy/maker-shared':
-        specifier: workspace:*
-        version: link:../../packages/maker-shared
-      '@cindy/mcps':
-        specifier: workspace:*
-        version: link:../../packages/lizi-mcps
-      '@cindy/model-compat':
-        specifier: workspace:*
-        version: link:../../packages/model-compat
-      '@cindy/model-providers':
-        specifier: workspace:*
-        version: link:../../packages/model-providers
-      '@cindy/orca-workflow':
-        specifier: workspace:*
-        version: link:../../packages/orca-workflow
-      '@cindy/plugin-protocol':
-        specifier: workspace:*
-        version: link:../../packages/plugin-protocol
-      '@cindy/remote-file-service':
-        specifier: workspace:*
-        version: link:../../packages/remote-file-service
-      '@cindy/responses-anthropic-bridge':
-        specifier: workspace:*
-        version: link:../../packages/responses-anthropic-bridge
-      '@cindy/responses-chat-bridge':
-        specifier: workspace:*
-        version: link:../../packages/responses-chat-bridge
-      '@cindy/slack-hook-protocol':
-        specifier: workspace:*
-        version: link:../../packages/slack-hook-protocol
-      '@cindy/voice-input-core':
-        specifier: workspace:*
-        version: link:../../packages/voice-input-core
-      '@cindy/wechat-ilink':
-        specifier: workspace:*
-        version: link:../../packages/wechat-ilink
       '@codemirror/commands':
         specifier: ^6.10.3
         version: 6.10.4
@@ -353,6 +244,90 @@ importers:
       '@tiptap/react':
         specifier: ^3.22.3
         version: 3.28.0(@floating-ui/dom@1.8.0)(@tiptap/core@3.28.0(@tiptap/pm@3.28.0))(@tiptap/pm@3.28.0)(@types/react-dom@19.2.3(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@umeda/anthropic-compat-proxy':
+        specifier: workspace:*
+        version: link:../../packages/anthropic-compat-proxy
+      '@umeda/anthropic-responses-bridge':
+        specifier: workspace:*
+        version: link:../../packages/anthropic-responses-bridge
+      '@umeda/browser-control-runtime':
+        specifier: workspace:*
+        version: link:../../packages/browser-control-runtime
+      '@umeda/device-link':
+        specifier: workspace:*
+        version: link:../../packages/device-link
+      '@umeda/device-link-relay':
+        specifier: workspace:*
+        version: link:../../packages/device-link-relay
+      '@umeda/embedding-client':
+        specifier: workspace:*
+        version: link:../../packages/embedding-client
+      '@umeda/file-browser-core':
+        specifier: workspace:*
+        version: link:../../packages/file-browser-core
+      '@umeda/github-client':
+        specifier: workspace:*
+        version: link:../../packages/github-client
+      '@umeda/gitlab-client':
+        specifier: workspace:*
+        version: link:../../packages/gitlab-client
+      '@umeda/im':
+        specifier: workspace:*
+        version: link:../../packages/umeda-im
+      '@umeda/kos-workbench':
+        specifier: workspace:*
+        version: link:../../packages/kos-workbench
+      '@umeda/maker-cc-manager':
+        specifier: workspace:*
+        version: link:../../packages/maker-cc-manager
+      '@umeda/maker-core':
+        specifier: workspace:*
+        version: link:../../packages/maker-core
+      '@umeda/maker-pi-manager':
+        specifier: workspace:*
+        version: link:../../packages/maker-pi-manager
+      '@umeda/maker-remote-ssh':
+        specifier: workspace:*
+        version: link:../../packages/maker-remote-ssh
+      '@umeda/maker-scheduler':
+        specifier: workspace:*
+        version: link:../../packages/maker-scheduler
+      '@umeda/maker-shared':
+        specifier: workspace:*
+        version: link:../../packages/maker-shared
+      '@umeda/mcps':
+        specifier: workspace:*
+        version: link:../../packages/umeda-mcps
+      '@umeda/model-compat':
+        specifier: workspace:*
+        version: link:../../packages/model-compat
+      '@umeda/model-providers':
+        specifier: workspace:*
+        version: link:../../packages/model-providers
+      '@umeda/orca-workflow':
+        specifier: workspace:*
+        version: link:../../packages/orca-workflow
+      '@umeda/plugin-protocol':
+        specifier: workspace:*
+        version: link:../../packages/plugin-protocol
+      '@umeda/remote-file-service':
+        specifier: workspace:*
+        version: link:../../packages/remote-file-service
+      '@umeda/responses-anthropic-bridge':
+        specifier: workspace:*
+        version: link:../../packages/responses-anthropic-bridge
+      '@umeda/responses-chat-bridge':
+        specifier: workspace:*
+        version: link:../../packages/responses-chat-bridge
+      '@umeda/slack-hook-protocol':
+        specifier: workspace:*
+        version: link:../../packages/slack-hook-protocol
+      '@umeda/voice-input-core':
+        specifier: workspace:*
+        version: link:../../packages/voice-input-core
+      '@umeda/wechat-ilink':
+        specifier: workspace:*
+        version: link:../../packages/wechat-ilink
       '@xterm/addon-clipboard':
         specifier: ^0.1.0
         version: 0.1.0(@xterm/xterm@5.5.0)
@@ -371,9 +346,6 @@ importers:
       canvas-confetti:
         specifier: 1.9.4
         version: 1.9.4
-      cindy-tools:
-        specifier: workspace:*
-        version: link:../../packages/cindy-tools
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -521,6 +493,9 @@ importers:
       tar:
         specifier: ^7.5.21
         version: 7.5.22
+      umeda-tools:
+        specifier: workspace:*
+        version: link:../../packages/umeda-tools
       undici:
         specifier: ^8.3.0
         version: 8.7.0
@@ -666,16 +641,16 @@ importers:
 
   apps/host:
     dependencies:
-      '@cindy/device-link':
+      '@umeda/device-link':
         specifier: workspace:*
         version: link:../../packages/device-link
-      '@cindy/maker-core':
+      '@umeda/maker-core':
         specifier: workspace:*
         version: link:../../packages/maker-core
-      '@cindy/maker-shared':
+      '@umeda/maker-shared':
         specifier: workspace:*
         version: link:../../packages/maker-shared
-      '@cindy/model-providers':
+      '@umeda/model-providers':
         specifier: workspace:*
         version: link:../../packages/model-providers
       better-sqlite3:
@@ -697,21 +672,6 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@cindy/device-link':
-        specifier: workspace:*
-        version: link:../../packages/device-link
-      '@cindy/maker-shared':
-        specifier: workspace:*
-        version: link:../../packages/maker-shared
-      '@cindy/model-providers':
-        specifier: workspace:*
-        version: link:../../packages/model-providers
-      '@cindy/plugin-protocol':
-        specifier: workspace:*
-        version: link:../../packages/plugin-protocol
-      '@cindy/voice-input-core':
-        specifier: workspace:*
-        version: link:../../packages/voice-input-core
       '@expo/dom-webview':
         specifier: ~58.0.2
         version: 58.0.2(expo@58.0.23)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -742,6 +702,21 @@ importers:
       '@types/pako':
         specifier: ^2.0.4
         version: 2.0.4
+      '@umeda/device-link':
+        specifier: workspace:*
+        version: link:../../packages/device-link
+      '@umeda/maker-shared':
+        specifier: workspace:*
+        version: link:../../packages/maker-shared
+      '@umeda/model-providers':
+        specifier: workspace:*
+        version: link:../../packages/model-providers
+      '@umeda/plugin-protocol':
+        specifier: workspace:*
+        version: link:../../packages/plugin-protocol
+      '@umeda/voice-input-core':
+        specifier: workspace:*
+        version: link:../../packages/voice-input-core
       expo:
         specifier: ~58.0.23
         version: 58.0.23(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.30)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(patch_hash=a5418ce60809f2cb171596780f5fd8f3399172512bec33f6cf6238fdfff3142f)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
@@ -906,9 +881,34 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@26.6.6)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
 
+  apps/umeda-headless:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.29.0
+        version: 1.29.0(zod@4.3.6)
+      '@umeda/maker-core':
+        specifier: workspace:*
+        version: link:../../packages/maker-core
+      '@umeda/mcps':
+        specifier: workspace:*
+        version: link:../../packages/umeda-mcps
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      esbuild:
+        specifier: ^0.28.1
+        version: 0.28.1
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.1)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
+
   packages/anthropic-compat-proxy:
     dependencies:
-      '@cindy/model-compat':
+      '@umeda/model-compat':
         specifier: workspace:*
         version: link:../model-compat
     devDependencies:
@@ -939,7 +939,7 @@ importers:
 
   packages/anthropic-responses-bridge:
     dependencies:
-      '@cindy/model-compat':
+      '@umeda/model-compat':
         specifier: workspace:*
         version: link:../model-compat
     devDependencies:
@@ -1002,28 +1002,6 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
 
-  packages/cindy-tools:
-    dependencies:
-      '@cindy/plugin-protocol':
-        specifier: workspace:*
-        version: link:../plugin-protocol
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.29.0
-        version: 1.29.0(zod@4.3.6)
-      zod:
-        specifier: 4.3.6
-        version: 4.3.6
-    devDependencies:
-      '@types/node':
-        specifier: ^25.6.0
-        version: 25.9.5
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
-
   packages/design-tokens:
     devDependencies:
       '@terrazzo/cli':
@@ -1044,7 +1022,7 @@ importers:
 
   packages/device-link:
     dependencies:
-      '@cindy/device-link-protocol':
+      '@umeda/device-link-protocol':
         specifier: workspace:*
         version: link:../device-link-protocol
     devDependencies:
@@ -1066,13 +1044,13 @@ importers:
 
   packages/device-link-relay:
     dependencies:
-      '@cindy/device-link':
+      '@umeda/device-link':
         specifier: workspace:*
         version: link:../device-link
-      '@cindy/device-link-protocol':
+      '@umeda/device-link-protocol':
         specifier: workspace:*
         version: link:../device-link-protocol
-      '@cindy/maker-shared':
+      '@umeda/maker-shared':
         specifier: workspace:*
         version: link:../maker-shared
       ws:
@@ -1155,9 +1133,6 @@ importers:
 
   packages/kos-workbench:
     dependencies:
-      '@cindy/device-link':
-        specifier: workspace:*
-        version: link:../device-link
       '@codemirror/commands':
         specifier: ^6.10.3
         version: 6.10.4
@@ -1179,6 +1154,9 @@ importers:
       '@noble/hashes':
         specifier: 1.8.0
         version: 1.8.0
+      '@umeda/device-link':
+        specifier: workspace:*
+        version: link:../device-link
       d3-force:
         specifier: ^3.0.1
         version: 3.0.1
@@ -1229,122 +1207,6 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
 
-  packages/lizi-im:
-    dependencies:
-      '@larksuiteoapi/node-sdk':
-        specifier: ^1.60.0
-        version: 1.71.1
-      '@wecom/aibot-node-sdk':
-        specifier: 1.0.7
-        version: 1.0.7
-      dingtalk-stream:
-        specifier: ^2.1.5
-        version: 2.1.5
-      discord.js:
-        specifier: ^14.16.0
-        version: 14.27.0
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.0.0
-        version: 9.39.5
-      '@types/node':
-        specifier: '*'
-        version: 25.9.5
-      eslint:
-        specifier: ^9.0.0
-        version: 9.39.5(jiti@2.7.0)
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-      typescript-eslint:
-        specifier: ^8.0.0
-        version: 8.64.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
-
-  packages/lizi-mcps:
-    dependencies:
-      '@cindy/browser-control-runtime':
-        specifier: workspace:*
-        version: link:../browser-control-runtime
-      '@cindy/github-client':
-        specifier: workspace:*
-        version: link:../github-client
-      '@cindy/gitlab-client':
-        specifier: workspace:*
-        version: link:../gitlab-client
-      '@cindy/maker-core':
-        specifier: workspace:*
-        version: link:../maker-core
-      '@cindy/maker-scheduler':
-        specifier: workspace:*
-        version: link:../maker-scheduler
-      '@cindy/maker-shared':
-        specifier: workspace:*
-        version: link:../maker-shared
-      '@googleapis/calendar':
-        specifier: ^15.0.0
-        version: 15.0.0
-      '@googleapis/drive':
-        specifier: ^20.2.0
-        version: 20.2.0
-      '@googleapis/gmail':
-        specifier: ^17.0.0
-        version: 17.0.0
-      '@googleapis/sheets':
-        specifier: ^13.0.1
-        version: 13.0.2
-      '@jackwener/opencli':
-        specifier: workspace:*
-        version: link:../opencli-vendor
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.29.0
-        version: 1.29.0(zod@4.3.6)
-      docx:
-        specifier: ^9.7.1
-        version: 9.7.1
-      entities:
-        specifier: ^6.0.1
-        version: 6.0.1
-      eventsource-parser:
-        specifier: ^3.0.6
-        version: 3.1.0
-      exceljs:
-        specifier: ^4.4.0
-        version: 4.4.0
-      google-auth-library:
-        specifier: ^10.6.2
-        version: 10.9.0
-      jszip:
-        specifier: ^3.10.1
-        version: 3.10.1
-      marked:
-        specifier: ^16.4.2
-        version: 16.4.2
-      pptxgenjs:
-        specifier: ^4.0.1
-        version: 4.0.1
-      sharp:
-        specifier: ^0.35.0
-        version: 0.35.3(@types/node@25.9.5)
-      zod:
-        specifier: 4.3.6
-        version: 4.3.6
-    devDependencies:
-      '@types/node':
-        specifier: ^25.6.0
-        version: 25.9.5
-      typescript:
-        specifier: ^5.7.0
-        version: 5.9.3
-      undici:
-        specifier: ^8.3.0
-        version: 8.7.0
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
-
   packages/maker-cc-manager:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
@@ -1372,10 +1234,10 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 0.93.0
         version: 0.93.0(zod@4.3.6)
-      '@cindy/maker-shared':
+      '@umeda/maker-shared':
         specifier: workspace:*
         version: link:../maker-shared
-      '@cindy/model-providers':
+      '@umeda/model-providers':
         specifier: workspace:*
         version: link:../model-providers
       better-sqlite3:
@@ -1522,7 +1384,7 @@ importers:
 
   packages/model-providers:
     dependencies:
-      '@cindy/model-compat':
+      '@umeda/model-compat':
         specifier: workspace:*
         version: link:../model-compat
     devDependencies:
@@ -1538,12 +1400,12 @@ importers:
 
   packages/opencli-vendor:
     dependencies:
-      '@cindy/browser-control-runtime':
-        specifier: workspace:*
-        version: link:../browser-control-runtime
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
+      '@umeda/browser-control-runtime':
+        specifier: workspace:*
+        version: link:../browser-control-runtime
       acorn:
         specifier: ^8.19.0
         version: 8.19.0
@@ -1578,15 +1440,15 @@ importers:
 
   packages/orca-workflow:
     dependencies:
-      '@cindy/maker-core':
-        specifier: workspace:*
-        version: link:../maker-core
-      '@cindy/maker-shared':
-        specifier: workspace:*
-        version: link:../maker-shared
       '@modelcontextprotocol/sdk':
         specifier: ^1.29.0
         version: 1.29.0(zod@4.3.6)
+      '@umeda/maker-core':
+        specifier: workspace:*
+        version: link:../maker-core
+      '@umeda/maker-shared':
+        specifier: workspace:*
+        version: link:../maker-shared
       zod:
         specifier: 4.3.6
         version: 4.3.6
@@ -1679,7 +1541,7 @@ importers:
 
   packages/remote-file-service:
     dependencies:
-      '@cindy/file-browser-core':
+      '@umeda/file-browser-core':
         specifier: workspace:*
         version: link:../file-browser-core
     devDependencies:
@@ -1728,7 +1590,7 @@ importers:
 
   packages/responses-chat-bridge:
     dependencies:
-      '@cindy/model-compat':
+      '@umeda/model-compat':
         specifier: workspace:*
         version: link:../model-compat
     devDependencies:
@@ -1755,6 +1617,144 @@ importers:
     devDependencies:
       '@types/node':
         specifier: '*'
+        version: 25.9.5
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
+
+  packages/umeda-im:
+    dependencies:
+      '@larksuiteoapi/node-sdk':
+        specifier: ^1.60.0
+        version: 1.71.1
+      '@wecom/aibot-node-sdk':
+        specifier: 1.0.7
+        version: 1.0.7
+      dingtalk-stream:
+        specifier: ^2.1.5
+        version: 2.1.5
+      discord.js:
+        specifier: ^14.16.0
+        version: 14.27.0
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.0.0
+        version: 9.39.5
+      '@types/node':
+        specifier: '*'
+        version: 25.9.5
+      eslint:
+        specifier: ^9.0.0
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.0.0
+        version: 8.64.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
+
+  packages/umeda-mcps:
+    dependencies:
+      '@googleapis/calendar':
+        specifier: ^15.0.0
+        version: 15.0.0
+      '@googleapis/drive':
+        specifier: ^20.2.0
+        version: 20.2.0
+      '@googleapis/gmail':
+        specifier: ^17.0.0
+        version: 17.0.0
+      '@googleapis/sheets':
+        specifier: ^13.0.1
+        version: 13.0.2
+      '@jackwener/opencli':
+        specifier: workspace:*
+        version: link:../opencli-vendor
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.29.0
+        version: 1.29.0(zod@4.3.6)
+      '@umeda/browser-control-runtime':
+        specifier: workspace:*
+        version: link:../browser-control-runtime
+      '@umeda/github-client':
+        specifier: workspace:*
+        version: link:../github-client
+      '@umeda/gitlab-client':
+        specifier: workspace:*
+        version: link:../gitlab-client
+      '@umeda/maker-core':
+        specifier: workspace:*
+        version: link:../maker-core
+      '@umeda/maker-scheduler':
+        specifier: workspace:*
+        version: link:../maker-scheduler
+      '@umeda/maker-shared':
+        specifier: workspace:*
+        version: link:../maker-shared
+      docx:
+        specifier: ^9.7.1
+        version: 9.7.1
+      entities:
+        specifier: ^6.0.1
+        version: 6.0.1
+      eventsource-parser:
+        specifier: ^3.0.6
+        version: 3.1.0
+      exceljs:
+        specifier: ^4.4.0
+        version: 4.4.0
+      google-auth-library:
+        specifier: ^10.6.2
+        version: 10.9.0
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.1
+      marked:
+        specifier: ^16.4.2
+        version: 16.4.2
+      pptxgenjs:
+        specifier: ^4.0.1
+        version: 4.0.1
+      sharp:
+        specifier: ^0.35.0
+        version: 0.35.3(@types/node@25.9.5)
+      zod:
+        specifier: 4.3.6
+        version: 4.3.6
+    devDependencies:
+      '@types/node':
+        specifier: ^25.6.0
+        version: 25.9.5
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      undici:
+        specifier: ^8.3.0
+        version: 8.7.0
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.1)(yaml@2.9.0)
+
+  packages/umeda-tools:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.29.0
+        version: 1.29.0(zod@4.3.6)
+      '@umeda/plugin-protocol':
+        specifier: workspace:*
+        version: link:../plugin-protocol
+      zod:
+        specifier: 4.3.6
+        version: 4.3.6
+    devDependencies:
+      '@types/node':
+        specifier: ^25.6.0
         version: 25.9.5
       typescript:
         specifier: ^5.7.0
@@ -13301,7 +13301,7 @@ snapshots:
       discord-api-types: 0.38.50
       fast-deep-equal: 3.1.3
       ts-mixer: 6.0.4
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@discordjs/collection@1.5.3': {}
 
@@ -13320,7 +13320,7 @@ snapshots:
       '@vladfrangu/async_event_emitter': 2.4.7
       discord-api-types: 0.38.50
       magic-bytes.js: 1.13.0
-      tslib: 2.8.1
+      tslib: 2.9.1
       undici: 6.27.0
 
   '@discordjs/util@1.2.0':
@@ -13336,7 +13336,7 @@ snapshots:
       '@types/ws': 8.18.1
       '@vladfrangu/async_event_emitter': 2.4.7
       discord-api-types: 0.38.50
-      tslib: 2.8.1
+      tslib: 2.9.1
       ws: 8.21.1
     transitivePeerDependencies:
       - bufferutil
@@ -17868,7 +17868,7 @@ snapshots:
       react-refresh: 0.14.2
     optionalDependencies:
       '@babel/runtime': 7.29.7
-      expo: 58.0.23(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.30)(react-dom@19.2.3(react@19.2.3))(react-native-web@0.21.4(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-native-webview@14.0.1(patch_hash=a5418ce60809f2cb171596780f5fd8f3399172512bec33f6cf6238fdfff3142f)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.2.3))(react@19.2.3))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.2.3))(react@19.2.3))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)
+      expo: 58.0.23(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.30)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(patch_hash=a5418ce60809f2cb171596780f5fd8f3399172512bec33f6cf6238fdfff3142f)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
     transitivePeerDependencies:
       - '@babel/core'
       - supports-color
@@ -18820,7 +18820,7 @@ snapshots:
       fast-deep-equal: 3.1.3
       lodash.snakecase: 4.1.1
       magic-bytes.js: 1.13.0
-      tslib: 2.8.1
+      tslib: 2.9.1
       undici: 6.27.0
     transitivePeerDependencies:
       - bufferutil
@@ -20542,7 +20542,7 @@ snapshots:
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
-      gaxios: 7.1.3
+      gaxios: 7.2.0
       gcp-metadata: 8.1.3
       google-logging-utils: 1.1.3
       gtoken: 8.0.0
@@ -20601,7 +20601,7 @@ snapshots:
 
   gtoken@8.0.0:
     dependencies:
-      gaxios: 7.1.3
+      gaxios: 7.2.0
       jws: 4.0.1
     transitivePeerDependencies:
       - supports-color
@@ -24467,8 +24467,7 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  tslib@2.9.1:
-    optional: true
+  tslib@2.9.1: {}
 
   tslog@4.11.0: {}
 

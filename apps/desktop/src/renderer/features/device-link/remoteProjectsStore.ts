@@ -1,5 +1,5 @@
-import { normalizeTaskTags, reconcileTaskTags } from '@cindy/maker-shared';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { normalizeTaskTags, reconcileTaskTags } from '@umeda/maker-shared';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 /**
  * remoteProjectsStore —— 控制端「远程项目」内存层(device-link 跨设备远程控制)。
  * ---------------------------------------------------------------------------
@@ -40,7 +40,7 @@ import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy
  */
 
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_DRAFT_SESSION_TITLE } from '@cindy/maker-shared/session-title';
+import { DEFAULT_DRAFT_SESSION_TITLE } from '@umeda/maker-shared/session-title';
 import type { DeviceLinkConnectionStatus, Session } from '@/lib/ccAgent.types';
 import type { ListStatusFilter } from '@/lib/sessionService';
 import type { AutomationScheduleSessionInfo } from '../cc-agent/lib/automationSidebarGrouping';

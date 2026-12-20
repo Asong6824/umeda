@@ -10,7 +10,7 @@ import {
   listPiSubagentRuns,
   piSubagentRunRoot,
   readPiSubagentTranscriptPage,
-} from '@cindy/maker-core/pi-subagent-runs';
+} from '@umeda/maker-core/pi-subagent-runs';
 import {
   SUBAGENT_RUNS_CHANGED_CHANNEL,
   type SubagentCapabilities,
@@ -20,7 +20,7 @@ import {
   type SubagentRunsChangedPayload,
   type SubagentTranscriptPageResponse,
   type SubagentRunsListResponse,
-} from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/maker-shared/subagent-workspace';
 
 import { activeOwnerScopeKey, getActiveDataOwnerPushStamp } from '../../appSessionState.js';
 import { getDeviceLinkInvokeContext, isDeviceLinkInvoke } from '../../device-link/invoke-context.js';

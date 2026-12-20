@@ -1,6 +1,6 @@
-import { recipeFileExistsSync, recipeOutputPath } from '@jackwener/opencli/cindy/host';
-import { resolveRecipePath } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { recipeFileExistsSync, recipeOutputPath } from '@jackwener/opencli/umeda/host';
+import { resolveRecipePath } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 /**
  * Yollomi image upload — POST /api/upload (FormData)
  *

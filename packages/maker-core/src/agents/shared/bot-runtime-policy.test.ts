@@ -7,7 +7,7 @@ describe('Bot MCP policy', () => {
     mode: 'allowlist' as const,
     configured: ['custom-a'],
     catalog: [
-      { name: 'cindy_memory', source: 'builtin' as const },
+      { name: 'umeda_memory', source: 'builtin' as const },
       { name: 'cindy_group_history', source: 'builtin' as const },
       { name: 'custom-a', source: 'custom' as const },
       { name: 'custom-b', source: 'custom' as const },
@@ -15,8 +15,8 @@ describe('Bot MCP policy', () => {
   };
 
   it('keeps Bot memory and the shared discovery gateways', () => {
-    expect(isBotMcpServerAllowed(policy, 'cindy_memory')).toBe(true);
-    expect(isBotMcpServerAllowed(policy, 'cindy_helper')).toBe(true);
+    expect(isBotMcpServerAllowed(policy, 'umeda_memory')).toBe(true);
+    expect(isBotMcpServerAllowed(policy, 'umeda_helper')).toBe(true);
     expect(isBotMcpServerAllowed(policy, 'cindy')).toBe(true);
     expect(isBotMcpServerAllowed(policy, 'cindy_group_history')).toBe(false);
   });
@@ -29,20 +29,20 @@ describe('Bot MCP policy', () => {
   it('allows a builtin capability server only when explicitly configured', () => {
     const withDocs = {
       mode: 'allowlist' as const,
-      configured: ['cindy_docs'],
+      configured: ['umeda_docs'],
       catalog: [
         ...policy.catalog,
-        { name: 'cindy_docs', source: 'builtin' as const },
+        { name: 'umeda_docs', source: 'builtin' as const },
       ],
     };
     // Mounting the docs toolset writes cindy_docs into the policy; without
     // that explicit mount the same server stays invisible.
-    expect(isBotMcpServerAllowed(withDocs, 'cindy_docs')).toBe(true);
-    expect(isBotMcpServerAllowed(policy, 'cindy_docs')).toBe(false);
+    expect(isBotMcpServerAllowed(withDocs, 'umeda_docs')).toBe(true);
+    expect(isBotMcpServerAllowed(policy, 'umeda_docs')).toBe(false);
     expect(
       isBotMcpServerAllowed(
         { ...withDocs, catalog: policy.catalog },
-        'cindy_docs',
+        'umeda_docs',
       ),
     ).toBe(false);
   });

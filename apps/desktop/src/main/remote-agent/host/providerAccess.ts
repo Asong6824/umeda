@@ -8,8 +8,8 @@ import {
   effectiveSourceIdForModel,
   type AgentKind,
   type ProviderView,
-} from '@cindy/model-providers';
-import { isProviderSharePeer } from '@cindy/device-link';
+} from '@umeda/model-providers';
+import { isProviderSharePeer } from '@umeda/device-link';
 import { registerGuestProviderRoute, guestProviderModelAllowed } from '../../maker-host/guest-provider-route-store.js';
 import { providerWeeklyQuotaSource } from '../../../shared/providerQuotaSource.js';
 import type { GuestRequestUsage } from '../../maker-host/guest-provider-route-store.js';

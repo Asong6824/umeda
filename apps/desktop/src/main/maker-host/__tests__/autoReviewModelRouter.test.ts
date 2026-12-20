@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getAutoReviewDelegateHardCeilingMs } from '@cindy/maker-core';
+import { getAutoReviewDelegateHardCeilingMs } from '@umeda/maker-core';
 
 import type { UtilityTextResult } from '../../../shared/utilityTextResult.js';
 import { DEDICATED_AUTO_REVIEW_CANDIDATES, type AutoReviewAuxiliaryFallback } from '../../utility-model/oneShotCandidates.js';

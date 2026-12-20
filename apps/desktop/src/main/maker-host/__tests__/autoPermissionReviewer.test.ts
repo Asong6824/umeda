@@ -5,7 +5,7 @@ import {
   MAIN_OWNED_SEND_CONTEXT,
   appendAutoReviewUserIntent,
   type AutoReviewRequest,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import {
   buildAutoPermissionReviewPrompt,

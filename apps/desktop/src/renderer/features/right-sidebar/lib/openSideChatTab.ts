@@ -12,7 +12,7 @@ import { createLogger } from '@/lib/logger';
 import { createCoalescedRefresh } from '@/lib/coalescedRefresh';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent, isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
 import { isDeviceLinkRemotePushCurrent } from '@/lib/remoteDataOwnerPushFence';
-import { isSharedTaskPeer, remoteAgentErrorCode } from '@cindy/device-link';
+import { isSharedTaskPeer, remoteAgentErrorCode } from '@umeda/device-link';
 import type { Session } from '@/lib/ccAgent.types';
 import { addTab, closeTab, ensureHydrated, getBucket, setActiveTab, subscribe } from '../store';
 import { mergeSidebarWindowBack } from './mergeSidebarWindowBack';

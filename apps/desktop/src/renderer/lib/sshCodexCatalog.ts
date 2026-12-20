@@ -1,4 +1,4 @@
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 /** Host Codex catalog for an SSH project. `idle` means it has not been read yet. */
 export interface SshCodexCatalog {

@@ -1,6 +1,6 @@
-import { ghostCardSessionLinkId } from '@cindy/maker-shared/ghost-card-form';
+import { ghostCardSessionLinkId } from '@umeda/maker-shared/ghost-card-form';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { prStatusItemKeys, type PrStatusKind, type PrStatusResult } from "@cindy/maker-shared";
+import { prStatusItemKeys, type PrStatusKind, type PrStatusResult } from "@umeda/maker-shared";
 import {
   parseGhostCardForm,
   parseMailCard,
@@ -18,7 +18,7 @@ import {
   mailPreviewImages,
   type GhostCardFormField,
   ghostCardLinkOpensDirectly,
-} from "@cindy/maker-shared/ghost-card-form";
+} from "@umeda/maker-shared/ghost-card-form";
 import {
   AccessibilityInfo,
   Alert,
@@ -41,7 +41,7 @@ import {
   REMOTE_RESOURCE_INVOKE_CHANNEL,
   type PluginPageConfirm,
   type PluginPagePoll,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { Text, TextInput } from "@/components/AppText";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import {
@@ -70,7 +70,7 @@ import { Check, CircleMinus, CircleX, Clock, ExternalLink, Settings, ChevronDown
 import { prStatusVisual } from '@/session/prStatusVisual';
 import { MessageListItemViewableContext } from '@/session/messageListVisibility';
 import { taskAutoArchive } from './taskAutoArchive';
-import { formatByteSize } from '@cindy/maker-shared/file-preview';
+import { formatByteSize } from '@umeda/maker-shared/file-preview';
 
 interface Action {
   id: string;

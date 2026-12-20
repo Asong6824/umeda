@@ -41,7 +41,7 @@
  * abort 决策时终止启动。
  */
 
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY } from '@umeda/maker-shared/brand-identity';
 
 /**
  * 沙箱 profile 内的钥匙串身份标记文件名(userData 根下,纯文本存条目身份名;

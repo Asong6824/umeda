@@ -12,7 +12,7 @@ import type {
   SessionSendResult,
   SessionStatus,
   UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 /**
  * 目标状态机:

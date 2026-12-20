@@ -1,7 +1,7 @@
-import { groupTeammateProcess, isSteerUserRow } from '@cindy/maker-shared/message-render';
-import { isContinuationMessage } from '@cindy/maker-shared/synthetic-trigger';
-import { hasRichAnswer } from '@cindy/maker-shared/rich-answer';
-import { botTaskResultKey, readBotCollaborationMeta } from '@cindy/maker-shared/botCollaboration';
+import { groupTeammateProcess, isSteerUserRow } from '@umeda/maker-shared/message-render';
+import { isContinuationMessage } from '@umeda/maker-shared/synthetic-trigger';
+import { hasRichAnswer } from '@umeda/maker-shared/rich-answer';
+import { botTaskResultKey, readBotCollaborationMeta } from '@umeda/maker-shared/botCollaboration';
 import { HISTORY_GAP_SPLIT_MS } from '@/lib/historyGap';
 import type { ChatMessage } from '@/lib/makerChatStore';
 import {

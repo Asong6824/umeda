@@ -1,7 +1,7 @@
 const buildCindyMakeTaskNote = (..._a: unknown[]): any => null;
 import { FORWARDED_REQUEST_RECEIPT } from '../../shared/forwardedRequest.js';
 import { teammateRoutineReviewIntent } from '../../shared/botAutonomy.js';
-import type { AutoReviewUserIntent } from '@cindy/maker-core';
+import type { AutoReviewUserIntent } from '@umeda/maker-core';
 import {
   PI_CACHE_RECOVERY_EXPECTATION,
   CodexResumePreparationBlockedError,
@@ -17,8 +17,8 @@ import {
   type Session,
   type SessionSendResult,
   type UserMessage,
-} from '@cindy/maker-core';
-import { CODEX_RESUME_NOT_READY_WIRE_MESSAGE } from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-core';
+import { CODEX_RESUME_NOT_READY_WIRE_MESSAGE } from '@umeda/maker-shared/agent-input-projection';
 import type { AgentInputQueuedMessage } from '../../shared/agentInputQueue.js';
 import { getManagedWorktreeBasePath } from '../../shared/managedWorktreePaths.js';
 import { normalizeWorkingDirForStorage, workingDirEquals } from '../../shared/workingDir.js';
@@ -40,7 +40,7 @@ import {
   prependNoteToWireUserMessage,
   type HandoffWireMessage,
 } from './agentHandoff.js';
-import type { MessageSourceDevice, MessageSourceHostDevice } from '@cindy/maker-shared/message-source';
+import type { MessageSourceDevice, MessageSourceHostDevice } from '@umeda/maker-shared/message-source';
 import {
   buildClientEnvironmentNote,
   shouldPrependMobileClientPromptNote,
@@ -260,7 +260,7 @@ export function revokeTrustedDesktopQueuedOrigin(item: AgentInputQueuedMessage):
 }
 
 type MakerSendOptions = {
-  readonly [PI_CACHE_RECOVERY_EXPECTATION]?: import('@cindy/maker-core').SendOptions[typeof PI_CACHE_RECOVERY_EXPECTATION];
+  readonly [PI_CACHE_RECOVERY_EXPECTATION]?: import('@umeda/maker-core').SendOptions[typeof PI_CACHE_RECOVERY_EXPECTATION];
   /** Main-only live card guard, never serialized to queue history or provider options. */
   readonly [MCP_APP_MESSAGE_GUARD]?: McpAppMessageGuard;
   readonly [AUTO_REVIEW_DELEGATED_CONTINUATION]?: true;

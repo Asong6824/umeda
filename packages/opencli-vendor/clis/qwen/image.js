@@ -1,4 +1,4 @@
-import { resolveRecipePath } from '@jackwener/opencli/cindy/host';
+import { resolveRecipePath } from '@jackwener/opencli/umeda/host';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { cli, Strategy } from '@jackwener/opencli/registry';

@@ -1,6 +1,6 @@
 import { parseTaskCompanion, parseTaskTeammate } from './teammateTaskSource';
-import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
-import { normalizeTaskTags } from '@cindy/maker-shared';
+import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
+import { normalizeTaskTags } from '@umeda/maker-shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RemoteSession } from '@/session/types';
 import { normalizeRemoteMoney } from '@/session/remoteMoney';

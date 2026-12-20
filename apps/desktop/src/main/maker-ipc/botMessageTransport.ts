@@ -2,12 +2,12 @@ import {
   REMOTE_RESOURCE_GET_CHANNEL,
   REMOTE_RESOURCE_LIST_CHANNEL,
   REMOTE_RESOURCE_INVOKE_CHANNEL,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type {
   RemoteCollectionListResponse,
   RemoteResource,
   InvokeResultPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type { DeviceLinkDeviceView } from '../../shared/deviceLinkIpc.js';
 import { botPeerAddress, parseBotPeerAddress } from '../../shared/botPeerAddress.js';
 import type { BotDirectMessageResult, BotMessageTransport } from './botDirectMessageService.js';

@@ -5,7 +5,7 @@ import {
   CREATION_ASSET_KINDS,
   type CreationAsset,
   type CreationAssetKind,
-} from '@cindy/maker-shared/creation-studio';
+} from '@umeda/maker-shared/creation-studio';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';

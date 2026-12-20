@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InputHandoffSnapshot } from '@cindy/device-link';
+import type { InputHandoffSnapshot } from '@umeda/device-link';
 
 import { InputHandoffCard } from '../InputHandoffCard';
 

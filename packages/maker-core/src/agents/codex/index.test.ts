@@ -1276,7 +1276,7 @@ describe('CodexAgent spawn configuration', () => {
 
   it('holds account session recovery until the MCP bridge replacement is ready', async () => {
     MockCodexTransport.onCreate = transport => transport.setMockResponse(Method.McpServerStatusList, {
-      result: { data: [{ name: 'cindy_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null },
+      result: { data: [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null },
     });
     let endpoint = 'http://127.0.0.1:51359/mcp/cindy_scheduler';
     const prepare = vi.fn(async () => {
@@ -2242,7 +2242,7 @@ describe('CodexAgent permissions', () => {
               { name: 'codex_apps', tools: {} },
               { name: 'local_docs', tools: {} },
               { name: 'configured_server', tools: {} },
-              ...(memoryConfig ? [{ name: 'cindy_memory', tools: {} }] : []),
+              ...(memoryConfig ? [{ name: 'umeda_memory', tools: {} }] : []),
             ],
             nextCursor: null,
           };
@@ -11075,7 +11075,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.McpServerStatusList) {
         expect(params).toMatchObject({ threadId, detail: 'toolsAndAuthOnly' });
         return {
-          data: resumeCount > 1 ? [{ name: 'cindy_scheduler', tools: { list_tools: {}, call_tool: {} } }] : [],
+          data: resumeCount > 1 ? [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }] : [],
           nextCursor: null,
         };
       }
@@ -11115,7 +11115,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       }
       if (method === Method.McpServerStatusList) {
         expect(params).toMatchObject({ threadId });
-        return { data: [{ name: 'cindy_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
+        return { data: [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
       }
       if (method === Method.TurnStart) return { turn: { id: 'available-scheduler-turn' } };
       return undefined;
@@ -11146,7 +11146,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       }
       if (method === Method.McpServerStatusList) {
         if (resumeCount > 1 && ++checksAfterColdResume >= 3) {
-          return { data: [{ name: 'cindy_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
+          return { data: [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
         }
         return { data: [], nextCursor: null };
       }
@@ -11170,7 +11170,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.ThreadResume) return { thread: { id: threadId }, model: 'gpt-5.4', modelProvider: 'openai' };
       if (method === Method.McpServerStatusList) {
         if (++checks === 1) throw new Error('temporary status failure');
-        return { data: [{ name: 'cindy_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
+        return { data: [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null };
       }
       return undefined;
     }, {
@@ -17985,7 +17985,7 @@ describe('CodexAgent MCP thread context hooks', () => {
         if (!h?.mcpServerElicitation) throw new Error('missing MCP handlers');
         h.turnStarted?.({ threadId: 'start-thread-id', turn: { id: 'delegated-turn' } });
         const input = { name: 'schedule_create', args: { prompt: 'outside task scope' } };
-        const result = await h.mcpServerElicitation({ threadId: 'start-thread-id', turnId: 'delegated-turn', serverName: 'cindy_scheduler', mode: 'form', message: 'Allow tool call', requestedSchema: {},
+        const result = await h.mcpServerElicitation({ threadId: 'start-thread-id', turnId: 'delegated-turn', serverName: 'umeda_scheduler', mode: 'form', message: 'Allow tool call', requestedSchema: {},
           _meta: { codex_approval_kind: 'mcp_tool_call', tool_name: 'call_tool', tool_params: input } });
         const allowed = scenario === 'ordinary' || (permissionMode === 'auto' ? scenario === 'allow' : scenario === 'confirmed');
         expect(result).toMatchObject({ action: allowed ? 'accept' : 'decline' });

@@ -11,7 +11,7 @@
  * 生产地址。空值表示当前构建未配置,消费方(clientEndpointsService)会阻断暴露。
  */
 
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 
 function injectedEndpoint(value: string | undefined): string {
   return value?.trim().replace(/\/+$/, '') ?? '';

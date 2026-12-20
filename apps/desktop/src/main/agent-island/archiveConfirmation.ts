@@ -1,5 +1,5 @@
 import { dialog } from 'electron';
-import type { Schedule } from '@cindy/maker-scheduler';
+import type { Schedule } from '@umeda/maker-scheduler';
 import { t } from '../i18n.js';
 import { remoteInvoke } from '../device-link/index.js';
 import { getRemovalPreview } from '../worktree/WorktreeManager.js';

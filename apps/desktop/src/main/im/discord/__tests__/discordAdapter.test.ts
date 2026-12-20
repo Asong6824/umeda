@@ -26,7 +26,7 @@ vi.mock('../../ownerScopedStorage', () => ({
   claimLegacyImPath: scopeMocks.claimLegacy,
 }));
 
-import type { DiscordIM } from '@cindy/im';
+import type { DiscordIM } from '@umeda/im';
 import { buildDiscordAdapter } from '../adapter';
 
 const fakeIm = {} as unknown as DiscordIM;

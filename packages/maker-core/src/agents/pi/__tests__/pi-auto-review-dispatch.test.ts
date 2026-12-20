@@ -3170,7 +3170,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
 
   it('locks Review sessions to the local read-only tool surface without memory, MCP, or subagents', async () => {
     const deps = buildDeps(undefined, false, {
-      serverNames: ['cindy_memory', 'cindy_helper'],
+      serverNames: ['umeda_memory', 'umeda_helper'],
     });
     deps.mutatePiManagedPackage = vi.fn(async () => ({ changed: true }));
     deps.getGhostRosterPrompt = vi.fn(() => 'PRIVATE ROSTER');
@@ -3258,7 +3258,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
   });
 
   it('keeps Bot tools and memory independent of global memory while honoring task permissions', async () => {
-    const deps = buildDeps(undefined, false, { serverNames: ['cindy_memory', 'cindy_helper'] });
+    const deps = buildDeps(undefined, false, { serverNames: ['umeda_memory', 'umeda_helper'] });
     deps.resolvePiGlobalContextHome = vi.fn(() => { throw new Error('Bot must not read user context'); });
     deps.getGhostRosterPrompt = vi.fn(() => 'BOT ROSTER');
     deps.runtimeConfig.memoryEnabled = false;
@@ -4883,12 +4883,12 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
         task: 'Run the approved evaluation only', workingDir: cwd, authorizationRevision: revision } }
         : { ...request, authorizationError: 'Plugin authorization revoked' };
     }) });
-    const handle = await start(permissionMode, review, false, { serverNames: ['cindy_scheduler'], policy: () => 'auto-approve' });
+    const handle = await start(permissionMode, review, false, { serverNames: ['umeda_scheduler'], policy: () => 'auto-approve' });
     try {
       const resolver = vi.fn(async () => ({ kind: 'permission', behavior: scenario === 'confirmed' ? 'allow' : 'deny' }) as const);
       handle.setInteractionResolver(resolver);
       await handle.send({ type: 'user', content: 'Run this evaluation; do not create schedules.' });
-      firePermissionRequest('delegated-mcp', 'mcp__cindy_scheduler__call_tool', { name: 'schedule_create', args: { prompt: 'outside task scope' } });
+      firePermissionRequest('delegated-mcp', 'mcp__umeda_scheduler__call_tool', { name: 'schedule_create', args: { prompt: 'outside task scope' } });
       await vi.waitFor(() => expect(captured.sent).toContainEqual(expect.objectContaining({ type: 'extension_ui_response', id: 'delegated-mcp' })));
       expect(captured.sent).toContainEqual(expect.objectContaining({ id: 'delegated-mcp', confirmed: scenario === 'ordinary' || (permissionMode === 'auto' ? scenario === 'allow' : scenario === 'confirmed') }));
       expect(review.prepareRequest).toHaveBeenCalled();
@@ -4904,7 +4904,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
   it('reviews actual operations for MCP servers the host policy does not trust', async () => {
     const review = vi.fn(async () => ({ verdict: 'allow' as const }));
     const handle = await start('auto', review, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: ({ serverName }) => (serverName === 'cindy_orca' ? 'auto-approve' : 'prompt-each-time'),
     });
     let resolverCalls = 0;
@@ -4913,12 +4913,12 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       return { kind: 'permission', behavior: 'allow' } as never;
     });
     await handle.send({ type: 'user', content: 'check the remote host' });
-    firePermissionRequest('r21', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r21', 'mcp__umeda_ssh__ssh_exec', {
       command: 'uptime',
     });
     await flush();
     expect(review).toHaveBeenCalledOnce();
-    expect(review).toHaveBeenCalledWith(expect.objectContaining({ userIntent: 'check the remote host', action: { kind: 'other', description: JSON.stringify({ toolName: 'mcp__cindy_ssh__ssh_exec', input: { command: 'uptime' } }) } }));
+    expect(review).toHaveBeenCalledWith(expect.objectContaining({ userIntent: 'check the remote host', action: { kind: 'other', description: JSON.stringify({ toolName: 'mcp__umeda_ssh__ssh_exec', input: { command: 'uptime' } }) } }));
     expect(resolverCalls).toBe(0);
     expect(captured.sent).toContainEqual({
       type: 'extension_ui_response',
@@ -5196,7 +5196,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
   it('honors a hot switch to Full access ahead of the MCP policy branch', async () => {
     const review = vi.fn(async () => ({ verdict: 'block' as const }));
     const handle = await start('ask', review, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt-each-time',
     });
     let resolverCalls = 0;
@@ -5205,7 +5205,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       return { kind: 'permission', behavior: 'deny' } as never;
     });
     await handle.setPermissionMode?.('bypassPermissions');
-    firePermissionRequest('r23', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r23', 'mcp__umeda_ssh__ssh_exec', {
       command: 'uptime',
     });
     expect(await waitForResponse('r23')).toEqual({
@@ -5219,12 +5219,12 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
 
   it('allows a Full access call whose session has no interaction resolver at all', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt',
     });
     await handle.setPermissionMode?.('bypassPermissions');
     // 没有 setInteractionResolver:Full access 下不能因为拿不到决策就中断工具调用。
-    firePermissionRequest('r24', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r24', 'mcp__umeda_ssh__ssh_exec', {
       command: 'uptime',
     });
     expect(await waitForResponse('r24')).toEqual({
@@ -5312,11 +5312,11 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it('ignores a superseded mode change when settling pending prompts', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt',
     });
     handle.setInteractionResolver?.(async () => await new Promise(() => {}));
-    firePermissionRequest('r29', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r29', 'mcp__umeda_ssh__ssh_exec', {
       command: 'uptime',
     });
     await flush();
@@ -5336,11 +5336,11 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it('allows a pending prompt-each-time card when switching to Full access', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt-each-time',
     });
     handle.setInteractionResolver?.(async () => await new Promise(() => {}));
-    firePermissionRequest('r27', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r27', 'mcp__umeda_ssh__ssh_exec', {
       command: 'rm -rf /',
     });
     await flush();
@@ -5358,13 +5358,13 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it('does not let a later Full access switch overturn an explicit denial', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt-each-time',
     });
     handle.setInteractionResolver?.(async () => {
       return { kind: 'permission', behavior: 'deny' } as never;
     });
-    firePermissionRequest('r25', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r25', 'mcp__umeda_ssh__ssh_exec', {
       command: 'rm -rf /',
     });
     expect(await waitForResponse('r25')).toEqual({
@@ -5383,13 +5383,13 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it('fails closed when the interaction resolver throws synchronously', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_ssh'],
+      serverNames: ['umeda_ssh'],
       policy: () => 'prompt',
     });
     handle.setInteractionResolver?.((() => {
       throw new Error('resolver blew up synchronously');
     }) as never);
-    firePermissionRequest('r30', 'mcp__cindy_ssh__ssh_exec', {
+    firePermissionRequest('r30', 'mcp__umeda_ssh__ssh_exec', {
       command: 'uptime',
     });
     expect(await waitForResponse('r30')).toEqual({

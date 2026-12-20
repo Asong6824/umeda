@@ -4,7 +4,7 @@ import type {
   VoiceConversationSelection,
   VoiceExitDecision,
 } from '@/../shared/voiceConversation';
-import { SPEAKER_FILTER_NOTICE_MS } from '@cindy/voice-input-core';
+import { SPEAKER_FILTER_NOTICE_MS } from '@umeda/voice-input-core';
 
 import type { ChatMessage } from '@/lib/makerChatStore';
 import { createLogger } from '@/lib/logger';
@@ -895,7 +895,7 @@ export class VoiceConversationController {
     );
   }
 
-  private receiveCallRecord(record: import('@cindy/maker-core').VoiceCallRecord): void {
+  private receiveCallRecord(record: import('@umeda/maker-core').VoiceCallRecord): void {
     const previous = this.state.callRecord;
     this.patch({ callRecord: record });
     const failed = record.turns.filter(turn => turn.role === 'user' && turn.failed

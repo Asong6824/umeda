@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { PluginTaskPrefs } from '@/cindy-brain/PluginTaskPrefs';
-import { GhostSettingsWebview } from '@/cindy-brain/GhostSettingsWebview';
+import { PluginTaskPrefs } from '@/umeda-brain/PluginTaskPrefs';
+import { GhostSettingsWebview } from '@/umeda-brain/GhostSettingsWebview';
 import {
   getDataOwnerGeneration,
   isDataOwnerGenerationCurrent,

@@ -1,12 +1,12 @@
 const requestProviderShareJoin = (..._a: unknown[]) => {};
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { PerformanceTrace, openPerformanceTrace } from '@/components/performance-trace/PerformanceTrace';
-import { readInstalledGhostsSnapshot } from '@/cindy-brain/useInstalledGhosts';
+import { readInstalledGhostsSnapshot } from '@/umeda-brain/useInstalledGhosts';
 import { installedGhostStoragePart, resolvePluginInstanceQuery } from '../../../shared/pluginIdentity';
 import { drainPendingDeepLinks } from '@/lib/pendingDeepLinks';
 import { ChatInviteHost, reportMalformedChatInvite, requestChatInvite } from '@/features/bots/ChatInviteHost';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildSharedTaskInvitationLink, isSharedTaskPeer } from '@cindy/device-link';
+import { buildSharedTaskInvitationLink, isSharedTaskPeer } from '@umeda/device-link';
 import { JoinSharedTaskDialog } from '@/features/device-link/JoinSharedTaskDialog';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useRememberMainEntry } from './MainEntryRedirect';
@@ -24,7 +24,7 @@ import { Sidebar } from '@/components/sidebar/Sidebar';
 import { getSplitSessionIds, useSplitGroup } from '@/features/cc-agent/splitGroupStore';
 import { LayoutRoot } from '@/layout/LayoutRoot';
 import { PanelDragController } from '@/layout/PanelDragController';
-import { GhostMediaLightboxHost } from '@/cindy-brain/GhostMediaLightboxHost';
+import { GhostMediaLightboxHost } from '@/umeda-brain/GhostMediaLightboxHost';
 import {
   migrateLegacySidebarCollapsed,
   readPanelCollapsed,

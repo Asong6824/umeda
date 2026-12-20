@@ -22,7 +22,7 @@ vi.mock('@/lib/agent-actions/workActivityProjection', async (importOriginal) => 
   return { ...actual, projectWorkActivities: vi.fn(actual.projectWorkActivities) };
 });
 
-import { HistoryViewController, projectHistoryView } from '@cindy/maker-shared/message-window';
+import { HistoryViewController, projectHistoryView } from '@umeda/maker-shared/message-window';
 import { buildMessageStreamRenderProjection, WorkGroupRenderItemView } from '@/components/chat/MessageStream';
 import { WorkGroupBlock } from '@/components/chat/WorkGroupBlock';
 import { projectWorkActivities } from '@/lib/agent-actions/workActivityProjection';

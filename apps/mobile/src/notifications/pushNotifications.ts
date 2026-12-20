@@ -2,7 +2,7 @@ import { i18n } from '@/i18n';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import type { ClientEndpointRegion } from '@cindy/maker-shared/client-endpoints';
+import type { ClientEndpointRegion } from '@umeda/maker-shared/client-endpoints';
 import type { ApiFetchOptions } from '@/api/client';
 import {
   AUTH_REGION,

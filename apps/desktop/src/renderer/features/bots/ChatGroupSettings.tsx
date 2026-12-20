@@ -34,7 +34,7 @@ import { BotAvatar } from './BotAvatar';
 import { BotGroupSidebarAvatar } from './BotGroupAvatars';
 import { chatErrorKey } from './ChatServerControls';
 import { refreshBotGroups } from './botGroupStore';
-import { chatGroupMembership } from '@cindy/maker-shared/botGroupPresentation';
+import { chatGroupMembership } from '@umeda/maker-shared/botGroupPresentation';
 import { BOT_GROUP_SETTINGS_PAGE_PARAM, BOT_GROUP_SETTINGS_PARAM, botGroupPathBasename } from './botGroupPresentation';
 
 const key = (name: string) => `bots.groupChat.server.settings.${name}`;

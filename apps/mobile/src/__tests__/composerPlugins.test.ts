@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { appendComposerPluginTrigger, detectComposerPluginTrigger, filterComposerPlugins, placeComposerPlugin } from '@/session/composerPlugins';
 import { textComposerDocument, composerDocumentProjectedText, serializeComposerDocument, type ComposerDocument } from '@/session/composerDocument';
-import { expandGhostCommand, parseGhostCommandWord } from '@cindy/maker-shared/ghost-command';
+import { expandGhostCommand, parseGhostCommandWord } from '@umeda/maker-shared/ghost-command';
 import { composerPluginListSchema } from '@/session/remoteComposerPlugins';
 
 const art = { manifest: { id: 'art', name: 'Art', command: 'art' }, enabled: true };

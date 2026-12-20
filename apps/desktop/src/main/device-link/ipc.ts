@@ -6,9 +6,9 @@
  */
 
 import { promises as pluginFileFs } from 'node:fs';
-import { PLUGIN_MEMBER_UPLOAD_MAX_ARCHIVE_BYTES } from '@cindy/plugin-protocol';
+import { PLUGIN_MEMBER_UPLOAD_MAX_ARCHIVE_BYTES } from '@umeda/plugin-protocol';
 import { capturePluginOauthPeer } from '../plugin-oauth/runtime.js';
-import { openRemotePluginSettings, closeRemotePluginSettings, answerRemotePluginSettingsDirectory, answerRemotePluginSettingsModelPicker } from '../cindy-brain/remotePluginSettingsController.js';
+import { openRemotePluginSettings, closeRemotePluginSettings, answerRemotePluginSettingsDirectory, answerRemotePluginSettingsModelPicker } from '../umeda-brain/remotePluginSettingsController.js';
 import { REMOTE_PLUGIN_SETTINGS_OPEN, REMOTE_PLUGIN_SETTINGS_CLOSE, REMOTE_PLUGIN_SETTINGS_DIRECTORY_ANSWER, REMOTE_PLUGIN_SETTINGS_MODEL_ANSWER } from '../../shared/remotePluginSettings.js';
 import {
   decodeModelSpeedPayload,
@@ -16,7 +16,7 @@ import {
   REMOTE_RESOURCE_INVOKE_CHANNEL,
   REMOTE_RESOURCE_PROTOCOL_VERSION,
   isProviderSharePeer,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { confirmRemoteSkillMutation, isRemoteSkillApproval } from './remoteSkillConfirmation';
 import { t } from '../i18n';
 import { createHash, randomBytes } from 'node:crypto';
@@ -27,7 +27,7 @@ import { RemotePluginOauthUnsupportedError, resolveOauthPeerIdentity } from '../
 import { getDeviceId } from '../authManager.js';
 import { markStartupMilestone } from '../startupTimeline.js';
 import { copyPrivateDeviceCode } from '../plugin-oauth/deviceCodeClipboard.js';
-import { PLUGIN_OAUTH_CHANNEL, PLUGIN_OAUTH_LOCAL_CHANNEL, PLUGIN_SECRET_LOCAL_CHANNEL, PLUGIN_CONNECTION_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_CHANNEL, INPUT_HANDOFF_REMOTE_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_PICTURE_CHANNEL, INPUT_HANDOFF_LOCAL_RAISE_CHANNEL, INPUT_HANDOFF_REMOTE_PICTURE_CHANNEL, INPUT_HANDOFF_REMOTE_PICTURE_ANSWER_CHANNEL } from '@cindy/device-link';
+import { PLUGIN_OAUTH_CHANNEL, PLUGIN_OAUTH_LOCAL_CHANNEL, PLUGIN_SECRET_LOCAL_CHANNEL, PLUGIN_CONNECTION_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_CHANNEL, INPUT_HANDOFF_REMOTE_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_PICTURE_CHANNEL, INPUT_HANDOFF_LOCAL_RAISE_CHANNEL, INPUT_HANDOFF_REMOTE_PICTURE_CHANNEL, INPUT_HANDOFF_REMOTE_PICTURE_ANSWER_CHANNEL } from '@umeda/device-link';
 import { handleAssistPluginOauth, handleSubmitPluginSecret, handleSubmitPluginConnection, handleSubmitInputHandoff, handleOpenInputHandoffPicture, handleAnswerInputHandoffPicture, type LocalOauthDeps } from '../plugin-oauth/localIpc.js';
 import { LocalDeviceCodeSessions } from '../plugin-oauth/deviceCodeSessions.js';
 import { PLUGIN_OAUTH_DEVICE_CODE_CHANNEL } from '../../shared/pluginOauthDeviceCode.js';
@@ -38,8 +38,8 @@ import {
   readProviderMetadataContinuity,
   type InvokeResultPayload,
   type LinkAcceptPayload,
-} from '@cindy/device-link';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
+} from '@umeda/device-link';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
 import { ServerApiError } from '../serverApiClient';
 import { deviceLinkApiFetch } from './deviceLinkApi.js';
 import { requireString, throwIpcError } from '../utils/ipcValidate';
@@ -94,7 +94,7 @@ import { withOutboundReviewConfirmation } from '../maker-ipc/reviewOutboundInput
 import { confirmReviewArtifacts } from '../reviewer/confirmReviewArtifacts.js';
 import { tryUploadPeerAttachment } from './filePeer';
 import { withSourceFileAccessRecovery, releaseSourceFileAccessUploads } from './sourceFileAccessRecovery';
-import { parseSharedTaskPeer, scrubSharedProviderCatalog } from '@cindy/device-link';
+import { parseSharedTaskPeer, scrubSharedProviderCatalog } from '@umeda/device-link';
 import { withSharedTaskMedia } from './sharedTaskMediaContext.js';
 const isProviderShareRefusal = (..._a: unknown[]): boolean => false;
 const noteProviderShareAccessFailure = (..._a: unknown[]): any => null;

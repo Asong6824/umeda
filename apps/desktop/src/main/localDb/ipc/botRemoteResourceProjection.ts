@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 
 import type {
   RemoteCollectionItem,
   RemoteLocalizedText,
   RemoteResource,
   RemoteResourceStatus,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import type { BotRemoteResourceSource } from './bots.js';
 import { isBotVisibleRemotely } from './botRemoteVisibility.js';

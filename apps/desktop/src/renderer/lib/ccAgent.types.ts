@@ -1,4 +1,4 @@
-import { type OutputLimitDetails } from '@cindy/maker-shared';
+import { type OutputLimitDetails } from '@umeda/maker-shared';
 import type { AgentRequestReceipt } from '../../shared/forwardedRequest.js';
 import type { ImMessageSource } from '../../shared/imMessageSource';
 import type { Effort, PermissionMode } from '@/lib/userPreferences.types';
@@ -8,13 +8,13 @@ import type { RegionalMoney } from '../../shared/regionalMoney';
 import type { AutoResumeInfo, RecoveryCheckpoint } from '../../shared/agentInputQueue';
 import type { ReviewRunMeta } from '../../shared/reviewRun';
 import type { OrcaRemoteLead } from '../../shared/orcaRemoteWorker';
-import type { AgentTaskTerminalStatus } from '@cindy/maker-shared/agent-task';
+import type { AgentTaskTerminalStatus } from '@umeda/maker-shared/agent-task';
 import type {
   MessageSourceDevice,
   MessageSourceGroup,
   MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
-import type { ToolLoopErrorDetails } from '@cindy/maker-core';
+} from '@umeda/maker-shared/message-source';
+import type { ToolLoopErrorDetails } from '@umeda/maker-core';
 
 export type SessionStatus = 'active' | 'archived' | 'deleted';
 export type WorkspaceKind = 'project' | 'dialogue';
@@ -123,7 +123,7 @@ export interface CcMeta {
   modelChange?: { fromModel: string; toModel: string; modelOnly: true };
   /** Host-authored official MCP App snapshot; not an assistant prose reply. */
   mcpApp?: boolean;
-  botLearning?: import('@cindy/maker-shared/bot-learning').BotLearningReceipt[];
+  botLearning?: import('@umeda/maker-shared/bot-learning').BotLearningReceipt[];
   /** Provider text phase, retained to exclude commentary from notification previews. */
   assistantPhase?: string;
   /** Native text item identity, used to reconcile streamed and imported history. */
@@ -229,7 +229,7 @@ export interface CcMeta {
   /** Guest-safe independent assistant delivery; does not seal a model turn. */
   explicitDelivery?: boolean;
   /** UI-only call transcript. Never replay as model messages or memory. */
-  voiceCall?: import("@cindy/maker-core").VoiceCallRecord;
+  voiceCall?: import("@umeda/maker-core").VoiceCallRecord;
 
   /** 历史 per-turn USD；新数据以 turnCost 为区域金额事实。 */
   turnCostUsd?: number;
@@ -360,7 +360,7 @@ export interface CcMeta {
 export type AgentMeta = CcMeta;
 
 export interface Session {
-  tags?: import('@cindy/maker-shared').TaskTag[];
+  tags?: import('@umeda/maker-shared').TaskTag[];
   id: string;
   userId: string;
   title: string;
@@ -462,7 +462,7 @@ export interface Session {
   /** 用户为本任务明确授予的附加可读写目录；旧版远程 payload 可能缺失。 */
   writableDirs?: string[];
   /**
-   * Remote codex (P2): 远端 SSH host alias (`@cindy/maker-remote-ssh`
+   * Remote codex (P2): 远端 SSH host alias (`@umeda/maker-remote-ssh`
    * ConnectionPool 里的 id)。设置后 codex agent 跑在远端机器, workingDir
    * 是远端路径。null/undefined = 本地。仅 Codex 支持。
    */
@@ -573,7 +573,7 @@ export interface AgentSwitchContent {
 
 export interface Message {
   /** Local durable-push order, retained by the display cache. */
-  cacheReceipt?: import('@cindy/maker-shared/message-window').HistoryCacheReceipt;
+  cacheReceipt?: import('@umeda/maker-shared/message-window').HistoryCacheReceipt;
   id: string;
   /**
    * SQLite insertion order for DB-backed history rows. Remote controllers use it

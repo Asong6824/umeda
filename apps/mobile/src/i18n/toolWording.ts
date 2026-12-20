@@ -5,7 +5,7 @@
  * 做成 lazy t() 闭包而非预构建数据表:locale 运行时可切,每次取词现场解析即可
  * 自动跟随,无缓存失效问题。
  */
-import type { ToolRowWording } from '@cindy/maker-shared/message-presentation';
+import type { ToolRowWording } from '@umeda/maker-shared/message-presentation';
 
 import { i18n } from '@/i18n';
 import {

@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import { utf8Bytes } from '@cindy/device-link';
+import { utf8Bytes } from '@umeda/device-link';
 import type { SelfHostedRelayRoute } from '@/device-link/selfHostedRelayRouting';
 import { UMEDA_STANDALONE } from '@/config/standalone';
 

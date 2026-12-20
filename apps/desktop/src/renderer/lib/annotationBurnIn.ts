@@ -9,7 +9,7 @@
  * 打进 canvas 后 toBlob 被跨源 taint 拦截)。
  */
 
-import { summarizeAnnotationRegions } from '@cindy/maker-shared/image-annotation';
+import { summarizeAnnotationRegions } from '@umeda/maker-shared/image-annotation';
 import {
   drawStrokesOnCanvas,
   type AnnotationStroke,

@@ -5,7 +5,7 @@
  * 登录与登出只接受界面发起的请求。
  */
 import { app, net } from 'electron';
-import type { ZlibraryRequest } from '@cindy/mcps';
+import type { ZlibraryRequest } from '@umeda/mcps';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { wakeKosLibrary } from '../kos-library/ipc';

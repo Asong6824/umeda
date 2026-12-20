@@ -48,7 +48,7 @@ import {
   textContentType,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import type { InputHandoffSnapshot } from "@cindy/device-link";
+import type { InputHandoffSnapshot } from "@umeda/device-link";
 import { iconSize, radius, spacing, useTheme } from "@/theme";
 import {
   inputHandoffSheetMode,

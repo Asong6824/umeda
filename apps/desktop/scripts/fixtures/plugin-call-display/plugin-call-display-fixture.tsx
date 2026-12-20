@@ -5,7 +5,7 @@ import { Button } from '../../../src/renderer/components/ui/button';
 import {
   commandDirectiveSegments,
   mentionDirectiveSegments,
-} from '../../../src/renderer/cindy-brain/ghostCommand';
+} from '../../../src/renderer/umeda-brain/ghostCommand';
 import type { ChatMessage } from '../../../src/renderer/lib/makerChatStore';
 
 const directive = {

@@ -1,6 +1,6 @@
 import { isKimiCodingProviderView } from './kimiCodingUsage';
 import { isOpenCodeGoProviderView } from './opencodeGoUsage';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 /**
  * Which subscription usage reader describes a connection, or null when Cindy cannot read

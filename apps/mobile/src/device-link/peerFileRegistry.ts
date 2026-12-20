@@ -1,6 +1,6 @@
-import { FILE_PEER_MAX_BYTES } from '@cindy/device-link';
-import type { InvokeResultPayload, DeviceFileResult } from '@cindy/device-link';
-import type { PeerAttachment } from '@cindy/device-link';
+import { FILE_PEER_MAX_BYTES } from '@umeda/device-link';
+import type { InvokeResultPayload, DeviceFileResult } from '@umeda/device-link';
+import type { PeerAttachment } from '@umeda/device-link';
 type PeerUpload = (device: string, uri: string, metadata: Omit<PeerAttachment, 'ticket'>, signal?: AbortSignal) => Promise<string | null>;
 let upload: PeerUpload | null = null;
 let reset: ((device: string) => void) | null = null;

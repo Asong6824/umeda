@@ -57,7 +57,7 @@ import type {
   FeishuRecentChatMessage,
   IMMessageEvent,
   IMStatus,
-} from '@cindy/im';
+} from '@umeda/im';
 import { getResolvedMainLocale, setMainLocale } from '../../../i18n';
 import { buildFeishuAdapter, feishuToolsHint } from '../adapter';
 import { formatHistoryTime } from '../groupContext';
@@ -651,7 +651,7 @@ describe('feishu group lane adapter hooks', () => {
 
   it('channelNoteSourceFor: 私聊给 chat_id; 群 lane 给群 id、群名与发言人 open_id; 都点名本轮可用的渠道工具', async () => {
     const toolsHint = feishuToolsHint('feishu');
-    expect(toolsHint).toContain('cindy_feishu_bot');
+    expect(toolsHint).toContain('umeda_feishu_bot');
     expect(feishuToolsHint('lark')).toContain('Lark Open API');
     expect(
       await adapter.channelNoteSourceFor?.(

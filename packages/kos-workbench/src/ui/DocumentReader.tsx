@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel as WorkbenchStore } from '../library/model';
 import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
 import type { ReaderAdapterHandle, ReaderAdapterState, ReaderAnnotation, ReaderAnnotationColor, ReaderSelection } from '../reader/model';

@@ -8,7 +8,7 @@
  */
 
 import { createLocalAgentLoadRegistry } from '../local-agent/load.js';
-import { REMOTE_AGENT_CHANNEL, parseRemoteAgentCaps } from '@cindy/device-link';
+import { REMOTE_AGENT_CHANNEL, parseRemoteAgentCaps } from '@umeda/device-link';
 import { app } from 'electron';
 import type { ClaudeSubscriptionUsageSnapshot } from '../../shared/claudeSubscriptionUsage.js';
 

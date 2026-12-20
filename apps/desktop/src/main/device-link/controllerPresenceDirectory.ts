@@ -1,5 +1,5 @@
 import { isSupportedControllerPlatform } from './controllerPlatform.js';
-import { isScopedPeer } from '@cindy/device-link';
+import { isScopedPeer } from '@umeda/device-link';
 
 export interface ControllerPresenceFreshnessTracker {
   epoch: number;

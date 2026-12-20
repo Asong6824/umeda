@@ -1,4 +1,4 @@
-import type { PermissionMode } from '@cindy/maker-core';
+import type { PermissionMode } from '@umeda/maker-core';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { broadcastSessionPatched } from '../localDb/ipc/sessions.js';
 import { getMakerIfReady } from '../maker-host/index.js';

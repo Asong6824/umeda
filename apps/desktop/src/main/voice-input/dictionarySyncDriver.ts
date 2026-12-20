@@ -15,9 +15,9 @@
  * 桌面词典变化时,桌面改推一份只读全量快照;原有 invoke 拉取保留给旧版兼容兜底。
  */
 
-import { MAX_FRAME_BYTES } from '@cindy/device-link';
-import type { MobileVoiceDictionarySnapshotResult } from '@cindy/maker-shared/device-link-contract';
-import { buildStateVersionVector, type VoiceDictionarySyncState } from '@cindy/voice-input-core';
+import { MAX_FRAME_BYTES } from '@umeda/device-link';
+import type { MobileVoiceDictionarySnapshotResult } from '@umeda/maker-shared/device-link-contract';
+import { buildStateVersionVector, type VoiceDictionarySyncState } from '@umeda/voice-input-core';
 
 import { isDesktopPlatform } from '../device-link/controllerPlatform.js';
 import { createLogger } from '../logger.js';

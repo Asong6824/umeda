@@ -99,7 +99,7 @@ import {
   isRemoteDesktopChannelRequest,
   parseRemoteDesktopChannelReply,
   REMOTE_DESKTOP_CHANNEL_TIMEOUT_MS,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import { BACKGROUND_TRANSITION_TIMEOUT_MS } from "@/device-link/backgroundConnection";
 import { useAuth } from "@/auth/AuthContext";
@@ -108,7 +108,7 @@ import {
   REMOTE_DESKTOP_ICE_CONFIG_PATH,
   REMOTE_DESKTOP_ICE_CONFIG_TIMEOUT_MS,
   resolveDesktopIceServers,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { Text } from "@/components/AppText";
 import { mobileInteractionStyles } from "@/components/mobileInteractionStyles";
 import { useScreenEdgePadding } from "@/components/screenEdgeInsets";

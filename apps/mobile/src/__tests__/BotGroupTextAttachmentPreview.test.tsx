@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
-import type { BotGroupAttachment } from '@cindy/maker-shared/botGroupChat';
+import type { BotGroupAttachment } from '@umeda/maker-shared/botGroupChat';
 import { openBrowserAsync } from 'expo-web-browser';
 import { writeClipboardText } from '@/session/messageActions';
 import { withDownloadedRemoteMediaFile } from '@/session/remoteMediaDiskCacheExpo';

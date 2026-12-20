@@ -6,8 +6,8 @@
  * is unavailable; an explicit custom/env chain remains fail-closed.
  */
 
-import type { AgentKind } from '@cindy/maker-core';
-import { AUTO_TITLE_MAX_CHARS } from '@cindy/maker-shared/session-title';
+import type { AgentKind } from '@umeda/maker-core';
+import { AUTO_TITLE_MAX_CHARS } from '@umeda/maker-shared/session-title';
 
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { createLogger } from '../logger.js';

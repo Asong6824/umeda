@@ -2,7 +2,7 @@ import { extractIpcError } from '../../shared/ipcError.js';
 import { pagePermissionGrants, onPagePermissionSessionChanged } from './pagePermissions.js';
 import { getDesktopMcpToolApprovalPolicy } from '../maker-host/mcp-tool-approval-policy.js';
 import { createPluginFileAccess } from './pluginFileAccess.js';
-import { mediaTypeForLibraryPath } from '../cindy-brain/runtime/ghostFiles.js';
+import { mediaTypeForLibraryPath } from '../umeda-brain/runtime/ghostFiles.js';
 import { ipcMain, shell, BrowserWindow, dialog } from 'electron';
 import { saveAppDownload } from './downloadFile.js';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ import type {
   InteractionRequest,
   InteractionDecision,
   AutoReviewDecision,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { messages, sessions } from '../localDb/schema.js';
 import { createMessage, broadcastMessageRow } from '../localDb/ipc/messages.js';
@@ -90,12 +90,12 @@ export function registerMcpAppsIpc(
     },
     pluginFiles: createPluginFileAccess({
       libraryPath: async (instance, relativePath) => {
-        const { getGhostLibrarySlot } = await import('../cindy-brain/index.js');
+        const { getGhostLibrarySlot } = await import('../umeda-brain/index.js');
         return getGhostLibrarySlot().resolvePanelFilePath(instance, relativePath);
       },
       libraryMime: mediaTypeForLibraryPath,
       openHandoff: async (instance, ref) => {
-        const { getGhostHandoffStore } = await import('../cindy-brain/index.js');
+        const { getGhostHandoffStore } = await import('../umeda-brain/index.js');
         return getGhostHandoffStore().openForPage(instance, ref);
       },
     }),

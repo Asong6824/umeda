@@ -1,4 +1,4 @@
-import { CHANNEL_HISTORY_MAX_MESSAGES, CHANNEL_HISTORY_MAX_CHARS, CHANNEL_HISTORY_ENTRY_MAX_CHARS, truncateChannelHistory, selectChannelHistory } from '@cindy/slack-hook-protocol';
+import { CHANNEL_HISTORY_MAX_MESSAGES, CHANNEL_HISTORY_MAX_CHARS, CHANNEL_HISTORY_ENTRY_MAX_CHARS, truncateChannelHistory, selectChannelHistory } from '@umeda/slack-hook-protocol';
 /**
  * 官方/个人 Telegram bot 群消息窗口共享核心。
  *
@@ -82,7 +82,7 @@ export interface GroupWindowEntryInput {
   author: { name: string; isBot?: boolean };
   text: string;
   fileNames?: string[];
-  imageRefs?: import('@cindy/im').TelegramHistoryImageRef[];
+  imageRefs?: import('@umeda/im').TelegramHistoryImageRef[];
   sentAt: number;
 }
 

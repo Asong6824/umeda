@@ -1,4 +1,4 @@
-import { isProviderAccessDeniedError, isScopedPeer, PROVIDER_GROUP_REMOTE_CHANNEL } from '@cindy/device-link';
+import { isProviderAccessDeniedError, isScopedPeer, PROVIDER_GROUP_REMOTE_CHANNEL } from '@umeda/device-link';
 import type { ProviderGroupConfig, ProviderGroupRemotePick } from '../../shared/providerGroup.js';
 import { parseGroupContinuityAck } from '../../shared/providerGroupContinuity.js';
 import { ProviderGroupLocalCapacityError } from './localCapacity.js';

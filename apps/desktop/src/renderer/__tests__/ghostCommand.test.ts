@@ -18,7 +18,7 @@ import {
   parseGhostCommandToken,
   parseGhostCommandWord,
   splitGhostDirective,
-} from '../cindy-brain/ghostCommand';
+} from '../umeda-brain/ghostCommand';
 import type { InstalledGhost } from '../../shared/ghost';
 
 function ghost(

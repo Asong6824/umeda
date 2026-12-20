@@ -7,7 +7,7 @@
  * textarea and the composer is unmounted while the card is showing.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { VoiceInputErrorCode, VoiceInputRendererEvent, VoiceInputState } from '@cindy/voice-input-core';
+import type { VoiceInputErrorCode, VoiceInputRendererEvent, VoiceInputState } from '@umeda/voice-input-core';
 
 import { getVoiceInputSettings } from '@/hooks/useVoiceInputSettings';
 import {

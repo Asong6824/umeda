@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 
 type CodexRateLimitsReader = (providerId?: string) => Promise<MobileCodexRateLimitsResult>;
 type CodexAuthStateSubscriber = (

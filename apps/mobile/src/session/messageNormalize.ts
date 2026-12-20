@@ -1,12 +1,12 @@
-import { normalizeAskQuestions, answerKey } from "@cindy/maker-shared/interaction";
-import { readChatReplyQuote, type ChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
-import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source';
-import { formatDuration } from '@cindy/maker-shared/message-render';
-import { parseMcpAppHistory } from '@cindy/maker-shared/mcp-apps';
+import { normalizeAskQuestions, answerKey } from "@umeda/maker-shared/interaction";
+import { readChatReplyQuote, type ChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
+import { forwardedRequestDisplayText } from '@umeda/maker-shared/message-source';
+import { formatDuration } from '@umeda/maker-shared/message-render';
+import { parseMcpAppHistory } from '@umeda/maker-shared/mcp-apps';
 import { collectPluginInvocations, type PluginInvocation } from './pluginInvocations';
-import { extractPayloadToolResultFiles, extractPayloadToolCardIds, extractPayloadTurnEndCardIds, type PayloadToolFile } from '@cindy/maker-shared/payload-summary';
-import { placeBotTaskCardsAfterIntroduction, readBotCollaborationMeta, type BotCollaborationMeta } from '@cindy/maker-shared/botCollaboration';
-import { readBotDirectMessageMeta, type BotDirectMessageMeta } from '@cindy/maker-shared/botDirectMessage';
+import { extractPayloadToolResultFiles, extractPayloadToolCardIds, extractPayloadTurnEndCardIds, type PayloadToolFile } from '@umeda/maker-shared/payload-summary';
+import { placeBotTaskCardsAfterIntroduction, readBotCollaborationMeta, type BotCollaborationMeta } from '@umeda/maker-shared/botCollaboration';
+import { readBotDirectMessageMeta, type BotDirectMessageMeta } from '@umeda/maker-shared/botDirectMessage';
 import type { RemoteMessage, RemoteMessageRole } from '@/session/types';
 import type { MobileSystemCardType } from '@/session/systemCard';
 import { contentToPreview } from '@/utils/contentPreview';
@@ -19,13 +19,13 @@ import {
   sortMessagesByCreatedAt,
   type MessageNormalizeToolUse,
   type MessageToolResultPairing,
-} from '@cindy/maker-shared/message-normalize';
+} from '@umeda/maker-shared/message-normalize';
 import { collectMobileMarkdownImages } from '@/session/messageMarkdown';
 import {
   normalizeAgentTaskTerminalStatus,
   type AgentTaskTerminalStatus,
-} from '@cindy/maker-shared/agent-task';
-import { isSyntheticTriggerText, parseInputHandoffEndRecord } from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/agent-task';
+import { isSyntheticTriggerText, parseInputHandoffEndRecord } from '@umeda/maker-shared/synthetic-trigger';
 import {
   isHookSchedulerOrigin,
   readMessageSourceDevice,
@@ -35,13 +35,13 @@ import {
   type MessageSourceDevice,
   type MessageSourceGroup,
   type MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
-import { sharedTaskAuthorAccountId, sharedTaskAuthorMemberId, sharedTaskAuthorName } from '@cindy/maker-shared';
-import { stripGoalVerdictBlock } from '@cindy/maker-shared/goal-verdict';
+} from '@umeda/maker-shared/message-source';
+import { sharedTaskAuthorAccountId, sharedTaskAuthorMemberId, sharedTaskAuthorName } from '@umeda/maker-shared';
+import { stripGoalVerdictBlock } from '@umeda/maker-shared/goal-verdict';
 import {
   formatToolResultCompactionBytes,
   parseToolResultCompactionMarker,
-} from '@cindy/maker-shared/tool-result-compaction';
+} from '@umeda/maker-shared/tool-result-compaction';
 import {
   buildPayloadToolDiff,
   extractPayloadToolResultMedia,
@@ -64,7 +64,7 @@ import {
 import {
   readAgentInputReferences,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 import {
   normalizeRemoteMoney,
   type RemoteMoney,

@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import { encodeBase64Url } from '@cindy/device-link';
+import { encodeBase64Url } from '@umeda/device-link';
 import { encodeText, fromBase64 } from './encoding';
 import type { Catalog, PendingEdit, PendingMove, StorageReport, BookIndex } from './model';
 

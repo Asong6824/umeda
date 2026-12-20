@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { runInNewContext } from 'node:vm';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const examples = path.resolve(scriptDir, '../resources/system-skills/cindy-plugin-creator/references/examples/interactive-pages');
+const examples = path.resolve(scriptDir, '../resources/system-skills/umeda-plugin-creator/references/examples/interactive-pages');
 export async function authorFixture(mode, temporary, transform = fixture => fixture) {
   assert.ok(['static', 'loader', 'files'].includes(mode), 'Unknown author example');
   const source = path.join(examples, mode);
@@ -155,7 +155,7 @@ export async function packAuthorFixture({ manifest, main, html, assets = {} }, t
   await writeFile(htmlPath, html);
   // Integration tier: real Forge packing validates safe paths, version, resource file and archive.
   const packer = path.join(temporary, 'author-packer.cjs');
-  await build({ stdin: { contents: "export { packGhostDir, FORGE_GUIDE } from '../src/main/cindy-brain/forge.ts'; export { extractForgeGuideSection } from '../../../packages/cindy-tools/src/ghost/forgeGuideSections.ts';", resolveDir: scriptDir },
+  await build({ stdin: { contents: "export { packGhostDir, FORGE_GUIDE } from '../src/main/umeda-brain/forge.ts'; export { extractForgeGuideSection } from '../../../packages/umeda-tools/src/ghost/forgeGuideSections.ts';", resolveDir: scriptDir },
     bundle: true, platform: 'node', format: 'cjs', outfile: packer, external: ['electron'],
     plugins: [{ name: 'author-guide-raw', setup(builder) {
       builder.onResolve({ filter: /\?raw$/ }, args => ({ path: path.resolve(args.resolveDir, args.path.slice(0, -4)), namespace: 'raw' }));

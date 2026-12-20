@@ -1,5 +1,5 @@
-import { sharedTaskHostPeer, type SharedTaskListItem } from '@cindy/device-link';
-import { filterCindyMakeSharedTasks } from '@cindy/maker-shared/cindy-make-feature';
+import { sharedTaskHostPeer, type SharedTaskListItem } from '@umeda/device-link';
+import { filterCindyMakeSharedTasks } from '@umeda/maker-shared/cindy-make-feature';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import { remoteSessionStore } from '@/session/remoteSessionStore';
 import type { RemoteSession } from '@/session/types';

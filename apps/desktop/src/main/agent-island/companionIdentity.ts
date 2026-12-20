@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { and, eq, inArray } from 'drizzle-orm';
 import sharp from 'sharp';
 import type { AgentIslandCompanionSnapshot } from '../../shared/agentIsland.js';
 import { parseBotGroupIdFromRouteKey } from '../../shared/botGroupChat.js';
 import { botAvatarInitial, normalizeBotAvatarHue } from '../../shared/botAvatarHue.js';
 import { BOT_AVATAR_MAX_BYTES, isManagedBotAvatarUrl, isSingleBotAvatarGrapheme } from '../../shared/botAvatarValue.js';
-import { resolveSafe } from '../cindy-media/blobStore.js';
+import { resolveSafe } from '../umeda-media/blobStore.js';
 import { getDbClient } from '../localDb/client/current.js';
 import { botGroups, botProfiles, botSessionLinks } from '../localDb/schema.js';
 import { encodeNotificationAvatar } from '../notificationAvatar.js';

@@ -23,7 +23,7 @@ const toast = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn() }));
 const installed = vi.hoisted(() => ({ ghosts: [] as unknown[] }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/lib/toast', () => ({ toast }));
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: (enabled = true) => (enabled ? installed.ghosts : []),
 }));
 

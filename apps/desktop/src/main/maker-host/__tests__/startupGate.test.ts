@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Maker, createConsoleLogger, type BaseAgent } from '@cindy/maker-core';
+import { Maker, createConsoleLogger, type BaseAgent } from '@umeda/maker-core';
 import { createMakerStartupGate } from '../startup-gate.js';
 import { createPiRuntimeRecovery, prepareOptionalPiRuntime } from '../../agent-binaries/pi-runtime-recovery.js';
 

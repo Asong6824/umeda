@@ -43,14 +43,14 @@ vi.mock('../../../git-context/prRefsStore', () => ({
   recomputePrRefsForSession: vi.fn(async () => undefined),
   recordPrRefsForMessage: vi.fn(async () => undefined),
 }));
-vi.mock('../../../cindy-media/chatAttachments', () => ({
+vi.mock('../../../umeda-media/chatAttachments', () => ({
   commitMessageMediaRefs: vi.fn(async (params: { sessionId: string; role: string; content: unknown }) => {
     h.mediaRefCalls.push(params);
     return null;
   }),
   collectCindyMediaHashes: vi.fn(() => []),
 }));
-vi.mock('../../../cindy-media/ledger', () => ({
+vi.mock('../../../umeda-media/ledger', () => ({
   removeRefs: vi.fn(async () => undefined),
   removeSessionAttachmentRefIfUnreferencedByLiveMessage: vi.fn(async () => undefined),
 }));

@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
-import { clearSessionListCollator } from '@cindy/maker-shared/session-list';
+import { clearSessionListCollator } from '@umeda/maker-shared/session-list';
 
 import { setManualLocaleOverride } from './appLanguage';
 import { clearPresentationDateFormatters } from './dateFormatters';

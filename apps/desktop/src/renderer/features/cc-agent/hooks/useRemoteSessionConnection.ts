@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 
 import { remoteProjectsStore } from '@/features/device-link/remoteProjectsStore';
 import { unresponsiveDevicesStore } from '@/features/device-link/unresponsiveDevicesStore';

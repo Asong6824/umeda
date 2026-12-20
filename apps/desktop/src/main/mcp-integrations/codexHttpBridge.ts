@@ -21,9 +21,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
-import { runWithLiziMcpSessionContext, type LiziMcpSessionContext } from '@cindy/mcps';
+import { runWithLiziMcpSessionContext, type LiziMcpSessionContext } from '@umeda/mcps';
 
-import type { Logger } from '@cindy/maker-core';
+import type { Logger } from '@umeda/maker-core';
 import {
   createCodexMcpThreadContextStore,
   isSameCodexMcpSessionContext,
@@ -50,9 +50,9 @@ export const REMOTE_COLLAB_SERVER_NAMES: ReadonlySet<string> = new Set([
  * Maker Memory 的远端 server 名。SSH remote 会话的记忆读写经 bridge 回到
  * 本机 store (per hostId+远端路径 分区, 见 maker-core buildMemoryScopeKey)。
  */
-export const REMOTE_MEMORY_SERVER_NAME = 'cindy_memory';
+export const REMOTE_MEMORY_SERVER_NAME = 'umeda_memory';
 /** Remote helper requires a bound Session and rechecks its live tool surface. */
-export const REMOTE_BOT_HELPER_SERVER_NAME = 'cindy_helper';
+export const REMOTE_BOT_HELPER_SERVER_NAME = 'umeda_helper';
 /**
  * 远端 (SSH remote-forward) 允许暴露的 server 全集 — additionalBearerTokens
  * (persistent token) 认证的请求只能访问这些 server, 鉴权层按它 scope。
@@ -225,7 +225,7 @@ export interface StartCodexHttpBridgeOptions {
 export async function startCodexHttpBridge(
   opts: StartCodexHttpBridgeOptions,
 ): Promise<CodexHttpBridge> {
-  const log = opts.logger.child('@cindy/mcps-http-bridge');
+  const log = opts.logger.child('@umeda/mcps-http-bridge');
   const token = randomBytes(32).toString('hex');
 
   const serverNames = Object.keys(opts.serverFactories);

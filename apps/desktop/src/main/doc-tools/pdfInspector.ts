@@ -16,7 +16,7 @@
  * 设施」而非 reviewer 业务逻辑,协议里已按 kind 分成 extract / inspect 两种作业。
  */
 
-import type { InspectPdfFn } from '@cindy/mcps';
+import type { InspectPdfFn } from '@umeda/mcps';
 
 import { inspectPdfPagesInChild } from '../reviewer/reviewPdfProcess.js';
 

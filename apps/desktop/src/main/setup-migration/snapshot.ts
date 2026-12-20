@@ -26,7 +26,7 @@ import {
   type SetupSnapshotSettingsGroup,
   type SetupSnapshotSkill,
   type SetupSnapshotSshHost,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import type { SetupSettingsGroup } from './settingsGroups.js';
 

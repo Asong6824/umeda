@@ -1,1 +1,1 @@
-export { DESKTOP_TRANSFORM_SCRIPT } from '@cindy/maker-shared/remote-desktop-scripts';
+export { DESKTOP_TRANSFORM_SCRIPT } from '@umeda/maker-shared/remote-desktop-scripts';

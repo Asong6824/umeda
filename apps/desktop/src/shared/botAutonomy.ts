@@ -11,7 +11,7 @@
  *
  * 规则正文见 docs/product-rules/cindy-bots-runtime.md §6.3 与 docs/product-rules/bot-routines.md。
  */
-import { UI_ACTION_TRIGGER_PREFIX } from '@cindy/maker-shared/synthetic-trigger';
+import { UI_ACTION_TRIGGER_PREFIX } from '@umeda/maker-shared/synthetic-trigger';
 
 /** 事件源 id；在引擎每次创建后由宿主重新登记。 */
 export const HOST_SESSIONS_SOURCE_ID = 'host:sessions';

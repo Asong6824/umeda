@@ -20,14 +20,14 @@ import {
 } from '@/session/conversationSearch';
 import { remoteSessionStore } from '@/session/remoteSessionStore';
 import { useStableValue } from '@/utils/useStableValue';
-import type { ProjectAliasDisplayIndex } from '@cindy/maker-shared/project-alias-sync';
+import type { ProjectAliasDisplayIndex } from '@umeda/maker-shared/project-alias-sync';
 import type {
   ConversationSearchAgentFilter,
   ConversationSearchLastActivityFilter,
   ConversationSearchSortBy,
   ConversationSearchStatusFilter,
   ConversationSearchResponse,
-} from '@cindy/maker-shared/conversation-search';
+} from '@umeda/maker-shared/conversation-search';
 
 export const CONVERSATION_SEARCH_DEBOUNCE_MS = 250;
 

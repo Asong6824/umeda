@@ -1,6 +1,6 @@
 /** Programmatic entry for the per-task durable Subagent workspace. */
 
-import type { SubagentProvider } from '@cindy/maker-shared/subagent-workspace';
+import type { SubagentProvider } from '@umeda/maker-shared/subagent-workspace';
 
 import { ensureSingletonTab, getBucket, patchTabState, setActiveTab } from '../store';
 import { routeSidebarCommand } from './detachedSidebarRouting';

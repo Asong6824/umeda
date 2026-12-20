@@ -45,19 +45,19 @@ try {
   vite = await makeVite(sourceRoot);
   baselineVite = await makeVite(baselineRoot);
   const { registerBrowserTools } = await vite.ssrLoadModule(
-    '/packages/lizi-mcps/src/browser/tools.ts',
+    '/packages/umeda-mcps/src/browser/tools.ts',
   );
   const { registerBrowserTools: registerBaseline } = await baselineVite.ssrLoadModule(
-    '/packages/lizi-mcps/src/browser/tools.ts',
+    '/packages/umeda-mcps/src/browser/tools.ts',
   );
   const { BrowserToolRegistry } = await moduleAt(
-    'packages/lizi-mcps/src/browser/tool-registry.ts',
+    'packages/umeda-mcps/src/browser/tool-registry.ts',
   );
   const { RecipeSchema } = await vite.ssrLoadModule(
-    '/packages/lizi-mcps/src/browser/recipe-loader.ts',
+    '/packages/umeda-mcps/src/browser/recipe-loader.ts',
   );
   const { stepToRequest } = await vite.ssrLoadModule(
-    '/packages/lizi-mcps/src/browser/recipe-runner.ts',
+    '/packages/umeda-mcps/src/browser/recipe-runner.ts',
   );
   const { browserExperienceStore } = await vite.ssrLoadModule(
     '/apps/desktop/src/main/browser-recipes/experience.ts',
@@ -175,7 +175,7 @@ try {
     await fs.readFile(
       path.join(
         sourceRoot,
-        'packages/lizi-mcps/src/browser/cindy-recipes/itch.io/itch-search.recipe.json',
+        'packages/umeda-mcps/src/browser/cindy-recipes/itch.io/itch-search.recipe.json',
       ),
       'utf8',
     ),
@@ -374,11 +374,11 @@ try {
     ['after', sourceRoot],
   ]) {
     const workflow = await fs.readFile(
-      path.join(root, 'packages/lizi-mcps/src/browser/prompts/rules/browser-workflow.md'),
+      path.join(root, 'packages/umeda-mcps/src/browser/prompts/rules/browser-workflow.md'),
       'utf8',
     );
     const author = await fs.readFile(
-      path.join(root, 'packages/lizi-mcps/src/browser/prompts/rules/recipe-author.md'),
+      path.join(root, 'packages/umeda-mcps/src/browser/prompts/rules/recipe-author.md'),
       'utf8',
     );
     report.prompt[label] = {

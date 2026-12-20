@@ -15,7 +15,7 @@ import type {
   RoutineSource,
   RoutineTrigger,
   RoutineDeliveryTarget,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';

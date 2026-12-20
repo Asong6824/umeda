@@ -2,9 +2,9 @@ import { useCompanionGenerationCopy } from './useCompanionGenerationCopy';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { isCompactingWorkingStatus, readWorkingPhase } from '@cindy/maker-shared';
+import { isCompactingWorkingStatus, readWorkingPhase } from '@umeda/maker-shared';
 import { useAuth } from '@/auth/AuthContext';
-import type { RemoteCollectionItem } from '@cindy/device-link';
+import type { RemoteCollectionItem } from '@umeda/device-link';
 import {
   cachedBotIdForSession,
   cachedBotItem,

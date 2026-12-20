@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getBundledEndpointManifest } from '@cindy/maker-shared/client-endpoints';
+import { getBundledEndpointManifest } from '@umeda/maker-shared/client-endpoints';
 
 const storage = vi.hoisted(() => new Map<string, string>());
 vi.mock('@react-native-async-storage/async-storage', () => ({

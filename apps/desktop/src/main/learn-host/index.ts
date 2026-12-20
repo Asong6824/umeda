@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { Effort, Maker } from '@cindy/maker-core';
-import { isTerminalAgentErrorEvent } from '@cindy/maker-core';
+import type { Effort, Maker } from '@umeda/maker-core';
+import { isTerminalAgentErrorEvent } from '@umeda/maker-core';
 
 import { emitSessionCreated } from '../localDb/ipc/sessionCreatedBroadcast.js';
 import { createLogger } from '../logger.js';

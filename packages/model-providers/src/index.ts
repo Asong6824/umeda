@@ -2,7 +2,7 @@ export { parseModelDisplayPricing, type ModelDisplayPricing, type ModelDisplayPr
 export { providerProtocolCandidates, type ProviderProtocolCandidate } from './providerProtocolProbe.js';
 export { remoteInvocationModels } from './remoteModels.js';
 /**
- * @cindy/model-providers — 模型供应商目录 + 路由抽象（纯逻辑，零 Electron / maker-core 运行时依赖）。
+ * @umeda/model-providers — 模型供应商目录 + 路由抽象（纯逻辑，零 Electron / maker-core 运行时依赖）。
  *
  * - types：Provider / CatalogModel / RoutingDescriptor（models.dev 形状 + agents/routing/runtime 扩展）
  * - catalog：内置目录 BUNDLED_CATALOG + parseCatalog 校验

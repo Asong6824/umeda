@@ -2,8 +2,8 @@ import { Routes, Route } from 'react-router-dom';
 import { mountPage, subscription } from '../../ui-page/harness';
 import { WorkbenchPage } from '../../../src/renderer/features/kos/KosPage';
 import { WorkRoute } from '../../../src/renderer/features/work-management/WorkPage';
-import type { WorkbenchSnapshot } from '@cindy/kos-workbench/library/model';
-import type { WorkItem } from '@cindy/maker-shared/work-management';
+import type { WorkbenchSnapshot } from '@umeda/kos-workbench/library/model';
+import type { WorkItem } from '@umeda/maker-shared/work-management';
 
 void mountPage({
   route: '/workbench',

@@ -5,7 +5,7 @@ import {
   ORCA_REMOTE_WORKER_OPEN_CHANNEL,
   ORCA_REMOTE_WORKER_RELEASE_CHANNEL,
   ORCA_REMOTE_WORKER_VERSION,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import {
   createOrcaRemoteWorkerHost,

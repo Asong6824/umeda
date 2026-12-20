@@ -3,7 +3,7 @@ import {
   deliverableFileExtension,
   isBotDeliverableFile,
   isBotSupportingFile,
-} from '@cindy/maker-shared/bot-deliverable';
+} from '@umeda/maker-shared/bot-deliverable';
 
 export const generatedFileExtension = (file: GeneratedFileRef): string => deliverableFileExtension(file);
 

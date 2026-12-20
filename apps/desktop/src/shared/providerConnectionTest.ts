@@ -1,4 +1,4 @@
-import type { AgentKind, PiModelApi, ProviderWireProtocol, ProviderProtocolCandidate } from '@cindy/model-providers';
+import type { AgentKind, PiModelApi, ProviderWireProtocol, ProviderProtocolCandidate } from '@umeda/model-providers';
 import type { ProviderErrorCode } from './providerErrors';
 
 /** Public probe contract: saved secrets are resolved exclusively in Main. */

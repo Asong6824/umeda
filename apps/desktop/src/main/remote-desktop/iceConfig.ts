@@ -2,7 +2,7 @@ import {
   REMOTE_DESKTOP_ICE_CONFIG_PATH,
   REMOTE_DESKTOP_ICE_CONFIG_TIMEOUT_MS,
   resolveDesktopIceServers,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { deviceLinkApiFetch } from '../device-link/deviceLinkApi.js';
 
 export function loadDesktopIceServers() {

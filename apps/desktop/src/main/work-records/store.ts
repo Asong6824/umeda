@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { parseWorkCheckpoint, WORK_CHECKPOINT_MAX_BYTES, type WorkCheckpointData, type WorkCheckpointRecord, type WorkspaceObservation } from '@cindy/maker-shared/work-checkpoint';
+import { parseWorkCheckpoint, WORK_CHECKPOINT_MAX_BYTES, type WorkCheckpointData, type WorkCheckpointRecord, type WorkspaceObservation } from '@umeda/maker-shared/work-checkpoint';
 import { readBoundedFileNoFollow } from '../utils/readBoundedFile';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');

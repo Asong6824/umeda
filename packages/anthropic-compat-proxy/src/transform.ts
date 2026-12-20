@@ -35,4 +35,4 @@ export {
   createEmptyAssistantMessageRecoveryRule,
   createDuplicateToolUseIdRecoveryRule,
   createToolExchangeAdjacencyRecoveryRule
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';

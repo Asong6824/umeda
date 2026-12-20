@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import {
   classifyVisionCapability,
   type VisionCapability,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { ModelSelector } from '@/components/new-chat/ModelSelector';
 import { SETTINGS_HINT, SettingsCard, SettingsField, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';

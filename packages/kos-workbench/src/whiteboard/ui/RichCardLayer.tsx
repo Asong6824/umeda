@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../../library/model';
 import { metadataOf, resolveCard, reviewPendingHint } from '../../cards/model';
 import { displayTitle, EDIT_MAX_BYTES } from '../../documents';

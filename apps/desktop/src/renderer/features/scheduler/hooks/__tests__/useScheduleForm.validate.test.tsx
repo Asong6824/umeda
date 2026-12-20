@@ -2,8 +2,8 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Schedule, ScheduleTemplate } from '@cindy/maker-scheduler';
-import type { ProviderView } from '@cindy/model-providers';
+import type { Schedule, ScheduleTemplate } from '@umeda/maker-scheduler';
+import type { ProviderView } from '@umeda/model-providers';
 import type { Session } from '@/lib/ccAgent.types';
 
 import { useScheduleForm } from '../useScheduleForm';

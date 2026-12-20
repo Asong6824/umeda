@@ -6,7 +6,7 @@ import { BotDmThreadPreview } from '@/features/bots/BotDmThreadPreview';
 import { useBotDmThreadForMessage } from '@/features/bots/botDmThreadsContext';
 import { FileTypeIcon } from '@/components/ui/file-type-icon';
 import type { ImMessageSource } from '../../../shared/imMessageSource';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { hasEmbeddedImPrompt } from './userMessageDisplayText';
 /**
  * UserMessage
@@ -34,11 +34,11 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { readAgentInputReferences } from '@cindy/maker-shared/agent-input-projection';
+import { readAgentInputReferences } from '@umeda/maker-shared/agent-input-projection';
 import {
   projectSlashCommandsInText,
   slashCommandDisplayLabel,
-} from '@cindy/maker-shared/composer-palette';
+} from '@umeda/maker-shared/composer-palette';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,7 @@ import type {
 import type {
   MessageSourceDevice,
   MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 import { isRealAutomationOrigin } from '@/lib/messageAutomationOrigin';
 import { SHARE_SOURCE_ATTR } from '@/lib/shareConversationImage';
 import type { PastedTextRange, SlashCommandRange } from '@/lib/imageRef';
@@ -114,8 +114,8 @@ import { buildSessionMessageDeepLink } from '@/lib/deepLink';
 import { getStickySessionDeviceId } from '@/features/device-link/stickySessionOrigin';
 import { insertSessionLinkIntoComposer } from '@/lib/composerActionsBus';
 import { MENTION_TOKEN_SPLIT, parseMentionToken } from '@/lib/mentionRefFormat';
-import { ghostCommandTokenLength, parseGhostCommandToken, splitGhostDirective } from '@/cindy-brain/ghostCommand';
-import { splitHostCapabilityDirective } from '@/cindy-brain/hostCapabilityInvocation';
+import { ghostCommandTokenLength, parseGhostCommandToken, splitGhostDirective } from '@/umeda-brain/ghostCommand';
+import { splitHostCapabilityDirective } from '@/umeda-brain/hostCapabilityInvocation';
 import { GhostSummonCard } from './GhostSummonCard';
 import { MessageSourceLabels } from './MessageSourceLabels';
 import { UserMessageUrlLink } from './UserMessageUrlLink';

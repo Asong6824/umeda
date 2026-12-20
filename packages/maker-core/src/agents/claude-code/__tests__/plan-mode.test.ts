@@ -355,7 +355,7 @@ describe('ClaudeCodeAgent plan mode', () => {
   });
 
   it('passes a session-stable copy of host-owned allowedTools to the local SDK query', async () => {
-    const source = ['mcp__cindy__ghost_list', 'mcp__cindy_memory__list_tools'];
+    const source = ['mcp__cindy__ghost_list', 'mcp__umeda_memory__list_tools'];
     const { handle, queryOptions } = await startPlanSession(false, {
       claudeAllowedTools: source,
     });
@@ -363,7 +363,7 @@ describe('ClaudeCodeAgent plan mode', () => {
 
     expect(queryOptions.allowedTools).toEqual([
       'mcp__cindy__ghost_list',
-      'mcp__cindy_memory__list_tools',
+      'mcp__umeda_memory__list_tools',
     ]);
     expect(queryOptions.allowedTools).not.toBe(source);
     await handle.close();
@@ -600,7 +600,7 @@ describe('ClaudeCodeAgent plan mode', () => {
     const workingDir = await makeTempDir();
     const starts: Array<Record<string, unknown>> = [];
     const fakeQuery = createFakeQuery();
-    const source = ['mcp__cindy__ghost_forge_guide', 'mcp__cindy_helper__list_tools'];
+    const source = ['mcp__cindy__ghost_forge_guide', 'mcp__umeda_helper__list_tools'];
 
     const remoteCcQueryFactory: NonNullable<AgentDeps['remoteCcQueryFactory']> = async (args) => {
       starts.push(args.startParams);
@@ -622,7 +622,7 @@ describe('ClaudeCodeAgent plan mode', () => {
     expect(starts).toHaveLength(1);
     expect(starts[0]?.allowedTools).toEqual([
       'mcp__cindy__ghost_forge_guide',
-      'mcp__cindy_helper__list_tools',
+      'mcp__umeda_helper__list_tools',
     ]);
     expect(starts[0]?.allowedTools).not.toBe(source);
     expect(sdkMock.query).not.toHaveBeenCalled();

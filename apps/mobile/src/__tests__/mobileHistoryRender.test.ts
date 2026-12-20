@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HistoryViewController, historyAfter, projectHistoryView, type HistoryWorkReference } from '@cindy/maker-shared/message-window';
+import { HistoryViewController, historyAfter, projectHistoryView, type HistoryWorkReference } from '@umeda/maker-shared/message-window';
 import { buildMobileHistoryRenderItems, buildMobileSessionRenderWindow } from '../session/mobileHistoryRender';
 import { buildMobileMessageRenderItems, type MobileMessageRenderItem } from '../session/messageRenderModel';
 import type { RemoteMessage } from '../session/types';
 import { reconcileMobileMessageRenderItems } from '../session/messageRenderReconcile';
 import { buildMobileStreamingRenderWindow } from '../session/messageRenderStreamingCache';
-import { CONTINUE_AFTER_ERROR_PROMPT } from '@cindy/maker-shared/synthetic-trigger';
+import { CONTINUE_AFTER_ERROR_PROMPT } from '@umeda/maker-shared/synthetic-trigger';
 import { companionConversationItems } from '../session/companionConversationPresentation';
 
 function row(index: number, role: RemoteMessage['role'], content: unknown, toolUseId: string | null = null): RemoteMessage {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { TeammateTodo, TodoDeadline } from '@cindy/maker-shared/teammate-todo';
+import type { TeammateTodo, TodoDeadline } from '@umeda/maker-shared/teammate-todo';
 
 const opaque = (id: string) => createHash('sha256').update(id).digest('hex');
 const publicRef = (ref?: string) => ref?.startsWith('https://') ? { ref } : {};

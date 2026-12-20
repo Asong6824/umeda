@@ -1,7 +1,7 @@
 import { createLogger } from '../../logger';
 import { randomUUID } from 'node:crypto';
 import { ipcMain, BrowserWindow } from 'electron';
-import { TASK_TAG_PRESETS, type TaskTagRequest, type TaskTagResult } from '@cindy/maker-shared';
+import { TASK_TAG_PRESETS, type TaskTagRequest, type TaskTagResult } from '@umeda/maker-shared';
 import { getDbClient } from '../client/current';
 import {
   assertTrustedAppRendererEvent,

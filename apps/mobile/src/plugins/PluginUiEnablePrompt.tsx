@@ -1,4 +1,4 @@
-import { isProviderSharePeer, isSharedTaskPeer } from '@cindy/device-link';
+import { isProviderSharePeer, isSharedTaskPeer } from '@umeda/device-link';
 import { useTranslation } from 'react-i18next';
 import { PluginNotice } from './PluginNotice';
 import { PluginManagementConfirmation } from './PluginManagementConfirmation';

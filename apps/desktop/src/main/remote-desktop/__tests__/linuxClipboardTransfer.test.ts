@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { RemoteClipboardContent } from '@cindy/device-link';
+import type { RemoteClipboardContent } from '@umeda/device-link';
 const h = vi.hoisted(() => ({
   content: {} as RemoteClipboardContent,
   write: vi.fn(),

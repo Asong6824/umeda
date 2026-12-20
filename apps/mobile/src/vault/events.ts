@@ -1,6 +1,6 @@
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
-import { parseVaultChange } from '@cindy/device-link';
+import { parseVaultChange } from '@umeda/device-link';
 
 const listeners = new Set<(vaultId: string, revision: number) => void>();
 export function subscribeVaultChanges(listener: (vaultId: string, revision: number) => void) {

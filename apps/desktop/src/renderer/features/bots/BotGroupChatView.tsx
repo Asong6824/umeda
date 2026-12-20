@@ -33,7 +33,7 @@ import { useBotGroupWorkTargets } from './useBotGroupWorkTargets';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { attachGhostMediaToSession, getGhostMediaHandoverFromDataTransfer } from '@/cindy-brain/ghostMediaHandover';
+import { attachGhostMediaToSession, getGhostMediaHandoverFromDataTransfer } from '@/umeda-brain/ghostMediaHandover';
 import { ShareSelectionBar } from '@/components/chat/ShareSelectionBar';
 import { NewMessageIndicator } from '@/components/chat/NewMessageIndicator';
 import { JumpToBottomChip } from '@/components/chat/JumpToBottomChip';

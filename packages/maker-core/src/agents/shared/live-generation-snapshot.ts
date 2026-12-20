@@ -1,4 +1,4 @@
-import type { TokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
+import type { TokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
 import type { UsageSnapshot } from '../../types/events.js';
 
 export interface LiveGenerationTiming {

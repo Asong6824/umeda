@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { APP_DISPLAY_NAME, appDisplayText } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME, appDisplayText } from '@umeda/maker-shared/branding';
 import { i18n } from '../i18n';
 
 describe('locale 品牌名插值', () => {

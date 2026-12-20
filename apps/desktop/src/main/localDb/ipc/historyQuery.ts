@@ -1,12 +1,12 @@
 import { ipcMain } from 'electron';
-import { DL_HISTORY_QUERY_CHANNEL } from '@cindy/device-link';
+import { DL_HISTORY_QUERY_CHANNEL } from '@umeda/device-link';
 import {
   XdtHelperToolRegistry,
   registerListSessionsTool,
   registerSearchChatHistoryTool,
   historyPayload,
   type XdtHelperHistoryDeps,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 import { listSessionsForHistory } from '../chatHistoryReader.js';
 import { searchChatHistoryHybrid } from '../chatHistorySearch.js';
 import { capReferenceMessageRows } from './history.js';

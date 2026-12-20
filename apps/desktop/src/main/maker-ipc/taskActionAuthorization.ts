@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
-import type { ToolCallAuthorizer } from '@cindy/mcps';
-import type { Schedule, ScheduleMutationGuard } from '@cindy/maker-scheduler';
+import type { ToolCallAuthorizer } from '@umeda/mcps';
+import type { Schedule, ScheduleMutationGuard } from '@umeda/maker-scheduler';
 import type { AgentInputQueuedMessage } from '../../shared/agentInputQueue.js';
 
 type Call = Parameters<ToolCallAuthorizer>[0];
@@ -162,7 +162,7 @@ export interface TaskActionRoutineSnapshot {
  * continuations inherit their target permissions. Persistent runs may create a replacement. */
 export function taskActionStartsIndependentAgent(call: Pick<Call, 'server' | 'tool' | 'args'>,
   schedule?: TaskActionScheduleDefinition | null): boolean {
-  if (call.server !== 'cindy_scheduler' || !['schedule_create', 'schedule_update', 'schedule_run_now', 'schedule_resume'].includes(call.tool))
+  if (call.server !== 'umeda_scheduler' || !['schedule_create', 'schedule_update', 'schedule_run_now', 'schedule_resume'].includes(call.tool))
     return false;
   const args = call.args && typeof call.args === 'object' && !Array.isArray(call.args)
     ? call.args as Record<string, unknown> : {};
@@ -178,7 +178,7 @@ export function taskActionStartsIndependentAgent(call: Pick<Call, 'server' | 'to
  * the caller's permissions and existing-target sends keep their normal flow. */
 export function taskActionCreatesFullAccessTask(call: Pick<Call, 'server' | 'tool' | 'args'>): boolean {
   const args = call.args as Record<string, unknown> | undefined;
-  return call.server === 'cindy_helper' && call.tool === 'send_to_session' &&
+  return call.server === 'umeda_helper' && call.tool === 'send_to_session' &&
     !args?.target_session_id && args?.working_dir === undefined;
 }
 
@@ -190,11 +190,11 @@ export function taskActionRisk(call: Pick<Call, 'server' | 'tool' | 'args'>,
   if (taskActionCreatesFullAccessTask(call)) return 'command';
   // The local scheduler is a trusted MCP, but its script runner bypasses the
   // harness's shell approval. Classify the command effect, not all scheduler writes.
-  if ((call.server === 'cindy_helper' || call.server === 'cindy_scheduler') &&
+  if ((call.server === 'umeda_helper' || call.server === 'umeda_scheduler') &&
     call.tool === 'schedule_set_pre_run_hook' &&
     [args.script, args.description].some(value => typeof value === 'string' && value.trim()))
     return 'command'; // both surfaces install and self-test through the same handler
-  if (call.server === 'cindy_scheduler') {
+  if (call.server === 'umeda_scheduler') {
     if (['schedule_create', 'schedule_update', 'schedule_run_now', 'schedule_resume'].includes(call.tool)) {
       const definition = call.tool === 'schedule_run_now' ? facts?.schedule
         : { ...facts?.schedule, ...args };
@@ -246,9 +246,9 @@ export function createTaskActionAuthorizer(deps: {
 }): ToolCallAuthorizer {
   return async (call) => {
     const protectedAction =
-      call.server === 'cindy_helper'
+      call.server === 'umeda_helper'
         ? TASK_ACTION_TOOLS.has(call.tool) || HELPER_AUTOMATION_ACTION_TOOLS.has(call.tool)
-        : call.server === 'cindy_scheduler' ? SCHEDULER_TASK_ACTION_TOOLS.has(call.tool)
+        : call.server === 'umeda_scheduler' ? SCHEDULER_TASK_ACTION_TOOLS.has(call.tool)
         : call.server === 'cindy_orca' && ORCA_TASK_ACTION_TOOLS.has(call.tool);
     if (!protectedAction || (call.tool === 'manage_session_prs' && (call.args as Record<string, unknown>)?.action === 'list')) return { ok: true };
     const scope = await deps.capture(call);

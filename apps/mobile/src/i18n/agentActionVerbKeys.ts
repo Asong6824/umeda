@@ -6,8 +6,8 @@
  * 5 语言齐全性由 i18nCatalogParity.test.ts 兜底。
  */
 
-import type { CommandIntentAction } from '@cindy/maker-shared';
-import type { ToolRowVerbKey } from '@cindy/maker-shared/message-presentation';
+import type { CommandIntentAction } from '@umeda/maker-shared';
+import type { ToolRowVerbKey } from '@umeda/maker-shared/message-presentation';
 
 /**
  * command intent(代码解析的命令意图,issue #450 codex 人话)→ 行级动词 key。

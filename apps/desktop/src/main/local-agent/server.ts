@@ -7,7 +7,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import type { LocalAgentModel } from './catalog.js';
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile.js';
 import type { LocalAgentInstanceInfo } from '../../shared/localAgent.js';

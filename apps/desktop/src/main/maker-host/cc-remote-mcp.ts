@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { app } from 'electron';
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 import type { CodexHttpBridge } from '../mcp-integrations/codexHttpBridge.js';
 import {

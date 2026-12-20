@@ -7,7 +7,7 @@ import { isPluginTaskPermissionAllowed, PluginTaskError } from '../pluginTaskSer
 import { PluginWriteAccessGate } from '../pluginWriteAccessGate.js';
 import { withSessionPermissionChange } from '../sessionPermissionChange.js';
 import { changeSessionPermissionMode } from '../../im/shared/permissionModeControl.js';
-import type { PermissionMode } from '@cindy/maker-core';
+import type { PermissionMode } from '@umeda/maker-core';
 const ownership = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../../localDb/client/current.js', () => ({ getCurrentDbClientSnapshot: () => ownership.current }));
 

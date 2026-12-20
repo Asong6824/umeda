@@ -9,7 +9,7 @@ import {
   type RemoteResource,
   type RemoteText,
   type RemoteActionInvokeResponse,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { validateNormalizedGhostManifest } from '../../../shared/ghost';
 import type {
   PluginManagementReceipt,

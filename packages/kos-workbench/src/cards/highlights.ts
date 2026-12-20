@@ -1,4 +1,4 @@
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import type { ReadingState } from '../reader/state';
 import type { ReaderAnnotationColor } from '../reader/model';

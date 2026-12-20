@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import * as endpointContract from '@cindy/maker-shared/client-endpoints';
+import * as endpointContract from '@umeda/maker-shared/client-endpoints';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_DEVICE_LINK_API_BASE_URL,
@@ -119,7 +119,7 @@ describe('mobile env', () => {
           require(id: string) {
             if (id === 'expo-application') return {};
             if (id === 'expo-constants') return { default: { expoConfig: null } };
-            if (id === '@cindy/maker-shared/client-endpoints') return endpointContract;
+            if (id === '@umeda/maker-shared/client-endpoints') return endpointContract;
             if (id === './endpointManifestLoader') return {};
             if (Object.hasOwn(manifests, id)) { loaded.push(id); return manifests[id]; }
             throw new Error(`Unexpected module: ${id}`);

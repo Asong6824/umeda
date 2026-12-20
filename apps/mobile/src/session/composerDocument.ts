@@ -11,17 +11,17 @@ import {
   buildTodoReferenceHref,
   parseTodoReferenceHref,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 import {
   formatQuoteForSend,
   parseChatQuoteSegments,
   type ChatQuote,
-} from '@cindy/maker-shared/chat-quotes';
+} from '@umeda/maker-shared/chat-quotes';
 import {
   serializeAtResource,
   slashCommandDisplayLabel,
   type ComposerAtResourceItem,
-} from '@cindy/maker-shared/composer-palette';
+} from '@umeda/maker-shared/composer-palette';
 import { parseProjectDeepLinkUrl, parseSessionDeepLinkUrl } from '@/session/sessionLinks';
 import {
   buildSentInlineTokens,

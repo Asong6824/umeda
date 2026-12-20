@@ -1,11 +1,11 @@
-import { BUNDLED_CATALOG, resolveModelNativeApi } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, resolveModelNativeApi } from '@umeda/model-providers';
 import type {
   Catalog,
   PiModelApi,
   ProviderRuntimeModelConfig,
   ProviderWireProtocol,
-} from '@cindy/model-providers';
-import { providerCatalogForPi } from '@cindy/model-providers';
+} from '@umeda/model-providers';
+import { providerCatalogForPi } from '@umeda/model-providers';
 
 export interface BundledPiGatewayModelProfile {
   api: PiModelApi;

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { createEffortChangeCoordinator, enqueueEffortChange } from '../../renderer/components/new-chat/effortChangeQueue';
-import { supportsSubscriptionFastPolicy, type ProviderView } from '@cindy/model-providers';
+import { supportsSubscriptionFastPolicy, type ProviderView } from '@umeda/model-providers';
 import { withFastModePolicy } from '../../../../../packages/maker-core/src/agents/shared/fast-mode-policy';
 import { commitRuntimeAxisAfterPersistence } from '../maker-ipc/runtimeSelectionAxes';
 

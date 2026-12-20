@@ -13,8 +13,8 @@ import { createServer, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import { CodexAgent, type AgentDeps, type Logger } from '@cindy/maker-core';
-import { createCindyGhostsMcpServer, type CindyGhostsMcpDeps } from 'cindy-tools';
+import { CodexAgent, type AgentDeps, type Logger } from '@umeda/maker-core';
+import { createCindyGhostsMcpServer, type CindyGhostsMcpDeps } from 'umeda-tools';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 

@@ -3,7 +3,7 @@
  * (actualSourceIdForModel), 停用 / 退役拷贝不让说明改名或退化成「当前供应商」。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 const mocks = vi.hoisted(() => ({
   row: null as null | { agentKind: string; model: string | null; providerId: string | null; title?: string },

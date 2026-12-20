@@ -17,7 +17,7 @@ import {
   tabGroupPanelKind,
   type TabGroupId,
 } from '../../../shared/layoutTree';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { createLogger } from '@/lib/logger';
 import { useSidebarTabWindowsState } from '@/lib/sidebarTabWindowState';
 import {

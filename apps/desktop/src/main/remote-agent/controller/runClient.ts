@@ -29,7 +29,7 @@ import {
   type RemoteAgentReverseRequest,
   type RemoteAgentStreamItem,
   type RemoteAgentTeardownReason,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import { LineSplitter } from '../eventLog';
 import { remoteAgentStartupTiming } from '../startupTiming';

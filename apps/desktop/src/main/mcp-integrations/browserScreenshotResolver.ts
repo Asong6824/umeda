@@ -1,8 +1,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-import type { BrowserControlResult } from '@cindy/browser-control-runtime';
-import type { ResolvedBrowserScreenshot } from '@cindy/mcps';
+import type { BrowserControlResult } from '@umeda/browser-control-runtime';
+import type { ResolvedBrowserScreenshot } from '@umeda/mcps';
 
 import { readBoundedFileNoFollow } from '../utils/readBoundedFile.js';
 

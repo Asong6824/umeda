@@ -23,7 +23,7 @@ import type {
   PluginNativeIntent as NativeIntent,
   PluginPageFetchResult,
   PluginModelPickerRequest,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { Text } from "@/components/AppText";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import {

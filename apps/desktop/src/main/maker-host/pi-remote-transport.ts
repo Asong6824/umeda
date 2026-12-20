@@ -27,10 +27,10 @@
 import { createHash } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 
-import type { RemoteHost, ExecStreamHandle } from '@cindy/maker-remote-ssh';
-import { probeRemoteAgent, probePiManager } from '@cindy/maker-remote-ssh';
+import type { RemoteHost, ExecStreamHandle } from '@umeda/maker-remote-ssh';
+import { probeRemoteAgent, probePiManager } from '@umeda/maker-remote-ssh';
 
 import { piManagerEnsure, piManagerKill } from './pi-manager-client.js';
 import type {
@@ -40,7 +40,7 @@ import type {
   PiCloseHandler,
   PiOversizedFrameHandler,
   PiRemoteFileOps,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 interface Logger {
   debug(msg: string, ctx?: Record<string, unknown>): void;

@@ -15,10 +15,10 @@ import {
   getGhostCardSnapshot,
   ingestCardPush,
   subscribeGhostCards,
-} from '@/cindy-brain/ghostCardStore';
+} from '@/umeda-brain/ghostCardStore';
 
-import { markGhostCardSuperseded } from '@cindy/maker-shared/ghost-card-form';
-import { findSessionPrCard, projectPrCard } from '@/cindy-brain/useSessionPrCard';
+import { markGhostCardSuperseded } from '@umeda/maker-shared/ghost-card-form';
+import { findSessionPrCard, projectPrCard } from '@/umeda-brain/useSessionPrCard';
 
 type GetCardResult = { card: { ghostId: string; html: string; height: number } | null };
 type ListResult = { cards: Array<{ callId: string; ghostId: string; html: string; height: number }> };
@@ -133,7 +133,7 @@ describe('ghostCardStore', () => {
     });
   });
   it('权威实测高回填内存条目:ready 条目更新并广播,等值/非 ready 静默', async () => {
-    const { noteCardMeasuredHeight } = await import('@/cindy-brain/ghostCardStore');
+    const { noteCardMeasuredHeight } = await import('@/umeda-brain/ghostCardStore');
     ingestCardPush(push('c1', { height: 500 }));
     const cb = vi.fn();
     subscribeGhostCards(cb);

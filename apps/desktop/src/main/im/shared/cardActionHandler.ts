@@ -16,14 +16,14 @@
 
 import fs from 'node:fs';
 
-import type { ChannelIM, IMCardActionEvent } from '@cindy/im';
+import type { ChannelIM, IMCardActionEvent } from '@umeda/im';
 import {
   hasSessionPermissionUpdates,
   type AgentKind,
   type Effort,
   type InteractionDecision,
   type PermissionMode,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import { createLogger } from '../../logger';
 import { readImRemoteProviderRoute } from '../remoteProviderRoute';
@@ -70,7 +70,7 @@ import { bindingStore, executeDetach, type BindingAttachResult } from '../bindin
 import { generateTakeoverSummary } from './sessionSummary';
 import { broadcastSessionCreated } from './sessionBroadcast';
 import { readImDefaultSettings } from '../defaultSettingsStore';
-import { decodeFeishuLaneUserId, type IdentityKey } from '@cindy/im';
+import { decodeFeishuLaneUserId, type IdentityKey } from '@umeda/im';
 import {
   readModelRouteSnapshot,
   readPermissionMode,

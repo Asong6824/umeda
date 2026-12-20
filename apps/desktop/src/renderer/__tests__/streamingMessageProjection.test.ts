@@ -4,7 +4,7 @@ import {
   buildRenderItems,
   groupWorkRuns,
 } from '@/components/chat/MessageStream';
-import { HistoryViewController, HistoryViewHandoff } from '@cindy/maker-shared/message-window';
+import { HistoryViewController, HistoryViewHandoff } from '@umeda/maker-shared/message-window';
 import {
   createMessageMetadataProjection,
   createStreamingMessageProjection,

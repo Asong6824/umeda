@@ -1,5 +1,5 @@
-import { materializeToolProcessMedia } from './cindy-media/toolProcessMedia.js';
-import { withToolProcessMedia, type ProcessMediaRef, type NativeToolMedia } from '@cindy/maker-shared/tool-process-media';
+import { materializeToolProcessMedia } from './umeda-media/toolProcessMedia.js';
+import { withToolProcessMedia, type ProcessMediaRef, type NativeToolMedia } from '@umeda/maker-shared/tool-process-media';
 import { readTaskResultsForReply } from './botTaskReplyResults.js';
 /**
  * messagePersistBroadcaster — 把 agent 消息的持久化从 renderer 收口到 main 单点。
@@ -30,7 +30,7 @@ import { readTaskResultsForReply } from './botTaskReplyResults.js';
  * 事件循环。调用方需保证"先 broadcastToAllWindows 再让本模块入队落库"。
  */
 
-import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
+import { parseOutputLimitDetails, type OutputLimitDetails } from '@umeda/maker-shared';
 
 import { createId } from '@paralleldrive/cuid2';
 import { assistantSamplingSettlements, type PendingSamplingSettlement } from './assistantSamplingSettlement.js';
@@ -61,22 +61,22 @@ import { messages as messagesTable } from './localDb/schema.js';
 import { getSubagentRunDetail } from './localDb/subagentRuns.js';
 import { createLogger } from './logger.js';
 import * as broadcastTap from './device-link/broadcast-tap.js';
-import { commitMessageMediaRefs } from './cindy-media/chatAttachments.js';
+import { commitMessageMediaRefs } from './umeda-media/chatAttachments.js';
 import { takeMediaToolResult } from './mcp-integrations/mediaToolResultFallback.js';
 import { capToolResultTextForPersist } from '../shared/toolResultPersistCap.js';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
-import { parseBrowserProxyServer } from '@cindy/browser-control-runtime';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
+import { parseBrowserProxyServer } from '@umeda/browser-control-runtime';
 import {
   isAgentTaskToolName,
   normalizeAgentTaskTerminalStatus,
   normalizeAgentTaskUpdate,
   type AgentTaskTerminalStatus,
-} from '@cindy/maker-shared/agent-task';
-import { normalizeSubagentObservation } from '@cindy/maker-shared/subagent-observation';
-import { stripInternalWebCitations } from '@cindy/maker-shared/internal-citation';
+} from '@umeda/maker-shared/agent-task';
+import { normalizeSubagentObservation } from '@umeda/maker-shared/subagent-observation';
+import { stripInternalWebCitations } from '@umeda/maker-shared/internal-citation';
 import { getSessionProvider } from './maker-host/session-provider-store.js';
 import type { AgentMeta, Message } from '../renderer/lib/ccAgent.types';
-import { parseToolLoopErrorDetails, type ToolLoopErrorDetails } from '@cindy/maker-core';
+import { parseToolLoopErrorDetails, type ToolLoopErrorDetails } from '@umeda/maker-core';
 
 const log = createLogger('messagePersistBroadcaster');
 
@@ -1894,7 +1894,7 @@ export async function persistToolProcessMedia(
   persistId: string,
   text: string,
   items: NativeToolMedia[],
-  origin?: import('./cindy-media/toolProcessMedia').ToolMediaOrigin,
+  origin?: import('./umeda-media/toolProcessMedia').ToolMediaOrigin,
   scope: 'turn' | 'background' = 'turn',
 ): Promise<void> {
   if (!items.length) return;

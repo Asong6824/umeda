@@ -1,4 +1,4 @@
-import { providerCatalogId } from '@cindy/model-providers';
+import { providerCatalogId } from '@umeda/model-providers';
 import { providerReferencePriceQuote } from '../../shared/modelPriceQuote.js';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
 

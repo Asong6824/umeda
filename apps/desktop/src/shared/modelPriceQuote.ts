@@ -3,7 +3,7 @@ import {
   type AgentKind,
   type CatalogModel,
   type ModelRegistry,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import type { ModelAccessGatewayModel } from './modelAccess.js';
 import {

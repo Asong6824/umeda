@@ -16,15 +16,15 @@ import '@/i18n';
 import i18n from '@/i18n';
 import { GhostSummonCard } from '@/components/chat/GhostSummonCard';
 import { expandCollapsedMessages, stripMessageSources } from '@/lib/shareConversationImage';
-import { type GhostDirectiveDisplay } from '@/cindy-brain/ghostCommand';
-import type { HostCapabilityDirectiveDisplay } from '@/cindy-brain/hostCapabilityInvocation';
+import { type GhostDirectiveDisplay } from '@/umeda-brain/ghostCommand';
+import type { HostCapabilityDirectiveDisplay } from '@/umeda-brain/hostCapabilityInvocation';
 import type { InstalledGhost } from '../../shared/ghost';
 
 const { installedGhostsMock } = vi.hoisted(() => ({
   installedGhostsMock: vi.fn(() => [] as InstalledGhost[]),
 }));
 
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => installedGhostsMock(),
 }));
 

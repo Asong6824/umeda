@@ -1,4 +1,4 @@
-import type { ChatQuote } from '@cindy/maker-shared/chat-quotes';
+import type { ChatQuote } from '@umeda/maker-shared/chat-quotes';
 import { i18n } from '@/i18n';
 import type { ComposerDocument } from '@/session/composerDocument';
 

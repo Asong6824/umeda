@@ -3,7 +3,7 @@ import { getSessionProvider } from '../maker-host/session-provider-store.js';
 import { isUserProviderSession } from '../maker-host/provider-route.js';
 import { getSessionFastMode } from '../maker-host/session-effort-store.js';
 import { isOpenAiSubscriptionProviderId } from '../maker-host/codex-account-auth.js';
-import type { UsageBillingSource } from '@cindy/maker-shared/usage-cost-details';
+import type { UsageBillingSource } from '@umeda/maker-shared/usage-cost-details';
 import { isClaudeSubscriptionProviderId, isXaiSubscriptionProviderId } from '../maker-host/subscription-account-auth.js';
 
 /** Non-secret billing identity captured with the existing product-turn metadata.

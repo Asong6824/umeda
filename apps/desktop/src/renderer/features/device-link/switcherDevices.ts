@@ -17,8 +17,8 @@ import { deviceDisplayName } from '@/lib/deviceName';
  */
 
 import type { RemoteDeviceSummary } from './remoteProjectsStore';
-import { isSharedTaskPeer } from '@cindy/device-link';
-import { compareDevicesByName, isMobilePlatform } from '@cindy/maker-shared/device-list';
+import { isSharedTaskPeer } from '@umeda/device-link';
+import { compareDevicesByName, isMobilePlatform } from '@umeda/maker-shared/device-list';
 
 export type DeviceConnectionStatus = 'connected' | 'connecting' | 'rejected';
 

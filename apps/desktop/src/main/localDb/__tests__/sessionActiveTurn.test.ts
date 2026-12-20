@@ -18,8 +18,8 @@ import * as schema from '../schema.js';
 import { listErrorTailPendingRows } from '../sessionActiveTurn.js';
 
 const feature = vi.hoisted(() => ({ enabled: false }));
-vi.mock('@cindy/maker-shared/cindy-make-feature', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@cindy/maker-shared/cindy-make-feature')>(),
+vi.mock('@umeda/maker-shared/cindy-make-feature', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@umeda/maker-shared/cindy-make-feature')>(),
   get CINDY_MAKE_ENABLED() { return feature.enabled; },
 }));
 

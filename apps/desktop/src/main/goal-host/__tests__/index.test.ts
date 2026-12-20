@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AgentEvent, Maker } from '@cindy/maker-core';
+import type { AgentEvent, Maker } from '@umeda/maker-core';
 import type { CodexAccountUsagePayload } from '../../usageBroadcaster';
 import type { GoalState, SessionLike } from '../types';
 import { getActiveCatalog, setCustomProviders } from '../../maker-host/active-catalog';

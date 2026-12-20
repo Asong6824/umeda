@@ -19,7 +19,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SETTINGS_HINT, SETTINGS_ROW_LABEL_CLASS, SettingsBlock, SettingsCard, SettingsField, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';
 import { cn } from '@/lib/utils';
 import { extractIpcError } from '@/utils/ipcError';
-import { dictionaryTermKey } from '@cindy/voice-input-core';
+import { dictionaryTermKey } from '@umeda/voice-input-core';
 import {
   MAX_VOICE_INPUT_REFINEMENT_INSTRUCTIONS_CHARS,
   MAX_VOICE_INPUT_DICTIONARY_CSV_BYTES,

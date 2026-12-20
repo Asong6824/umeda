@@ -1,4 +1,4 @@
-import type { AskQuestion } from '@cindy/maker-shared/interaction';
+import type { AskQuestion } from '@umeda/maker-shared/interaction';
 
 export interface AskUserDraft {
   answers: Record<string, string>;

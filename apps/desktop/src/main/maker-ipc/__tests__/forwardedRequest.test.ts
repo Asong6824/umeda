@@ -1,4 +1,4 @@
-import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source';
+import { forwardedRequestDisplayText } from '@umeda/maker-shared/message-source';
 import { setMainLocale } from '../../i18n.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureAgentRequest, delegationReviewTarget, ownerChannelInputEvidence } from '../forwardedRequest.js';

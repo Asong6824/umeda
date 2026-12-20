@@ -1,5 +1,5 @@
-import type { IMMessageEvent } from '@cindy/im';
-import { formatSourceRef, sanitizeSourceName } from '@cindy/maker-shared/message-source';
+import type { IMMessageEvent } from '@umeda/im';
+import { formatSourceRef, sanitizeSourceName } from '@umeda/maker-shared/message-source';
 
 import { imChannelDisplayName, type ImMessageOrigin } from '../../../shared/imMessageSource';
 

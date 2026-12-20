@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUNDLED_CATALOG, buildUserProvider, resolveModelMetadata } from '@cindy/model-providers';
-import type { CatalogModel, ProviderView } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, resolveModelMetadata } from '@umeda/model-providers';
+import type { CatalogModel, ProviderView } from '@umeda/model-providers';
 
 const mocks = vi.hoisted(() => ({
   priceProps: vi.fn(),

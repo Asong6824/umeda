@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react-native';
-import type { WorkItemKind, WorkItemStatus, WorkTimeline, WorkTimelineEvent, WorkTimelineItem } from '@cindy/maker-shared/work-management';
+import type { WorkItemKind, WorkItemStatus, WorkTimeline, WorkTimelineEvent, WorkTimelineItem } from '@umeda/maker-shared/work-management';
 import { Text } from '@/components/AppText';
 import type { WorkViewportTier } from '@/navigation/primaryNavigationLayout';
 import { fontWeight, iconSize, iconStroke, lineHeight, monoFont, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';

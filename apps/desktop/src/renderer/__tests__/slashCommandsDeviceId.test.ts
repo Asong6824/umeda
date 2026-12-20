@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 
 function c(name: string, kind: string) {
-  return { name, kind } as unknown as import('@cindy/maker-core').UnifiedCommand;
+  return { name, kind } as unknown as import('@umeda/maker-core').UnifiedCommand;
 }
 
 function stubElectron() {
@@ -26,7 +26,7 @@ function stubElectron() {
     commands: [c('compact', 'agent-builtin')],
   } as {
     success: boolean;
-    commands: import('@cindy/maker-core').UnifiedCommand[];
+    commands: import('@umeda/maker-core').UnifiedCommand[];
     runtimeStatus?: import('../../shared/piPackages').PiPackageCommandRuntimeStatus;
   }));
   const listAgentSkills = vi.fn(async () => ({

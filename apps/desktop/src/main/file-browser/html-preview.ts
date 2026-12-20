@@ -5,9 +5,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { randomBytes } from 'node:crypto';
-import { createFileReadQueue } from '@cindy/device-link';
-import { HTML_SNAPSHOT_CSP, withSnapshotHtmlCsp } from '@cindy/maker-shared/file-preview';
-import type { DirEntry } from '@cindy/file-browser-core';
+import { createFileReadQueue } from '@umeda/device-link';
+import { HTML_SNAPSHOT_CSP, withSnapshotHtmlCsp } from '@umeda/maker-shared/file-preview';
+import type { DirEntry } from '@umeda/file-browser-core';
 import { toWorkdirRel } from '../../shared/workdirPath.js';
 
 export interface HtmlPreviewArgs {

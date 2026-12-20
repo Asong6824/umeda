@@ -12,7 +12,7 @@
  *
  * 所有 IO 经注入的 deps，便于单测；账号边界由 service 在 deps 里校验。
  */
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 import {
   AUTONOMY_THRESHOLDS,
   type BotAutonomyExecution,

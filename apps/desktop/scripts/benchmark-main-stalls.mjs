@@ -20,11 +20,11 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cindy-main-stalls-'));
 const oldHome = os.homedir;
 const oldEnv = { CODEX_HOME: process.env.CODEX_HOME, APPDATA: process.env.APPDATA };
 const files = ['src/main/maker-host/codex-local-sessions.ts', 'src/main/pathResolver.ts',
-  'src/main/cindy-brain/GhostManager.ts', 'src/main/cindy-brain/subscriptionGateway.ts',
+  'src/main/umeda-brain/GhostManager.ts', 'src/main/umeda-brain/subscriptionGateway.ts',
   'src/main/maker-host/built-in-skills.ts'];
 const hostStubs = {
   electron: 'export const app = { getPath: () => globalThis.__stallsUserData }; export const utilityProcess = undefined;',
-  '@cindy/maker-core': 'export class CodexResumePreparationBlockedError extends Error {} export function isOversizedLiveTailStats() { throw Error("unused"); } export function measureRolloutLiveTailStats() { throw Error("unused"); }',
+  '@umeda/maker-core': 'export class CodexResumePreparationBlockedError extends Error {} export function isOversizedLiveTailStats() { throw Error("unused"); } export function measureRolloutLiveTailStats() { throw Error("unused"); }',
   logger: 'export const createLogger = () => ({debug(){},info(){},warn(){},error(){}}); export const maskPath = x => x; export const getLogLevel = () => "error";',
   db: 'export function getDbClient() { throw Error("benchmark must not access the app database"); }',
   sqlite: 'export function createBetterSqliteDatabase() { throw Error("fixture has no state database"); }',

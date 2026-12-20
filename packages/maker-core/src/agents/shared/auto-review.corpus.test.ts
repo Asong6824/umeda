@@ -71,8 +71,8 @@ describe('语料回归 — 修复源 3:sed -n 纯数字地址打印是读文件'
   it('sed -n Np / N,Mp / N,$p → auto-approve(agent 最高频分页读)', () => {
     for (const c of [
       'sed -n 495,545p apps/desktop/src/main/hook-control/dispatcher.ts',
-      'sed -n 1,80p packages/lizi-im/src/telegram/streamingText.ts',
-      "sed -n '640,710p' packages/lizi-im/src/telegram/index.ts",
+      'sed -n 1,80p packages/umeda-im/src/telegram/streamingText.ts',
+      "sed -n '640,710p' packages/umeda-im/src/telegram/index.ts",
       'sed -n 12p README.md',
       'sed -n "100,$p" src/x.ts',
       'cd /repo && sed -n 1,40p AGENTS.md',

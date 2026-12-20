@@ -1,10 +1,10 @@
 import { chatErrorDiagnostic } from './chatServerErrors.js';
-import { retryAfterDeadline } from '@cindy/maker-shared/local-auth-types';
+import { retryAfterDeadline } from '@umeda/maker-shared/local-auth-types';
 import { net } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFile as readMedia, supportedMime } from '../cindy-media/blobStore.js';
+import { readFile as readMedia, supportedMime } from '../umeda-media/blobStore.js';
 import { captureRemoteMediaCacheValidity, chatMediaPersistentCache, remoteMediaCacheGeneration } from '../device-link/remoteMediaPersistentCache.js';
 import { ownerScopedUserDataPath } from '../appSessionState.js';
 import { botGroupAttachmentsPath } from './botGroupWorkDir.js';

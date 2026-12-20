@@ -23,7 +23,7 @@ import type { Readable } from 'node:stream';
 import JSZip from 'jszip';
 import { migrationNativeContext } from './migrationNativeContext';
 import { writeMigratedTranscript } from './migrationTranscriptWriter';
-import { isClaudeProjectKeyExact, sanitizeClaudeProjectKey } from '@cindy/maker-core';
+import { isClaudeProjectKeyExact, sanitizeClaudeProjectKey } from '@umeda/maker-core';
 import { app } from 'electron';
 
 import type { DbClient } from '../localDb/client/DbClient.js';
@@ -58,25 +58,25 @@ import {
   parseBlobUrl,
   mimeForExt,
   resolveHashRef as resolveBlobHashRef,
-} from '../cindy-media/blobStore.js';
-import { ingestMedia } from '../cindy-media/ingest.js';
-import type { MediaRefCompensationScope } from '../cindy-media/refCompensationJournal.js';
+} from '../umeda-media/blobStore.js';
+import { ingestMedia } from '../umeda-media/ingest.js';
+import type { MediaRefCompensationScope } from '../umeda-media/refCompensationJournal.js';
 import {
   removeSessionRefs as removeSessionMediaRefs,
   removeSessionRefsIfDeleted,
   type LedgerDb,
-} from '../cindy-media/ledger.js';
+} from '../umeda-media/ledger.js';
 import { withSessionRouteLocks } from '../localDb/sessionRouteLock.js';
 import { recordPrRefsForImportedMessages } from '../git-context/prRefsStore.js';
 
-import { openPayload } from './xdtshareCrypto.js';
+import { openPayload } from './umedaShareCrypto.js';
 import {
   XdtshareError,
   validateManifest,
   type XdtshareFidelity,
   type XdtshareManifest,
   type XdtshareOrcaWorkerManifest,
-} from './xdtshareFormat.pure.js';
+} from './umedaShareFormat.pure.js';
 import { buildLooseUrl, parseImageUrl, rewriteMediaUrls } from './mediaUrlRewrite.pure.js';
 import type { MediaMapEntry } from './sessionShareExport.js';
 

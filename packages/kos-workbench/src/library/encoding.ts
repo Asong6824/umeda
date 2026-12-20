@@ -1,4 +1,4 @@
-import { utf8Bytes, decodeBase64Url } from '@cindy/device-link';
+import { utf8Bytes, decodeBase64Url } from '@umeda/device-link';
 export const encodeText = utf8Bytes;
 export function fromBase64(value: string): Uint8Array {
   const bytes = decodeBase64Url(value.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));

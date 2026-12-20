@@ -171,25 +171,25 @@
     "apps/desktop/src/main/bot-import/__tests__/openclawCronWorker.test.ts": {
       "sourceReads": 3
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/builtinGhostProvisioner.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/builtinGhostProvisioner.test.ts": {
       "sourceReads": 1
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/byokImageChannel.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/byokImageChannel.test.ts": {
       "sourceReads": 1
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/downloadLifecycle.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/downloadLifecycle.test.ts": {
       "sourceReads": 1
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/GhostManager.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/GhostManager.test.ts": {
       "realWaits": 1
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/ghostUserDataRelocation.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/ghostUserDataRelocation.test.ts": {
       "sourceReads": 1
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/nodeRuntimePackaging.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/nodeRuntimePackaging.test.ts": {
       "sourceReads": 14
     },
-    "apps/desktop/src/main/cindy-brain/__tests__/pluginModelPrefsIpc.test.ts": {
+    "apps/desktop/src/main/umeda-brain/__tests__/pluginModelPrefsIpc.test.ts": {
       "sourceReads": 1
     },
     "apps/desktop/src/main/cindy-make/__tests__/stateBroadcast.test.ts": {
@@ -975,10 +975,10 @@
     "apps/mobile/src/debug/localDiagnostics.test.ts": {
       "resetModules": 1
     },
-    "packages/lizi-im/src/feishu/__tests__/outboundFile.test.ts": {
+    "packages/umeda-im/src/feishu/__tests__/outboundFile.test.ts": {
       "sourceReads": 1
     },
-    "packages/lizi-mcps/src/computer/computerMcpServer.test.ts": {
+    "packages/umeda-mcps/src/computer/computerMcpServer.test.ts": {
       "realWaits": 1
     },
     "packages/maker-cc-manager/__tests__/kill-pending-send.test.ts": {

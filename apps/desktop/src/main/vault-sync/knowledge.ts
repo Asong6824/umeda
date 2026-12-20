@@ -1,9 +1,9 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES } from '@cindy/device-link';
-import type { KnowledgeCallback, KnowledgeRequest } from '@cindy/mcps';
-import { InvalidCardMetadataError, stampAgentCard } from '@cindy/kos-workbench/cards/provenance';
-import { isSystemPath } from '@cindy/kos-workbench/library/paths';
+import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES } from '@umeda/device-link';
+import type { KnowledgeCallback, KnowledgeRequest } from '@umeda/mcps';
+import { InvalidCardMetadataError, stampAgentCard } from '@umeda/kos-workbench/cards/provenance';
+import { isSystemPath } from '@umeda/kos-workbench/library/paths';
 import { VaultFolder } from './disk';
 import { managedVaultRoot, vaultReplicaRoot } from './managed';
 import type { VaultConfiguration, VaultSyncConfiguration } from './service';

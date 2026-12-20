@@ -10,7 +10,7 @@
  * - id 沿用 `builtin-` 前缀，运行仍按宿主发起（autonomous）判定身份，见 BUILTIN_ROUTINE_SCHEDULE_PREFIX。
  */
 import { createHash } from 'node:crypto';
-import type { Routine, RoutineInput } from '@cindy/maker-scheduler';
+import type { Routine, RoutineInput } from '@umeda/maker-scheduler';
 import { TODO_CHECK_ROUTINE_PREFIX } from '../../shared/botAutonomy.js';
 import { t } from '../i18n.js';
 

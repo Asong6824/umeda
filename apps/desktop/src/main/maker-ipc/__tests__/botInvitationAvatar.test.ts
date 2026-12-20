@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ media: vi.fn(), owner: vi.fn() }));
-vi.mock('../../cindy-media/invocationService.js', () => ({ callCindyMedia: h.media }));
+vi.mock('../../umeda-media/invocationService.js', () => ({ callCindyMedia: h.media }));
 import { prepareBotInvitationAvatar, finishBotInvitationAvatar } from '../botInvitationAvatar.js';
-import type { LedgerDb } from '../../cindy-media/ledger.js';
+import type { LedgerDb } from '../../umeda-media/ledger.js';
 
 beforeEach(() => vi.resetAllMocks());
 

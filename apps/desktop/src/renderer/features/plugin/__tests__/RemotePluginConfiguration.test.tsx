@@ -22,7 +22,7 @@ vi.mock('../remotePluginManagementClient', async (original) => ({
 vi.mock('../GhostPluginDetailView', () => ({
   DetailSectionHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
 }));
-vi.mock('@/cindy-brain/PluginTaskPrefs', () => ({
+vi.mock('@/umeda-brain/PluginTaskPrefs', () => ({
   PluginTaskPrefs: ({
     remote,
     disabled,
@@ -62,7 +62,7 @@ vi.mock('@/cindy-brain/PluginTaskPrefs', () => ({
     </>
   ),
 }));
-vi.mock('@/cindy-brain/GhostSettingsWebview', () => ({
+vi.mock('@/umeda-brain/GhostSettingsWebview', () => ({
   GhostSettingsWebview: ({
     ghost,
     remoteDeviceId,

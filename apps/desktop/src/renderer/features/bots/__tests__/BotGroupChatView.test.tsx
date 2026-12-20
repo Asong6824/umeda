@@ -101,7 +101,7 @@ vi.mock('@/components/ui/confirm-dialog-provider', () => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'account-a' } }) }));
 vi.mock('@/components/chat/MarkdownRenderer', async () => {
   const { RichAnswer } = await import('@/components/chat/RichAnswer');
-  const { splitRichAnswer } = await import('@cindy/maker-shared/rich-answer');
+  const { splitRichAnswer } = await import('@umeda/maker-shared/rich-answer');
   return { MarkdownRenderer: ({ content, renderRichAnswers, streamFadeKey }: any) => <div data-markdown>
     {renderRichAnswers ? splitRichAnswer(content).map(part => part.kind === 'rich'
       ? <RichAnswer key={part.key} source={part.source} complete stateKey={`${streamFadeKey}:${part.key}`} renderMarkdown={text => <span>{text}</span>} />

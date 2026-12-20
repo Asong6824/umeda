@@ -1,7 +1,7 @@
-import type { VoiceCallRecord } from '@cindy/maker-core';
-export type { VoiceCallRecord } from '@cindy/maker-core';
-import type { AudioTrace, ConversationInputEvent } from '@cindy/voice-input-core';
-import type { AgentKind } from '@cindy/model-providers';
+import type { VoiceCallRecord } from '@umeda/maker-core';
+export type { VoiceCallRecord } from '@umeda/maker-core';
+import type { AudioTrace, ConversationInputEvent } from '@umeda/voice-input-core';
+import type { AgentKind } from '@umeda/model-providers';
 import type { AgentRequestReceipt } from './forwardedRequest.js';
 
 /** Display-only recognition of the existing host-generated dispatch id and

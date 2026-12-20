@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { BotAutonomyRuntime } from '../runtime.js';
-import type { RoutineEngine } from '@cindy/maker-scheduler';
+import type { RoutineEngine } from '@umeda/maker-scheduler';
 import { TaskWatch, type LocalSessionMeta, type OwnershipSnapshot } from '../taskWatch.js';
 import type { BotGlance } from '../../../shared/botAutonomy.js';
 

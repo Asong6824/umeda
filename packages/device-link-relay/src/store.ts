@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isRelayPublicKey, type RelayDeviceCert } from '@cindy/device-link/relay-auth';
+import { isRelayPublicKey, type RelayDeviceCert } from '@umeda/device-link/relay-auth';
 import { hashSecret } from './credentials';
 import { RelayError } from './errors';
 

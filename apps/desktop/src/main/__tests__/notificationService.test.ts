@@ -23,7 +23,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import type { BrowserWindow } from 'electron';
 
 const chatWindow = vi.hoisted(() => ({ url: 'file:///app/index.html#/bots/groups/group-1' }));

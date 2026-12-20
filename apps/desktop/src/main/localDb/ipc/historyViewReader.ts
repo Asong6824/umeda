@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { throwIpcError } from '../../utils/ipcValidate';
-import { isDeliveryProseText } from '@cindy/maker-shared/message-render';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
+import { isDeliveryProseText } from '@umeda/maker-shared/message-render';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
 import {
   HISTORY_VIEW_PAGE_BYTES, HISTORY_VIEW_PAGE_ITEMS, HISTORY_DETAIL_PAGE_BYTES,
   HISTORY_WORK_LINE_LIMIT, completesHistoryTurn, projectHistoryView, projectHistoryWorkLines, historySubagentScopes, mapHistoryViewMessages, historyWorkSummaries,
   type HistoryMessageSource, type HistoryWorkLine, type HistoryViewItem, type HistoryViewPage, type HistoryDetailPage, type HistoryWorkReference,
-} from '@cindy/maker-shared/message-window';
+} from '@umeda/maker-shared/message-window';
 
 export const MAX_HISTORY_SCAN_ROWS = 2000;
 const MAX_HISTORY_SCAN_BYTES = 8 * 1024 * 1024;

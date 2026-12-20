@@ -1,4 +1,4 @@
-import { SHARED_TASK_CAPABILITY, type DeviceLinkClient } from '@cindy/device-link';
+import { SHARED_TASK_CAPABILITY, type DeviceLinkClient } from '@umeda/device-link';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import {
   closeSharedTasksInJournalForSession,

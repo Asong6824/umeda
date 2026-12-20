@@ -1,10 +1,10 @@
 import { emitSessionCreated } from './sessionCreatedBroadcast.js';
-import type { RoutineModel } from '@cindy/maker-scheduler';
+import type { RoutineModel } from '@umeda/maker-scheduler';
 import { todoAccess } from '../../maker-ipc/botTodoAccess.js';
 import { loadBotReadState, loadAcknowledgedBotReadState, readBotReadPosition } from '../../maker-ipc/botReadStateStore.js';
 import { registerBotReadStateIpc } from '../../maker-ipc/botReadStateIpc.js';
 import { botLinkedProjectAccess } from '../../maker-ipc/botLinkedProjects.js';
-import type { TodoPatch } from '@cindy/maker-shared/teammate-todo';
+import type { TodoPatch } from '@umeda/maker-shared/teammate-todo';
 /** Cindy Bots 的 main-side 权威数据边界。
  *
  * Bot profile 与 Session 归属只在这里写入 SQLite；renderer 只读取投影，

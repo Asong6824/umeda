@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import { i18n } from '@/i18n';
 const disk = vi.hoisted(() => new Map<string, string>());
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {

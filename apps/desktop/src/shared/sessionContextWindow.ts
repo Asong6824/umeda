@@ -1,4 +1,4 @@
-import type { AgentKind, Catalog, CatalogModel } from '@cindy/model-providers';
+import type { AgentKind, Catalog, CatalogModel } from '@umeda/model-providers';
 import { dbToMakerAgentKind } from './agentKindConversion';
 
 /** Route identity carried by both persisted sessions and their renderer projection. */

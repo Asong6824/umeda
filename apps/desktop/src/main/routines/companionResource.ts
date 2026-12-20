@@ -1,7 +1,7 @@
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { createHash } from 'node:crypto';
-import type { RemoteActionInvokeRequest, RemoteActionInvokeResponse, RemoteResource, RemoteText } from '@cindy/device-link';
-import { parseRoutineInput } from '@cindy/maker-scheduler';
+import type { RemoteActionInvokeRequest, RemoteActionInvokeResponse, RemoteResource, RemoteText } from '@umeda/device-link';
+import { parseRoutineInput } from '@umeda/maker-scheduler';
 import { routineTools } from './service.js';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { RemoteResourceRegistryError } from '../device-link/remoteResourceRegistry.js';

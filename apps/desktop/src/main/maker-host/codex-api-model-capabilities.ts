@@ -1,6 +1,6 @@
 import type {
   AgentKind, Catalog, CatalogModel, ModelMetadata, ProviderRuntimeModelConfig, RoutingDescriptor,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 /** model/list describes engine capabilities, not account membership or API entitlement. */
 function isOpenAiApiCodexRoute(

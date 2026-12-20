@@ -7,10 +7,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
 import { UmedaWork } from '../work';
-import { runWorkStore, type WorkSqlDatabase } from '@cindy/maker-shared/work-store';
-import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkEnvelope, type WorkFeed } from '@cindy/maker-shared/work-replication';
-import { syncWork } from '@cindy/maker-shared/work-sync';
-import type { WorkItem, WorkManagementRequest } from '@cindy/maker-shared/work-management';
+import { runWorkStore, type WorkSqlDatabase } from '@umeda/maker-shared/work-store';
+import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkEnvelope, type WorkFeed } from '@umeda/maker-shared/work-replication';
+import { syncWork } from '@umeda/maker-shared/work-sync';
+import type { WorkItem, WorkManagementRequest } from '@umeda/maker-shared/work-management';
 import type { ObjectContext, RelayEnvironment } from '../runtime';
 
 const databases: DatabaseSync[] = [];

@@ -23,7 +23,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import type { IMAttachment, IMHostFileStaging } from '@cindy/im';
+import type { IMAttachment, IMHostFileStaging } from '@umeda/im';
 
 import { createLogger } from '../../logger';
 import { ownerScopedImUserDataPath } from '../ownerScopedStorage';

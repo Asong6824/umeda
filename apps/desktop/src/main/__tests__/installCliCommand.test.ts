@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { brandExecutableName } from '@cindy/maker-shared/brand-identity';
+import { brandExecutableName } from '@umeda/maker-shared/brand-identity';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -140,10 +140,10 @@ describe('isUserCancelledAdmin', () => {
   });
 });
 
-describe('随包分发的启动器脚本 resources/cli/cindy', () => {
+describe('随包分发的启动器脚本 resources/cli/umeda', () => {
   const scriptPath = path.resolve(
     fileURLToPath(import.meta.url),
-    '../../../../resources/cli/cindy',
+    '../../../../resources/cli/umeda',
   );
   // Git checkout 可能按平台写成 CRLF；这里验证的是 shell 内容，不是工作区换行策略。
   const script = readFileSync(scriptPath, 'utf8').replaceAll('\r\n', '\n');

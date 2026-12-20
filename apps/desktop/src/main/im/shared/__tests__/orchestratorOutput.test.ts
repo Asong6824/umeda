@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Session } from '@cindy/maker-core';
-import type { IdentityKey } from '@cindy/im';
+import type { Session } from '@umeda/maker-core';
+import type { IdentityKey } from '@umeda/im';
 import type { ImChannelAdapter } from '../types';
 
 const mocks = vi.hoisted(() => ({

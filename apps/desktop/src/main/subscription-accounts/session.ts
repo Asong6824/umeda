@@ -1,4 +1,4 @@
-import type { NativeSubscriptionAccount } from '@cindy/maker-core';
+import type { NativeSubscriptionAccount } from '@umeda/maker-core';
 
 // Only the executing host registers these capabilities. Callers resolve a
 // business session through the existing authenticated proxy route first.

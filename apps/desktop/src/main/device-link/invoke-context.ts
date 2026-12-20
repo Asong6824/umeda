@@ -8,7 +8,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { sanitizeSourceName, type MessageSourceDevice } from '@cindy/maker-shared/message-source';
+import { sanitizeSourceName, type MessageSourceDevice } from '@umeda/maker-shared/message-source';
 
 import { isDesktopPlatform, isMobilePlatform } from './controllerPlatform';
 import * as subscriptions from './subscriptions.js';

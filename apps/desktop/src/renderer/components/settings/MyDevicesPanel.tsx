@@ -1,5 +1,5 @@
 import { remoteControlSettings } from './RemoteControlSection.settings-search';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { deviceDisplayName } from '@/lib/deviceName';
 import { Button } from '@/components/ui/button';
 /**

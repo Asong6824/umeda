@@ -1,4 +1,4 @@
-import { isAttachmentOssRef, isPeerAttachmentRef, parseAttachmentOssRef, parsePeerAttachmentRef } from '@cindy/device-link';
+import { isAttachmentOssRef, isPeerAttachmentRef, parseAttachmentOssRef, parsePeerAttachmentRef } from '@umeda/device-link';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { readStartReviewRequest, type StartReviewRequest } from './reviewStartHandler.js';
 import type { materializeQueuedOssAttachmentsDeferred } from './normalizeAttachments.js';

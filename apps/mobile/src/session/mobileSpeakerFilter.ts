@@ -19,7 +19,7 @@ import {
   type SpeakerGateStrictness,
   type SpeakerModelAsset,
   type SpeakerOnnxRunner,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner, type MobileAuthOwnerGeneration } from '@/auth/authOwnerGeneration';
 import { deleteSecureItem, getSecureItem, setSecureItem } from '@/auth/secureStorage';

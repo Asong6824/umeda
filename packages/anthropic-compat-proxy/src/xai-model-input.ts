@@ -7,8 +7,8 @@ export {
   sanitizeXaiModelInputFromBody,
   createXaiModelInputSanitizeTransform,
   createXaiModelInputRecoveryRule
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';
 export type {
   SanitizeXaiModelInputOptions,
   XaiModelInputCompatOptions
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';

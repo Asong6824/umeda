@@ -1,4 +1,4 @@
-import type { MessageSourceGroup } from '@cindy/maker-shared/message-source';
+import type { MessageSourceGroup } from '@umeda/maker-shared/message-source';
 import { t } from '../i18n.js';
 
 /** A group link identifies a lane, not an authorization. Only its live Chat Server

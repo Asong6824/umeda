@@ -1,4 +1,4 @@
-import type { TokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
+import type { TokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
 
 /**
  * Live tok/s, ported from the Pi `pi-token-speed` extension (MIT, gsanhueza)

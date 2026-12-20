@@ -13,9 +13,9 @@
 import { Puzzle } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
-import { GhostPanelError, GhostWebviewBody } from '@/cindy-brain/ghostPanelBody';
-import { useGhostRuntimeState } from '@/cindy-brain/runtimeStates';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { GhostPanelError, GhostWebviewBody } from '@/umeda-brain/ghostPanelBody';
+import { useGhostRuntimeState } from '@/umeda-brain/runtimeStates';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import type { InstalledGhost } from '../../../../../shared/ghost';
 import { installedGhostStoragePart } from '../../../../../shared/pluginIdentity';
 import { registerTabKind } from '../../registry';

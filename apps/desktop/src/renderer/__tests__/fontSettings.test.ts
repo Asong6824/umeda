@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 import {
   applyFontSettings,

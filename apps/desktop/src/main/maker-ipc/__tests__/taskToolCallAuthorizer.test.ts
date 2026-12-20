@@ -16,8 +16,8 @@ describe('shared task tool admission', () => {
   });
   afterEach(() => sqlite.close());
   const commands = [
-    ['cindy_helper', 'archive_sessions'], ['cindy_helper', 'some_future_tool'],
-    ['cindy_helper', 'set_teammate_capability'], ['cindy_scheduler', 'schedule_create'],
+    ['umeda_helper', 'archive_sessions'], ['umeda_helper', 'some_future_tool'],
+    ['umeda_helper', 'set_teammate_capability'], ['umeda_scheduler', 'schedule_create'],
   ] as const;
   it('uses the same admission for ordinary tasks and companions, including future tools', async () => {
     const authorize = createTaskToolCallAuthorizer({ getDb: () => db, isScopeCurrent: () => current });
@@ -37,12 +37,12 @@ describe('shared task tool admission', () => {
   it('retains missing caller and account-change checks', async () => {
     const authorize = createTaskToolCallAuthorizer({ getDb: () => db, isScopeCurrent: () => current });
     for (const sessionId of [undefined, 'missing'])
-      expect((await authorize({ sessionId, server: 'cindy_helper', tool: 'list_sessions', args: {} })).ok).toBe(false);
+      expect((await authorize({ sessionId, server: 'umeda_helper', tool: 'list_sessions', args: {} })).ok).toBe(false);
     current = false;
-    expect(await authorize({ sessionId: 'companion', server: 'cindy_helper', tool: 'list_sessions', args: {} }))
+    expect(await authorize({ sessionId: 'companion', server: 'umeda_helper', tool: 'list_sessions', args: {} }))
       .toMatchObject({ ok: false, errorCode: 'OWNER_SCOPE_CHANGED' });
     expect(await createTaskToolCallAuthorizer({ getDb: () => null, isScopeCurrent: () => true })({
-      sessionId: 'companion', server: 'cindy_helper', tool: 'list_sessions', args: {},
+      sessionId: 'companion', server: 'umeda_helper', tool: 'list_sessions', args: {},
     })).toMatchObject({ ok: false, errorCode: 'HOST_NOT_READY' });
   });
 });

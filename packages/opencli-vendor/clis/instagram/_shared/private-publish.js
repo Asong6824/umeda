@@ -1,5 +1,5 @@
-import { recipeFileExistsSync, recipeOutputPath, recipeTemporaryDirectory, resolveRecipePath } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { recipeFileExistsSync, recipeOutputPath, recipeTemporaryDirectory, resolveRecipePath } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';

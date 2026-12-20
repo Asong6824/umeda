@@ -8,7 +8,7 @@ import {
   type ByokCredential,
   type ByokProvider,
   type ByokProvidersResponse,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export interface ByokOwner {
   /** Include the auth generation and region, not just a membership ID. */

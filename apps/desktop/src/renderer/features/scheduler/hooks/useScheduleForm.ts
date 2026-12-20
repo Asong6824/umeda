@@ -9,9 +9,9 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import { formatScheduleDeadline, parseScheduleDeadline } from '@cindy/maker-shared/schedule-form';
-import type { CreateScheduleInput, Schedule, ScheduleTemplate, ScheduleWorkspaceKind } from '@cindy/maker-scheduler';
-import { effectiveSourceIdForModel, type ProviderView } from '@cindy/model-providers';
+import { formatScheduleDeadline, parseScheduleDeadline } from '@umeda/maker-shared/schedule-form';
+import type { CreateScheduleInput, Schedule, ScheduleTemplate, ScheduleWorkspaceKind } from '@umeda/maker-scheduler';
+import { effectiveSourceIdForModel, type ProviderView } from '@umeda/model-providers';
 import { getDraft, getPersistedVendorModel } from '@/state/newMakerDraft';
 import { isModelEnabled } from '@/state/modelVisibilityPrefs';
 import { resolveNewTaskDefaultRoute } from '@/lib/draftModelCalibration';
@@ -29,7 +29,7 @@ import {
 } from '../lib/scheduleFormLogic';
 import type { ScheduleFormState, RunMode, RememberedBinding } from '../lib/scheduleFormLogic';
 import { parseWebhookFormatText, webhookSourceFormFields } from '../lib/scheduleFormLogic';
-import { DEFAULT_SCHEDULE_WEBHOOK_PRESET } from '@cindy/maker-scheduler/webhook-formats';
+import { DEFAULT_SCHEDULE_WEBHOOK_PRESET } from '@umeda/maker-scheduler/webhook-formats';
 
 // 类型与 effort 白名单已迁入 lib/scheduleFormLogic(纯函数层,node 环境可测);
 // 原处 re-export 保持既有 import 路径不变(ScheduleChips / projectAutomationConfig 等)。

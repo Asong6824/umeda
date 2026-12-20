@@ -29,7 +29,7 @@
  * 会编译报错,提醒一并决定新区域标不标、补齐各链路的四语 key。
  */
 
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 
 export const CINDY_REGION_CODE: Readonly<Record<CindyRegion, string | null>> = Object.freeze({
   cn: 'CN',

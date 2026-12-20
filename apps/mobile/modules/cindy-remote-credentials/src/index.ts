@@ -72,5 +72,5 @@ export interface RemoteCredentialsNative {
 
 export const remoteCredentials =
   requireOptionalNativeModule<RemoteCredentialsNative>(
-    "CindyRemoteCredentials",
+    "UmedaRemoteCredentials",
   );

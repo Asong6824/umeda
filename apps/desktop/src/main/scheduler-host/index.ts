@@ -17,12 +17,12 @@ import { app } from 'electron';
 import type { BrowserWindow } from 'electron';
 import { eq } from 'drizzle-orm';
 
-import { Scheduler } from '@cindy/maker-scheduler';
-import type { FireContext, Logger, PreRunPluginConfig, Schedule, ScheduleRunner } from '@cindy/maker-scheduler';
+import { Scheduler } from '@umeda/maker-scheduler';
+import type { FireContext, Logger, PreRunPluginConfig, Schedule, ScheduleRunner } from '@umeda/maker-scheduler';
 import type { GhostControlPointResult, GhostScheduleRunPointData } from '../../shared/ghost.js';
 import type { DiagnosePreRunHookFailure } from './pre-run-hook-diagnosis';
-import type { Maker } from '@cindy/maker-core';
-import type { FeishuIM } from '@cindy/im';
+import type { Maker } from '@umeda/maker-core';
+import type { FeishuIM } from '@umeda/im';
 
 import { dialogueWorkspaceRoots } from '../localDb/dialogueWorkspace';
 import { sessions } from '../localDb/schema.js';
@@ -68,7 +68,7 @@ import { buildForcedFailureRun } from './forcedFailureRun';
 import { ScriptScheduleRunner } from './script-runner';
 import { SchedulerScriptCapabilityBroker } from './script-capability-broker';
 import { DesktopNotifier } from './notifier';
-import { screenScheduleRun } from '../cindy-brain/scheduleControlPointGate.js';
+import { screenScheduleRun } from '../umeda-brain/scheduleControlPointGate.js';
 import { sendFeishuSessionNotification } from '../im/feishu/notificationOrigin';
 import { withScheduleLock } from './scheduleLock';
 import { wecomGroupNotificationService } from '../wecomGroupNotification';

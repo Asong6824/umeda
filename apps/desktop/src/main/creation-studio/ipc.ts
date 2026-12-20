@@ -4,7 +4,7 @@ import {
   CREATION_CHANGED_CHANNEL,
   CREATION_EXECUTE_CHANNEL,
   type CreationRequest,
-} from '@cindy/maker-shared/creation-studio';
+} from '@umeda/maker-shared/creation-studio';
 import { onQuit } from '../lifecycle';
 import { createLogger } from '../logger';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../security/trustedAppRenderer';

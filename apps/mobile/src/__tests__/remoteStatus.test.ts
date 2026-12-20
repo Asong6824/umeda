@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DeviceLinkError } from '@cindy/device-link';
+import { DeviceLinkError } from '@umeda/device-link';
 import {
   connectionRecoverySyncRetryDelayMs,
   connectionIssueHint,

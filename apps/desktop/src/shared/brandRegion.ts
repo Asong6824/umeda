@@ -15,7 +15,7 @@ import {
   brandAppId,
   resolveCindyRegion,
   type CindyRegion,
-} from '@cindy/maker-shared/brand-identity';
+} from '@umeda/maker-shared/brand-identity';
 
 /** 本构建的区域(构建期烘焙;dev 默认 global)。 */
 export const CURRENT_CINDY_REGION: CindyRegion = resolveCindyRegion(

@@ -1,4 +1,4 @@
-import { pickModelMetadata } from '@cindy/model-providers';
+import { pickModelMetadata } from '@umeda/model-providers';
 /**
  * model-discovery/anthropic —— Anthropic(Claude.ai 订阅)模型清单的动态发现。
  * ---------------------------------------------------------------------------
@@ -46,7 +46,7 @@ import { app } from 'electron';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import type { CatalogModel, Effort } from '@cindy/model-providers';
+import type { CatalogModel, Effort } from '@umeda/model-providers';
 
 import { createLogger } from '../../logger.js';
 import {

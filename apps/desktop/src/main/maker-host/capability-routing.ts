@@ -1,7 +1,7 @@
 import type {
   CapabilityRouteOverride,
   CapabilityRoutingPolicy,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 const CODEX_COMPUTER_USE_REPLACEMENT_ROUTE = {
   capabilityId: 'computer-use',

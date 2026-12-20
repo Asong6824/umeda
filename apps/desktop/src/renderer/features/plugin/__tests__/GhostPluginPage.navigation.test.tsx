@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { PluginMarketDetail } from '../../../../shared/pluginMarket';
 type ContributionTransferView = any; type MyPluginDetailView = any; type MyPluginReleasePageView = any;
 import type { InstalledGhost } from '../../../../shared/ghost';
-import { __resetInstalledGhostsStoreForTest } from '@/cindy-brain/useInstalledGhosts';
+import { __resetInstalledGhostsStoreForTest } from '@/umeda-brain/useInstalledGhosts';
 import {
   cancelPendingPluginSuggestion,
   getPendingPluginSuggestion,
@@ -43,8 +43,8 @@ vi.mock('../GhostPagePanelHost', () => ({
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth, useOptionalDataOwnerGeneration: () => 0 }));
-vi.mock('@/cindy-brain/installFlow', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/cindy-brain/installFlow')>()),
+vi.mock('@/umeda-brain/installFlow', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/umeda-brain/installFlow')>()),
   pickAndUpdateGhost,
 }));
 vi.mock('react-i18next', async (importOriginal) => ({

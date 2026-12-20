@@ -1,10 +1,10 @@
 import { createLogger } from '../logger.js';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import {
   mergeBotLearningReceipts,
   readBotLearningReceipts,
   type BotLearningReceipt,
-} from '@cindy/maker-shared/bot-learning';
+} from '@umeda/maker-shared/bot-learning';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getDbClient } from '../localDb/client/current.js';
 import {

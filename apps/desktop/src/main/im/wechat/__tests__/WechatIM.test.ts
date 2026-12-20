@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { IMHost } from '@cindy/im';
+import type { IMHost } from '@umeda/im';
 import {
   WechatIlinkError,
   type WechatCredentials,
   type WechatTransport,
-} from '@cindy/wechat-ilink';
+} from '@umeda/wechat-ilink';
 
 import type { DbClient } from '../../../localDb/client/DbClient';
 import {

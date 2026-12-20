@@ -15,8 +15,8 @@ import type {
   CaptchaConfig,
   SocialProvider,
   VerificationKind,
-} from '@cindy/maker-shared/local-auth-types';
-import { captchaRequiredActionForVerificationKind, isValidEmail } from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
+import { captchaRequiredActionForVerificationKind, isValidEmail } from '@umeda/maker-shared/local-auth-types';
 
 import { cn } from '@/lib/utils';
 import { createLogger } from '@/lib/logger';

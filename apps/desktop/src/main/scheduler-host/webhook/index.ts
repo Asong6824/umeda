@@ -16,7 +16,7 @@ import {
   type Schedule,
   type ScheduleWebhookQueueState,
   type Scheduler,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import { ownerScopedUserDataPath } from '../../appSessionState.js';
 import { oauthSecureStorageAvailable } from '../../plugin-oauth/identityStore.js';
 import { createWebhookIngress, type WebhookDeliveryOutcome } from './ingress.js';

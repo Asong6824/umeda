@@ -9,7 +9,7 @@ import {
   type VaultFile,
   type VaultInfo,
   type VaultSummary,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { RelayError } from '../src/errors';
 import { readJson } from './requestJson';
 import type { ObjectStorage } from './runtime';

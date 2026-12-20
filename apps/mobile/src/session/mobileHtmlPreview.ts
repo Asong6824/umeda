@@ -1,4 +1,4 @@
-import { createFileReadQueue, FILE_PEER_MAX_BYTES } from '@cindy/device-link';
+import { createFileReadQueue, FILE_PEER_MAX_BYTES } from '@umeda/device-link';
 import { releasePeerMedia } from '@/device-link/peerFileRegistry';
 import { Directory, File, Paths } from 'expo-file-system';
 import { createDownloadResumable } from 'expo-file-system/legacy';

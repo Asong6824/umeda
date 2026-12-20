@@ -1,1 +1,1 @@
-export { extractJsonStringFieldSnapshot } from '@cindy/voice-input-core';
+export { extractJsonStringFieldSnapshot } from '@umeda/voice-input-core';

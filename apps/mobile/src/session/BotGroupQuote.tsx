@@ -1,7 +1,7 @@
 /** 群聊与伙伴私聊共用的引用摘要：作者、单行文字与可选的原消息跳转。 */
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { BotGroupQuoteDisplay } from '@cindy/maker-shared/botGroupChat';
+import type { BotGroupQuoteDisplay } from '@umeda/maker-shared/botGroupChat';
 import { Text } from '@/components/AppText';
 import { useThemedStyles, type ThemeColors } from '@/theme';
 import { fontWeight, lineHeight, spacing, typeScale } from '@/theme/tokens';

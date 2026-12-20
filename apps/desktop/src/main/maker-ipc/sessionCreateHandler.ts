@@ -1,5 +1,5 @@
 import { assertSessionCreationCurrent, currentSessionCreationSignal, runSessionCreationAttempt } from '../localDb/sessionRuntimeCleanup.js';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 
 import { MAKER_INVOKE } from './channels.js';
 import type { IpcHandlerRegistry } from './ipcHandlerRegistry.js';

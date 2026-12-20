@@ -2,4 +2,4 @@
 export {
   normalizeVllmResponsesRequest,
   createVllmResponsesCompatibilityRule
-} from '@cindy/model-compat';
+} from '@umeda/model-compat';

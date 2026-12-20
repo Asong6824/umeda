@@ -1,9 +1,9 @@
 import * as SecureStore from "expo-secure-store";
-import { accountVaultKey } from "@cindy/maker-shared/local-auth-types";
+import { accountVaultKey } from "@umeda/maker-shared/local-auth-types";
 import {
   parsePluginOauthPeerIdentity,
   type PluginOauthAction,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import type { MobileAuthOwnerGeneration } from "@/auth/authOwnerGeneration";
 import { authenticateMobilePluginOauth } from "./pluginOauthClient";
 import { pinMobilePluginIdentity } from "./pluginOauthPins";

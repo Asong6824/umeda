@@ -14,7 +14,7 @@ import {
   uploadPeerAttachment,
   canSendPeerAttachment,
   type InvokeResultPayload,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPeerFileCache } from './peerFileCache';
 import { AppState, View } from "react-native";
@@ -28,7 +28,7 @@ import {
   resolveDesktopIceServers,
   REMOTE_DESKTOP_ICE_CONFIG_PATH,
   REMOTE_DESKTOP_ICE_CONFIG_TIMEOUT_MS,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useAuth } from "@/auth/AuthContext";
 import { errorText, nextFileTrace } from "@/debug/fileDiagnostics";
 import { mobileDebugEnabled, mobileDebugLog } from "@/debug/mobileDebugLog";

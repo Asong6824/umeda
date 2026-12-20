@@ -1,10 +1,10 @@
-import type { OutputLimitDetails } from '@cindy/maker-shared';
-import type { MobileSessionAgentSwitchIntent } from '@cindy/maker-shared/device-link-contract';
-import type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
+import type { OutputLimitDetails } from '@umeda/maker-shared';
+import type { MobileSessionAgentSwitchIntent } from '@umeda/maker-shared/device-link-contract';
+import type { AgentInputReference } from '@umeda/maker-shared/agent-input-projection';
 import type { RemoteMoney } from '@/session/remoteMoney';
 import type { MobileToolLoopErrorDetails } from '@/session/agentErrorI18n';
 import type { MobileToolInputProjection } from '@/session/messageToolPayloadProjection';
-import type { AnnotationRegion } from '@cindy/maker-shared/image-annotation';
+import type { AnnotationRegion } from '@umeda/maker-shared/image-annotation';
 
 export type RemoteSessionStatus = 'active' | 'archived' | 'deleted';
 
@@ -36,7 +36,7 @@ export type RemoteMessageRole =
 export interface RemoteSession {
   /** Explicit host project membership; older hosts fall back to workingDir. */
   projectDir?: string | null;
-  tags?: import('@cindy/maker-shared').TaskTag[];
+  tags?: import('@umeda/maker-shared').TaskTag[];
   id: string;
   userId: string;
   title: string;
@@ -139,7 +139,7 @@ export interface RemoteSessionRuntimePending {
 
 export interface RemoteMessage {
   /** Local durable-push order, retained by the display cache. */
-  cacheReceipt?: import('@cindy/maker-shared/message-window').HistoryCacheReceipt;
+  cacheReceipt?: import('@umeda/maker-shared/message-window').HistoryCacheReceipt;
   id: string;
   clientId: string;
   sessionId: string;

@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
-import type { WorkManagementTransaction } from '@cindy/maker-shared/work-management';
-import { runWorkReplica } from '@cindy/maker-shared/work-replication';
-import { runWorkStore } from '@cindy/maker-shared/work-store';
+import type { WorkManagementTransaction } from '@umeda/maker-shared/work-management';
+import { runWorkReplica } from '@umeda/maker-shared/work-replication';
+import { runWorkStore } from '@umeda/maker-shared/work-store';
 
 /** Session fencing belongs to the execution host; shared business storage has no Agent runtime. */
 export function runWorkManagementTransaction(db: Database.Database, input: WorkManagementTransaction, execute = runWorkStore, replicate = runWorkReplica): Record<string, unknown> {

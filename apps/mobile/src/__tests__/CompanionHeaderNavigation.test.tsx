@@ -6,7 +6,7 @@ import { act, createElement, Fragment, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useHostManagedSession } from '@/session/hostManagedSession';
-import type { RemoteResource } from '@cindy/device-link';
+import type { RemoteResource } from '@umeda/device-link';
 
 const h = vi.hoisted(() => ({
   glance: {} as any, profile: {} as any, glanceTodos: { enabled: false } as any, unseen: false, markSeen: vi.fn(), push: vi.fn(), dismiss: vi.fn(), returnHome: vi.fn(), screenOptions: [] as Array<Record<string, unknown>>,

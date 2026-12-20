@@ -71,7 +71,7 @@ function createNoopLogger(): Logger {
 const REGISTERED_MCP_SERVERS = [
   'cindy_browser',
   'cindy_contacts',
-  'cindy_ssh',
+  'umeda_ssh',
   // 自定义 MCP 的 id 正则允许下划线, 所以可以叫出这种冒充第一方前缀的名字。
   'cindy_browser__evil',
 ];
@@ -847,7 +847,7 @@ describe('ClaudeCodeAgent canUseTool honors the host MCP approval policy', () =>
   it('keeps prompting (with session suggestions) for policy "prompt"', async () => {
     const { handle, canUseTool, seen } = await startSession(() => 'prompt');
 
-    const result = await canUseTool('mcp__cindy_ssh__call_tool', { name: 'ssh_exec' }, {
+    const result = await canUseTool('mcp__umeda_ssh__call_tool', { name: 'ssh_exec' }, {
       toolUseID: 't-ssh',
       suggestions: SESSION_SUGGESTION,
     });
@@ -963,7 +963,7 @@ describe('MCP server attribution cannot be spoofed by tool-name prefixes', () =>
       { mcpServerNames: ['cindy_browser'] },
     );
 
-    await canUseTool('mcp__cindy_slack__slack_call_tool', {}, { toolUseID: 't-unregistered' });
+    await canUseTool('mcp__umeda_slack__slack_call_tool', {}, { toolUseID: 't-unregistered' });
 
     expect(contexts).toHaveLength(0);
     expect(permissionRequests(seen)).toHaveLength(1);
@@ -1001,7 +1001,7 @@ describe('prompt-each-time never turns into a persisted grant', () => {
       }),
     });
 
-    const result = await canUseTool('mcp__cindy_ssh__call_tool', { name: 'ssh_exec' }, {
+    const result = await canUseTool('mcp__umeda_ssh__call_tool', { name: 'ssh_exec' }, {
       toolUseID: 't-grant-ok',
     });
 
@@ -1045,7 +1045,7 @@ describe('prompt-each-time never turns into a persisted grant', () => {
       decide: () => undefined,
     });
 
-    const pending = canUseTool('mcp__cindy_ssh__call_tool', { name: 'ssh_exec' }, {
+    const pending = canUseTool('mcp__umeda_ssh__call_tool', { name: 'ssh_exec' }, {
       toolUseID: 't-pending-ok',
     });
     await new Promise((resolve) => setImmediate(resolve));
@@ -1474,11 +1474,11 @@ describe('remote sessions share the same permission semantics', () => {
         });
         const deny = (): InteractionDecision => ({ kind: 'permission', behavior: scenario === 'confirmed' ? 'allow' : 'deny' });
         const session = transport === 'local'
-        ? await startSession(() => 'auto-approve', { permissionMode, mcpServerNames: ['cindy_scheduler'], reviewAutoPermissionAction: review, decide: deny })
-        : await startRemoteSession(() => 'auto-approve', { permissionMode, mcpServerNames: ['cindy_scheduler'], reviewAutoPermissionAction: review, attachResolver: deny });
+        ? await startSession(() => 'auto-approve', { permissionMode, mcpServerNames: ['umeda_scheduler'], reviewAutoPermissionAction: review, decide: deny })
+        : await startRemoteSession(() => 'auto-approve', { permissionMode, mcpServerNames: ['umeda_scheduler'], reviewAutoPermissionAction: review, attachResolver: deny });
         try {
           await session.handle.send({ type: 'user', content: 'Run this evaluation; do not create schedules.' });
-          const toolName = 'mcp__cindy_scheduler__call_tool';
+          const toolName = 'mcp__umeda_scheduler__call_tool';
           const input = { name: 'schedule_create', args: { prompt: 'outside task scope' } };
           const result = 'canUseTool' in session
             ? await session.canUseTool(toolName, input, { toolUseID: 'delegated-mcp' })
@@ -1820,8 +1820,8 @@ describe('remote sessions share the same permission semantics', () => {
           'This downstream source was not explicitly selected. Use Cindy capability xd-feishu.',
       },
       {
-        toolNamePrefix: 'mcp__cindy_helper__ask_user_question_async',
-        sourceServerId: 'cindy_helper',
+        toolNamePrefix: 'mcp__umeda_helper__ask_user_question_async',
+        sourceServerId: 'umeda_helper',
         invocation: 'root-only',
         denialMessage:
           'NATIVE_SUBAGENT_USER_INPUT_NOT_ALLOWED: report the question to the parent agent, which can decide whether to ask the user.',
@@ -1834,8 +1834,8 @@ describe('remote sessions share the same permission semantics', () => {
           'NATIVE_SUBAGENT_USER_INPUT_NOT_ALLOWED: report the question to the parent agent, which can decide whether to ask the user.',
       },
       {
-        toolNamePrefix: 'mcp__cindy_helper__ask_owner',
-        sourceServerId: 'cindy_helper',
+        toolNamePrefix: 'mcp__umeda_helper__ask_owner',
+        sourceServerId: 'umeda_helper',
         invocation: 'root-only',
         denialMessage:
           'NATIVE_SUBAGENT_USER_INPUT_NOT_ALLOWED: report the question to the parent agent, which can decide whether to ask the user.',
@@ -1951,7 +1951,7 @@ describe('remote sessions share the same permission semantics', () => {
 
     expect(remote.remoteStartParams?.toolGuards).toHaveLength(4);
     expect(remote.remoteStartParams?.toolGuards).toContainEqual(expect.objectContaining({
-      toolNamePrefix: 'mcp__cindy_helper__ask_owner', invocation: 'root-only',
+      toolNamePrefix: 'mcp__umeda_helper__ask_owner', invocation: 'root-only',
     }));
     await expect(
       remote.onApprovalRequest({
@@ -2036,7 +2036,7 @@ describe('remote sessions share the same permission semantics', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(failed.remoteStartParams?.toolGuards).toHaveLength(4);
     expect(failed.remoteStartParams?.toolGuards).toContainEqual(expect.objectContaining({
-      toolNamePrefix: 'mcp__cindy_helper__ask_owner', invocation: 'root-only',
+      toolNamePrefix: 'mcp__umeda_helper__ask_owner', invocation: 'root-only',
     }));
     await expect(
       failed.onApprovalRequest({

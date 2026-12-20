@@ -58,7 +58,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     };
     const deps = {
       listMcpServers: vi.fn(async () => [
-        { name: 'cindy_feishu_bot', source: 'builtin' as const, available: true },
+        { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
         { name: 'cindy_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
@@ -72,7 +72,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
       vendorOptions: { feishuChatId: 'g/oc_chat', source: 'feishu' },
     } as unknown as MakerSessionCreateOpts;
     const laneSnapshot = await hydrateBotProfileRuntime(lane, deps, { persistSnapshot: false });
-    expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_feishu_bot');
+    expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_feishu_bot');
     expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
     expect(lane.botRuntimeProfile?.toolsetPolicy.configured).toEqual(['feishu_bot']);
     expect(laneSnapshot?.disabledToolsets).toEqual(['browser']);
@@ -81,7 +81,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     seed('canonical', null, narrow);
     const main = { id: 'main', agentKind: 'claude-code', workingDir: '/bots/bot/workspace', model: 'm' } as MakerSessionCreateOpts;
     const mainSnapshot = await hydrateBotProfileRuntime(main, deps, { persistSnapshot: false });
-    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_feishu_bot');
+    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_feishu_bot');
     expect(mainSnapshot?.disabledToolsets).toEqual(expect.arrayContaining(['feishu_bot', 'browser']));
   });
 
@@ -93,7 +93,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     const deps = {
       listMcpServers: vi.fn(async () => [
         { name: 'cindy_telegram_bot', source: 'builtin' as const, available: true },
-        { name: 'cindy_feishu_bot', source: 'builtin' as const, available: true },
+        { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
         { name: 'cindy_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
@@ -109,7 +109,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     await hydrateBotProfileRuntime(lane, deps, { persistSnapshot: false });
     expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_telegram_bot');
     // Only the lane's own channel tool is force-mounted; the Feishu one stays an explicit choice.
-    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_feishu_bot');
+    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_feishu_bot');
     expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
 
     // The canonical chat of a Bot without any bound IM bot does not get it either.
@@ -128,7 +128,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     const deps = {
       listMcpServers: vi.fn(async () => [
         { name: 'cindy_telegram_bot', source: 'builtin' as const, available: true },
-        { name: 'cindy_feishu_bot', source: 'builtin' as const, available: true },
+        { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
         { name: 'cindy_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
@@ -146,7 +146,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     expect(deps.listBotImChannels).toHaveBeenCalledWith({ botId: 'bot' });
     expect(main.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_telegram_bot');
     // Only the channels this Bot actually bound; Feishu stays an explicit choice here.
-    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_feishu_bot');
+    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_feishu_bot');
     expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
     expect(snapshot?.disabledToolsets).toEqual(expect.arrayContaining(['feishu_bot', 'browser']));
     // The marker is what the per-harness MCP gates read; other vendor options survive.
@@ -157,7 +157,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     seed('canonical', null, narrow);
     const feishuMain = { id: 'main', agentKind: 'claude-code', workingDir: '/bots/bot/workspace', model: 'm' } as MakerSessionCreateOpts;
     const feishuSnapshot = await hydrateBotProfileRuntime(feishuMain, deps, { persistSnapshot: false });
-    expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_feishu_bot');
+    expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_feishu_bot');
     expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_telegram_bot');
     expect(feishuMain.botRuntimeProfile?.toolsetPolicy.configured).toEqual(['feishu_bot']);
     expect(feishuSnapshot?.disabledToolsets).toEqual(['browser']);

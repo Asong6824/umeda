@@ -53,8 +53,8 @@ import {
   isDeviceLinkInvoke,
 } from '../device-link/invoke-context';
 import * as subscriptions from '../device-link/subscriptions';
-import { createDesktopOnlyConfirmationRequestId } from '../cindy-brain/desktopOnlyConfirmationProjection';
-import { PLUGIN_OAUTH_CHANNEL } from '@cindy/device-link';
+import { createDesktopOnlyConfirmationRequestId } from '../umeda-brain/desktopOnlyConfirmationProjection';
+import { PLUGIN_OAUTH_CHANNEL } from '@umeda/device-link';
 import { initializePluginOauthHost, invalidatePluginOauth, publishedPluginOauthIdentity } from '../plugin-oauth/runtime';
 import { OauthBox } from '../plugin-oauth/box';
 import { testOauthSigningKey } from '../plugin-oauth/__tests__/fixtures';
@@ -527,8 +527,8 @@ import {
   PROVIDER_GROUP_REMOTE_CHANNEL,
   SESSION_ACTIVITY_CHANNEL,
   type Envelope,
-} from '@cindy/device-link';
-import { DEVICE_LINK_RECONCILIATION_PROBE_MARKER } from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/device-link';
+import { DEVICE_LINK_RECONCILIATION_PROBE_MARKER } from '@umeda/maker-shared/device-link-contract';
 import { MAKER_PUSH } from '../maker-ipc/channels';
 import { createGroupContinuityExecutor } from '../provider-group/continuityExecutor';
 import { deviceAccessGeneration, isControllerAccessAllowed, remoteControlAccessGeneration,

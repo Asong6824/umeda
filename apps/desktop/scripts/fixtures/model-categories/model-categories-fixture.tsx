@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BUNDLED_CATALOG, type ProviderView } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, type ProviderView } from '@umeda/model-providers';
 import { mountPage, subscription } from '../../ui-page/harness';
 import { UnifiedModelList } from '../../../src/renderer/components/settings/UnifiedModelList';
 

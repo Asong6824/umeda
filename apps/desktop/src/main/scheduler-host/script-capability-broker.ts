@@ -2,8 +2,8 @@ import { readGithub } from '../git-context/githubReadRuntime';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 
-import type { Schedule, ScriptCapability } from '@cindy/maker-scheduler';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@cindy/maker-core';
+import type { Schedule, ScriptCapability } from '@umeda/maker-scheduler';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@umeda/maker-core';
 
 import type { GhostToolCallResult } from '../../shared/ghost.js';
 import { hasDeliveryNamespace, installedGhostStoragePart } from '../../shared/pluginIdentity.js';
@@ -11,8 +11,8 @@ import {
   findTrustedXdGhostForScript,
   getGhostCardService,
   getGhostPipeDispatcher,
-} from '../cindy-brain/index.js';
-import { validateFsRelPath } from '../cindy-brain/fsSlot.js';
+} from '../umeda-brain/index.js';
+import { validateFsRelPath } from '../umeda-brain/fsSlot.js';
 import { tryGetOrcaCollabService } from '../maker-ipc/register.js';
 import { getSessionRowSnapshotStrict, restoreArchivedSessionForSend } from '../localDb/ipc/sessions';
 import { assertReviewSessionExternalInputAllowed } from '../reviewer/reviewSessionInputPolicy';

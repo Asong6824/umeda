@@ -5,8 +5,8 @@ import {
   type InputHandoffHolder,
   type InputHandoffPicture,
   type InputHandoffSnapshot,
-} from '@cindy/device-link';
-import { INPUT_HANDOFF_ENDED_PREFIX } from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/device-link';
+import { INPUT_HANDOFF_ENDED_PREFIX } from '@umeda/maker-shared/synthetic-trigger';
 import { MAKER_PUSH } from '../maker-ipc/channels.js';
 import {
   InputHandoffSession,

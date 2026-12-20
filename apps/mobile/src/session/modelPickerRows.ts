@@ -6,13 +6,13 @@
  * (mobile i18n 化后由 models.json catalog 供文案,在使用点求值 i18n.t)。组件只做渲染,
  * 这里可 node 单测。
  */
-import { isCodexGatewayWireModel } from '@cindy/model-providers/classification';
-import { isCustomRoutedProvider } from '@cindy/model-providers/provider-identity';
-import { getModel, modelSupportsFastMode, type ProviderView } from '@cindy/model-providers/registry';
-import type { SectionModel } from '@cindy/model-providers/sections';
-import type { AgentKind } from '@cindy/model-providers/types';
+import { isCodexGatewayWireModel } from '@umeda/model-providers/classification';
+import { isCustomRoutedProvider } from '@umeda/model-providers/provider-identity';
+import { getModel, modelSupportsFastMode, type ProviderView } from '@umeda/model-providers/registry';
+import type { SectionModel } from '@umeda/model-providers/sections';
+import type { AgentKind } from '@umeda/model-providers/types';
 
-import { MOBILE_EFFORT_LABELS } from '@cindy/maker-shared/agent-capabilities';
+import { MOBILE_EFFORT_LABELS } from '@umeda/maker-shared/agent-capabilities';
 
 import { i18n } from '@/i18n';
 

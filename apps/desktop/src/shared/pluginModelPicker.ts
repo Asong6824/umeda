@@ -1,9 +1,9 @@
-import type { PluginModelPickerRequest, PluginModelSelection } from '@cindy/device-link';
+import type { PluginModelPickerRequest, PluginModelSelection } from '@umeda/device-link';
 export type PluginModelPickerRoute = PluginModelSelection;
 export {
   isPluginModelSelection as isPluginModelPickerRoute,
   type PluginModelPickerRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 export interface PluginModelPickerOptions {
   allowRemote?: boolean;

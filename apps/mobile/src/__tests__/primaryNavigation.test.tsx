@@ -7,7 +7,7 @@
 import { act, createElement as el, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { WorkItem } from '@cindy/maker-shared/work-management';
+import type { WorkItem } from '@umeda/maker-shared/work-management';
 import type { WindowGeometry } from '@/platform/windowGeometry';
 
 const h = vi.hoisted(() => ({

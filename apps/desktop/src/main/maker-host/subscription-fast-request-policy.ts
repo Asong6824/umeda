@@ -1,8 +1,8 @@
-import type { RoutingDecision, RequestTransformCtx } from '@cindy/anthropic-compat-proxy';
+import type { RoutingDecision, RequestTransformCtx } from '@umeda/anthropic-compat-proxy';
 import { promisify } from 'node:util';
 import { brotliDecompress, gunzip, zstdDecompress } from 'node:zlib';
-import { standardSpeedRequest } from '@cindy/maker-core';
-import { supportsSubscriptionFastPolicy } from '@cindy/model-providers';
+import { standardSpeedRequest } from '@umeda/maker-core';
+import { supportsSubscriptionFastPolicy } from '@umeda/model-providers';
 import { getActiveCatalog } from './active-catalog.js';
 import { createSubscriptionFastPolicy } from './subscription-fast-policy.js';
 

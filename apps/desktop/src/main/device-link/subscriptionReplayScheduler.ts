@@ -1,4 +1,4 @@
-import { DeviceLinkError, PeerRecoveryScheduler } from '@cindy/device-link';
+import { DeviceLinkError, PeerRecoveryScheduler } from '@umeda/device-link';
 
 const PERMANENT_SUBSCRIPTION_REPLAY_CODES: ReadonlySet<string> = new Set([
   'VERSION_MISMATCH',

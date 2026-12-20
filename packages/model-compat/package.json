@@ -1,5 +1,5 @@
 {
-  "name": "@cindy/model-compat",
+  "name": "@umeda/model-compat",
   "version": "0.0.0",
   "private": true,
   "description": "Provider protocol compatibility with pinned OpenCodex modules and Cindy route policies.",

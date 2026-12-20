@@ -1,5 +1,5 @@
-import type { Schedule } from '@cindy/maker-scheduler';
-import { parseScheduleDeadline } from '@cindy/maker-shared/schedule-form';
+import type { Schedule } from '@umeda/maker-scheduler';
+import { parseScheduleDeadline } from '@umeda/maker-shared/schedule-form';
 
 import { buildPreRunHook, scheduleAgentKindForForm } from './scheduleFormLogic';
 import type { ScheduleFormState } from '../hooks/useScheduleForm';

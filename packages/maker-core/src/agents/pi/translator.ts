@@ -1,5 +1,5 @@
-import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
-import { nativeToolMediaFields } from '@cindy/maker-shared/tool-process-media';
+import { parseOutputLimitDetails, type OutputLimitDetails } from '@umeda/maker-shared';
+import { nativeToolMediaFields } from '@umeda/maker-shared/tool-process-media';
 /**
  * pi RPC 事件 → AgentEvent 翻译层。
  *
@@ -18,19 +18,19 @@ import { nativeToolMediaFields } from '@cindy/maker-shared/tool-process-media';
  */
 
 import { randomUUID } from 'node:crypto';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
 import type { StartSessionOptions } from '../base-agent.js';
 import type { Logger } from '../../interfaces/logger.js';
-import { PI_SUBAGENT_TOOL_NAME, subagentSpawnResultIndicatesRunning } from '@cindy/maker-shared/agent-task';
+import { PI_SUBAGENT_TOOL_NAME, subagentSpawnResultIndicatesRunning } from '@umeda/maker-shared/agent-task';
 import {
   extractNonSecretErrorSignals,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import {
   holdStandaloneStopTokenDelta,
   stripInternalWebCitations,
   type StandaloneStopTokenHold,
-} from '@cindy/maker-shared/internal-citation';
+} from '@umeda/maker-shared/internal-citation';
 import type { AgentEvent, AgentTaskUpdateEventData, UsageSnapshot } from '../../types/index.js';
 import type { AsyncQueue } from '../shared/async-queue.js';
 import { attachLiveGeneration } from '../shared/live-generation-snapshot.js';

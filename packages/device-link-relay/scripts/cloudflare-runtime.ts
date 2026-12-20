@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import type { RelayInitialization } from '@cindy/device-link';
+import type { RelayInitialization } from '@umeda/device-link';
 
 export async function startCloudflareRelay(init?: RelayInitialization, proof?: string, open = false) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'umeda-workerd-'));

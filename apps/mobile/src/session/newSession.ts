@@ -1,14 +1,14 @@
 import { deviceDisplayName } from '@/device-link/deviceName';
-import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
+import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
 import { modelNeedsReselection } from './modelReselection';
-import { stripTrailingPathSeparators } from '@cindy/maker-shared/path-text';
-import { collapseWorktreeDirForGrouping, sessionProjectDirectory } from '@cindy/maker-shared/worktree-paths';
-import { normalizeProjectOrderPath } from '@cindy/maker-shared/project-order-sync';
-import { resolveProjectAliasForSessions, type ProjectAliasDisplayIndex } from '@cindy/maker-shared/project-alias-sync';
+import { stripTrailingPathSeparators } from '@umeda/maker-shared/path-text';
+import { collapseWorktreeDirForGrouping, sessionProjectDirectory } from '@umeda/maker-shared/worktree-paths';
+import { normalizeProjectOrderPath } from '@umeda/maker-shared/project-order-sync';
+import { resolveProjectAliasForSessions, type ProjectAliasDisplayIndex } from '@umeda/maker-shared/project-alias-sync';
 import {
   DEFAULT_DRAFT_SESSION_TITLE,
   deriveOptimisticSessionTitle,
-} from '@cindy/maker-shared/session-title';
+} from '@umeda/maker-shared/session-title';
 import { i18n } from '@/i18n';
 import type {
   CreateSessionOptions,
@@ -17,8 +17,8 @@ import type {
 } from '@/device-link/mobileMakerTransport';
 import type { DeviceProvidersPayload } from '@/device-link/deviceProvidersCache';
 import type { MobileModelOption } from './agentCapabilities';
-import { isCindyAutoModelId } from '@cindy/model-providers/provider-identity';
-import { effectiveSourceIdForModel, movedCindyAutoSourceId, type ProviderView } from '@cindy/model-providers/registry';
+import { isCindyAutoModelId } from '@umeda/model-providers/provider-identity';
+import { effectiveSourceIdForModel, movedCindyAutoSourceId, type ProviderView } from '@umeda/model-providers/registry';
 import { reconcileEffortForModel, type ProviderModelRow } from './providerModelSections';
 import type { RemoteSession } from './types';
 

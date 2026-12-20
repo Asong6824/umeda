@@ -1,7 +1,7 @@
-import { WORK_CHANGE_NOTICE, WORK_LINKS_FEATURE, WORK_SYNC_FEATURE, WORK_TRASH_FEATURE } from '@cindy/maker-shared/work-replication';
+import { WORK_CHANGE_NOTICE, WORK_LINKS_FEATURE, WORK_SYNC_FEATURE, WORK_TRASH_FEATURE } from '@umeda/maker-shared/work-replication';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { PROTOCOL_VERSION } from '@cindy/device-link-protocol';
+import { PROTOCOL_VERSION } from '@umeda/device-link-protocol';
 import { DEFAULT_HUB_LIMITS, Hub, type HubDevice } from '../src/hub';
 import { DEVICE_ID_PATTERN, normalizeName } from '../src/stateModel';
 import { RelayError } from '../src/errors';
@@ -11,8 +11,8 @@ import { DurableSocket } from './socket';
 import { readJson } from './requestJson';
 import { DurableCommands } from './commands';
 import { CloudVault, type VaultBucket } from './vault';
-import { VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE, VAULT_CHUNKED_FEATURE, VAULT_CHANGE_NOTICE, VAULT_SYNC_PATH } from '@cindy/device-link';
-import { UMEDA_COMMAND_FEATURE, UMEDA_COMMAND_NOTICE, UMEDA_COMMAND_PATH, type UmedaCommandSettlement } from '@cindy/device-link';
+import { VAULT_SYNC_FEATURE, VAULT_INDEX_FEATURE, VAULT_BATCH_FEATURE, VAULT_NOTIFY_FEATURE, VAULT_LIBRARY_FEATURE, VAULT_USAGE_FEATURE, VAULT_PURGE_FEATURE, VAULT_CHUNKED_FEATURE, VAULT_CHANGE_NOTICE, VAULT_SYNC_PATH } from '@umeda/device-link';
+import { UMEDA_COMMAND_FEATURE, UMEDA_COMMAND_NOTICE, UMEDA_COMMAND_PATH, type UmedaCommandSettlement } from '@umeda/device-link';
 import type { EdgeSocket, ObjectContext } from './runtime';
 
 const P = '/api/device-link';

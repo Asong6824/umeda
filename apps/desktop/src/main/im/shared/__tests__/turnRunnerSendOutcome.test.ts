@@ -10,7 +10,7 @@ import {
   Session,
   MAIN_OWNED_SEND_CONTEXT,
   TurnPermissionPolicyUnsupportedError,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   AgentSessionHandle,
   BaseAgent,
@@ -22,8 +22,8 @@ import type {
   MakerEvent,
   SessionSendResult,
   TurnPermissionPolicy,
-} from '@cindy/maker-core';
-import type { ChannelIM } from '@cindy/im';
+} from '@umeda/maker-core';
+import type { ChannelIM } from '@umeda/im';
 import { setMainLocale } from '../../../i18n';
 import { createTelegramGuestTurnPermissionPolicy } from '../../telegram/permissionPolicy';
 import { createDingTalkTurnPermissionPolicy } from '../../dingtalk/permissionPolicy';

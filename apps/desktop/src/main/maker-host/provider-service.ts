@@ -13,7 +13,7 @@
  */
 
 import { createLogger } from '../logger.js';
-import { mediaErrorForLog } from '../cindy-media/mediaRequestLog.js';
+import { mediaErrorForLog } from '../umeda-media/mediaRequestLog.js';
 
 import {
   buildRegistry,
@@ -26,7 +26,7 @@ import {
   type Provider,
   isCustomRoutedProvider,
   type AgentKind,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 const log = createLogger('provider-service');
 

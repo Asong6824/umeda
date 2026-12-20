@@ -30,7 +30,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 import { createLogger } from '../logger.js';
 import {

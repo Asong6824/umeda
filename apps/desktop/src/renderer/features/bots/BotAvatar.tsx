@@ -1,4 +1,4 @@
-import { TEAMMATE_AVATAR } from '@cindy/maker-shared/teammate-status';
+import { TEAMMATE_AVATAR } from '@umeda/maker-shared/teammate-status';
 /**
  * BotAvatar — the single Bot identity mark used by every Bot surface.
  *

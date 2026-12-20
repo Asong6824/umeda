@@ -7,7 +7,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { resolveUpdateChannel, type UpdateChannel } from '@cindy/maker-shared/update-channel';
+import { resolveUpdateChannel, type UpdateChannel } from '@umeda/maker-shared/update-channel';
 
 import { isBetaChannel } from './betaChannelStore';
 

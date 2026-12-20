@@ -5,13 +5,13 @@ import { groupMaskVisualFixture } from './groupMaskVisualFixture';
 import { groupSettingsVisualFixture } from './groupSettingsVisualFixture';
 import { groupMentionVisualFixture } from './groupMentionVisualFixture';
 import { sessionImportVisualFixture } from './sessionImportVisualFixture';
-import { SHARED_REMOTE_CONTROL_FIXTURE } from '@cindy/maker-shared/fixtures';
-import { buildUiMockRows, UI_MOCK_PI_CONTEXT_USAGE, UI_MOCK_SHOWCASE_PROJECTS, type UiMockSessionRow } from '@cindy/maker-shared/ui-mock';
-import { projectHistoryView } from '@cindy/maker-shared/message-window';
-import { TASK_TAG_COLORS, type TaskTagRequest, type TaskTagResult } from '@cindy/maker-shared';
-import { BOT_GROUP_CHAT_PRIMITIVE, BOT_GROUP_REMOTE_COLLECTION_ID, BOT_GROUP_REMOTE_RESOURCE_KIND } from '@cindy/maker-shared/botGroupChat';
+import { SHARED_REMOTE_CONTROL_FIXTURE } from '@umeda/maker-shared/fixtures';
+import { buildUiMockRows, UI_MOCK_PI_CONTEXT_USAGE, UI_MOCK_SHOWCASE_PROJECTS, type UiMockSessionRow } from '@umeda/maker-shared/ui-mock';
+import { projectHistoryView } from '@umeda/maker-shared/message-window';
+import { TASK_TAG_COLORS, type TaskTagRequest, type TaskTagResult } from '@umeda/maker-shared';
+import { BOT_GROUP_CHAT_PRIMITIVE, BOT_GROUP_REMOTE_COLLECTION_ID, BOT_GROUP_REMOTE_RESOURCE_KIND } from '@umeda/maker-shared/botGroupChat';
 import { ApiError, type ApiFetchOptions } from '@/api/client';
-import type { DeviceView, LinkAcceptPayload } from '@cindy/device-link';
+import type { DeviceView, LinkAcceptPayload } from '@umeda/device-link';
 import type { MobileUser } from '@/auth/AuthContext';
 import { setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { MOBILE_VISUAL_MOCK_REALDATA_URL } from '@/config/env';
@@ -646,7 +646,7 @@ function visualMockSessions(statusFilter?: string): RemoteSession[] {
   return sessions;
 }
 
-/** Shared UI mock catalog (`@cindy/maker-shared/ui-mock`), shown as tasks on the mock Mac. */
+/** Shared UI mock catalog (`@umeda/maker-shared/ui-mock`), shown as tasks on the mock Mac. */
 function catalogSession(row: UiMockSessionRow): RemoteSession {
   const iso = (ms: number) => new Date(ms).toISOString();
   return {

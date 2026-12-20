@@ -9,7 +9,7 @@ import {
   type InputHandoffPicture,
   type InputHandoffSnapshot,
   type InputHandoffSubmission,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useAuth } from "@/auth/AuthContext";
 import {
   getMobileAuthOwner,

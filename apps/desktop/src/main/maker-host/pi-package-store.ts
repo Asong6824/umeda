@@ -20,7 +20,7 @@ import type {
   PiNativeManagementCommand,
   PiManagedCommandFailure,
   PiNativePackageEntry,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { app } from 'electron';
 import matter from 'gray-matter';
 

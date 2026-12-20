@@ -8,11 +8,11 @@ import * as ExpoCrypto from "expo-crypto";
 import {
   agentDeviceFavoriteSource,
   parseAgentDeviceFavoriteSource,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useTranslation } from "react-i18next";
 import type { MobileProviderMarkProps } from "./MobileProviderMark";
-import type { AgentKind } from "@cindy/model-providers/types";
-import { resolveStoredModelEntry, type UnifiedModelEntry } from "@cindy/model-providers";
+import type { AgentKind } from "@umeda/model-providers/types";
+import { resolveStoredModelEntry, type UnifiedModelEntry } from "@umeda/model-providers";
 import type { MobileAgentCapabilities } from "./agentCapabilities";
 import type { ModelPickerSheetProps } from "./ModelPickerSheet";
 import { buildMobileModelSections } from "./providerModelSections";

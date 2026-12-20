@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isProviderDisabled } from '@cindy/model-providers';
+import { isProviderDisabled } from '@umeda/model-providers';
 
 import type { ModelAccessCredentialSource } from '../../shared/modelAccess.js';
 import { getAppCapabilities } from '../appCapabilities.js';

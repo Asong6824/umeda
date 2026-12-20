@@ -34,7 +34,7 @@ describe('collectGeneratedFiles', () => {
       [
         {
           role: 'tool_use',
-          toolName: 'mcp__cindy_docs__make_pptx',
+          toolName: 'mcp__umeda_docs__make_pptx',
           toolUseId: 'ppt-1',
           toolInput: {
             outPath: 'documents/roadmap.pptx',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CapabilityRoutingPolicy } from '@cindy/maker-core';
+import type { CapabilityRoutingPolicy } from '@umeda/maker-core';
 
 import { buildDesktopCapabilityRoutingPolicy } from '../capability-routing.js';
 

@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import type { VaultSummary } from '@cindy/device-link';
-import { isVaultPath } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
+import { isVaultPath } from '@umeda/device-link';
 import { displayTitle, parseMetadata, splitMarkdown } from '../documents';
 import { isSystemPath } from '../library/paths';
 import { inboxEntry } from '../library/webClip';

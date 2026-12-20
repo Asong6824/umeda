@@ -12,8 +12,8 @@ import {
   type DeviceView,
   type LinkAcceptPayload,
   type PresenceSnapshot,
-} from '@cindy/device-link';
-import { isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
+} from '@umeda/device-link';
+import { isHistoryViewUnavailable } from '@umeda/maker-shared/message-window';
 import { DeviceLinkProvider, useDeviceLink, type DeviceLinkContextValue } from '../device-link/DeviceLinkContext';
 // Platform process lifecycle is covered in fileWebViewTermination.test.tsx.
 const directTransport = vi.hoisted(() => ({ enabled: false, owner: '' }));
@@ -71,8 +71,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
 vi.mock('@/device-link/rnWebSocket', () => ({ createRnWebSocket: vi.fn() }));
 vi.mock('@/debug/mobileDebugLog', () => ({ mobileDebugLog: vi.fn() }));
 vi.mock('@/debug/visualMock', () => ({ prepareVisualMockDeviceLinkContext: vi.fn() }));
-vi.mock('@cindy/maker-shared/device-responsiveness', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cindy/maker-shared/device-responsiveness')>();
+vi.mock('@umeda/maker-shared/device-responsiveness', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@umeda/maker-shared/device-responsiveness')>();
   return { ...actual, createDeviceResponsivenessBreaker: (options: Parameters<typeof actual.createDeviceResponsivenessBreaker>[0]) =>
     actual.createDeviceResponsivenessBreaker({ ...options, now: () => Date.now() }) };
 });
@@ -130,8 +130,8 @@ const transport = vi.hoisted(() => {
   }
   return { Client, clients: [] as Client[] };
 });
-vi.mock('@cindy/device-link', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@cindy/device-link')>(),
+vi.mock('@umeda/device-link', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@umeda/device-link')>(),
   RoutedDeviceLinkClient: class extends transport.Client {
     constructor() { super(); transport.clients.push(this); }
   },

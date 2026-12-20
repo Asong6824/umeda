@@ -1,4 +1,4 @@
-import type { StartSkillLearningParams } from '@cindy/mcps';
+import type { StartSkillLearningParams } from '@umeda/mcps';
 import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 
 import { visibleMessageTextForConversationSearch } from '../localDb/conversationSearch.pure.js';

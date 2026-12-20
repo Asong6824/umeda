@@ -45,7 +45,7 @@ vi.mock('electron', () => ({
     }),
   },
 }));
-vi.mock('@cindy/maker-core/pi-subagent-runs', () => ({
+vi.mock('@umeda/maker-core/pi-subagent-runs', () => ({
   isPiSubagentTerminal: (state: string) => ['completed', 'failed', 'stopped'].includes(state),
   listPiSubagentRunDiagnostics: h.listPiSubagentRunDiagnostics,
   listPiSubagentRuns: h.listPiSubagentRuns,
@@ -77,7 +77,7 @@ vi.mock('../../subagentRuns.js', () => ({
   persistSubagentTaskUpdate: h.persistSubagentTaskUpdate,
 }));
 
-import { SUBAGENT_RUNS_CHANGED_CHANNEL, type SubagentRunDetailResponse } from '@cindy/maker-shared/subagent-workspace';
+import { SUBAGENT_RUNS_CHANGED_CHANNEL, type SubagentRunDetailResponse } from '@umeda/maker-shared/subagent-workspace';
 import {
   __resetSubagentReconcileFingerprintsForTests,
   broadcastSubagentRunsChanged,

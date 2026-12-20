@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AsrSegment, AudioGate, AudioGateEmit } from '@cindy/voice-input-core';
-import { BUNDLED_CATALOG, buildUserProvider } from '@cindy/model-providers';
+import type { AsrSegment, AudioGate, AudioGateEmit } from '@umeda/voice-input-core';
+import { BUNDLED_CATALOG, buildUserProvider } from '@umeda/model-providers';
 import { speechModels, resolveSpeechConnection, type SpeechCatalogDeps } from '../models.js';
 import { VoiceConversationService } from '../service.js';
 import type { SpeechConnection } from '../speech.js';

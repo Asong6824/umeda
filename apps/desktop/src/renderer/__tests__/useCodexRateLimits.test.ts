@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 import {
   readCodexRateLimitsSafely,
   useCodexRateLimits,

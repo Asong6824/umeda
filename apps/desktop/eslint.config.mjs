@@ -20,8 +20,8 @@ export default tseslint.config(
       'src/main/mcp-integrations/forgeIconConversionHost.ts',
       'src/main/reviewer/reviewPdfProcess.ts',
       'src/main/skillhub/customizationScanHost.ts',
-      'src/main/cindy-brain/nodeRuntimeBroker.ts',
-      'src/main/cindy-brain/piSubagentRunnerHost.ts',
+      'src/main/umeda-brain/nodeRuntimeBroker.ts',
+      'src/main/umeda-brain/piSubagentRunnerHost.ts',
       'src/main/__spike__/**/*.{ts,tsx}',
     ],
     rules: {

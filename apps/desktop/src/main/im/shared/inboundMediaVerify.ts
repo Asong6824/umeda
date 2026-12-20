@@ -1,5 +1,5 @@
-import { sniffMediaMime } from '../../cindy-media/sniffMediaMime';
-import { UnsupportedInboundMediaError } from '@cindy/im';
+import { sniffMediaMime } from '../../umeda-media/sniffMediaMime';
+import { UnsupportedInboundMediaError } from '@umeda/im';
 
 /**
  * IM 入站媒体入仓前按真实字节核验类型: 渠道给的 MIME / 扩展名只是线索(平台常给

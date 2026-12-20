@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { Session, type AgentEvent, type AgentSessionHandle } from '@cindy/maker-core';
+import { Session, type AgentEvent, type AgentSessionHandle } from '@umeda/maker-core';
 import {
   bindSilentStopContinuationGeneration,
   type SilentStopContinuationBindingDeps,

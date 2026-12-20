@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WorkSyncStatus, WorkConflict } from '@cindy/maker-shared/work-replication';
+import type { WorkSyncStatus, WorkConflict } from '@umeda/maker-shared/work-replication';
 import { Button } from '@/components/ui/button';
 import { useWorkOwner } from './client';
 import { WorkMarkdown } from './WorkMarkdown';

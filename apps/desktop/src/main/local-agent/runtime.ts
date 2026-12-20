@@ -11,7 +11,7 @@ import {
   type StartSessionOptions,
   type UserContentBlock,
   type UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { LocalAgentError, type LocalAgentOpen, type LocalAgentRuntime } from './server.js';
 import { LOCAL_AGENT_ROUTE } from './catalog.js';
 import { localAgentResumeId, readLocalAgentResumeId, type LocalAgentExecutionRoute, type LocalAgentRouteResolver } from './groupRoute.js';
@@ -21,7 +21,7 @@ import {
   registerLocalAgentVisibleRuntime,
 } from './visibleSessions.js';
 import { withSendToSessionLock } from '../maker-ipc/sendToSessionLock.js';
-import { buildMessageSourceNote } from '@cindy/maker-shared/message-source';
+import { buildMessageSourceNote } from '@umeda/maker-shared/message-source';
 
 const object = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {};

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createServer } from 'node:http';
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 import { createCompanionEnvironmentStore, type CompanionEnvironment } from '../environment.js';
 import { discoverImportSources, inspectImportSource } from '../sources.js';
 import { validateImportSelection } from '../transfer.js';

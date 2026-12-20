@@ -50,7 +50,7 @@ it.each(['ask', 'auto', 'bypassPermissions'] as const)(
       await handle.send({ type: 'user', content: 'Give a short greeting.' }, { toolsDisabled: true });
       const hooks = sdkMock.query.mock.calls.at(-1)![0].options.hooks.PreToolUse
         .flatMap((group: { hooks: Array<(...args: unknown[]) => Promise<unknown>> }) => group.hooks);
-      for (const toolName of ['Read', 'Bash', 'Write', 'AskUserQuestion', 'mcp__cindy_memory__memory_read']) {
+      for (const toolName of ['Read', 'Bash', 'Write', 'AskUserQuestion', 'mcp__umeda_memory__memory_read']) {
         const input = { hook_event_name: 'PreToolUse', tool_name: toolName, tool_input: {} };
         const results = await Promise.all(hooks.map((hook: (...args: unknown[]) => Promise<unknown>) => hook(input, 'tool-id', { signal: new AbortController().signal })));
         expect(results).toContainEqual(expect.objectContaining({ hookSpecificOutput: expect.objectContaining({ permissionDecision: 'deny' }) }));

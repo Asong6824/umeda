@@ -24,13 +24,13 @@ const workspaces = [
 		tiers: { unit: { status: "required" } },
 	},
 	{
-		name: "@cindy/maker-core",
+		name: "@umeda/maker-core",
 		cwd: "packages/maker-core",
 		status: "required",
 		tiers: { unit: { status: "required" } },
 	},
 	{
-		name: "@cindy/maker-shared",
+		name: "@umeda/maker-shared",
 		cwd: "packages/maker-shared",
 		status: "required",
 		tiers: { unit: { status: "required" } },
@@ -48,17 +48,17 @@ const packageJsonByCwd = {
 	"apps/desktop": {
 		name: "desktop",
 		dependencies: {
-			"@cindy/maker-core": "workspace:*",
+			"@umeda/maker-core": "workspace:*",
 		},
 	},
 	"packages/maker-core": {
-		name: "@cindy/maker-core",
+		name: "@umeda/maker-core",
 		dependencies: {
-			"@cindy/maker-shared": "workspace:*",
+			"@umeda/maker-shared": "workspace:*",
 		},
 	},
 	"packages/maker-shared": {
-		name: "@cindy/maker-shared",
+		name: "@umeda/maker-shared",
 		dependencies: {},
 	},
 	"packages/project-context": {
@@ -195,7 +195,7 @@ test("planRelatedUnitTests does not fan out dependents for a test-only change", 
 	assert.deepEqual(plan.runs, [
 		{
 			cwd: "packages/maker-core",
-			name: "@cindy/maker-core",
+			name: "@umeda/maker-core",
 			relatedFiles: ["packages/maker-core/src/foo.test.ts"],
 		},
 	]);

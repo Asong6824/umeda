@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES } from '@cindy/device-link';
-import type { KnowledgeRequest } from '@cindy/mcps';
-import type { LibraryService } from '@cindy/kos-workbench/library/service';
-import { InvalidCardMetadataError, stampAgentCard } from '@cindy/kos-workbench/cards/provenance';
-import { isSystemPath } from '@cindy/kos-workbench/library/paths';
+import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES } from '@umeda/device-link';
+import type { KnowledgeRequest } from '@umeda/mcps';
+import type { LibraryService } from '@umeda/kos-workbench/library/service';
+import { InvalidCardMetadataError, stampAgentCard } from '@umeda/kos-workbench/cards/provenance';
+import { isSystemPath } from '@umeda/kos-workbench/library/paths';
 
 class KnowledgeServiceError extends Error {}
 const textPath = (relative: string) => /\.(?:md|markdown|txt)$/i.test(relative);

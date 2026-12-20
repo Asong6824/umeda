@@ -6,7 +6,7 @@ import {
   SPEAKER_GATE_VAD_FRAME,
   type SpeakerEnrollmentEngine,
   type SpeakerGateEngine,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import type { SpeakerWorkerRequest, SpeakerWorkerResponse } from './speakerWorkerProtocol';
 

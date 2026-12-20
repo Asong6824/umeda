@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { BlueBubblesIM, type IMMessageEvent } from '@cindy/im';
-import type { InteractionRequest } from '@cindy/maker-core';
+import { BlueBubblesIM, type IMMessageEvent } from '@umeda/im';
+import type { InteractionRequest } from '@umeda/maker-core';
 import type { SharedPermission } from '../../../maker-ipc/sharedPermission';
 import { beginInteractionRoute, installDesktopInteractionHandler, requestHostInteraction } from '../../../maker-ipc/interactionRouter';
 import type { ImChannelAdapter } from '../../shared/types';

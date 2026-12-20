@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 
-import { PI_SUBAGENT_TOOL_NAME } from '@cindy/maker-shared/agent-task';
+import { PI_SUBAGENT_TOOL_NAME } from '@umeda/maker-shared/agent-task';
 
 import {
   CINDY_SUBAGENT_ENV,
@@ -13,9 +13,9 @@ import {
   CINDY_SUBAGENT_PARENT_PID_ENV,
   CINDY_SUBAGENT_RUNNER_CONTROL_TITLE,
   CINDY_SUBAGENT_TOOL_NAME,
-} from '../cindy-subagent-source.js';
-import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../cindy-bridge-source.js';
-import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../cindy-subagent-runner-source.js';
+} from '../umeda-subagent-source.js';
+import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../umeda-bridge-source.js';
+import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../umeda-subagent-runner-source.js';
 import { PI_SUBAGENT_PROGRESS_MARKER } from '../subagent-progress.js';
 
 /**

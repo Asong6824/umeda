@@ -26,14 +26,14 @@ import type {
   PiExtraSpawnConfig,
   PiExtraSpawnConfigContext,
   StartSessionOptions,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   LOCAL_AGENT_CLIENT,
   resolveAllowedManagedSkills,
   resolveMemoryScopeKey,
   snapshotManagedSkillGrants,
-} from '@cindy/maker-core';
-import { parseProviderSharePeer, providerShareHostPeer } from '@cindy/device-link';
+} from '@umeda/maker-core';
+import { parseProviderSharePeer, providerShareHostPeer } from '@umeda/device-link';
 import { createLogger } from '../../logger.js';
 const getReceivedShares = (..._a: unknown[]): any[] => [];
 const findReceivedShare = (..._a: unknown[]): any => null;

@@ -2,7 +2,7 @@ import {
   uniqueRenamedSessionModelId,
   type AgentKind,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 type SavedRoute = {
   model: string;

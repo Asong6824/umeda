@@ -13,7 +13,7 @@ import {
   type Catalog,
   type OAuthProviderDescriptor,
   type ProviderMediaModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import {
   voiceModelKey,
   isSpeechSpeedSupported,

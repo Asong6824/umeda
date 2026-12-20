@@ -769,7 +769,7 @@ describe('WorkGroupBlock — running latest-five preview', () => {
 });
 
 describe('WorkGroupBlock — Host-projected running lines', () => {
-  const deferred = (lines?: import('@cindy/maker-shared/message-window').HistoryWorkLine[]) => ({
+  const deferred = (lines?: import('@umeda/maker-shared/message-window').HistoryWorkLine[]) => ({
     owner: {}, key: 'work-remote', expanded: false, loading: false, failed: false,
     toggle: vi.fn(), retry: vi.fn(), setVisible: vi.fn(), ...(lines ? { lines } : {}),
   });

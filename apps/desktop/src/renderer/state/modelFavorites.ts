@@ -1,4 +1,4 @@
-import { parseModelFavoriteMutation, sameModelFavorite, type ModelFavoriteMutation } from '@cindy/device-link';
+import { parseModelFavoriteMutation, sameModelFavorite, type ModelFavoriteMutation } from '@umeda/device-link';
 /**
  * modelFavorites —— 统一模型选择器的「收藏 = 配置副本」存储(model-selector-unified
  * §1.5 / §2.3),localStorage 持久化,跨会话 / 跨重启在本机生效。

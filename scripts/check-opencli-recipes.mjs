@@ -26,10 +26,10 @@ const server = await createServer({
 });
 try {
   const { catalog, loadAdapter } = await server.ssrLoadModule(
-    "/packages/opencli-vendor/cindy/index.ts",
+    "/packages/opencli-vendor/umeda/index.ts",
   );
   const failures = [];
-  const { upstreamCatalog, excludedSites, excludedCommands } = await server.ssrLoadModule('/packages/opencli-vendor/cindy/catalog.ts');
+  const { upstreamCatalog, excludedSites, excludedCommands } = await server.ssrLoadModule('/packages/opencli-vendor/umeda/catalog.ts');
   // Verify even deliberately excluded sources: full import and product selection
   // are separate contracts, and neither may silently lose a command.
   for (const entry of upstreamCatalog) {
@@ -62,7 +62,7 @@ try {
     else if (manifestIds.has(id)) await loadAdapter(id);
   }
   const { loadRecipes, loadSiteGuides } = await server.ssrLoadModule(
-    "/packages/lizi-mcps/src/browser/recipe-loader.ts",
+    "/packages/umeda-mcps/src/browser/recipe-loader.ts",
   );
   const recipes = loadRecipes();
   const guides = loadSiteGuides();

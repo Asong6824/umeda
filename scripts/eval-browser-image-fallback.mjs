@@ -36,10 +36,10 @@ const out = await fs.mkdtemp(path.join(os.tmpdir(), 'cindy-browser-fallback-eval
 console.log(JSON.stringify({ outputDir: out, model: values.model, effort: values.effort }));
 const auth = JSON.parse(await fs.readFile(path.join(values['codex-home'], 'auth.json'), 'utf8'));
 if (!auth.tokens?.access_token || !auth.tokens?.account_id) throw new Error('Subscription credentials unavailable');
-const serverFile = 'packages/lizi-mcps/src/browser/server.ts';
-const workflowFile = 'packages/lizi-mcps/src/browser/prompts/rules/browser-workflow.md';
+const serverFile = 'packages/umeda-mcps/src/browser/server.ts';
+const workflowFile = 'packages/umeda-mcps/src/browser/prompts/rules/browser-workflow.md';
 const baseline = file => execFileSync('git', ['show', `${values['baseline-ref']}:${file}`], { cwd: root, encoding: 'utf8' });
-const variantFiles = [serverFile, workflowFile, 'packages/lizi-mcps/src/browser/experience.ts', 'packages/lizi-mcps/src/browser/recipe-loader.ts', 'packages/lizi-mcps/src/browser/tools.ts', 'packages/lizi-mcps/src/browser/recipes/api.fxtwitter.com/recipe.json', 'packages/lizi-mcps/src/browser/recipes/x.com/siteguide.json'];
+const variantFiles = [serverFile, workflowFile, 'packages/umeda-mcps/src/browser/experience.ts', 'packages/umeda-mcps/src/browser/recipe-loader.ts', 'packages/umeda-mcps/src/browser/tools.ts', 'packages/umeda-mcps/src/browser/recipes/api.fxtwitter.com/recipe.json', 'packages/umeda-mcps/src/browser/recipes/x.com/siteguide.json'];
 const baselineSources = new Map(variantFiles.map(file => [path.join(root, file), baseline(file)]));
 const candidateHashes = {};
 for (const file of variantFiles) {

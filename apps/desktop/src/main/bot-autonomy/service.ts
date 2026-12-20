@@ -7,7 +7,7 @@
  * 只由 bootstrap 引入。
  */
 import { BrowserWindow } from 'electron';
-import type { RoutineEngine } from '@cindy/maker-scheduler';
+import type { RoutineEngine } from '@umeda/maker-scheduler';
 
 import { BOT_AUTONOMY_IPC, type WatchedSession } from '../../shared/botAutonomy.js';
 import { getAgentIslandService } from '../agent-island/service.js';

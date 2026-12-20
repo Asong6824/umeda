@@ -604,7 +604,7 @@ export function relayStatusHint(status: DeviceLinkRelayStatus, lastSyncedAt: num
 }
 
 /**
- * 镜像 @cindy/device-link 的 DeviceLinkConnectionIssueKind。
+ * 镜像 @umeda/device-link 的 DeviceLinkConnectionIssueKind。
  * maker-shared 保持零运行时依赖(与 DeviceLinkRelayStatus 同款处理),两边字面量
  * 必须一致;deviceLinkContract.test.ts 校验两处字面量，避免消费端迁移后静默漂移。
  */

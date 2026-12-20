@@ -9,7 +9,7 @@ import {
   shouldReplaceListWithSearchResults,
   type ConversationSearchDeviceOrigin,
 } from '@/session/conversationSearch';
-import type { ConversationSearchRequest, ConversationSearchResponse } from '@cindy/maker-shared/conversation-search';
+import type { ConversationSearchRequest, ConversationSearchResponse } from '@umeda/maker-shared/conversation-search';
 
 vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),

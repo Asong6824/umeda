@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { VaultUsage } from '@cindy/device-link';
+import type { VaultUsage } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { dashboardCopy, dashboardDateLocale } from '../dashboard/copy';
 import { DashboardCloudPurge } from './DashboardCloudPurge';

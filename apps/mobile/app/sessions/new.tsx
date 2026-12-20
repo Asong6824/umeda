@@ -42,7 +42,7 @@ import { ModelSpeedIcon } from '@/session/ModelSpeedIcon';
 import { useNewSessionHostDefaults } from '@/session/useNewSessionHostDefaults';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { UMEDA_SHORTCUT_MODEL, useNewSessionDefaultSelection } from '@/session/useNewSessionDefaultSelection';
-import { parseGoalCommand } from '@cindy/maker-shared/goal-command';
+import { parseGoalCommand } from '@umeda/maker-shared/goal-command';
 import { mergeMobileGoalCommand, parseMobileDesktopCommand } from '@/session/desktopSlashCommands';
 import { modelNeedsReselection } from '@/session/modelReselection';
 
@@ -51,10 +51,10 @@ import { completePrecreatedWorktreeRecovery } from '@/session/completePrecreated
 import { mobileDurableOutbox, getCurrentMobileOutboxRecords } from '@/session/mobileDurableOutbox';
 
 import type { DurableOutboxRecord } from '@/session/durableOutbox';
-import { stripTrailingPathSeparators } from '@cindy/maker-shared/path-text';
+import { stripTrailingPathSeparators } from '@umeda/maker-shared/path-text';
 import { workspacePathsEqual } from '@/session/workspaceSelection';
-import { isSharedTaskPeer } from '@cindy/device-link';
-import { takeRefinementContextTail } from '@cindy/voice-input-core';
+import { isSharedTaskPeer } from '@umeda/device-link';
+import { takeRefinementContextTail } from '@umeda/voice-input-core';
 import { Stack, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { NewTaskSelectionSheet } from '@/session/NewTaskSelectionSheet';
 import { resolveWorkspacePickerFrame, type WorkspacePickerFrame } from '@/session/workspacePickerPlacement';
@@ -136,7 +136,7 @@ import type {
 } from '@/device-link/mobileMakerTransport';
 import { describeAgentAuthError, formatRemoteError, humanizeRemoteError } from '@/device-link/remoteStatus';
 import { agentAuthGateHint, agentAuthGateVerdict } from '@/session/agentAuthGate';
-import { connectedProvidersForAgent, getModel } from '@cindy/model-providers/registry';
+import { connectedProvidersForAgent, getModel } from '@umeda/model-providers/registry';
 import { withTransientRemoteRetry } from '@/device-link/remoteRetry';
 import { useMobileMakerTransport } from '@/device-link/useMobileMakerTransport';
 import { createMobileMakerTransport } from '@/device-link/mobileMakerTransport';
@@ -210,10 +210,10 @@ import {
   type OrcaCollabEntryStatus,
   type OrcaWorkerFormValue,
 } from '@/session/orcaTeam';
-import { buildDraftWorkerInitialTask } from '@cindy/maker-shared/orca-team';
+import { buildDraftWorkerInitialTask } from '@umeda/maker-shared/orca-team';
 import { RecentPhotosStrip } from '@/session/ContextSheetMediaViews';
 import { ContextSheetGoalCreateForm } from '@/session/ContextSheetGoalView';
-import type { MobileGoalLimitsInput } from '@cindy/maker-shared/device-link-contract';
+import type { MobileGoalLimitsInput } from '@umeda/maker-shared/device-link-contract';
 import { ComposerAttachmentCollapsedBadge, ComposerAttachmentTray } from '@/session/ComposerAttachmentTray';
 import { useComposerPendingImagePreview } from '@/session/useComposerPendingImagePreview';
 import { SlowSendNotice, type SlowSendPhase } from '@/session/SlowSendNotice';
@@ -270,7 +270,7 @@ import {
   type NewSessionRemoteAgentPick,
   type NewSessionStoredPreferences,
 } from '@/session/newSession';
-import { isDefaultDraftSessionTitle } from '@cindy/maker-shared/session-title';
+import { isDefaultDraftSessionTitle } from '@umeda/maker-shared/session-title';
 import { newSessionText } from '@/session/newSessionMessages';
 
 import { i18n } from '@/i18n';

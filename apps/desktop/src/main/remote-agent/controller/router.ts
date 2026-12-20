@@ -9,7 +9,7 @@
  * 其余路径一律 404。
  */
 import { fileURLToPath } from 'node:url';
-import type { RemoteAgentReply } from '@cindy/device-link';
+import type { RemoteAgentReply } from '@umeda/device-link';
 
 import { CINDY_EXEC_MCP_SERVER, handleExecMcpRequest } from '../executor/ccMcp';
 import { ExecutorRequestError, type RemoteExecutor } from '../executor/executor';

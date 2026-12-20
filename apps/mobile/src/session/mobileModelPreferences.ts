@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { useRemoteMobileFavorites } from './useRemoteMobileFavorites';
 import type { MobileModelPreferences, MobileModelFavorite } from './unifiedMobileModels';
-import type { AgentKind } from '@cindy/model-providers/types';
+import type { AgentKind } from '@umeda/model-providers/types';
 const agents = new Set(['claude-code', 'codex', 'pi', 'antigravity']);
 export function sanitizeModelPreferences(value: unknown): MobileModelPreferences {
   const result: MobileModelPreferences = { favorites: [], engines: {} };

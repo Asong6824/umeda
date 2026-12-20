@@ -24,14 +24,14 @@ import { parse as parseToml } from 'smol-toml';
 import {
   allUserDataDirNames,
   brandUserDataDirName,
-} from '@cindy/maker-shared/brand-identity';
+} from '@umeda/maker-shared/brand-identity';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
 
 import {
   CodexResumePreparationBlockedError,
   isOversizedLiveTailStats,
   measureRolloutLiveTailStats,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import { getDbClient } from '../localDb/client/current.js';
 import { createBetterSqliteDatabase } from '../localDb/betterSqliteFactory.js';

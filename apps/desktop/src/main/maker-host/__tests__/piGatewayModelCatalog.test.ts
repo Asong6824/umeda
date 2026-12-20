@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUNDLED_CATALOG, type Catalog } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, type Catalog } from '@umeda/model-providers';
 
 import {
   resolveBundledPiGatewayModelProfile,

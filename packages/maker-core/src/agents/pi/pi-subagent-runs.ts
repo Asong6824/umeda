@@ -19,7 +19,7 @@ import type {
   SubagentToolPhase,
   SubagentTranscriptEntry,
   SubagentTranscriptPageResponse,
-} from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/maker-shared/subagent-workspace';
 
 const RUN_DIR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_STATUS_BYTES = 2 * 1024 * 1024;

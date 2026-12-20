@@ -1,4 +1,4 @@
-import { type OutputLimitDetails } from '@cindy/maker-shared';
+import { type OutputLimitDetails } from '@umeda/maker-shared';
 /**
  * useCCAgentChat — thin subscription layer over `makerChatStore`.
  * ---------------------------------------------------------------------------
@@ -16,7 +16,7 @@ import { type OutputLimitDetails } from '@cindy/maker-shared';
  * inside the store.
  */
 
-import type { InputHandoffSnapshot } from '@cindy/device-link';
+import type { InputHandoffSnapshot } from '@umeda/device-link';
 import {
   useCallback,
   useEffect,
@@ -59,11 +59,11 @@ import {
 import type { ChatDisplaySnapshot } from '@/components/chat/ChatDisplaySnapshotContext';
 import type { AttachedFile, MentionedResource } from '@/lib/fileTypes';
 import type { PastedTextRange, SlashCommandRange } from '@/lib/imageRef';
-import type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
+import type { AgentInputReference } from '@umeda/maker-shared/agent-input-projection';
 import { createLogger } from '@/lib/logger';
 import { isRemoteSessionSticky } from '@/lib/makerTransport';
 import type { UsageLimitRecoveryHint } from '@/lib/usageLimitRecovery';
-import type { ToolLoopErrorDetails } from '@cindy/maker-core';
+import type { ToolLoopErrorDetails } from '@umeda/maker-core';
 
 const log = createLogger('UseCCAgentChat');
 

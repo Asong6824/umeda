@@ -1,6 +1,6 @@
-import { statRecipeFileSync, recipeOutputPath } from '@jackwener/opencli/cindy/host';
-import { resolveRecipePath } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { statRecipeFileSync, recipeOutputPath } from '@jackwener/opencli/umeda/host';
+import { resolveRecipePath } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CliError, getErrorMessage } from '@jackwener/opencli/errors';

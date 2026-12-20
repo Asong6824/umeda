@@ -2,7 +2,7 @@
  * Existing device generations remain the authority for disconnect/owner changes.
  */
 import { createCoalescedRefresh } from '@/lib/coalescedRefresh';
-import { readProviderMetadataContinuity } from '@cindy/device-link';
+import { readProviderMetadataContinuity } from '@umeda/device-link';
 import { evictAllRemoteCapabilities, evictDeviceCapabilities, prefetchDeviceCapabilities } from '@/hooks/useAgentCapabilities';
 import {
   evictAllDeviceProviders,

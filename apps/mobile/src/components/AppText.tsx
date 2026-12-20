@@ -3,7 +3,7 @@ import { Text as RNText, TextInput as RNTextInput } from 'react-native';
 import type { TextInputProps, TextProps } from 'react-native';
 import { createContext, useContext, type Ref } from 'react';
 import { useTheme } from '@/theme/ThemeProvider';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 const configuredFamily = resolveAppearanceScheme().mobile.fontFamily;
 const appearanceFont = configuredFamily ? { fontFamily: configuredFamily } : undefined;

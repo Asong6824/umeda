@@ -1,4 +1,4 @@
-import type { LocalCatalogModel, LocalGgufVariant } from '@cindy/model-providers';
+import type { LocalCatalogModel, LocalGgufVariant } from '@umeda/model-providers';
 
 /** Managed llama.cpp uses its own loopback port; existing user servers stay independent. */
 export const MANAGED_LLAMACPP_PROVIDER_ID = 'cindy-local-llamacpp';

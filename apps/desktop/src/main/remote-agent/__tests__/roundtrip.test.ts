@@ -18,10 +18,10 @@ import type {
   InteractionResolver,
   SendOptions,
   UserMessage,
-} from '@cindy/maker-core';
-import { LOCAL_AGENT_CLIENT, MAIN_OWNED_SEND_CONTEXT, Session } from '@cindy/maker-core';
+} from '@umeda/maker-core';
+import { LOCAL_AGENT_CLIENT, MAIN_OWNED_SEND_CONTEXT, Session } from '@umeda/maker-core';
 import { createServer } from 'node:http';
-import { isProviderSharePeer, providerShareHostPeer } from '@cindy/device-link';
+import { isProviderSharePeer, providerShareHostPeer } from '@umeda/device-link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RemoteAgentPoller } from '../controller/poller';

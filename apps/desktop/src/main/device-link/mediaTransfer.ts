@@ -30,7 +30,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { net } from 'electron';
-import { isSharedTaskMediaKey, type AttachmentIntegrity } from '@cindy/device-link';
+import { isSharedTaskMediaKey, type AttachmentIntegrity } from '@umeda/device-link';
 
 import { requireAppCapability } from '../appCapabilities.js';
 import { deviceLinkApiFetch, officialDeviceLinkApiFetch } from './deviceLinkApi.js';

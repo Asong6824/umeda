@@ -1,6 +1,6 @@
-import { parseOutputLimitDetails, isReasoningDominatedOutputLimit } from '@cindy/maker-shared';
-import { isResponsesLiteParallelToolCallsError, parseAgentErrorCode, isRemoteCompactEncryptedContentError } from '@cindy/maker-shared/error-redaction';
-import { requiresAgentErrorConfigurationChange as requiresConfigurationChange } from '@cindy/maker-shared/error-redaction';
+import { parseOutputLimitDetails, isReasoningDominatedOutputLimit } from '@umeda/maker-shared';
+import { isResponsesLiteParallelToolCallsError, parseAgentErrorCode, isRemoteCompactEncryptedContentError } from '@umeda/maker-shared/error-redaction';
+import { requiresAgentErrorConfigurationChange as requiresConfigurationChange } from '@umeda/maker-shared/error-redaction';
 import { i18n } from '@/i18n';
 import { describeAgentAuthError } from '@/device-link/remoteStatus';
 

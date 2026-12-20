@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { createId } from '@paralleldrive/cuid2';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkManagementResponse } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkManagementResponse } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';

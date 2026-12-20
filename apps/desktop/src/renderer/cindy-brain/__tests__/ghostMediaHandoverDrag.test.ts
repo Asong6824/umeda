@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { GHOST_MEDIA_HANDOVER_MIME } from '../../../shared/ghost';
-import { GhostMediaHandoverTargetTracker, ghostMediaHandoverDragScript } from '../../../main/cindy-brain/ghostMediaHandoverTargetTracker';
+import { GhostMediaHandoverTargetTracker, ghostMediaHandoverDragScript } from '../../../main/umeda-brain/ghostMediaHandoverTargetTracker';
 import { getGhostMediaHandoverFromDataTransfer } from '../ghostMediaHandover';
 
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

@@ -10,8 +10,8 @@ import {
   withSnapshotHtmlCsp,
 } from "@/session/htmlPreviewCsp";
 import type { MobileHtmlPreview } from "@/session/mobileHtmlPreview";
-import { createFileReadQueue } from "@cindy/device-link";
-import type { PluginPageFetchResult } from "@cindy/device-link";
+import { createFileReadQueue } from "@umeda/device-link";
+import type { PluginPageFetchResult } from "@umeda/device-link";
 
 /** Reuse the installed native resource server. Remote localhost is fetched by its execution Host. */
 export async function preparePluginLocalPreview(

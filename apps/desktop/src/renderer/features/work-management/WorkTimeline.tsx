@@ -15,7 +15,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, HelpCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { WorkItemKind, WorkTimeline as WorkTimelineData, WorkTimelineEvent } from '@cindy/maker-shared/work-management';
+import type { WorkItemKind, WorkTimeline as WorkTimelineData, WorkTimelineEvent } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { buildUserProvider, parseModelsListResponse } from '@cindy/model-providers';
+import { buildUserProvider, parseModelsListResponse } from '@umeda/model-providers';
 import { createLocalCliModelDiscovery, createLocalCliProviderRegistry, discoverLocalCliProviders, type LocalCliProviderIo } from '../localCliProviders.js';
 
 // Test value: discoverLocalCliProviders -> real provider projection and main-only key lookup.

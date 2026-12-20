@@ -1,18 +1,18 @@
 import { appendPendingQueueItems } from './pendingQueueItems';
 import { AttachmentCollectionContext, type AttachmentCollectionItem } from './AttachmentCollection';
-import { attachmentPreviewKind, previewSourceName } from '@cindy/maker-shared/attachment-preview';
+import { attachmentPreviewKind, previewSourceName } from '@umeda/maker-shared/attachment-preview';
 import { TeammateProcessStatus } from '@/features/bots/TeammateProcessStatus';
 import { scrollRangeIntoView } from '@/lib/scrollRangeIntoView';
 import { historyAfter } from './historyAfter';
-import { readGhostCardSupersededBy, readMailCard } from '@cindy/maker-shared/ghost-card-form';
+import { readGhostCardSupersededBy, readMailCard } from '@umeda/maker-shared/ghost-card-form';
 import { animateFocusScroll } from './animateFocusScroll';
 import { botProcessItems, latestSettledAssistantMs, tailReplyClientIds } from '@/features/bots/botConversationPresentation';
 import { isVisibleVoiceCallMessage } from '@/features/bots/voice/voiceCallPresentation';
 import { MessageViewport, type MessageViewportApi } from './MessageViewport';
 import { PAGE_TEXT_NAVIGATION_EVENT } from '@/lib/pageTextAccess';
 export { botProcessItems, simplifyBotRenderItems } from '@/features/bots/botConversationPresentation';
-import { placeBotTaskCardsAfterIntroduction } from '@cindy/maker-shared/botCollaboration';
-import { describeToolUse, sourcePathCandidatesFromDescriptor } from '@cindy/maker-shared/tool-use-descriptor';
+import { placeBotTaskCardsAfterIntroduction } from '@umeda/maker-shared/botCollaboration';
+import { describeToolUse, sourcePathCandidatesFromDescriptor } from '@umeda/maker-shared/tool-use-descriptor';
 /**
  * MessageStream
  * ---------------------------------------------------------------------------
@@ -51,7 +51,7 @@ import {
   historyPrefetchThreshold,
   historyViewLeaves,
   historyWorkSummaries,
-} from '@cindy/maker-shared/message-window';
+} from '@umeda/maker-shared/message-window';
 import {
   getRemoteHistoryView,
   makerChatStore,
@@ -78,14 +78,14 @@ import {
 export { groupWorkRuns } from './messageWorkGroups';
 export type { RenderItem, WorkChildItem } from './messageWorkGroups';
 import { useTranslation } from 'react-i18next';
-import { richAnswerMediaSources } from '@cindy/maker-shared/rich-answer';
+import { richAnswerMediaSources } from '@umeda/maker-shared/rich-answer';
 import {
   findMessageTodoInsertions,
   getLatestMessageTodoState,
   isAgentPlanToolName,
   isPlanUserBoundary,
   isSubagentParentToolUseId,
-} from '@cindy/maker-shared/message-render';
+} from '@umeda/maker-shared/message-render';
 import {
   extractCachedRenderedMarkdownImageTargets,
   extractRenderedMarkdownImageTargets,
@@ -97,7 +97,7 @@ import {
   isAgentTaskToolName,
   lookupSubagentRunStatus,
   type SubagentRunStatusIndex,
-} from '@cindy/maker-shared/agent-task';
+} from '@umeda/maker-shared/agent-task';
 
 import type {
   AgentTaskUpdate,
@@ -157,7 +157,7 @@ import {
   pluginStoragePart,
 } from '../../../shared/pluginIdentity';
 import { isValidGhostId } from '../../../shared/ghost';
-import { isValidPluginNamespace } from '@cindy/plugin-protocol';
+import { isValidPluginNamespace } from '@umeda/plugin-protocol';
 
 // perf-baseline: 大 session 切换 first-paint 性能基线,保留用于回归监测。
 // 历史:commit ffff3603 (render-window 首引入) 因 687 条 session first-paint
@@ -362,11 +362,11 @@ import {
   getGhostCardSnapshot,
   subscribeGhostCards,
   type GhostCardSnapshot,
-} from '@/cindy-brain/ghostCardStore';
+} from '@/umeda-brain/ghostCardStore';
 import {
   collectGhostCardGalleryImages,
   createGhostCardSpawnIndex,
-} from '@/cindy-brain/ghostCardGallery';
+} from '@/umeda-brain/ghostCardGallery';
 import { ChatImageView } from './ChatImageView';
 import { galleryImagePreviewItem, ImageGalleryContext, type GalleryImage } from './ImageGalleryContext';
 import { ChatSessionFileProvider, useChatSessionFileValue } from './ChatSessionFileContext';
@@ -1479,7 +1479,7 @@ export function buildRenderItems(
     turnChangeSets?: readonly TurnChangeSetSummary[];
     /** Session working directory for opaque generated-file fallback chips. */
     workingDir?: string;
-    historyArtifacts?: readonly import('@cindy/maker-shared/message-window').HistoryFileArtifact[];
+    historyArtifacts?: readonly import('@umeda/maker-shared/message-window').HistoryFileArtifact[];
     /** Bot-owned Session: show newly created files as deliverables, not an engineering diff card. */
     botSessionId?: string;
     activeVoiceCallId?: string | null;

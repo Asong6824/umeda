@@ -38,7 +38,7 @@ import {
   resolveRemoteText,
   type PluginPageSurface,
   type RemoteResource,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { Text, TextInput } from "@/components/AppText";
 import { useAuth } from "@/auth/AuthContext";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";

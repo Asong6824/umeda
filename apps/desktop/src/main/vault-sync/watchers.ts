@@ -1,6 +1,6 @@
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { isVaultPath } from '@cindy/device-link';
+import { isVaultPath } from '@umeda/device-link';
 import type { VaultConfiguration } from './service';
 
 /** Watch hints accelerate the regular hash-verified mirror; polling repairs missed/unsupported events. */

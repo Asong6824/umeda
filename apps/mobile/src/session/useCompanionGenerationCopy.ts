@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_PROTOCOL_VERSION } from '@cindy/device-link';
-import { hasPublicWorkingSubject, type WorkingPhase } from '@cindy/maker-shared';
+import { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_PROTOCOL_VERSION } from '@umeda/device-link';
+import { hasPublicWorkingSubject, type WorkingPhase } from '@umeda/maker-shared';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { useAuth } from '@/auth/AuthContext';
 

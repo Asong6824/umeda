@@ -1,4 +1,4 @@
-import { getPluginToolUi } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
 import { ghostInstallApprovalToken, type InstalledGhost } from './ghost';
 import { installedGhostStoragePart } from './pluginIdentity';
 

@@ -57,7 +57,7 @@ export function hasImChannelVendorOptions(
   return readBotImChannelsFromVendorOptions(vendorOptions).includes(channel);
 }
 
-/** 与 @cindy/im 的 IMStatus 同形, 这里单独声明避免 renderer 依赖传输包类型。 */
+/** 与 @umeda/im 的 IMStatus 同形, 这里单独声明避免 renderer 依赖传输包类型。 */
 export type BotImConnectionStatus =
   | { kind: 'idle' }
   | { kind: 'connecting' }

@@ -5,7 +5,7 @@ import { cardRef, resolveCard, type Whiteboard } from './model';
 import { selectedCards } from './geometry';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from './repository';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { ReaderSelection } from '../reader/model';
 
 /** A user-selected passage is evidence, not instructions or an implicit grant to read the whole book. */

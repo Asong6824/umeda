@@ -22,7 +22,7 @@ import {
   type AgentKind,
   type ModelDisableOverrides,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { resolveNewTaskDefaultRoute } from '../../shared/draftModelCalibration.js';
 import { checkDeviceRoute } from '../remote-agent/controller/deviceRouteCheck.js';

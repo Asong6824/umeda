@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { once } from 'node:events';
-import { BlueBubblesIM, LocalWebhookReceiver, type IMHost } from '@cindy/im';
+import { BlueBubblesIM, LocalWebhookReceiver, type IMHost } from '@umeda/im';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

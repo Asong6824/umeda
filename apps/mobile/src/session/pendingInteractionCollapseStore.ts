@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { PendingInteractionLike } from '@cindy/maker-shared/interaction';
+import type { PendingInteractionLike } from '@umeda/maker-shared/interaction';
 import {
   prunePendingInteractionCollapsed,
   togglePendingInteractionCollapsed,

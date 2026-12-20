@@ -27,8 +27,8 @@ import { createProviderRouteResolver } from './agent/provider-credentials.mjs';
 import { createHostHistoryReader, readMessagesList, readMessagesAroundClientId } from './agent/history.js';
 import { runLoginCommand } from './login-cli.mjs';
 import { readOrCreateApiToken } from './api-token.mjs';
-import { CindyAuthClient } from '@cindy/maker-shared/local-auth-types';
-import type { Effort, PermissionMode } from '@cindy/maker-core';
+import { CindyAuthClient } from '@umeda/maker-shared/local-auth-types';
+import type { Effort, PermissionMode } from '@umeda/maker-core';
 import { createRequire } from 'node:module';
 import { readAuthEndpoints } from './auth/endpoints.mjs';
 import { logoutHostSession } from './auth/logout.mjs';
@@ -45,7 +45,7 @@ import {
 import { createCredentialStore } from './credentials/store.mjs';
 import { createHostServer } from './server.mjs';
 import { createSnapshotProcess } from './snapshot-process.mjs';
-import { configureGhostSnapshotProcess } from '../../desktop/src/main/cindy-brain/ghostSnapshotCapability.js';
+import { configureGhostSnapshotProcess } from '../../desktop/src/main/umeda-brain/ghostSnapshotCapability.js';
 import { withCrossProcessLock } from '../../desktop/src/main/device-link/crossProcessLock.js';
 import { createChatHandler } from './chat.mjs';
 import { createEventHub } from './events.mjs';
@@ -56,8 +56,8 @@ import { messageToCamel, sessionToCamel } from '../../desktop/src/main/localDb/m
 import { selectSessionListRows, flattenSessionReadRow, ordinaryTaskListFilter } from '../../desktop/src/main/localDb/sessionQueries.js';
 import { messages as messageTable, projectAliases as projectAliasTable, sessions as sessionTable } from '../../desktop/src/main/localDb/schema.js';
 import { and, eq, isNull, ne } from 'drizzle-orm';
-import { projectHistoryView } from '@cindy/maker-shared/message-window';
-import { isDefaultDraftSessionTitle, normalizeAutoTitle } from '@cindy/maker-shared/session-title';
+import { projectHistoryView } from '@umeda/maker-shared/message-window';
+import { isDefaultDraftSessionTitle, normalizeAutoTitle } from '@umeda/maker-shared/session-title';
 
 const DEFAULT_VOICE_INPUT_SETTINGS = getDefaultVoiceInputSettings();
 configureGhostSnapshotProcess(createSnapshotProcess);

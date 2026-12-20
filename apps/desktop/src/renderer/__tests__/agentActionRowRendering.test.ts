@@ -23,7 +23,7 @@ import { i18n } from '../i18n';
 
 const ghostFixtures = vi.hoisted(() => ({ ghosts: [] as unknown[] }));
 const openFileMenuAt = vi.hoisted(() => vi.fn());
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => ghostFixtures.ghosts,
 }));
 
@@ -169,7 +169,7 @@ describe('document tool result presentation', () => {
   it('shows a human hint instead of the raw JSON error payload', () => {
     expect(
       humanizeDocumentToolResult(
-        'mcp__cindy_docs__make_docx',
+        'mcp__umeda_docs__make_docx',
         JSON.stringify({
           ok: false,
           errorCode: 'FILE_EXISTS',
@@ -185,7 +185,7 @@ describe('document tool result presentation', () => {
       errorCode: 'FILE_TOO_LARGE',
       data: { hint: '文件超过检查上限，请先压缩或拆分。' },
     });
-    expect(humanizeDocumentToolResult('mcp__cindy_docs__read_sheet', error)).toBe(
+    expect(humanizeDocumentToolResult('mcp__umeda_docs__read_sheet', error)).toBe(
       '文件超过检查上限，请先压缩或拆分。',
     );
     expect(humanizeDocumentToolResult('mcp:cindy_docs:inspect_pdf', error)).toBe(

@@ -1,15 +1,15 @@
 import { readUtilityTextStream, streamTextResult } from './streamText.js';
-import { isOpenAiSubscriptionProvider, providerCatalogId } from '@cindy/model-providers';
+import { isOpenAiSubscriptionProvider, providerCatalogId } from '@umeda/model-providers';
 import { randomUUID } from 'node:crypto';
 
-import { type AgentKind, type Maker } from '@cindy/maker-core';
-import { normalizeProviderRequest, type CompatibilityHarness } from '@cindy/model-compat';
+import { type AgentKind, type Maker } from '@umeda/maker-core';
+import { normalizeProviderRequest, type CompatibilityHarness } from '@umeda/model-compat';
 import {
   appendProviderRequestPath,
   isModelSelectableForNewRoute,
   storedCustomProviderId,
   type CatalogModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { createLogger } from '../logger.js';
 import { getAppCapabilities } from '../appCapabilities.js';
@@ -26,7 +26,7 @@ import {
   isXdGatewayPaymentRequiredRoute,
 } from '../maker-host/active-catalog.js';
 import { readModelDisableOverrides } from '../maker-host/model-disable-store.js';
-import { isModelDisabled, isProviderDisabled } from '@cindy/model-providers';
+import { isModelDisabled, isProviderDisabled } from '@umeda/model-providers';
 import { getProviderRouteCredentialRevision, isProviderRouteMutationInProgress } from '../maker-host/provider-route.js';
 import { withOpenCodeGoSessionHeader } from '../maker-host/opencode-go-session.js';
 import { withProviderAppAttribution } from '../maker-host/provider-app-attribution.js';

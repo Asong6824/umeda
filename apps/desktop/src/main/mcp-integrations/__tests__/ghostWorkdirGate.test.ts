@@ -20,18 +20,18 @@ import { withPluginPageTicket, consumePluginPageTicket, restorePluginPageSession
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AttachmentGrantDeps } from '../../cindy-brain/attachmentGrant';
+import type { AttachmentGrantDeps } from '../../umeda-brain/attachmentGrant';
 import type {
   GhostSetupEnsureRequest,
   GhostSetupEnsureResult,
-} from '../../cindy-brain/ghostSetupCoordinator';
+} from '../../umeda-brain/ghostSetupCoordinator';
 import { t } from '../../i18n';
-import { Session } from '@cindy/maker-core';
+import { Session } from '@umeda/maker-core';
 import { resolveGhostFsSessionSnapshot } from '../../maker-ipc/ghostFsSessionSnapshot';
 import { createIpcError } from '../../../shared/ipc-errors';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity';
 import type { CindyGhostsHostDeps } from '../ghost';
-import type { GhostInstallConsentPrompt } from '../../cindy-brain/ghostInstallConsent';
+import type { GhostInstallConsentPrompt } from '../../umeda-brain/ghostInstallConsent';
 import { beginHeadlessGhostSetupTurn } from '../ghostSetupInteractionSurface';
 import type { InstalledGhost, GhostSetupAssessment } from '../../../shared/ghost';
 
@@ -150,8 +150,8 @@ vi.mock('../../logger.js', () => ({
   createLogger: () => ({ info: logInfoMock, warn: logWarnMock, error: () => {}, debug: () => {} }),
 }));
 // Claude 走建线闭包 ctx；Codex / Pi 用此 mock 模拟 HTTP bridge 的 ALS 恢复。
-vi.mock('@cindy/mcps', async (importOriginal) => ({
-  resolveLiziMcpSessionContext: (await importOriginal<typeof import('@cindy/mcps')>()).resolveLiziMcpSessionContext,
+vi.mock('@umeda/mcps', async (importOriginal) => ({
+  resolveLiziMcpSessionContext: (await importOriginal<typeof import('@umeda/mcps')>()).resolveLiziMcpSessionContext,
   getLiziMcpSessionContext: () => alsSessionContextMock(),
 }));
 
@@ -195,7 +195,7 @@ const sessionSnapshotMock = vi.fn(async (): Promise<{
   planModeEnabled: false,
   remoteHostId: null,
 }));
-vi.mock('../../cindy-brain/index.js', () => ({
+vi.mock('../../umeda-brain/index.js', () => ({
   getGhostManager: () => ({ list: listMock,
     findInstalledInstance: (id: string) => listMock().find(ghost => installedGhostStoragePart(ghost as InstalledGhost) === id),
     readApprovedInstallReceipt: approvedReceiptMock, managedRootDirs: () => [] }),
@@ -213,38 +213,38 @@ vi.mock('../../cindy-brain/index.js', () => ({
   isGhostAvailableForActiveSession: activeSessionAvailableMock,
   getGhostHandoffStore: () => handoffHolder.store,
 }));
-vi.mock('../../cindy-brain/ghostSetupCoordinator.js', () => ({
+vi.mock('../../umeda-brain/ghostSetupCoordinator.js', () => ({
   getGhostSetupCoordinator: () => ({
     ensureReady: ensureReadyMock,
   }),
 }));
 // 以下依赖在本测试路径上不会被触达,但 import 副作用重,一律断开。
-vi.mock('../../cindy-brain/attachmentGrant.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../cindy-brain/attachmentGrant.js')>(),
+vi.mock('../../umeda-brain/attachmentGrant.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../umeda-brain/attachmentGrant.js')>(),
   grantAttachmentsToGhost: grantAttachmentsMock,
   MAX_GRANT_ATTACHMENTS: 4,
   MAX_GRANT_ONLY_ATTACHMENTS: 32,
 }));
-vi.mock('../../cindy-brain/dirDeposit.js', () => ({
+vi.mock('../../umeda-brain/dirDeposit.js', () => ({
   collectDirFiles: () => ({ ok: true, files: [], totalBytes: 0 }),
   getDirDepositVault: () => ({ deposit: dirDepositMock }),
   getSaveDepositVault: () => ({ deposit: saveDepositMock }),
   isPathInsideDir: () => false,
   isDepositExcludedFileName: (name: string) => name === '.env' || name.startsWith('.env.'),
 }));
-vi.mock('../../cindy-brain/ghostGrantConfirmBridge.js', () => ({
+vi.mock('../../umeda-brain/ghostGrantConfirmBridge.js', () => ({
   getGhostGrantConfirmBridge: () => ({ request: confirmRequestMock }),
 }));
-vi.mock('../../cindy-brain/ghostLocalPathGrant.js', () => ({
+vi.mock('../../umeda-brain/ghostLocalPathGrant.js', () => ({
   classifyLocalAttachmentPath: classifyLocalAttachmentPathMock,
 }));
-vi.mock('../../cindy-brain/cardService.js', () => ({ withCardToken: (r: unknown) => r }));
-vi.mock('../../cindy-brain/forge.js', () => ({
+vi.mock('../../umeda-brain/cardService.js', () => ({ withCardToken: (r: unknown) => r }));
+vi.mock('../../umeda-brain/forge.js', () => ({
   FORGE_GUIDE: 'guide',
   packGhostDir: packGhostDirMock,
   scaffoldGhostDir: scaffoldGhostDirMock,
 }));
-vi.mock('../../cindy-brain/forgePackStaging.js', () => ({
+vi.mock('../../umeda-brain/forgePackStaging.js', () => ({
   completeForgePackStaging: completeForgePackStagingMock,
   getForgePackStagingController: () => ({
     consume: publishTicketConsumeMock,
@@ -262,19 +262,19 @@ vi.mock('../../plugin-publisher/host.js', () => ({
   startPluginPublish: startPluginPublishMock,
 }));
 // Existing cases classify through the mock below; only handoff routing reads non-media extensions.
-vi.mock('../../cindy-media/blobStore.js', () => ({ mimeForExt: (ext: string) => (['.csv', ''].includes(ext) ? null : 'image/png') }));
-vi.mock('../../cindy-media/ledger.js', () => ({
+vi.mock('../../umeda-media/blobStore.js', () => ({ mimeForExt: (ext: string) => (['.csv', ''].includes(ext) ? null : 'image/png') }));
+vi.mock('../../umeda-media/ledger.js', () => ({
   hasRef: ledgerHasRefMock,
   hasGhostToolGrant: ledgerHasGhostToolGrantMock,
   addRef: ledgerAddRefMock,
 }));
-vi.mock('../../cindy-media/invocationService.js', () => ({
+vi.mock('../../umeda-media/invocationService.js', () => ({
   callCindyMedia: callCindyMediaMock,
 }));
 // Image ingestion has its own publishImage tests; keep this permission-gate
 // fixture isolated from the real blob store and database dependency graph.
-vi.mock('../../cindy-media/publishImage.js', () => ({ publishImage: vi.fn() }));
-vi.mock('../../cindy-media/attachmentGrantGate.js', () => ({ chatAttachmentOrigin: vi.fn() }));
+vi.mock('../../umeda-media/publishImage.js', () => ({ publishImage: vi.fn() }));
+vi.mock('../../umeda-media/attachmentGrantGate.js', () => ({ chatAttachmentOrigin: vi.fn() }));
 vi.mock('../ghostAttachmentResolve.js', () => ({
   resolveGhostAttachmentUrl: resolveGhostAttachmentUrlMock,
 }));
@@ -293,11 +293,11 @@ vi.mock('../../plugin-contributions/prepared.js', () => ({
 }));
 
 const { authorizeDesktopSessionPath, getCindyGhostsMcpDeps, getGhostRosterPrompt, setPageControlGhostProvider } = await import('../ghost');
-const { createCindyGhostsMcpServer, handleGhostList, handleGhostInfo, handleGhostCall, handleGhostManual } = await import('cindy-tools');
-const chatAttachments = await import('../../cindy-media/chatAttachments');
+const { createCindyGhostsMcpServer, handleGhostList, handleGhostInfo, handleGhostCall, handleGhostManual } = await import('umeda-tools');
+const chatAttachments = await import('../../umeda-media/chatAttachments');
 const { setGhostDisabledForWorkdir, listDisabledGhostIdsForWorkdir, isGhostDisabledForWorkdir } =
-  await import('../../cindy-brain/ghostWorkdirPrefs');
-import type { LiziMcpSessionContext } from '@cindy/mcps';
+  await import('../../umeda-brain/ghostWorkdirPrefs');
+import type { LiziMcpSessionContext } from '@umeda/mcps';
 
 function chipGhost(
   id: string,
@@ -3358,7 +3358,7 @@ describe('Host Auto review', () => {
     alsSessionContextMock.mockReturnValue({ agentKind: 'codex', workingDir: workspace,
       sessionId: `native-alias-${lane}`, sessionInstanceId: `native-alias-${lane}-instance` });
     sessionSnapshotMock.mockResolvedValue({ workingDir: workspace, permissionMode: 'auto', planModeEnabled: false, remoteHostId: null });
-    const actual = await vi.importActual<typeof import('../../cindy-brain/ghostLocalPathGrant')>('../../cindy-brain/ghostLocalPathGrant');
+    const actual = await vi.importActual<typeof import('../../umeda-brain/ghostLocalPathGrant')>('../../umeda-brain/ghostLocalPathGrant');
     classifyLocalAttachmentPathMock.mockImplementation(actual.classifyLocalAttachmentPath);
     const result = lane === 'forge'
       ? await deps.forgePack({ dir: alias })
@@ -3388,7 +3388,7 @@ describe('Host Auto review', () => {
       if (granting) current = false;
       return false;
     });
-    const actual = await vi.importActual<typeof import('../../cindy-brain/attachmentGrant')>('../../cindy-brain/attachmentGrant');
+    const actual = await vi.importActual<typeof import('../../umeda-brain/attachmentGrant')>('../../umeda-brain/attachmentGrant');
     grantAttachmentsMock.mockImplementationOnce((deps: AttachmentGrantDeps, params) => {
       granting = true;
       return actual.grantAttachmentsToGhost({ ...deps,
@@ -4059,9 +4059,9 @@ describe('对话文件交接(cindy_handoff_files)', async () => {
   // Rule: plugin-security-and-authoring.md §4 handoff + §5 compatibility red line.
   // Gap: non-media attachments had no host-owned reference path. Tier: unit through
   // callGhostTool with the real classifier and a real store under the temp userData.
-  const { GhostHandoffStore } = await import('../../cindy-brain/handoffStore');
+  const { GhostHandoffStore } = await import('../../umeda-brain/handoffStore');
   const { classifyLocalAttachmentPath: realClassify } =
-    await vi.importActual<typeof import('../../cindy-brain/ghostLocalPathGrant')>('../../cindy-brain/ghostLocalPathGrant');
+    await vi.importActual<typeof import('../../umeda-brain/ghostLocalPathGrant')>('../../umeda-brain/ghostLocalPathGrant');
   const handoffTool = { name: 'run', description: 'd', parameters: { type: 'object', properties: { cindy_handoff_files: { type: 'array' } } } };
   let store: InstanceType<typeof GhostHandoffStore>;
   let root = 0;

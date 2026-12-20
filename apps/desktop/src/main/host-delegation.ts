@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { IpcMainInvokeEvent } from 'electron';
-import { HOST_CONTRACT_CHANNELS, type HostChannelDef } from '@cindy/maker-shared/host-channel-contract';
+import { HOST_CONTRACT_CHANNELS, type HostChannelDef } from '@umeda/maker-shared/host-channel-contract';
 import { createIpcError } from '../shared/ipc-errors.js';
 
 export interface HostDelegationConfig {

@@ -6,7 +6,7 @@ import {
   type AttachmentIntegrity,
   type AttachmentOssRef,
   type PeerAttachment,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { downloadToFile } from './mediaTransfer';
 import { copyPeerAttachment } from './peerAttachmentStore';
 

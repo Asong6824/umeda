@@ -5,7 +5,7 @@
  * 灵动岛依赖的 service.ts；运行体由 service.ts 在例行任务引擎启动后挂进来。
  */
 import type { BrowserWindow } from 'electron';
-import type { RoutineEngine, RoutineRun } from '@cindy/maker-scheduler';
+import type { RoutineEngine, RoutineRun } from '@umeda/maker-scheduler';
 
 import {
   type BotAutonomySettingsView,

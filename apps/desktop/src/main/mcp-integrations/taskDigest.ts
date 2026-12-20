@@ -6,7 +6,7 @@
  * 不因 PR、队列、候选链任一项失败而让整份摘要失败。输出合同(≤300 字 / ≤2KB)由工具层的
  * boundTaskDigest 保证;这里只负责事实。
  */
-import type { TaskDigestPhase, TaskDigestRoute, TaskDigestWire } from '@cindy/mcps';
+import type { TaskDigestPhase, TaskDigestRoute, TaskDigestWire } from '@umeda/mcps';
 import type { WatchedSession } from '../../shared/botAutonomy.js';
 
 type Failure = { ok: false; errorCode: 'NOT_FOUND' | 'REMOTE_UNAVAILABLE' | 'INVALID_ARGS' | 'HOST_NOT_READY' | 'INTERNAL'; message: string };

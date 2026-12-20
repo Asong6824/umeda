@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { SESSION_PERMISSION_DESTINATION, type InteractionRequest } from '@cindy/maker-core';
+import { SESSION_PERMISSION_DESTINATION, type InteractionRequest } from '@umeda/maker-core';
 const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL = (_props: any) => null;
 
 import { composeInteractionCard } from '../../../hook-control/interactions';

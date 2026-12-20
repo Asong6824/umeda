@@ -6,7 +6,7 @@ import { BotTaskModelEditor } from '../../../src/renderer/features/bots/BotTaskM
 import type { BotModelRoute } from '../../../src/shared/botModelChain';
 import { beginProvidersRefresh, commitProvidersSnapshot } from '../../../src/renderer/lib/providersSnapshotStore';
 import { getDataOwnerGeneration } from '../../../src/renderer/contexts/dataOwnerGeneration';
-import { BUNDLED_CATALOG, type ProviderView } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, type ProviderView } from '@umeda/model-providers';
 
 const model = { id: 'available-model', name: 'Gemini with a very long model display name',
   contextWindow: 200000, efforts: ['low', 'medium', 'high'], defaultEffort: 'high' };

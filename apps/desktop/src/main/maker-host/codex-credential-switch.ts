@@ -1,4 +1,4 @@
-import { providerCatalogId, sourceProviderForPreset } from '@cindy/model-providers';
+import { providerCatalogId, sourceProviderForPreset } from '@umeda/model-providers';
 import {
   canReuseCodexHostForCredentialMode,
   canReuseHostForCredentialMode,
@@ -6,7 +6,7 @@ import {
   resolveAgentCredentialMode as resolveBaseCredentialMode,
   type AgentCredentialMode,
   type AgentKind,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import { claudeToolSearchMode } from './claude-behavior-flags.js';
 import { isAnthropicWireModel } from './claude-gateway-config.js';

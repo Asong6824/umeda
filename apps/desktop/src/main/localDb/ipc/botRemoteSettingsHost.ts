@@ -1,4 +1,4 @@
-import type { RemoteActionInvokeRequest, RemoteActionInvokeResponse } from '@cindy/device-link';
+import type { RemoteActionInvokeRequest, RemoteActionInvokeResponse } from '@umeda/device-link';
 import {
   BOT_SETTINGS_HOST_OPS,
   BOT_SETTINGS_PROTOCOL_VERSION,

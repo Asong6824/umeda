@@ -1,6 +1,6 @@
 import { WorkerProjectField, useWorkerProjectSelection } from './WorkerProjectField';
 import { modelCatalogKey } from '../../../shared/controlledModelCatalog';
-import { ORCA_REMOTE_WORKER_MODELS_CHANNEL } from '@cindy/device-link';
+import { ORCA_REMOTE_WORKER_MODELS_CHANNEL } from '@umeda/device-link';
 import { orcaWorkflowsForDevice } from '@/lib/makerTransport';
 import type { WorkerWorktreeRequest } from '../../../shared/orca-worker-project';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Folder, Info, TriangleAlert, X } from 'lucide-react';
 import { AddRemoteProjectDialog } from '@/components/new-chat/AddRemoteProjectDialog';
-import { requiresFullAccessConfirmation } from '@cindy/maker-shared/permission-mode';
+import { requiresFullAccessConfirmation } from '@umeda/maker-shared/permission-mode';
 import {
   connectedProvidersForAgent,
   effectiveSourceIdForModel,
@@ -22,7 +22,7 @@ import {
   isModelSelectableForNewRoute,
   modelSupportsFastMode,
   providerOffersModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { FastModeToggle } from '@/components/new-chat/FastModeToggle';
 import { FullAccessConfirmContent } from '@/components/new-chat/FullAccessConfirmContent';
@@ -64,7 +64,7 @@ import {
   ORCA_WORKER_PERMISSION_MODES,
   type OrcaWorkerPermissionMode,
 } from '../../../shared/orca-worker-permission-mode';
-import { ORCA_PREDEFINED_WORKER_ROLES as PREDEFINED_ROLES } from '@cindy/maker-shared/orca-team';
+import { ORCA_PREDEFINED_WORKER_ROLES as PREDEFINED_ROLES } from '@umeda/maker-shared/orca-team';
 import { selectWorkerModels } from './workerModelAvailability';
 
 const AUTO_ONLY_WORKER_PERMISSION_MODES = ['auto'] as const;

@@ -18,7 +18,7 @@
  */
 import crypto from 'node:crypto';
 
-import type { DesktopAuthorizationPoll } from '@cindy/maker-shared/local-auth-types';
+import type { DesktopAuthorizationPoll } from '@umeda/maker-shared/local-auth-types';
 
 import type { AuthLoopbackResult } from './authLoopbackCallback';
 

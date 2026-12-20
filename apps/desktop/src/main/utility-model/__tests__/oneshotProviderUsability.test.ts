@@ -5,7 +5,7 @@ vi.mock('../../maker-host/codex-account-auth.js', () => ({ codexAccountState: vi
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Provider } from '@cindy/model-providers';
+import type { Provider } from '@umeda/model-providers';
 
 vi.mock('../../maker-host/auth-adapters.js', () => ({ readClaudeApiKey: vi.fn() }));
 vi.mock('../../maker-host/codex-oauth-readiness.js', () => ({ hasChatgptOneshotReadiness: vi.fn() }));

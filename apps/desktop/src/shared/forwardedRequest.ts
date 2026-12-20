@@ -9,7 +9,7 @@ import zhCN from '../renderer/i18n/locales/zh-CN/common.json';
 import zhTW from '../renderer/i18n/locales/zh-TW/common.json';
 import ja from '../renderer/i18n/locales/ja/common.json';
 import ko from '../renderer/i18n/locales/ko/common.json';
-export { verifiedOwnerRequestText } from '@cindy/maker-shared/auto-review-intent';
+export { verifiedOwnerRequestText } from '@umeda/maker-shared/auto-review-intent';
 
 // Keep every historical dialect readable: persisted receipts are verified byte-for-byte.
 const FORWARDED_REQUEST_COPY = {

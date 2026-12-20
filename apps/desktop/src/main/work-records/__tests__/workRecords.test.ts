@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { parseWorkCheckpoint, renderWorkCheckpoint, type WorkCheckpointData } from '@cindy/maker-shared/work-checkpoint';
+import { parseWorkCheckpoint, renderWorkCheckpoint, type WorkCheckpointData } from '@umeda/maker-shared/work-checkpoint';
 import { workRecordStore } from '../store';
 import { observeWorkWorkspace } from '../workspace';
 

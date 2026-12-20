@@ -1,4 +1,4 @@
-import { providerShareIdentifier, sharedTaskDeviceId, type ProviderShareEndpoint } from '@cindy/device-link-protocol';
+import { providerShareIdentifier, sharedTaskDeviceId, type ProviderShareEndpoint } from '@umeda/device-link-protocol';
 
 export type ProviderSharePeer = { shareId: string; deviceId: string } & ProviderShareEndpoint;
 const TAG = 'provider-share';

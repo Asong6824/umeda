@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel, SearchResults } from '../library/model';
 import { displayTitle } from '../documents';
 import { isSystemPath } from '../library/paths';

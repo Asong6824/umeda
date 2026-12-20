@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { resolveAppearanceScheme, type AppearanceSchemeId } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme, type AppearanceSchemeId } from '@umeda/maker-shared/appearance-scheme';
 import { ThemeBrandLockup } from '../../../src/renderer/components/branding/ThemeBrandLockup';
 import { BrandLoadingMark } from '../../../src/renderer/components/branding/BrandLoadingMark';
 import { themeService } from '../../../src/renderer/themes/theme-service';

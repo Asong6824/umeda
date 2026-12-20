@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useTranslation } from "react-i18next";
-import { resolveRemoteText } from "@cindy/device-link";
+import { resolveRemoteText } from "@umeda/device-link";
 import { Puzzle, ChevronRight } from "lucide-react-native";
 import { Text } from "@/components/AppText";
 import { NativeSwitch } from "@/platform/chrome/NativeSwitch";
@@ -23,7 +23,7 @@ import {
   useThemedStyles,
   type ThemeColors,
 } from "@/theme";
-import type { PluginPageSurface } from "@cindy/device-link";
+import type { PluginPageSurface } from "@umeda/device-link";
 import type { HostedRemoteCollectionItem } from "@/device-link/remoteResources";
 import type { PluginDetailModel } from "./pluginDetailModel";
 import { useMobileKeyboardState } from "@/session/useMobileKeyboardState";

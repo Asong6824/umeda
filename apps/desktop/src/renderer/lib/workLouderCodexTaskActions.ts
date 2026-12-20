@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/httpClient';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { toast } from '@/lib/toast';
 import { forkAtMessage } from '@/lib/sessionService';
 import { listMessagesFor } from '@/lib/makerTransport';

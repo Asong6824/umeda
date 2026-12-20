@@ -7,7 +7,7 @@ import {
   formatCompactTimeUntilReset,
   WEEKLY_WINDOW_MINUTES,
 } from '@/lib/compactQuotaCountdown';
-import { isCodexGatewayWireModel, isOpenAiSubscriptionProvider, type AgentKind } from '@cindy/model-providers';
+import { isCodexGatewayWireModel, isOpenAiSubscriptionProvider, type AgentKind } from '@umeda/model-providers';
 import { providerDisplayNameById } from '@/lib/providerDisplayName';
 import { useDeviceProviders } from '@/hooks/useDeviceProviders';
 import { useProviders } from '@/hooks/useProviders';
@@ -26,7 +26,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { summarizeCodexRateLimitReset } from '@cindy/maker-shared/session-controls';
+import { summarizeCodexRateLimitReset } from '@umeda/maker-shared/session-controls';
 
 import { cn } from '@/lib/utils';
 import { handOffTabFromCard } from '@/lib/focusTraversal';
@@ -151,7 +151,7 @@ import {
   quotaLevelFromUsed,
   strongerQuotaLevel,
   type QuotaLevel,
-} from '@cindy/maker-shared/quota-level';
+} from '@umeda/maker-shared/quota-level';
 import { QUOTA_TEXT_COLOR_CLASSES } from './QuotaBar';
 
 // XD 网关 / 托管账号之前会跳到内部用量看板(内部域名)—— 开源前移除该硬编码。

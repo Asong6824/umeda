@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   ACTIVE_APPEARANCE_SCHEME_ID,
   type AppearanceSchemeId,
-} from '@cindy/maker-shared/appearance-scheme';
+} from '@umeda/maker-shared/appearance-scheme';
 import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
 import { themeService } from '@/themes/theme-service';
 import type { Theme } from '@/themes/types';

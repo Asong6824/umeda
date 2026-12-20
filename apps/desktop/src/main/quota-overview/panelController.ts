@@ -9,9 +9,9 @@
  */
 
 import { app, Notification } from 'electron';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
-import type { WorkItemSummary } from '@cindy/maker-shared/work-management';
-import type { WorkSyncStatus } from '@cindy/maker-shared/work-replication';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
+import type { WorkItemSummary } from '@umeda/maker-shared/work-management';
+import type { WorkSyncStatus } from '@umeda/maker-shared/work-replication';
 
 import type {
   MenubarGate,

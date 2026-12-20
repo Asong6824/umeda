@@ -13,8 +13,8 @@ import {
   type CreationStage,
   type CreationWorkDetail as CreationWorkDetailData,
   type CreationWorkWithPublications,
-} from '@cindy/maker-shared/creation-studio';
-import type { WorkItemSummary } from '@cindy/maker-shared/work-management';
+} from '@umeda/maker-shared/creation-studio';
+import type { WorkItemSummary } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input, Textarea } from '@/components/ui/input';

@@ -1,6 +1,6 @@
 # KOS 共享界面与资料服务
 
-`@cindy/kos-workbench` 是仓库内的共享源码包，不是 Cindy 插件，也不包含独立 Agent 运行时。
+`@umeda/kos-workbench` 是仓库内的共享源码包，不是 Cindy 插件，也不包含独立 Agent 运行时。
 2026-12-05 起旧 KOS 插件专用源码与打包链退役；包名保留，避免改变已有共享导入路径。
 
 - Desktop [原生页面](../../apps/desktop/src/renderer/features/kos/KosPage.tsx)直接导入
@@ -94,9 +94,9 @@ helper `knowledge` 工具：三个引擎可离线搜索、读取和条件写入 
 ## 构建与验证
 
 ```sh
-pnpm --filter @cindy/kos-workbench typecheck
-pnpm --filter @cindy/kos-workbench test
-pnpm --filter @cindy/kos-workbench build
+pnpm --filter @umeda/kos-workbench typecheck
+pnpm --filter @umeda/kos-workbench test
+pnpm --filter @umeda/kos-workbench build
 ```
 
 `build` 生成忽略的 `dist/` 及提交入库的 `generated/mobile.ts`。后者是 iOS 内嵌 HTML，
@@ -110,7 +110,7 @@ pnpm --filter @cindy/kos-workbench build
 界面端到端检查使用隔离 Electron 配置、合成资料与实际 CloudVault，绝不向个人云端写测试文件：
 
 ```sh
-PORT=55482 pnpm --filter @cindy/kos-workbench exec tsx scripts/preview.ts
+PORT=55482 pnpm --filter @umeda/kos-workbench exec tsx scripts/preview.ts
 # 在另一个终端运行；输出截图位于系统临时目录，也可设置 KOS_QA_OUTPUT。
 node packages/kos-workbench/scripts/browser-smoke.mjs
 # 工作台／书架的移动宿主触控回归（使用另一份全新 preview）

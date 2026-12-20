@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { createLiziMcpProviders } from '@cindy/mcps';
+import { createLiziMcpProviders } from '@umeda/mcps';
 import { readAgentCapabilityCatalog, RUNTIME_MCP_NAMES_KEY } from '../agentCapabilityCatalog';
 import { buildBotMcpCatalog } from '../botMcpCatalog';
 
@@ -150,7 +150,7 @@ describe('shared runtime capability discovery', () => {
       scheduler: {} as never, ssh: { updateHost } as never, memory: {} as never,
       docs: {} as never, xdtHelper: {} as never, orca: {} as never, lsp: {} as never,
     });
-    const result = await readAgentCapabilityCatalog(providers.map(provider => ({ ...provider, capability: { title: provider.name, description: '', source: 'builtin' as const } })), context, { server: 'cindy_ssh', toolName: 'ssh_update_host' });
+    const result = await readAgentCapabilityCatalog(providers.map(provider => ({ ...provider, capability: { title: provider.name, description: '', source: 'builtin' as const } })), context, { server: 'umeda_ssh', toolName: 'ssh_update_host' });
     expect(result).toMatchObject({ ok: true });
     const discovery = (result as { discovery: { content: Array<{ text: string }> } }).discovery;
     expect(JSON.parse(discovery.content[0].text)).toMatchObject({ ok: true, tool: {

@@ -3,7 +3,7 @@ import {
   REMOTE_DESKTOP_OFFER_BUDGET,
   type RemoteDesktopCursorFrame,
   type RemoteDesktopVideoSettings,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { app, nativeImage, screen } from 'electron';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash } from 'node:crypto';

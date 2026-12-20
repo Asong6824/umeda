@@ -9,7 +9,7 @@
  * - 用户只能暂停 / 恢复，不能删除或改内容；宿主每次 ensure 时把指令与触发条件对齐到模板。
  */
 import { createHash } from 'node:crypto';
-import type { RoutineInput, RoutineTrigger } from '@cindy/maker-scheduler';
+import type { RoutineInput, RoutineTrigger } from '@umeda/maker-scheduler';
 import {
   AUTONOMY_EVENT_TYPES,
   BUILTIN_FOLLOW_UP_ROUTINE_PREFIX,

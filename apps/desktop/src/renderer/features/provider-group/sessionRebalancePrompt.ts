@@ -10,7 +10,7 @@
 import { useEffect } from 'react';
 import type { TFunction } from 'i18next';
 
-import { PROVIDER_GROUP_REMOTE_CHANNEL } from '@cindy/device-link';
+import { PROVIDER_GROUP_REMOTE_CHANNEL } from '@umeda/device-link';
 
 import { formatQuotaResetCountdown } from '@/components/status/usageCardModel';
 

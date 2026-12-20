@@ -1,6 +1,6 @@
 import { beginQuietScheduledOutput } from '../../scheduler-host/silent-output.js';
 import type { TurnUsageContext } from '../turnUsageContext.js';
-import { Session, type AgentEvent, type AgentSessionHandle } from '@cindy/maker-core';
+import { Session, type AgentEvent, type AgentSessionHandle } from '@umeda/maker-core';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { handleSessionEvent, type SessionEventDependencies } from '../sessionEventPipeline.js';
 import { flushSessionPiTurnUsage, retryPendingPiUsageReceipts } from '../piUsageReceipts.js';
@@ -24,7 +24,7 @@ import { createDeferredProductTurnFailureGate, createProductTurnFailureFinalizer
 import { createProviderGroupHeldTurnErrors } from '../../provider-group/heldTurnErrors.js';
 import { createProviderGroupHeldWorkerTerminals } from '../../provider-group/heldWorkerTerminals.js';
 import { isGatewayProxyTokenRecoveryErrorEventForProvider } from '../gatewayProxyTokenRecovery.js';
-import { GATEWAY_PROXY_TOKEN_INVALID_REASON } from '@cindy/maker-shared/error-redaction';
+import { GATEWAY_PROXY_TOKEN_INVALID_REASON } from '@umeda/maker-shared/error-redaction';
 import { reportCindyGatewayKeyRejectedForCurrentKey } from '../../model-access/gatewayKeyRejection.js';
 
 const effects = vi.hoisted(() => {
@@ -212,11 +212,11 @@ vi.mock('../../sessionTaskSummary.js', () => ({
   maybeGenerateSessionTaskSummary: effects.fn('maybeGenerateSessionTaskSummary'),
   refreshSessionListPreview: effects.fn('refreshSessionListPreview'),
 }));
-vi.mock('../../cindy-brain/index.js', () => ({
+vi.mock('../../umeda-brain/index.js', () => ({
   hasEnabledGhostAssistantHook: effects.fn('hasEnabledGhostAssistantHook'),
   runGhostAssistantReplyHook: effects.fn('runGhostAssistantReplyHook'),
 }));
-vi.mock('../../cindy-brain/subscriptionGateway.js', () => ({
+vi.mock('../../umeda-brain/subscriptionGateway.js', () => ({
   withGhostAssistantHookModel: effects.fn('withGhostAssistantHookModel'),
 }));
 vi.mock('../../maker-host/model-route-guard-live.js', () => ({

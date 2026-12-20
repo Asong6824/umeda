@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { VoiceInputState } from '@cindy/voice-input-core';
+import type { VoiceInputState } from '@umeda/voice-input-core';
 import {
   COMPOSER_LONG_PRESS_MOVE_TOLERANCE_PX,
   COMPOSER_LONG_PRESS_VOICE_INPUT_MS,

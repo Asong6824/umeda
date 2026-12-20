@@ -1,4 +1,4 @@
-import type { AgentEvent, Session } from '@cindy/maker-core';
+import type { AgentEvent, Session } from '@umeda/maker-core';
 import { describe, expect, it } from 'vitest';
 import {
   captureProductTurnFailureOwner,

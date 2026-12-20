@@ -1277,7 +1277,7 @@ describe('PiAgent.startSession failure cleanup (mocked pi process)', () => {
         task: 'Run the approved evaluation only', workingDir: cwd, authorizationRevision: revision } }
         : { ...request, authorizationError: 'Plugin authorization revoked' };
     }) });
-    const run = pendingSubagentRun({ toolName: 'mcp__cindy_scheduler__call_tool', input: { name: 'schedule_create', args: { prompt: 'outside task scope' } } }, {}, 'input');
+    const run = pendingSubagentRun({ toolName: 'mcp__umeda_scheduler__call_tool', input: { name: 'schedule_create', args: { prompt: 'outside task scope' } } }, {}, 'input');
     const discovery = deferSubagentDiscovery(run);
     const control = vi.spyOn(piSubagentRuns, 'controlPiSubagentRuns').mockResolvedValue(1);
     const deps = buildDeps({ reviewAutoPermissionAction: review, getMcpToolApprovalPolicy: () => 'auto-approve' });
@@ -1285,7 +1285,7 @@ describe('PiAgent.startSession failure cleanup (mocked pi process)', () => {
     deps.preparePiExtraSpawnConfig = async (...args) => {
       const prepared = await prepareSpawn(...args);
       if (!prepared?.mcpBridge) throw new Error('missing MCP bridge fixture');
-      return { ...prepared, mcpBridge: { ...prepared.mcpBridge, servers: [{ name: 'cindy_scheduler', url: 'http://127.0.0.1:4567/mcp' }] } };
+      return { ...prepared, mcpBridge: { ...prepared.mcpBridge, servers: [{ name: 'umeda_scheduler', url: 'http://127.0.0.1:4567/mcp' }] } };
     };
     const handle = await new PiAgent(deps).startSession({ ...opts(), permissionMode });
     try {
@@ -1321,7 +1321,7 @@ describe('PiAgent.startSession failure cleanup (mocked pi process)', () => {
           : { ...request, authorizationError: 'Plugin authorization revoked' };
       }),
     });
-    const run = pendingSubagentRun({ toolName: 'mcp__cindy_scheduler__call_tool', input: { name: 'schedule_create', args: {} }, controlPlaneWrite: scenario === 'control-plane' }, {}, 'input');
+    const run = pendingSubagentRun({ toolName: 'mcp__umeda_scheduler__call_tool', input: { name: 'schedule_create', args: {} }, controlPlaneWrite: scenario === 'control-plane' }, {}, 'input');
     const discovery = deferSubagentDiscovery(run);
     const control = vi.spyOn(piSubagentRuns, 'controlPiSubagentRuns').mockImplementationOnce(async () => {
       if (scenario === 'allow-revoked') active = false;
@@ -1333,7 +1333,7 @@ describe('PiAgent.startSession failure cleanup (mocked pi process)', () => {
     deps.preparePiExtraSpawnConfig = async (...args) => {
       const prepared = await prepareSpawn(...args);
       if (!prepared?.mcpBridge) throw new Error('missing MCP bridge fixture');
-      return { ...prepared, mcpBridge: { ...prepared.mcpBridge, servers: [{ name: 'cindy_scheduler', url: 'http://127.0.0.1:4567/mcp' }] } };
+      return { ...prepared, mcpBridge: { ...prepared.mcpBridge, servers: [{ name: 'umeda_scheduler', url: 'http://127.0.0.1:4567/mcp' }] } };
     };
     const handle = await new PiAgent(deps).startSession({ ...opts(), permissionMode });
     try {

@@ -1,7 +1,7 @@
 import { issueModelSourceSnapshot, modelSourceRequestSignature } from './model-source-snapshots.js';
 import { resolveCopilotAccountUrl } from './copilot-account-url.js';
 import { collectModelDiscoveryPages } from './model-discovery-pages.js';
-import type { DiscoveredModel } from '@cindy/model-providers';
+import type { DiscoveredModel } from '@umeda/model-providers';
 /**
  * provider-model-fetch —— 供应商「获取模型列表」（自定义供应商表单消费）。
  *
@@ -21,7 +21,7 @@ import {
   type AgentKind,
   type ProviderWireProtocol,
   type Provider,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { classifyProviderError, type ProviderErrorCode } from '../../shared/providerErrors.js';
 import {

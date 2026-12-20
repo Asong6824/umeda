@@ -26,8 +26,8 @@ import {
 import type {
   GhostErrandRunner,
   GhostErrandRunOutcome,
-} from '../cindy-brain/errandSlot.js';
-import { clampPluginTaskPermissionMode, type PluginTaskConfig } from '../cindy-brain/pluginTaskPrefsStore.js';
+} from '../umeda-brain/errandSlot.js';
+import { clampPluginTaskPermissionMode, type PluginTaskConfig } from '../umeda-brain/pluginTaskPrefsStore.js';
 import type { SessionExecutionSelection } from './sessionExecutionSelection.js';
 import { observeHookTurn, type ObservableSession } from '../hook-control/turnObserver.js';
 

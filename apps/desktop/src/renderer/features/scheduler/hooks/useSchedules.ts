@@ -22,7 +22,7 @@ import type {
   Schedule,
   SchedulerEvent,
   SchedulerRuntimeSnapshot,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
 
 import {

@@ -10,7 +10,7 @@ import {
   connectedProvidersForAgent,
   getModel,
   isModelSelectableForNewRoute,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { MessageSquare, AlertTriangle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

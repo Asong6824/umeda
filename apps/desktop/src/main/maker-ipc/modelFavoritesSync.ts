@@ -7,7 +7,7 @@ import {
   parseModelFavoriteMutation,
   parseModelFavorites,
   type RemoteModelFavorite,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   FAVORITE_HOST_READY,
   FAVORITE_HOST_REQUEST,

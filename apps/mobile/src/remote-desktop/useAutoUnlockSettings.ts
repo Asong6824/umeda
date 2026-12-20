@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
-import { REMOTE_DESKTOP_CHANNEL } from "@cindy/device-link";
+import { REMOTE_DESKTOP_CHANNEL } from "@umeda/device-link";
 import { useAuth } from "@/auth/AuthContext";
 import { ensureDeviceId } from "@/auth/deviceId";
 import {

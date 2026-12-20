@@ -18,7 +18,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-import { isRelayPublicKey, normalizeRelayBaseUrl, type RelayFetch } from '@cindy/device-link';
+import { isRelayPublicKey, normalizeRelayBaseUrl, type RelayFetch } from '@umeda/device-link';
 
 import {
   getMobileAuthOwner,

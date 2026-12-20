@@ -362,7 +362,7 @@ class WidgetFormat(val context: Context, val snapshot: WidgetSnapshot?, val nowM
   }
 
   /**
-   * Reset-time color (`resetTimeLevel` in `@cindy/maker-shared/quota-level`): only for quota that
+   * Reset-time color (`resetTimeLevel` in `@umeda/maker-shared/quota-level`): only for quota that
    * will go unused, a day or less to go is yellow, six hours or less red.
    */
   fun resetLevel(source: WidgetSource): String {

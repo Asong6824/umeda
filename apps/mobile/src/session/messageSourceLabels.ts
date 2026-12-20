@@ -2,7 +2,7 @@
  * 消息来源标签的手机端展示文案 —— 气泡上方标签、排队气泡与 IM 卡片共用。
  *
  * 数据只认主机盖章的 agentMeta / 排队项字段（读取与去换行限长走
- * `@cindy/maker-shared/message-source`），这里只负责「怎么说」：
+ * `@umeda/maker-shared/message-source`），这里只负责「怎么说」：
  *  - 设备：名字优先按 deviceId 取设备清单里的实时名，取不到回退发送时的快照；
  *    与另一台设备同名时补「(短 ID)」，避免两台「iPhone」读不出是哪台(与桌面同写法)。
  *  - 插件、Orca、IM 平台名与桌面同一套措辞（docs/product-rules 消息来源统一）。
@@ -14,7 +14,7 @@ import {
   type MessageSourceDevice,
   type MessageSourceIdKind,
   type MessageSourcePlugin,
-} from "@cindy/maker-shared/message-source";
+} from "@umeda/maker-shared/message-source";
 import { i18n } from "@/i18n";
 
 /** 与桌面 HookTaskCard 同一份平台集合；未知平台 fail closed，不渲染卡片。 */

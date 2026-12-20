@@ -15,7 +15,7 @@ import {
   parseHookMessage,
   type TaskAckPayload,
   type TurnEndPayload,
-} from '@cindy/slack-hook-protocol';
+} from '@umeda/slack-hook-protocol';
 
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile.js';
 

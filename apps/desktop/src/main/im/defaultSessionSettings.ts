@@ -6,7 +6,7 @@
  * Slack、Discord 和 `/new` 都走这里，避免渠道之间借用同一份用户选择。
  */
 
-import type { AgentKind, Effort, PermissionMode } from '@cindy/maker-core';
+import type { AgentKind, Effort, PermissionMode } from '@umeda/maker-core';
 import { resolveAutomaticImSettings, resolvedImDefaultFingerprint, usesAutomaticImModel } from '../../shared/imAutomaticModel.js';
 import {
   chatEligibleSourcesForModel,
@@ -17,7 +17,7 @@ import {
   isModelVisible,
   movedCindyAutoSourceId,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   checkModelRoute,

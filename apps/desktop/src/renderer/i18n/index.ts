@@ -17,7 +17,7 @@
 
 import i18n, { type BackendModule, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayResources } from '@umeda/maker-shared/branding';
 
 import enCommon from './locales/en/common.json';
 import enAiRename from './locales/en/aiRename.json';

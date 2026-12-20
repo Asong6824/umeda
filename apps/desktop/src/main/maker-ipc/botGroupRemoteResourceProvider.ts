@@ -1,6 +1,6 @@
 import type { SupportedLocale } from '../../shared/locale.js';
 import { markBotReadPositions, readBotReadPosition } from './botReadStateStore.js';
-import { teammateGroupActivity } from '@cindy/maker-shared/teammate-status';
+import { teammateGroupActivity } from '@umeda/maker-shared/teammate-status';
 /**
  * Bot group chat for controllers (phones) through the Remote Resource protocol
  * (docs/product-rules/bot-group-chat.md §8, docs/dev-rules/remote-and-mobile-adaptation.md).
@@ -20,7 +20,7 @@ import type {
   RemoteLocalizedText,
   RemoteResource,
   RemoteResourceRef,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import {
   captureDataOwnerBroadcastScope,
@@ -52,7 +52,7 @@ import {
   type BotGroupThreadShareView,
 } from '../../shared/botGroupChat.js';
 import type { BotGroupChatService } from './botGroupChatService.js';
-import { botGroupActivityAt, projectBotGroupExecutionFailures } from '@cindy/maker-shared/botGroupPresentation';
+import { botGroupActivityAt, projectBotGroupExecutionFailures } from '@umeda/maker-shared/botGroupPresentation';
 
 const FALLBACK_MESSAGES = 20;
 const FALLBACK_MESSAGE_CHARS = 280;

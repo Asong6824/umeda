@@ -1,5 +1,5 @@
 import { isOpenAiSubscriptionProviderId } from '../maker-host/codex-account-auth.js';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import { recordSessionContextSnapshot } from '../sessionSpendBroadcaster.js';
 import { recordCodexAccountUsageSnapshot } from '../usageBroadcaster.js';
 import { getSessionProvider } from '../maker-host/session-provider-store.js';

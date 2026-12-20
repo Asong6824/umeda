@@ -1,5 +1,5 @@
 import { localizeOutputLimit } from './outputLimitI18n';
-import { type OutputLimitDetails } from '@cindy/maker-shared';
+import { type OutputLimitDetails } from '@umeda/maker-shared';
 const isMemberBudgetPaused = (..._a: unknown[]): boolean => false;
 import { remoteAgentLimitErrorKey } from '../../../shared/remoteAgentLimits';
 import { sharedTaskRecoveryFor } from '../../../shared/sharedTaskRecovery';
@@ -7,8 +7,8 @@ import { useCodexRateLimits } from '@/hooks/useCodexRateLimits';
 import { useCodexRateLimitReset } from '@/hooks/useCodexRateLimitReset';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
-import { isSharedTaskPeer } from '@cindy/device-link';
-import { isCodexGatewayWireModel, isOpenAiSubscriptionProvider } from '@cindy/model-providers';
+import { isSharedTaskPeer } from '@umeda/device-link';
+import { isCodexGatewayWireModel, isOpenAiSubscriptionProvider } from '@umeda/model-providers';
 import { useProviders } from '@/hooks/useProviders';
 /**
  * ErrorBanner — 错误横幅 + Retry / Cancel
@@ -25,7 +25,7 @@ import { useProviders } from '@/hooks/useProviders';
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { isCodexResumeNotReadyProjectionError } from '@cindy/maker-shared/agent-input-projection';
+import { isCodexResumeNotReadyProjectionError } from '@umeda/maker-shared/agent-input-projection';
 import {
   canOfferCodexHistoryRecovery,
   isCindyGatewayProxyTokenInvalidError,
@@ -33,7 +33,7 @@ import {
   isRemoteCompactEncryptedContentError,
   parseAgentErrorCode,
   requiresAgentErrorConfigurationChange,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import { chatRemoteErrorGuidanceKey } from '@/lib/autoReviewUnavailableGuidance';
 import { AlertCircle, Check, Split, Play, RotateCcw, RefreshCw, Timer, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -67,7 +67,7 @@ import {
   CLAUDE_SUBSCRIPTION_OPUS_PLAN_MISMATCH_REASON,
 } from '../../../shared/claudeGatewayError';
 import { isPiImageInputUnsupportedError } from '../../../shared/inputError';
-import type { ToolLoopErrorDetails } from '@cindy/maker-core';
+import type { ToolLoopErrorDetails } from '@umeda/maker-core';
 import type { ErrorDiagnosisSource } from '@/lib/errorDiagnosisPrompt';
 
 interface ErrorBannerProps {

@@ -11,7 +11,7 @@
  *   每个自然日一条日期分隔。
  * - 多人群的显示名「伙伴名 (主人昵称)」与人类成员的「某某的主人」小标。
  */
-import { collectBotTimelineDateDividers, isSameBotTimelineDay } from '@cindy/maker-shared/botTimeline';
+import { collectBotTimelineDateDividers, isSameBotTimelineDay } from '@umeda/maker-shared/botTimeline';
 import type {
   BotGroupAttachment,
   BotGroupDetail,

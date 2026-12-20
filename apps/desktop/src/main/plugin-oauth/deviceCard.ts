@@ -6,7 +6,7 @@ import {
   type PluginAuthorizationResult,
   type PluginOauthCallback,
   type PluginDeviceOpened,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   openAuthorizationOffer,
   type AuthorizationAdapterHandle,
@@ -14,7 +14,7 @@ import {
 import type {
   GhostSetupInteractionBridge,
   GhostSetupInteractionSnapshot,
-} from '../cindy-brain/ghostSetupInteractionBridge.js';
+} from '../umeda-brain/ghostSetupInteractionBridge.js';
 import { getRemoteOauthContext, type RemoteOauthContext } from './context.js';
 
 export interface DeviceAuthorizationHandle {

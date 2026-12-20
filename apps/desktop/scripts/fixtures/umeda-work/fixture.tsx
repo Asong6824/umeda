@@ -1,5 +1,5 @@
 import { mountPage, subscription } from '../../ui-page/harness';
-import type { WorkItem, WorkManagementRequest, WorkRecordSummary, WorkProgressRecord } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkManagementRequest, WorkRecordSummary, WorkProgressRecord } from '@umeda/maker-shared/work-management';
 import { WorkPage } from '../../../src/renderer/features/work-management/WorkPage';
 
 const stamp = { dataOwnerId: 'work-fixture', ownerGeneration: 1 };

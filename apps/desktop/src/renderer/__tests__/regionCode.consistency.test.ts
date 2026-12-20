@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 
 import { CINDY_REGION_CODE, shouldLabelRegion } from '../../shared/regionCode';
 import en from '../i18n/locales/en/common.json';

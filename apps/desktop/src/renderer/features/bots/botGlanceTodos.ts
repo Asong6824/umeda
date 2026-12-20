@@ -11,7 +11,7 @@ import {
   REMOTE_RESOURCE_INVOKE_CHANNEL,
   parseRemoteResourceChangedPayload,
   type RemoteResourceGetRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   queryTodoItems,
   scheduleTodoDeferralRefresh,
@@ -20,7 +20,7 @@ import {
   type TeammateTodo,
   type TodoListQuery,
   type TodoPatch,
-} from '@cindy/maker-shared/teammate-todo';
+} from '@umeda/maker-shared/teammate-todo';
 
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { isDeviceLinkRemotePushCurrent } from '@/lib/remoteDataOwnerPushFence';

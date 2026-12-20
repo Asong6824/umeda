@@ -5,7 +5,7 @@
  * complete target runtime route are then committed by one caller-provided CAS.
  */
 
-import { resolveAgentCredentialMode } from '@cindy/maker-core';
+import { resolveAgentCredentialMode } from '@umeda/maker-core';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { DbClient } from '../localDb/client/DbClient.js';
 import { sessions } from '../localDb/schema.js';

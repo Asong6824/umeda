@@ -1,6 +1,6 @@
 import { BotGroupProcessEntries } from './BotGroupProcess';
 import { TeammateProcess, TeammateProcessLink, useTeammateElapsedTitle } from './TeammateProcess';
-import { BOT_GROUP_CLIENT_ID, readBotGroupProcessMessages, type BotGroupProcessMessage } from '@cindy/maker-shared/botGroupChat';
+import { BOT_GROUP_CLIENT_ID, readBotGroupProcessMessages, type BotGroupProcessMessage } from '@umeda/maker-shared/botGroupChat';
 import { useRemoteSessionMessages } from './remoteSessionStore';
 /**
  * 正在发言 / 安排 / 做事的伙伴一行（对照桌面 BotGroupChatView 的 BotGroupSpeakingRow 与
@@ -14,8 +14,8 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { readWorkingPhase } from '@cindy/maker-shared';
-import type { BotGroupSpeakerActivity, BotGroupSpeaker } from '@cindy/maker-shared/botGroupChat';
+import { readWorkingPhase } from '@umeda/maker-shared';
+import type { BotGroupSpeakerActivity, BotGroupSpeaker } from '@umeda/maker-shared/botGroupChat';
 import { Text } from '@/components/AppText';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { startFocusedTopicSubscription } from '@/device-link/focusedTopicSubscription';

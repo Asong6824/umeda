@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { VaultClient, emptyVaultReplica, isVaultId, isVaultReplicaState, syncVault, type VaultReplicaState } from '@cindy/device-link';
+import { VaultClient, emptyVaultReplica, isVaultId, isVaultReplicaState, syncVault, type VaultReplicaState } from '@umeda/device-link';
 import { VaultFolder } from './disk';
 import { bootstrapManagedVaults, migrateManagedVaults, vaultReplicaRoot } from './managed';
 

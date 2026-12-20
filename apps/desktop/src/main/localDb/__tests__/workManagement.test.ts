@@ -4,11 +4,11 @@ import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { WorkActivitySummary, WorkItem, WorkManagementActor, WorkManagementRequest, WorkTimeline } from '@cindy/maker-shared/work-management';
+import type { WorkActivitySummary, WorkItem, WorkManagementActor, WorkManagementRequest, WorkTimeline } from '@umeda/maker-shared/work-management';
 import { createBetterSqliteDatabase } from '../betterSqliteFactory';
 import { runWorkManagementTransaction } from '../worker/opHandlers/workManagementTx';
-import { runWorkReplica } from '@cindy/maker-shared/work-replication';
-import { runWorkStore } from '@cindy/maker-shared/work-store';
+import { runWorkReplica } from '@umeda/maker-shared/work-replication';
+import { runWorkStore } from '@umeda/maker-shared/work-store';
 import { tx } from '../worker/opHandlers/tx';
 
 // Test value: story 8 and the explicit end-of-coding progress request. Production

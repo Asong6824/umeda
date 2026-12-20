@@ -3,8 +3,8 @@ import {
   DeviceLinkError,
   DL_HISTORY_MESSAGES_CHANNEL,
   type InvokeResultPayload,
-} from '@cindy/device-link';
-import type { GetMessagesArgs, HistoryMessage } from '@cindy/mcps';
+} from '@umeda/device-link';
+import type { GetMessagesArgs, HistoryMessage } from '@umeda/mcps';
 
 import {
   classifyRemoteHistoryError,

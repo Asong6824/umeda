@@ -1,1 +1,1 @@
-export { splitWorkDescription } from '@cindy/maker-shared/work-management';
+export { splitWorkDescription } from '@umeda/maker-shared/work-management';

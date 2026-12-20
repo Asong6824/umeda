@@ -7,7 +7,7 @@ import {
   type MediaCapability,
   type ModelDisableOverrides,
   type ModelCatalogEntry,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import {
   MODEL_ACCESS_INVOCATION_GUIDE_PATH,
   MODEL_ACCESS_INVOCATION_GUIDES_PATH,
@@ -16,9 +16,9 @@ import {
   type ResolvedMediaInvocationGuide,
 } from '../../shared/mediaInvocation.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
-import { supportsMediaCapability } from '../cindy-media/mediaCapabilities.js';
-import { listProviderMediaModels } from '../cindy-media/providerMediaRuntime.js';
-import { isCatalogMediaModelVisible } from '../cindy-brain/mediaDisplayVisibility.js';
+import { supportsMediaCapability } from '../umeda-media/mediaCapabilities.js';
+import { listProviderMediaModels } from '../umeda-media/providerMediaRuntime.js';
+import { isCatalogMediaModelVisible } from '../umeda-brain/mediaDisplayVisibility.js';
 import { readModelDisableOverrides } from '../maker-host/model-disable-store.js';
 import { serverApiFetch, ServerApiError } from '../serverApiClient.js';
 
@@ -119,7 +119,7 @@ export function isMediaModelExecutableForGuide(
   );
 }
 
-export { supportsMediaCapability } from '../cindy-media/mediaCapabilities.js';
+export { supportsMediaCapability } from '../umeda-media/mediaCapabilities.js';
 
 function availableProviderMediaModels(capability?: MediaCapability): ExecutableMediaModel[] {
   return listProviderMediaModels()

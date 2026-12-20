@@ -7,7 +7,7 @@
  */
 
 import { ipcMain, BrowserWindow } from 'electron';
-import { supplementalConversationEstimates } from '@cindy/maker-shared/usage-cost-details';
+import { supplementalConversationEstimates } from '@umeda/maker-shared/usage-cost-details';
 import {
   and,
   asc,
@@ -25,7 +25,7 @@ import {
 } from 'drizzle-orm';
 import { createId } from '@paralleldrive/cuid2';
 import { historyOutlineContent, historyOutlineContentStamp, withHistoryArtifacts } from './historyViewOutline';
-import { historyViewLeaves, isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
+import { historyViewLeaves, isHistoryViewUnavailable } from '@umeda/maker-shared/message-window';
 import { projectMcpAppHistory } from '../../mcp-apps/history.js';
 
 import { getDbClient, getCurrentDbClientSnapshot } from '../client/current';
@@ -42,13 +42,13 @@ import {
 import { throwIpcError, requireString } from '../../utils/ipcValidate';
 import * as broadcastTap from '../../device-link/broadcast-tap';
 import { createLogger } from '../../logger';
-import { collectCindyMediaHashes, commitMessageMediaRefs } from '../../cindy-media/chatAttachments';
-import { recoverGeneratedImagesForHistory } from '../../cindy-media/generatedImageRecovery';
-import { restoreTaskImageRows } from '../../cindy-media/taskImageDelivery';
+import { collectCindyMediaHashes, commitMessageMediaRefs } from '../../umeda-media/chatAttachments';
+import { recoverGeneratedImagesForHistory } from '../../umeda-media/generatedImageRecovery';
+import { restoreTaskImageRows } from '../../umeda-media/taskImageDelivery';
 import {
   removeRefs as removeMediaRefs,
   removeSessionAttachmentRefIfUnreferencedByLiveMessage,
-} from '../../cindy-media/ledger';
+} from '../../umeda-media/ledger';
 import { adoptLegacySessionBeforeOpen } from '../../session-import/legacy';
 import { getDeviceLinkInvokeContext, isDeviceLinkInvoke } from '../../device-link/invoke-context';
 import { onMessageCreated as onChatMessageCreatedForEmbedding } from '../../embedders/chat-history-embedder';

@@ -14,8 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createBrowserControlRuntime } from '../packages/browser-control-runtime/src/runtime.ts';
-import { parseRecipes } from '../packages/lizi-mcps/src/browser/recipe-loader.ts';
-import { runRecipe } from '../packages/lizi-mcps/src/browser/recipe-runner.ts';
+import { parseRecipes } from '../packages/umeda-mcps/src/browser/recipe-loader.ts';
+import { runRecipe } from '../packages/umeda-mcps/src/browser/recipe-runner.ts';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,7 +30,7 @@ const preview = (v, n = 240) => (typeof v === 'string' ? v : JSON.stringify(v)).
 
 async function verifyInteractiveRecipe() {
   console.log('\n=== 1. interactive recipe (scrapethissite hockey-search: type + submit + extract) ===');
-  const file = path.join(repo, 'packages/lizi-mcps/src/browser/recipes/scrapethissite.com/recipe.json');
+  const file = path.join(repo, 'packages/umeda-mcps/src/browser/recipes/scrapethissite.com/recipe.json');
   const recipe = parseRecipes({ [file]: fs.readFileSync(file, 'utf8') }).get('hockey-search');
   const res = await runRecipe(recipe, { query: 'Boston' }, { call: (r) => rt.call(r) });
   console.log(`   ok=${res.ok}  steps=${JSON.stringify(res.steps)}`);
@@ -74,7 +74,7 @@ async function verifyNetwork() {
 /** Run a seed-site recipe from its bundled file and check the output JSON. */
 async function verifyApiRecipe(label, site, recipeId, inputs, expectRe) {
   console.log(`\n=== ${label} (${site} :: ${recipeId}) ===`);
-  const file = path.join(repo, `packages/lizi-mcps/src/browser/recipes/${site}/recipe.json`);
+  const file = path.join(repo, `packages/umeda-mcps/src/browser/recipes/${site}/recipe.json`);
   const recipe = parseRecipes({ [file]: fs.readFileSync(file, 'utf8') }).get(recipeId);
   const res = await runRecipe(recipe, inputs, { call: (r) => rt.call(r) });
   if (!res.ok) {

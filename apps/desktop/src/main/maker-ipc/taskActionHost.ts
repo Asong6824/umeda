@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
-import type { ToolCallAuthorizer } from '@cindy/mcps';
-import type { Session } from '@cindy/maker-core';
+import type { ToolCallAuthorizer } from '@umeda/mcps';
+import type { Session } from '@umeda/maker-core';
 import {
   botDelegations,
   botProfiles,
@@ -224,7 +224,7 @@ export function createDesktopTaskActionAuthorizer(deps: {
             message: 'The target permission request is unavailable. Read the task again before proposing a new decision.' };
           return null;
         }
-        const routineBotId = call.server === 'cindy_scheduler' && typeof args.botId === 'string'
+        const routineBotId = call.server === 'umeda_scheduler' && typeof args.botId === 'string'
           ? args.botId : caller.botId;
         const routineId = typeof args.id === 'string' && args.id ? args.id : undefined;
         const routine = principal === 'autonomous' && runtimePermissionApplies &&
@@ -235,15 +235,15 @@ export function createDesktopTaskActionAuthorizer(deps: {
         // Read saved commands for execution/partial updates; the card must show
         // what a bare schedule ID will run, and a changed definition expires it.
         const helperInstallation = principal === 'autonomous' && runtimePermissionApplies &&
-          call.server === 'cindy_helper' && call.tool === 'schedule_set_pre_run_hook';
+          call.server === 'umeda_helper' && call.tool === 'schedule_set_pre_run_hook';
         const helperCreation = principal === 'autonomous' && runtimePermissionApplies && taskActionCreatesFullAccessTask(call);
         const helperWorkDir = helperInstallation || helperCreation ? await deps.getSessionWorkDir(sessionId) : undefined;
-        const hookInstallation = call.server === 'cindy_scheduler' && call.tool === 'schedule_set_pre_run_hook'
+        const hookInstallation = call.server === 'umeda_scheduler' && call.tool === 'schedule_set_pre_run_hook'
           ? { workingDir: typeof args.workingDir === 'string' ? args.workingDir : undefined } : undefined;
         const scheduleIdArg = hookInstallation ? args.scheduleId : args.id;
-        const scheduleDevice = call.server === 'cindy_scheduler' && typeof args.device === 'string' ? args.device : undefined;
+        const scheduleDevice = call.server === 'umeda_scheduler' && typeof args.device === 'string' ? args.device : undefined;
         const scheduleId = principal === 'autonomous' && runtimePermissionApplies &&
-          (hookInstallation || call.server === 'cindy_scheduler' &&
+          (hookInstallation || call.server === 'umeda_scheduler' &&
             ['schedule_update', 'schedule_run_now', 'schedule_resume', 'schedule_webhook_restore'].includes(call.tool)) && typeof scheduleIdArg === 'string'
           ? scheduleIdArg : undefined;
         const schedule = scheduleId ? await deps.getScheduleDefinition(scheduleId, hookInstallation, scheduleDevice) : undefined;

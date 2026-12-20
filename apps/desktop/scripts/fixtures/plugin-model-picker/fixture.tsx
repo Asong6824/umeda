@@ -1,10 +1,10 @@
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { mountPage, subscription, forbid } from '../../ui-page/harness';
 import { createElement } from 'react';
 import {
   PluginModelPickerDialog,
   PluginModelPickerPopover,
-} from '../../../src/renderer/cindy-brain/PluginModelPickerHost';
+} from '../../../src/renderer/umeda-brain/PluginModelPickerHost';
 import {
   beginProvidersRefresh,
   commitProvidersSnapshot,

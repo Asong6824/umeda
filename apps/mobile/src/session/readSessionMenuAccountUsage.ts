@@ -1,16 +1,16 @@
-import { selectCodexUsageForModel } from "@cindy/maker-shared/codex-usage-buckets";
-import { isCodexGatewayWireModel } from "@cindy/model-providers/classification";
-import { formatRemoteError } from "@cindy/maker-shared/device-link-contract";
+import { selectCodexUsageForModel } from "@umeda/maker-shared/codex-usage-buckets";
+import { isCodexGatewayWireModel } from "@umeda/model-providers/classification";
+import { formatRemoteError } from "@umeda/maker-shared/device-link-contract";
 import {
   isXaiWeeklyUsageCurrent,
   matchScopedWindowForModel,
   type ClaudeScopedUsageWindow,
   type XaiSubscriptionUsageSnapshot,
-} from "@cindy/maker-shared/subscription-usage";
+} from "@umeda/maker-shared/subscription-usage";
 import {
   NATIVE_SUBSCRIPTION_DEFAULT_PROVIDER_IDS,
   type NativeSubscriptionAuth,
-} from "@cindy/model-providers/types";
+} from "@umeda/model-providers/types";
 import type { MobileMakerTransport } from "@/device-link/mobileMakerTransport";
 import type { RemoteSession } from "./types";
 import {

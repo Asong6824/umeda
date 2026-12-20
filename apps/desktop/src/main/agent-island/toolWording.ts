@@ -6,7 +6,7 @@
  * 每次取词现场解析即可自动跟随,无缓存失效问题。依赖 electron(经 i18n.ts),
  * 因此独立于纯模块 state.ts / toolDetail.ts,由 service 注入。
  */
-import type { ToolRowWording } from '@cindy/maker-shared/message-presentation';
+import type { ToolRowWording } from '@umeda/maker-shared/message-presentation';
 
 import { t } from '../i18n.js';
 import {

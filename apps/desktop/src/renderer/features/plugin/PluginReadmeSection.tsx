@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { resolveGhostReadmeAssetPath, type GhostReadmeContent } from '@cindy/plugin-protocol';
+import { resolveGhostReadmeAssetPath, type GhostReadmeContent } from '@umeda/plugin-protocol';
 
 import { MarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { cn } from '@/lib/utils';

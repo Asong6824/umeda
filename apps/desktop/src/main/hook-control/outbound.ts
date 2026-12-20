@@ -5,11 +5,11 @@
  * 旁路图片(session-runner 收集的 absPath)读盘、编码 base64、施加限额, 产出
  * 协议 TaskAttachment[] 与"引用已剥离/替换"的正文。
  *
- * 引用语义与 IM 渠道收口(@cindy/im slack/streamingText.doFinalize)一致:
+ * 引用语义与 IM 渠道收口(@umeda/im slack/streamingText.doFinalize)一致:
  *   - 图片引用 `![alt](xdt-image://...)` → 附件, 正文只保留图片说明（不提前声称送达）
  *   - 文件引用 `[name](xdt-file:///abs/path)` → 附件, 正文整体剥离
  * 图片引用按共享 Markdown AST 解析，跳过代码示例；文件引用继续使用
- * @cindy/im/xdtRefs。xdt-file 的
+ * @umeda/im/xdtRefs。xdt-file 的
  * URL→路径转换是唯一的本地保留项: hook 会拿它自动读盘, 必须 fail-closed
  * (非法编码 / 相对路径 / null byte 一律拒绝), 严格版见 xdtFileUrlToAbsPath。
  *
@@ -28,14 +28,14 @@ import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Definition, PhrasingContent } from 'mdast';
 import { promises as fsp } from 'node:fs';
-import { localTaskImagePath, taskImageReferences, rewriteTaskImageReferences } from '../cindy-media/taskImageMarkdown';
+import { localTaskImagePath, taskImageReferences, rewriteTaskImageReferences } from '../umeda-media/taskImageMarkdown';
 
-import type { TaskAttachment } from '@cindy/slack-hook-protocol';
+import type { TaskAttachment } from '@umeda/slack-hook-protocol';
 import {
   collectXdtFileRefs,
   normalizeXdtAbsPath,
   transformXdtRefs,
-} from '@cindy/im';
+} from '@umeda/im';
 
 const MAX_OUT_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_OUT_FILE_BYTES = 10 * 1024 * 1024;
@@ -151,7 +151,7 @@ export function xdtFileUrlToAbsPath(url: string): string {
     throw new Error('not an xdt-file URL');
   }
   const raw = url.slice('xdt-file://'.length);
-  // 与 @cindy/im 宽松版(解码失败回退原串)刻意不同: hook 会拿这个路径自动
+  // 与 @umeda/im 宽松版(解码失败回退原串)刻意不同: hook 会拿这个路径自动
   // 读盘, 非法编码必须拒绝(fail-closed), 让调用方按坏链接计 skipped。
   const decoded = decodeURIComponent(raw);
   const absPath = normalizeXdtAbsPath(decoded);
@@ -257,7 +257,7 @@ function isLocalImage(url: string): boolean {
 
 /** 文本里是否存在任何托管媒体出站引用(快速前置判断, 避免无谓的收集开销)。 */
 export function hasOutboundRefs(text: string): boolean {
-  // 双协议:老 xdt-image + 媒体总仓 cindy-media(与 @cindy/im 解析器同口径)——
+  // 双协议:老 xdt-image + 媒体总仓 cindy-media(与 @umeda/im 解析器同口径)——
   // 漏了 cindy-media 会让只含总仓图的回帖跳过附件收集,图静默丢失。
   return (
     text.includes('xdt-image://') || text.includes('cindy-media://') || text.includes('xdt-file://')

@@ -1,4 +1,4 @@
-import type { ProviderShareReceived } from '@cindy/device-link';
+import type { ProviderShareReceived } from '@umeda/device-link';
 const parseProviderShareInsights = (..._a: unknown[]): any => null;
 import { providerLogo } from './logos.js';
 import type { MenubarSubscriptionInput } from './snapshot.js';

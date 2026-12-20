@@ -10,7 +10,7 @@ import { discoverImportSkills } from './skills.js';
 import { indexAutomationDependencies, normalizeAutomation } from './sourceAutomations.js';
 import { memoryFileContent } from './memoryFiles.js';
 import { CompanionImportError, object, string, type ImportItem, type ImportSnapshot, type ImportSource } from './types.js';
-import type { CompanionImportBotPlatform } from '@cindy/maker-shared/companion-import';
+import type { CompanionImportBotPlatform } from '@umeda/maker-shared/companion-import';
 
 export interface SourceReaderDeps {
   home: string;

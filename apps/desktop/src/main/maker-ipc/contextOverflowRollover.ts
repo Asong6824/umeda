@@ -17,11 +17,11 @@ import {
   isUnsupportedRequestOptionErrorMessage,
   unsupportedRequestOptionCompatOverride,
   UNSUPPORTED_REQUEST_OPTION_REASON,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   projectAgentFacingText,
   readAgentInputReferences,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 
 import {
   assessModelSwitchContext,
@@ -36,7 +36,7 @@ import {
   type HandoffSourceMessage,
   type HandoffWireMessage,
 } from './agentHandoff.js';
-import { readMessageSourceDevice } from '@cindy/maker-shared/message-source';
+import { readMessageSourceDevice } from '@umeda/maker-shared/message-source';
 import { buildClientEnvironmentNote } from './mobileClientPromptNote.js';
 import { buildWireMessageSourceNote } from './messageSourceNote.js';
 import { isPiPromptRpcTimeoutError } from '../../shared/inputError.js';

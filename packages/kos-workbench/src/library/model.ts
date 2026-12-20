@@ -1,4 +1,4 @@
-import type { VaultInfo, VaultSummary, VaultUsage } from '@cindy/device-link';
+import type { VaultInfo, VaultSummary, VaultUsage } from '@umeda/device-link';
 import type { LibraryService } from './service';
 import { summaryFromText } from '../documents';
 import { encodeText } from './encoding';

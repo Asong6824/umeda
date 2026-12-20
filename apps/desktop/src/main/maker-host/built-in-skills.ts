@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { promises as fsp } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AgentSkillCommand } from '@cindy/maker-core';
+import type { AgentSkillCommand } from '@umeda/maker-core';
 import {
   CINDY_LEARN_NAME,
   CINDY_SKILL_CREATOR_NAME,

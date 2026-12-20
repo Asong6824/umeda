@@ -1,5 +1,5 @@
-import type { RoutingDecision } from '@cindy/anthropic-compat-proxy';
-import type { RoutingDescriptor } from '@cindy/model-providers';
+import type { RoutingDecision } from '@umeda/anthropic-compat-proxy';
+import type { RoutingDescriptor } from '@umeda/model-providers';
 
 /** Check image grants and bind JSON/multipart requests to the selected deployment. */
 export function createCodexImageModelRewrite(

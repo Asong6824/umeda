@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { app, BrowserWindow, ipcMain, net } from 'electron';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState';
-import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../cindy-brain/librarySqlService';
+import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../umeda-brain/librarySqlService';
 import { createBetterSqliteDatabase, resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from '../localDb/betterSqliteFactory';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../security/trustedAppRenderer';
 import { throwIpcError } from '../utils/ipcValidate';

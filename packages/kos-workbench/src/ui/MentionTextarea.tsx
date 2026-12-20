@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type TextareaHTMLAttributes } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { CARD_KIND_LABEL, cardsFromFiles, isWhiteboard } from '../cards/model';
 import { displayTitle } from '../documents';
 import { mentionLink } from '../cards/links';

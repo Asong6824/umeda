@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DeviceLinkError } from '@cindy/device-link';
+import { DeviceLinkError } from '@umeda/device-link';
 import type { DeviceLinkIpcDeps } from '../ipc';
 import { createDeviceLinkIpcDiagnostics } from '../ipcDiagnostics';
 import { createDeviceUnresponsiveError } from '../responsivenessTracker';

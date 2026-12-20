@@ -32,8 +32,8 @@ type VoiceInputConnectionTestResult =
 type DesktopLoginAction = import('../shared/authIpc').DesktopLoginAction;
 type DesktopLoginActionResult = import('../shared/authIpc').DesktopLoginActionResult;
 type UtilityTextFailure = import('../shared/utilityTextResult').UtilityTextFailure;
-type ProviderRoutingPayload = import('@cindy/model-providers').Provider['routing'];
-type MakerSessionTreeSnapshot = import('@cindy/maker-core').SessionTreeSnapshot;
+type ProviderRoutingPayload = import('@umeda/model-providers').Provider['routing'];
+type MakerSessionTreeSnapshot = import('@umeda/maker-core').SessionTreeSnapshot;
 type BrowserBackendHealth = import('../shared/browserBackend').BrowserBackendHealth;
 type BrowserBackendRecoveryResult = import('../shared/browserBackend').BrowserBackendRecoveryResult;
 type BrowserBackendSourceReadAccess =
@@ -104,9 +104,9 @@ type RemoteHostSnapshot = {
     source: 'ssh-config' | 'manual';
     managedByCindy: boolean;
   };
-  status: import('@cindy/maker-remote-ssh').RemoteStatus;
+  status: import('@umeda/maker-remote-ssh').RemoteStatus;
   lastError?: string;
-  hostKeyMismatch?: import('@cindy/maker-remote-ssh').HostSnapshot['hostKeyMismatch'];
+  hostKeyMismatch?: import('@umeda/maker-remote-ssh').HostSnapshot['hostKeyMismatch'];
   lastAuthLabel?: string;
   statusChangedAt: number;
   autoConnect: boolean;
@@ -139,7 +139,7 @@ interface DeviceLinkDeviceView {
   isSelf: boolean;
 }
 
-/** 设备互联:relay 连接问题(镜像 @cindy/device-link 的 DeviceLinkConnectionIssue) */
+/** 设备互联:relay 连接问题(镜像 @umeda/device-link 的 DeviceLinkConnectionIssue) */
 interface DeviceLinkConnectionIssuePayload {
   kind: 'auth-failed' | 'device-removed' | 'replaced' | 'too-many-connections' | 'version-mismatch' | 'unstable';
   closeCode?: number;
@@ -186,10 +186,10 @@ interface LocalSshKeyInfo {
   mtimeIso: string | null;
 }
 type AgentFailureReason = 'agent_unavailable' | 'bad_passphrase' | 'no_such_file' | 'other';
-type RemoteAgentKind = import('@cindy/maker-remote-ssh').RemoteAgentKind;
-type RemoteAgentProbe = import('@cindy/maker-remote-ssh').ProbeResult;
-type RemoteAgentInstallResult = import('@cindy/maker-remote-ssh').InstallResult;
-type RemoteAgentInstallProgress = import('@cindy/maker-remote-ssh').InstallProgressEvent;
+type RemoteAgentKind = import('@umeda/maker-remote-ssh').RemoteAgentKind;
+type RemoteAgentProbe = import('@umeda/maker-remote-ssh').ProbeResult;
+type RemoteAgentInstallResult = import('@umeda/maker-remote-ssh').InstallResult;
+type RemoteAgentInstallProgress = import('@umeda/maker-remote-ssh').InstallProgressEvent;
 
 interface RemoteAgentInstallProgressPush {
   hostId: string;
@@ -228,21 +228,21 @@ interface RemoteAgentOneShotResult extends RemoteAgentExecResult {
   durationMs: number;
 }
 
-type VoiceInputState = import('@cindy/voice-input-core').VoiceInputState;
-type VoiceAudioTrace = import('@cindy/voice-input-core').AudioTrace;
-type VoiceSpeechSegment = import('@cindy/voice-input-core').SpeechSegment;
+type VoiceInputState = import('@umeda/voice-input-core').VoiceInputState;
+type VoiceAudioTrace = import('@umeda/voice-input-core').AudioTrace;
+type VoiceSpeechSegment = import('@umeda/voice-input-core').SpeechSegment;
 type VoiceInputGlobalErrorCode =
   'empty' | 'unavailable' | 'unconfirmed' | 'permission' | 'failed' | 'superseded';
 type VoiceInputGlobalResult =
   { ok: true } | { ok: false; error: string; errorCode?: VoiceInputGlobalErrorCode };
-type VoiceEditableRange = import('@cindy/voice-input-core').EditableRange;
-type VoiceRefinementContext = import('@cindy/voice-input-core').DictationRefinementContext;
-type VoiceInputDraftSource = import('@cindy/voice-input-core').VoiceInputDraftSource;
-type VoiceInputRendererEvent = import('@cindy/voice-input-core').VoiceInputRendererEvent;
+type VoiceEditableRange = import('@umeda/voice-input-core').EditableRange;
+type VoiceRefinementContext = import('@umeda/voice-input-core').DictationRefinementContext;
+type VoiceInputDraftSource = import('@umeda/voice-input-core').VoiceInputDraftSource;
+type VoiceInputRendererEvent = import('@umeda/voice-input-core').VoiceInputRendererEvent;
 type VoiceInputDictionaryAdviceInput =
-  import('@cindy/voice-input-core').DictationDictionaryAdviceInput;
+  import('@umeda/voice-input-core').DictationDictionaryAdviceInput;
 type VoiceInputDictionaryLearningAction =
-  import('@cindy/voice-input-core').DictationDictionaryLearningAction;
+  import('@umeda/voice-input-core').DictationDictionaryLearningAction;
 type VoiceInputSettingsData = import('../shared/voiceInputData').VoiceInputSettings;
 type VoiceSpeakerFilterStatusData = import('../shared/voiceSpeakerFilter').VoiceSpeakerFilterStatus;
 type VoiceSpeakerEnrollResultData = import('../shared/voiceSpeakerFilter').VoiceSpeakerEnrollResult;
@@ -473,7 +473,7 @@ type GoogleAuthStatus = 'not_connected' | 'connecting' | 'connected' | 'reconnec
 
 type FeishuBotStatus = 'idle' | 'testing' | 'connected' | 'reconnecting' | 'conflict' | 'error';
 
-/** @cindy/im DiscordIM 的 transport 状态(IMStatus union 的 mirror)。 */
+/** @umeda/im DiscordIM 的 transport 状态(IMStatus union 的 mirror)。 */
 type DiscordBotTransportStatus =
   | { kind: 'idle' }
   | { kind: 'connecting' }
@@ -481,7 +481,7 @@ type DiscordBotTransportStatus =
   | { kind: 'conflict'; appId: string }
   | { kind: 'error'; reason: string };
 
-/** @cindy/im TelegramIM 的 transport 状态(IMStatus union 的 mirror)。 */
+/** @umeda/im TelegramIM 的 transport 状态(IMStatus union 的 mirror)。 */
 interface TelegramBotBehavior {
   emojiReactions: 'off' | 'minimal' | 'expressive';
   replyQuoteGroup: 'off' | 'first' | 'all';
@@ -711,7 +711,7 @@ interface CodexUsageSnapshot {
 interface CCAgentStreamEvent {
   sessionId: string;
   /** Host-owned per-turn source, independent of the session's original channel. */
-  turnOrigin?: import('@cindy/maker-core').SendOrigin;
+  turnOrigin?: import('@umeda/maker-core').SendOrigin;
   type:
     | 'text'
     | 'tool_use'
@@ -826,7 +826,7 @@ interface CCAgentStatusUpdate {
   generationActive?: boolean;
   generationReliable?: boolean;
   /** Host-measured live tok/s (Pi extension algorithm); old hosts omit it. */
-  tokenSpeed?: import('@cindy/maker-shared/usage-format').TokenSpeedSnapshot;
+  tokenSpeed?: import('@umeda/maker-shared/usage-format').TokenSpeedSnapshot;
   isRunning: boolean;
   /** Host-owned SDK boundary claim; a claimed `status(false)` is not product idle. */
   turnContinuationId?: number;
@@ -1160,8 +1160,8 @@ type ElectronLocalDbSessionListUsageOptions = Omit<
 };
 
 interface ElectronAPI {
-  workManagement: import('@cindy/maker-shared/work-management').WorkManagementApi;
-  creationStudio: import('@cindy/maker-shared/creation-studio').CreationStudioApi;
+  workManagement: import('@umeda/maker-shared/work-management').WorkManagementApi;
+  creationStudio: import('@umeda/maker-shared/creation-studio').CreationStudioApi;
   kosLibrary: {
     available(): Promise<boolean>;
     call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;
@@ -1173,7 +1173,7 @@ interface ElectronAPI {
   performanceTrace: import('../shared/performanceTrace').PerformanceTraceAPI;
   localAgent: import('../shared/localAgent').LocalAgentSettingsApi;
   botMarket: import('../shared/botMarket').BotMarketApi;
-  companionImport: import('@cindy/maker-shared/companion-import').CompanionImportApi;
+  companionImport: import('@umeda/maker-shared/companion-import').CompanionImportApi;
   modelFavoritesHost: import('../shared/modelFavoritesSync').ModelFavoritesHostApi;
   setupMigration: import('../shared/setupMigration').SetupMigrationApi;
   routines: import('../shared/routines').RoutinesAPI;
@@ -1315,10 +1315,10 @@ interface ElectronAPI {
     ) => () => void;
   };
 
-  /** 意识仓库 —— 数据模型与校验见 shared/ghost.ts,main 端见 main/cindy-brain/。 */
+  /** 意识仓库 —— 数据模型与校验见 shared/ghost.ts,main 端见 main/umeda-brain/。 */
   ghosts: {
     activateBrowser: (id: string) => Promise<{ ok: boolean }>;
-    mailPreview: (sessionId: string, url: string, read: boolean, opened?: boolean, providerId?: string) => Promise<import('@cindy/maker-shared/mail-message').MailPreviewResult>;
+    mailPreview: (sessionId: string, url: string, read: boolean, opened?: boolean, providerId?: string) => Promise<import('@umeda/maker-shared/mail-message').MailPreviewResult>;
     openRemoteSettings: (target: import('../shared/remotePluginSettings').RemotePluginSettingsTarget) => Promise<import('../shared/remotePluginSettings').RemotePluginSettingsView>;
     closeRemoteSettings: (id: string) => Promise<void>;
     onRemoteSettingsDirectory: (callback: (value: import('../shared/remotePluginSettings').RemotePluginSettingsDirectory) => void) => () => void;
@@ -1532,7 +1532,7 @@ interface ElectronAPI {
       formValues?: Record<string, string>,
       formChange?: boolean,
       /** 卡内模型下拉框(data-ghost-model-select)选中的模型;agentDeviceId 是另一台电脑或分享来的供应商。 */
-      modelSelection?: import('@cindy/device-link').PluginModelSelection & { agentDeviceId?: string },
+      modelSelection?: import('@umeda/device-link').PluginModelSelection & { agentDeviceId?: string },
     ) => Promise<{ ok: boolean }>;
     /** 订阅槽①:用户消息被意识钩子拦下(renderer 把乐观气泡原地降级为被拦态;
      *  没有既有气泡时用 text 补渲一条——排队消息被拦不无声蒸发)。 */
@@ -1678,7 +1678,7 @@ interface ElectronAPI {
     usageHistory: () => Promise<{ subjectId: string; ghostId: string; displayName: string; sourceKind: string }[]>;
     usageHistorySummary: (subjectId: string) => Promise<import('../shared/pluginUsage').PluginUsageSummary | null>;
     clearUsage: (subjectId: string | null) => Promise<void>;
-    readme: (id: string, locale?: string) => Promise<import('@cindy/plugin-protocol').GhostReadmeContent | null>;
+    readme: (id: string, locale?: string) => Promise<import('@umeda/plugin-protocol').GhostReadmeContent | null>;
     libraryOverview: (id: string) => Promise<import('../shared/ghost').GhostLibraryOverview>;
     handoffList: (id: string) => Promise<import('../shared/ghost').GhostHandoffFile[]>;
     handoffFolder: (id: string) => Promise<string | null>;
@@ -1723,8 +1723,8 @@ interface ElectronAPI {
     detail: (pluginId: string) => Promise<import('../shared/pluginMarket').PluginMarketDetail>;
     prepareShare: (pluginId: string, options?: import('../shared/share').ShareOptions) => Promise<import('../shared/share').ShareContent>;
     prepareLocalShare: (instanceId: string, operationId: string, options: import('../shared/share').ShareOptions, expected: import('../shared/share').LocalPluginShareBinding, uploadConfirmed: boolean) => Promise<import('../shared/share').SharePreparation>;
-    localShareDetail: (snapshotId: string) => Promise<import('@cindy/plugin-protocol').LocalPluginShareSnapshot>;
-    installLocalShare: (snapshotId: string, expected: import('@cindy/plugin-protocol').LocalPluginShareSnapshot) => Promise<{ ghost: import('../shared/ghost').InstalledGhost }>;
+    localShareDetail: (snapshotId: string) => Promise<import('@umeda/plugin-protocol').LocalPluginShareSnapshot>;
+    installLocalShare: (snapshotId: string, expected: import('@umeda/plugin-protocol').LocalPluginShareSnapshot) => Promise<{ ghost: import('../shared/ghost').InstalledGhost }>;
     releaseLocalShare: (operationId: string) => Promise<void>;
     localIcons: (
       requests: import('../shared/pluginMarket').PluginMarketLocalIconRequest[],
@@ -4210,15 +4210,15 @@ interface ElectronAPI {
   remoteDesktop: import('../shared/remoteDesktop').RemoteDesktopApi;
   selfHostedRelay: import('../shared/selfHostedRelay').SelfHostedRelayApi;
   sharedTask: {
-    host(command: import('@cindy/device-link').SharedTaskHostCommand): Promise<unknown>;
-    account(command: import('@cindy/device-link').SharedTaskAccountCommand): Promise<unknown>;
+    host(command: import('@umeda/device-link').SharedTaskHostCommand): Promise<unknown>;
+    account(command: import('@umeda/device-link').SharedTaskAccountCommand): Promise<unknown>;
   };
   providerShare: {
     command<C extends import('../shared/providerShare').ProviderShareCommand>(
       command: C,
     ): Promise<import('../shared/providerShare').ProviderShareCommandResult[C['action']]>;
     onOwnedChanged(cb: () => void): () => void;
-    onReceivedChanged(cb: (received: import('@cindy/device-link').ProviderShareReceived[]) => void): () => void;
+    onReceivedChanged(cb: (received: import('@umeda/device-link').ProviderShareReceived[]) => void): () => void;
     onRequested(cb: (event: import('../shared/providerShare').ProviderShareRequestedEvent) => void): () => void;
     onSettled(cb: (event: import('../shared/providerShare').ProviderShareSettledEvent) => void): () => void;
     onOpenJoin(cb: (event: { link: string }) => void): () => void;
@@ -4239,7 +4239,7 @@ interface ElectronAPI {
   deviceLink: {
     confirmSkillMutation: (deviceId: string, operationId: string) => Promise<import('../shared/remoteSkills').RemoteSkillReceipt>;
     pickPluginPackage: (deviceId: string) => Promise<{ attachment: string } | null>;
-    taskMigration: (deviceId: string | null, request: import('@cindy/device-link').TaskMigrationRequest) => Promise<import('@cindy/device-link').TaskMigrationView>;
+    taskMigration: (deviceId: string | null, request: import('@umeda/device-link').TaskMigrationRequest) => Promise<import('@umeda/device-link').TaskMigrationView>;
     getState: () => Promise<{
       remoteControlEnabled: boolean;
       keepAwake: boolean;
@@ -4473,7 +4473,7 @@ interface ElectronAPI {
     }>;
     ccMgrDismissPendingUpgrade: (hostId: string, agent?: 'cc' | 'pi') => Promise<{ ok: true }>;
     // Codex credential sync
-    listCodexModels: (id: string) => Promise<import('@cindy/model-providers').ProviderView[]>;
+    listCodexModels: (id: string) => Promise<import('@umeda/model-providers').ProviderView[]>;
     checkCodexAuth: (id: string) => Promise<{
       localExists: boolean;
       remoteExists: boolean;
@@ -4691,7 +4691,7 @@ interface ElectronAPI {
 
   // ── session-git-pr-context: 会话分支感知 + PR 关联状态 ──
   gitContext: {
-    readGithub: (method: import('@cindy/maker-shared').GithubReadMethod, args: unknown) => Promise<Record<string, unknown>>;
+    readGithub: (method: import('@umeda/maker-shared').GithubReadMethod, args: unknown) => Promise<Record<string, unknown>>;
     githubSetupStatus: () => Promise<import('../shared/githubSetup').GithubSetupState>;
     checkCindyStar: () => Promise<boolean | null>;
     starCindy: () => Promise<boolean | null>;
@@ -4714,7 +4714,7 @@ interface ElectronAPI {
     watch: (workdir: string) => Promise<void>;
     unwatch: (workdir: string) => Promise<void>;
     listPrRefs: (sessionId: string) => Promise<import('@/lib/gitContext.types').SessionPrRef[]>;
-    managePrRefs: (input: { sessionId: string } & (import('@cindy/maker-shared').SessionPrRefAction | { action: 'list' })) => Promise<import('@/lib/gitContext.types').SessionPrRef[]>;
+    managePrRefs: (input: { sessionId: string } & (import('@umeda/maker-shared').SessionPrRefAction | { action: 'list' })) => Promise<import('@/lib/gitContext.types').SessionPrRef[]>;
     /** null = main 侧 db 尚未就绪(登录前/启动期),调用方应稍后重试。 */
     listAllPrRefs: () => Promise<import('@/lib/gitContext.types').SessionPrRef[] | null>;
     getPrStatuses: (
@@ -5156,9 +5156,9 @@ interface ElectronAPI {
         list: (body: { botId: string; rootSessionId: string }) => Promise<import('../shared/botDmThread').BotDmThreadSummary[]>;
       };
       todos: {
-        list: (botId:string) => Promise<{items:import('@cindy/maker-shared/teammate-todo').TeammateTodo[];version:1}>;
-        update: (botId:string, patch:import('@cindy/maker-shared/teammate-todo').TodoPatch) => Promise<import('@cindy/maker-shared/teammate-todo').TeammateTodo>;
-        act: (botId:string, input:{id:string;revision:number;requestId:string;locale?:string}) => Promise<import('@cindy/maker-shared/teammate-todo').TeammateTodo | null>;
+        list: (botId:string) => Promise<{items:import('@umeda/maker-shared/teammate-todo').TeammateTodo[];version:1}>;
+        update: (botId:string, patch:import('@umeda/maker-shared/teammate-todo').TodoPatch) => Promise<import('@umeda/maker-shared/teammate-todo').TeammateTodo>;
+        act: (botId:string, input:{id:string;revision:number;requestId:string;locale?:string}) => Promise<import('@umeda/maker-shared/teammate-todo').TeammateTodo | null>;
         /** 近况「每天帮我查一次」：不传 enabled 只读；返回当前是否开着。 */
         dailyCheck: (botId:string, enabled?:boolean) => Promise<boolean>;
       };
@@ -5281,17 +5281,17 @@ interface ElectronAPI {
     };
     subagentRuns: {
       list: (
-        input: import('@cindy/maker-shared/subagent-workspace').SubagentRunsListRequest,
-      ) => Promise<import('@cindy/maker-shared/subagent-workspace').SubagentRunsListResponse>;
+        input: import('@umeda/maker-shared/subagent-workspace').SubagentRunsListRequest,
+      ) => Promise<import('@umeda/maker-shared/subagent-workspace').SubagentRunsListResponse>;
       detail: (
-        input: import('@cindy/maker-shared/subagent-workspace').SubagentRunDetailRequest,
-      ) => Promise<import('@cindy/maker-shared/subagent-workspace').SubagentRunDetailResponse>;
+        input: import('@umeda/maker-shared/subagent-workspace').SubagentRunDetailRequest,
+      ) => Promise<import('@umeda/maker-shared/subagent-workspace').SubagentRunDetailResponse>;
       transcript: (
-        input: import('@cindy/maker-shared/subagent-workspace').SubagentTranscriptPageRequest,
-      ) => Promise<import('@cindy/maker-shared/subagent-workspace').SubagentTranscriptPageResponse>;
+        input: import('@umeda/maker-shared/subagent-workspace').SubagentTranscriptPageRequest,
+      ) => Promise<import('@umeda/maker-shared/subagent-workspace').SubagentTranscriptPageResponse>;
       onChanged: (
         callback: (
-          payload: import('@cindy/maker-shared/subagent-workspace').SubagentRunsChangedPayload,
+          payload: import('@umeda/maker-shared/subagent-workspace').SubagentRunsChangedPayload,
           ownerStamp?: import('../shared/dataOwnerPush').DataOwnerPushStamp,
         ) => void,
       ) => () => void;
@@ -5299,13 +5299,13 @@ interface ElectronAPI {
     taskTags: {
       onChanged: (
         cb: (
-          payload: { tags: import('@cindy/maker-shared').TaskTag[] },
+          payload: { tags: import('@umeda/maker-shared').TaskTag[] },
           ownerStamp?: import('../shared/dataOwnerPush').DataOwnerPushStamp,
         ) => void,
       ) => () => void;
       execute: (
-        request: import('@cindy/maker-shared').TaskTagRequest,
-      ) => Promise<import('@cindy/maker-shared').TaskTagResult>;
+        request: import('@umeda/maker-shared').TaskTagRequest,
+      ) => Promise<import('@umeda/maker-shared').TaskTagResult>;
     };
     projectAliases: {
       list: () => Promise<import('../shared/projectAliases').ProjectAlias[]>;
@@ -5421,16 +5421,16 @@ interface ElectronAPI {
         sessionId: string,
         opts?: { before?: string | null; lazyDetails?: boolean },
       ) => Promise<
-        import('@cindy/maker-shared/message-window').HistoryViewPage<
+        import('@umeda/maker-shared/message-window').HistoryViewPage<
           import('@/lib/ccAgent.types').Message
         >
       >;
       workDetails: (
         sessionId: string,
-        ref: import('@cindy/maker-shared/message-window').HistoryWorkReference,
+        ref: import('@umeda/maker-shared/message-window').HistoryWorkReference,
         opts?: { after?: string | null },
       ) => Promise<
-        import('@cindy/maker-shared/message-window').HistoryDetailPage<
+        import('@umeda/maker-shared/message-window').HistoryDetailPage<
           import('@/lib/ccAgent.types').Message
         >
       >;
@@ -5439,7 +5439,7 @@ interface ElectronAPI {
         opts?: { limit?: number; before?: string; beforeTs?: number },
       ) => Promise<import('@/lib/ccAgent.types').Message[]>;
       estimatedSessionValue: (sessionId: string, options?: { includeBreakdown?: boolean; clientId?: string }) => Promise<{
-        costBreakdown?: import('@cindy/maker-shared/usage-cost-details').UsageCostRow[];
+        costBreakdown?: import('@umeda/maker-shared/usage-cost-details').UsageCostRow[];
         totalValueMoney?: import('../shared/regionalMoney').RegionalMoney | null;
         totalValueUsd?: number;
         entries: Array<{
@@ -5799,7 +5799,7 @@ interface ElectronAPI {
     listProviders: () => Promise<{
       dataOwnerId: string | null;
       ownerGeneration: number;
-      providers: import('@cindy/model-providers').ProviderView[];
+      providers: import('@umeda/model-providers').ProviderView[];
       providerOrder: string[];
     }>;
     /** 复用各内置供应商既有真源刷新模型清单。 */
@@ -5813,12 +5813,12 @@ interface ElectronAPI {
 
     // 自定义供应商配置 CRUD（配置与 runtime 密钥均由 main 原子排队）。
     createCustomProvider: (
-      config: import('@cindy/model-providers').CustomProviderConfig,
+      config: import('@umeda/model-providers').CustomProviderConfig,
       keys: Partial<Record<'claude-code' | 'codex' | 'pi' | 'antigravity', string>>,
       options?: CustomProviderUpdateOptions,
     ) => Promise<CustomProviderUpdateResult>;
     updateCustomProvider: (
-      config: import('@cindy/model-providers').CustomProviderConfig,
+      config: import('@umeda/model-providers').CustomProviderConfig,
       keys: Partial<Record<'claude-code' | 'codex' | 'pi' | 'antigravity', string>>,
       options?: CustomProviderUpdateOptions,
     ) => Promise<CustomProviderUpdateResult>;
@@ -5886,8 +5886,8 @@ interface ElectronAPI {
     ) => () => void;
     /** 自定义供应商创建模板（目录 presets 段，纯 UI 模板数据）。 */
     listProviderPresets: () => Promise<{
-      presets: import('@cindy/model-providers').ProviderPreset[];
-      modelRegistry?: import('@cindy/model-providers').ModelRegistry;
+      presets: import('@umeda/model-providers').ProviderPreset[];
+      modelRegistry?: import('@umeda/model-providers').ModelRegistry;
     }>;
     /** 供应商「测试连接」—— 与真实会话同路由口径的最小探测请求（结构化结果，code 走 providerError.* i18n）。 */
     testProviderConnection: (
@@ -5904,7 +5904,7 @@ interface ElectronAPI {
     detectProvider?: (input: ({ requestId: string; cancel: true } | {
       requestId: string; agent: 'claude-code' | 'codex' | 'pi' | 'antigravity'; baseUrl: string;
       authMethod: 'apiKey' | 'none'; apiKey?: string | null; headers?: Record<string, string>;
-      wireProtocol?: import('@cindy/model-providers').ProviderWireProtocol;
+      wireProtocol?: import('@umeda/model-providers').ProviderWireProtocol;
     })) => Promise<import('../shared/providerDetection').DeploymentDetectionResult>;
     fetchProviderModels: (input: {
       allowEmpty?: boolean;
@@ -5912,7 +5912,7 @@ interface ElectronAPI {
       agent: 'claude-code' | 'codex' | 'pi' | 'antigravity';
       baseUrl: string;
       authMethod: 'apiKey' | 'oauth' | 'none';
-      wireProtocol?: import('@cindy/model-providers').ProviderWireProtocol;
+      wireProtocol?: import('@umeda/model-providers').ProviderWireProtocol;
       modelsUrl?: string | null;
       apiKey?: string | null;
       headers?: Record<string, string>;
@@ -5920,7 +5920,7 @@ interface ElectronAPI {
       savedProviderId?: string;
     }) => Promise<{
       ok: boolean;
-      models?: import('@cindy/model-providers').DiscoveredModel[];
+      models?: import('@umeda/model-providers').DiscoveredModel[];
       code?: import('../shared/providerErrors').ProviderErrorCode;
       status?: number;
       detail?: string;
@@ -5939,7 +5939,7 @@ interface ElectronAPI {
      */
     rediscoverModels: (providerId: string) => Promise<{
       ok: boolean;
-      failure?: import('@cindy/model-providers').ProviderModelDiscoveryFailureView;
+      failure?: import('@umeda/model-providers').ProviderModelDiscoveryFailureView;
     }>;
     /** 自定义供应商变更广播订阅（返回 off）。 */
     onProvidersChanged: (cb: () => void) => () => void;
@@ -6478,7 +6478,7 @@ interface ElectronAPI {
         remoteHostId?: string;
         resumeSessionId?: string;
       },
-    ) => Promise<import('@cindy/maker-core').ContextUsageData>;
+    ) => Promise<import('@umeda/maker-core').ContextUsageData>;
 
     /** main 侧权威运行态回填(#4513):该会话是否真的在 turn 中(tracker + live isTurnRunning)。 */
     getSessionTurnActive: (sessionId: string) => Promise<{ inTurn: boolean }>;
@@ -6633,13 +6633,13 @@ interface ElectronAPI {
     getInputHandoffPicture: (
       requestId: string,
       revision: number,
-    ) => Promise<import('@cindy/device-link').InputHandoffPicture | null>;
+    ) => Promise<import('@umeda/device-link').InputHandoffPicture | null>;
     /** 代输入 sign-in on this computer: bring its window to the front (trusted frame only). */
     raiseInputHandoff: (requestId: string) => Promise<boolean>;
     /** 代输入 screenshot step on another computer (sealed offer, this window only). */
     openRemoteInputHandoffPicture: (
       request: import('../shared/pluginOauth').LocalInputHandoffPictureRequest,
-    ) => Promise<{ token: string; picture: import('@cindy/device-link').InputHandoffPicture }>;
+    ) => Promise<{ token: string; picture: import('@umeda/device-link').InputHandoffPicture }>;
     answerRemoteInputHandoffPicture: (token: string, submission: unknown) => Promise<{ accepted: boolean }>;
 
     /** Submit one inline plugin Secret through the local trusted-frame-only IPC. */
@@ -7223,12 +7223,12 @@ interface ElectronAPI {
       /** Codex app-server authoritative windows and banked reset-credit metadata. */
       getCodexRateLimits: (
         providerId?: string,
-      ) => Promise<import('@cindy/maker-shared/device-link-contract').MobileCodexRateLimitsResult>;
-      setCodexResetAutoUse: (patch: Partial<import('@cindy/maker-shared/device-link-contract').CodexResetAutoUseSettings> | null, accountKey: string, providerId?: string) => Promise<import('@cindy/maker-shared/device-link-contract').MobileCodexRateLimitsResult>;
+      ) => Promise<import('@umeda/maker-shared/device-link-contract').MobileCodexRateLimitsResult>;
+      setCodexResetAutoUse: (patch: Partial<import('@umeda/maker-shared/device-link-contract').CodexResetAutoUseSettings> | null, accountKey: string, providerId?: string) => Promise<import('@umeda/maker-shared/device-link-contract').MobileCodexRateLimitsResult>;
       consumeCodexRateLimitReset: (
         idempotencyKey: string,
         providerId?: string,
-      ) => Promise<import('@cindy/maker-shared/device-link-contract').MobileCodexRateLimitResetResult>;
+      ) => Promise<import('@umeda/maker-shared/device-link-contract').MobileCodexRateLimitResetResult>;
       /** Cindy AI /models 下发的 XD 原生报价。 */
       getModelPricing: () => Promise<import('../shared/regionalMoney').ModelPricingCatalog | null>;
       onModelPricingChanged: (
@@ -7345,7 +7345,7 @@ interface ElectronAPI {
     };
 
     /* ── Scheduler (Phase 4 IPC, Phase 6 UI) ──
-     * payload 同 @cindy/maker-scheduler 的 Schedule / ScheduleRun / SchedulerEvent
+     * payload 同 @umeda/maker-scheduler 的 Schedule / ScheduleRun / SchedulerEvent
      * （为防 vite-env.d.ts 引入 import 副作用导致循环类型解析，这里用 unknown 兜底，
      * renderer 侧由 features/scheduler/lib 重新 narrow 成强类型）。
      */

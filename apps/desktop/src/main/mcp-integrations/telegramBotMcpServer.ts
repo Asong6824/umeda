@@ -25,8 +25,8 @@ import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
-import type { LiziMcpSessionContext } from '@cindy/mcps';
-import { TELEGRAM_OUTBOUND_MEDIA, TelegramApiError, type TgMessage } from '@cindy/im';
+import type { LiziMcpSessionContext } from '@umeda/mcps';
+import { TELEGRAM_OUTBOUND_MEDIA, TelegramApiError, type TgMessage } from '@umeda/im';
 
 import { createLogger } from '../logger.js';
 import {

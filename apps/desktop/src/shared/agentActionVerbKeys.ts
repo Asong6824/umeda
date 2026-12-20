@@ -10,8 +10,8 @@
  * (i18nCompleteness 静态扫描认不出 `t(变量)`)。
  */
 
-import type { CommandIntentAction } from '@cindy/maker-shared';
-import type { ToolRowVerbKey } from '@cindy/maker-shared/message-presentation';
+import type { CommandIntentAction } from '@umeda/maker-shared';
+import type { ToolRowVerbKey } from '@umeda/maker-shared/message-presentation';
 
 /**
  * command intent(代码解析的命令意图,issue #450 codex 人话)→ 行级动词 key。

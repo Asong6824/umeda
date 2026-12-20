@@ -22,7 +22,7 @@
 
 import { createId } from '@paralleldrive/cuid2';
 
-import type { IMAttachment } from '@cindy/im';
+import type { IMAttachment } from '@umeda/im';
 
 import {
   createMessage,

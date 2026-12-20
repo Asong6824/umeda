@@ -355,7 +355,7 @@ describe('interaction shared model', () => {
   // Regression: ordinary MCP servers were labeled plugins and hid the Host's own title.
   // Public presentation entry; unit tier; direct and progressive calls cover both preview paths.
   it.each([
-    ['mcp__cindy_scheduler__schedule_delete', { id: 'completed-followup' }, '确认任务操作', '确认任务操作', 'schedule_delete {"id":"completed-followup"}'],
+    ['mcp__umeda_scheduler__schedule_delete', { id: 'completed-followup' }, '确认任务操作', '确认任务操作', 'schedule_delete {"id":"completed-followup"}'],
     ['mcp:external-service:call_tool', { name: 'update_item', args: { id: 'item' } }, undefined, '允许使用 external-service?', 'update_item {"id":"item"}'],
   ])('presents %s as an MCP tool without replacing an explicit title', (toolName, input, title, expectedTitle, code) => {
     expect(buildPermissionReviewPresentation({

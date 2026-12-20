@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 // 保留真正的 startScheduler 装配，只隔离 Electron、持久化和后台服务。
 vi.mock('electron', () => ({ app: { isPackaged: true } }));
-vi.mock('@cindy/maker-scheduler', () => ({ Scheduler: class {
+vi.mock('@umeda/maker-scheduler', () => ({ Scheduler: class {
   async start() {}
   async stop() {}
 } }));

@@ -1,5 +1,5 @@
-import { parseRemoteAgentForkResult, type RemoteAgentForkRequest } from '@cindy/device-link';
-import type { ForkSdkSessionResult } from '@cindy/maker-core';
+import { parseRemoteAgentForkResult, type RemoteAgentForkRequest } from '@umeda/device-link';
+import type { ForkSdkSessionResult } from '@umeda/maker-core';
 
 import { RemoteAgentRunClient, type RemoteAgentInvoke } from './runClient';
 

@@ -9,8 +9,8 @@
 
 import { ipcMain } from 'electron';
 
-import type { AgentKind } from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
+import type { AgentKind } from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
 
 import { createLogger } from '../../logger';
 import { getMaker } from '../../maker-host';

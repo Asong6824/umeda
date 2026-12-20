@@ -715,12 +715,12 @@ describe('mobile native app config', () => {
     const metroConfigPath = require.resolve('../../metro.config.js');
     const metroConfig = require(metroConfigPath);
     expect(metroConfig.resolver.extraNodeModules.react).toBe(join(dirname(metroConfigPath), 'node_modules', 'react'));
-    expect(metroConfig.resolver.extraNodeModules['@cindy/device-link-protocol']).toBe(resolve(dirname(metroConfigPath), '../../packages/device-link-protocol'));
+    expect(metroConfig.resolver.extraNodeModules['@umeda/device-link-protocol']).toBe(resolve(dirname(metroConfigPath), '../../packages/device-link-protocol'));
   });
 
   it('Metro nodeModulesPaths 覆盖 workspace TS 源码包各自的 node_modules(pnpm hoisted 布局下 workspace: 链接不提升到根,只在消费方包自己的 node_modules)', () => {
     // 2026-07-16 iOS 冷更实踩:disableHierarchicalLookup 后漏列这些目录,
-    // packages/device-link 引用的仓内 @cindy/device-link-protocol
+    // packages/device-link 引用的仓内 @umeda/device-link-protocol
     // 在 expo export:embed 打 bundle 时 Unable to resolve → ARCHIVE FAILED。
     // 期望路径从 metro.config.js 自身位置推导(它内部用 __dirname 计算),不依赖测试进程 cwd。
     const metroConfigPath = require.resolve('../../metro.config.js');

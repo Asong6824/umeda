@@ -23,10 +23,10 @@ import {
   type RemoteAgentReply,
   type RemoteAgentReverseRequest,
   type RemoteAgentStreamItem,
-} from '@cindy/device-link';
-import type { AgentEvent, AgentSessionHandle, Effort, StartSessionOptions } from '@cindy/maker-core';
-import { LOCAL_AGENT_CLIENT } from '@cindy/maker-core';
-import { withTransientRemoteRetry } from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/device-link';
+import type { AgentEvent, AgentSessionHandle, Effort, StartSessionOptions } from '@umeda/maker-core';
+import { LOCAL_AGENT_CLIENT } from '@umeda/maker-core';
+import { withTransientRemoteRetry } from '@umeda/maker-shared/device-link-contract';
 
 const PROVIDER_SHARE_CREDENTIAL_SESSION_APPROVAL: any = {};
 import { credentialGrantPermission, type CredentialGrantRecord } from '../executor/credentialGrants';

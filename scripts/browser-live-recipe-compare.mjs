@@ -46,9 +46,9 @@ try {
   vite = await createServer({ root: sourceRoot, configFile: false, appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [], entries: [] },
     server: { middlewareMode: true, watch: null }, logLevel: 'error' });
-  const { registerBrowserTools } = await vite.ssrLoadModule('/packages/lizi-mcps/src/browser/tools.ts');
-  const { RecipeSchema } = await vite.ssrLoadModule('/packages/lizi-mcps/src/browser/recipe-loader.ts');
-  const { BrowserToolRegistry } = await fromSource('packages/lizi-mcps/src/browser/tool-registry.ts');
+  const { registerBrowserTools } = await vite.ssrLoadModule('/packages/umeda-mcps/src/browser/tools.ts');
+  const { RecipeSchema } = await vite.ssrLoadModule('/packages/umeda-mcps/src/browser/recipe-loader.ts');
+  const { BrowserToolRegistry } = await fromSource('packages/umeda-mcps/src/browser/tool-registry.ts');
   const { createBrowserControlRuntime } = await fromSource('packages/browser-control-runtime/src/runtime.ts');
   ({ closePlaywrightBrowserConnection: disconnect } = await fromSource('packages/browser-control-runtime/src/_generated/extension/src/browser/pw-session.ts'));
   const recipes = new Map(plan.steps.map((step, i) => {

@@ -1,12 +1,12 @@
-import { getPluginToolUi } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { activeOwnerScopeKey } from '../appSessionState.js';
-import { pluginUiDomains } from '@cindy/plugin-protocol';
+import { pluginUiDomains } from '@umeda/plugin-protocol';
 import { hasGhostUiPermission, type InstalledGhost } from '../../shared/ghost.js';
 import { deliveryNamespaceFields, installedGhostStoragePart } from '../../shared/pluginIdentity.js';
-import { resolveGhostContentPathSync } from '../cindy-brain/ghostContentTree.js';
+import { resolveGhostContentPathSync } from '../umeda-brain/ghostContentTree.js';
 import { readBoundedFileNoFollowSync } from '../utils/readBoundedFile.js';
 import { MCP_APPS_MAX_BYTES } from '../mcp-apps/protocol.js';
 import { createPluginAppTransport } from '../mcp-apps/pluginServer.js';

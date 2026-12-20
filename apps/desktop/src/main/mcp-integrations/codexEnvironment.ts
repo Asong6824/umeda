@@ -9,8 +9,8 @@ const isCindyMakeVendorOptions = (..._a: unknown[]): boolean => false;
  */
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Logger, McpProvider, McpProviderContext } from '@cindy/maker-core';
-import { getLiziMcpSessionContext, type LiziMcpSessionContext } from '@cindy/mcps';
+import type { Logger, McpProvider, McpProviderContext } from '@umeda/maker-core';
+import { getLiziMcpSessionContext, type LiziMcpSessionContext } from '@umeda/mcps';
 import { pluginIdForKnownProviderName } from '../maker-host/plugins/builtin-plugins.js';
 import {
   CODEX_ALLOWED_BUILTIN_PLUGIN_IDS_KEY,

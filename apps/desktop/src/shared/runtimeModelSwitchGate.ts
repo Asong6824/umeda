@@ -6,7 +6,7 @@
  * Codex 保留历史并交原生压缩。其它引擎只有「核实缩窗 + 必须交接」才走重建。
  */
 
-import { composeAtomicModelSelection } from '@cindy/model-providers';
+import { composeAtomicModelSelection } from '@umeda/model-providers';
 
 import {
   assessModelSwitchContext,

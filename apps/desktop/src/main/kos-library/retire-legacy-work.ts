@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { LibraryService } from '@cindy/kos-workbench/library/service';
-import type { WorkRetirementItem } from '@cindy/kos-workbench/library/workRetirement';
+import type { LibraryService } from '@umeda/kos-workbench/library/service';
+import type { WorkRetirementItem } from '@umeda/kos-workbench/library/workRetirement';
 
 export type LegacyWorkRetirementMode = 'plan' | 'apply' | 'rollback';
 interface RetiredEntry { vaultId: string; path: string; revision: number; tombstoneRevision: number; workItemId: string; kind: string }

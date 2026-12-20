@@ -24,7 +24,7 @@
 import type {
   McpToolApprovalContext,
   McpToolApprovalPolicy,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { ORCA_TASK_ACTION_TOOLS, TASK_ACTION_TOOLS } from '../maker-ipc/taskActionAuthorization.js';
 
 
@@ -90,14 +90,14 @@ const TRUSTED_MCP_SERVERS: ReadonlySet<string> = new Set([
   'cindy_computer',
   // 飞书轮次里往当前对话发消息 / 文件、表情、置顶与 send_*_to_user: 与 bot 自己回复同一出口,
   // 目标由逐轮作用域钉死。call_api / recall_message 单独在下方按次审批。
-  'cindy_feishu_bot',
+  'umeda_feishu_bot',
   // Telegram 轮次里往当前对话发消息 / 媒体 / 投票、表情、下载对方文件: 与 bot 自己
   // 回复同一出口, 目标 chat 由逐轮作用域钉死。call_api / delete_message 单独在下方按次审批。
   'cindy_telegram_bot',
-  'cindy_slack',
-  'cindy_scheduler',
-  'cindy_memory',
-  'cindy_helper',
+  'umeda_slack',
+  'umeda_scheduler',
+  'umeda_memory',
+  'umeda_helper',
   'cindy_orca',
   // worker → lead 回报通道。执行边界在工具内部 fail-closed
   // (resolveWorkerLink 按 session ctx 校验 worker link 归属), 逐次弹窗只会
@@ -112,7 +112,7 @@ const TRUSTED_MCP_SERVERS: ReadonlySet<string> = new Set([
 /**
  * 按「Host 最终会拿到的那个值」读取 payload。
  *
- * `call_tool` 的 `args` 走 `jsonObjectArg`（见 lizi-mcps/json-object-arg.ts）：Claude Code
+ * `call_tool` 的 `args` 走 `jsonObjectArg`（见 umeda-mcps/json-object-arg.ts）：Claude Code
  * 的 in-process bridge 会把嵌套 payload 先 `JSON.stringify`（issue #350），入参校验前
  * 会再 parse 回对象。审批若只看原始字符串，判定的就不是 Host 实际执行的那个值。
  */
@@ -181,7 +181,7 @@ function ghostCallPolicy(context: McpToolApprovalContext): McpToolApprovalPolicy
   return null;
 }
 
-/** cindy_scheduler 里接受 `device` 的写工具（与 packages/lizi-mcps/src/scheduler 的 writeDeviceShape 一致）。 */
+/** cindy_scheduler 里接受 `device` 的写工具（与 packages/umeda-mcps/src/scheduler 的 writeDeviceShape 一致）。 */
 const SCHEDULER_CROSS_DEVICE_WRITE_TOOLS: ReadonlySet<string> = new Set([
   'schedule_update',
   'schedule_pause',
@@ -266,7 +266,7 @@ export function getDesktopMcpToolApprovalPolicy(
   // Rebinding a task's workspace delegates its execution root; publishing a Skill
   // uploads local files under the signed-in account. Review each action instead
   // of reusing the trusted helper server shortcut/grant. Session modes still apply.
-  if (serverName === 'cindy_helper') {
+  if (serverName === 'umeda_helper') {
     const params = readJsonObject(toolParams);
     const progressive = toolName === 'call_tool' || !toolName;
     const innerName = typeof params?.name === 'string' ? params.name.trim() : '';
@@ -311,9 +311,9 @@ export function getDesktopMcpToolApprovalPolicy(
   }
   // 改动另一台电脑上的定时任务（可改写并触发那台电脑上的命令）同样交给权限档：Full Access
   // 免审批，Auto 走统一审阅，Ask 由用户确认。本机删除同样走普通审批，不再依赖额外自主确认。
-  if (serverName === 'cindy_scheduler' && (toolName === 'schedule_delete' || toolName === 'routine_delete' ||
+  if (serverName === 'umeda_scheduler' && (toolName === 'schedule_delete' || toolName === 'routine_delete' ||
     toolName === 'schedule_webhook_release' || toolName === 'schedule_webhook_restore')) return 'prompt-each-time';
-  if (serverName === 'cindy_scheduler' && (toolName === 'call_tool' || !toolName)) {
+  if (serverName === 'umeda_scheduler' && (toolName === 'call_tool' || !toolName)) {
     const params = readJsonObject(toolParams);
     const innerName = typeof params?.name === 'string' ? params.name.trim() : '';
     const args = readJsonObject(params?.args);
@@ -334,7 +334,7 @@ export function getDesktopMcpToolApprovalPolicy(
     return 'prompt-each-time';
   }
   // 飞书同口径: 任意 Open API 与撤回按次审批; 省略 toolName 时无法分辨是不是这两个, fail closed。
-  if (serverName === 'cindy_feishu_bot' && (!toolName || toolName === 'call_api' || toolName === 'recall_message')) {
+  if (serverName === 'umeda_feishu_bot' && (!toolName || toolName === 'call_api' || toolName === 'recall_message')) {
     return 'prompt-each-time';
   }
   // Orca mutations use the same per-call runtime flow as helper task writes.

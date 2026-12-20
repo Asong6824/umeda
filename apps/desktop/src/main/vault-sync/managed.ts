@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { isVaultId, type VaultClient } from '@cindy/device-link';
+import { isVaultId, type VaultClient } from '@umeda/device-link';
 import { VaultFolder } from './disk';
 import type { VaultSyncConfiguration, VaultConfiguration } from './service';
 import { withCrossProcessLock } from '../device-link/crossProcessLock';

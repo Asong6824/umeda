@@ -8,7 +8,7 @@
  * `/new` / 跟随切换成功)都在 `sessions.im_default_route` 记下当时的设置指纹与
  * **读回的实际路由**; 之后任务当前路由与记录不一致 = 有人单独改过。
  */
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 
 import type { ImDefaultSettings } from '../../../shared/imDefaultSettings.js';
 

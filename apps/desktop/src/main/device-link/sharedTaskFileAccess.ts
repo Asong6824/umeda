@@ -1,4 +1,4 @@
-import { parseFsWatchTopic } from '@cindy/device-link';
+import { parseFsWatchTopic } from '@umeda/device-link';
 import { getSessionFsSnapshot } from '../localDb/ipc/sessions.js';
 import { normalizeWorkingDirForStorage } from '../../shared/workingDir.js';
 import { MAX_SHARED_TASK_TOPICS, sharedTaskWorkdirGeneration, type SharedTaskPeerCapture } from './sharedTaskDispatch.js';

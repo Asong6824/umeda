@@ -1,5 +1,5 @@
-import type { DeviceView } from '@cindy/device-link';
-import type { ProviderView } from '@cindy/model-providers/registry';
+import type { DeviceView } from '@umeda/device-link';
+import type { ProviderView } from '@umeda/model-providers/registry';
 import { describe, expect, it, vi } from 'vitest';
 
 type ProviderShareCatalogEntry = any;

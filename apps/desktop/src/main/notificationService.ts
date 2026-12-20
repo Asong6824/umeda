@@ -22,8 +22,8 @@
  */
 
 import { app, ipcMain, nativeImage, Notification, type BrowserWindow } from 'electron';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
-import type { FeishuIM } from '@cindy/im';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
+import type { FeishuIM } from '@umeda/im';
 import * as path from 'node:path';
 
 import { markSessionNeedsAttention } from './appBadgeService';

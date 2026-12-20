@@ -26,8 +26,8 @@ import {
   type Logger,
   type McpProvider,
   type ModelDescriptor,
-} from '@cindy/maker-core';
-import type { CatalogModel } from '@cindy/model-providers';
+} from '@umeda/maker-core';
+import type { CatalogModel } from '@umeda/model-providers';
 
 import { getPiExtraSpawnConfig } from '../mcp-integrations/piEnvironment.js';
 import { createLogger } from '../logger.js';

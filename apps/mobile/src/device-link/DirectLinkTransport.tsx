@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { DIRECT_LINK_RUNTIME_SOURCE, MAX_FRAME_BYTES, type createDirectRuntimeBridge } from '@cindy/device-link';
+import { DIRECT_LINK_RUNTIME_SOURCE, MAX_FRAME_BYTES, type createDirectRuntimeBridge } from '@umeda/device-link';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 
 const origin = 'https://cindy-device-link.invalid';

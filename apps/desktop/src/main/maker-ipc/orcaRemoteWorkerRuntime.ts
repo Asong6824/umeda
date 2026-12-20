@@ -13,8 +13,8 @@
 import {
   DL_HISTORY_MESSAGES_CHANNEL,
   ORCA_REMOTE_WORKER_RELEASE_CHANNEL,
-} from '@cindy/device-link';
-import { formatAgentMessage, formatOrcaCommunicationMessage } from '@cindy/orca-workflow';
+} from '@umeda/device-link';
+import { formatAgentMessage, formatOrcaCommunicationMessage } from '@umeda/orca-workflow';
 import type { OrcaRemotePendingReport } from '../../shared/orcaRemoteWorker.js';
 
 import type {

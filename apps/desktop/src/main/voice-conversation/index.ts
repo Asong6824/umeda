@@ -1,7 +1,7 @@
 import { CompanionCallDialogue } from './dialogue.js';
 import { ipcMain, webContents, type IpcMainInvokeEvent } from 'electron';
-import type { AsrProvider, AudioGate } from '@cindy/voice-input-core';
-import { storedCustomProviderId } from '@cindy/model-providers';
+import type { AsrProvider, AudioGate } from '@umeda/voice-input-core';
+import { storedCustomProviderId } from '@umeda/model-providers';
 import {
   normalizeVoiceConversationSelection,
   normalizeSpeechModelSelection,
@@ -33,7 +33,7 @@ import {
   updateCompanionVoicePreference,
   updateSentencePlaybackPreference,
 } from './preferences.js';
-import { hasEnabledGhostAssistantHook } from '../cindy-brain/index.js';
+import { hasEnabledGhostAssistantHook } from '../umeda-brain/index.js';
 import type { VoiceInputSettings } from '../../shared/voiceInputData.js';
 import { createLogger } from '../logger.js';
 import { classifyVoiceExit } from './semanticExit.js';

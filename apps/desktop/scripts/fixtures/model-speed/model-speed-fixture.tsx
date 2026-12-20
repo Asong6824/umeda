@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { mountPage, subscription } from '../../ui-page/harness';
 import { ModelConfigFlyout } from '../../../src/renderer/components/new-chat/ModelConfigFlyout';
 import { SpeedIcon } from '../../../src/renderer/components/new-chat/SpeedIcon';
-import { BUNDLED_CATALOG, resolveModelMetadata, type Effort, type UnifiedModelEntry } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, resolveModelMetadata, type Effort, type UnifiedModelEntry } from '@umeda/model-providers';
 
 function Fixture({ variant }: { variant: string }) {
   const modelId = variant === 'sol' ? 'gpt-6.1-sol' : 'gpt-6-astra';

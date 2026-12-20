@@ -49,8 +49,8 @@ import {
   readFile,
   readClientWallpaperFile,
   listBlobFiles,
-} from '../cindy-media/blobStore';
-import * as recycler from '../cindy-media/recycler';
+} from '../umeda-media/blobStore';
+import * as recycler from '../umeda-media/recycler';
 
 beforeEach(() => {
   h.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'client-wallpaper-test-'));

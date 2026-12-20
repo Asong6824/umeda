@@ -3,7 +3,7 @@ import { MOBILE_TOOL_RESULT_BYTES, projectMobileMessagePage, projectMobileToolMe
 import { normalizeRemoteMessages } from '@/session/messageNormalize';
 import { fetchMobileToolInputDetail } from '@/session/messageToolPayloadProjection';
 import { remoteSessionStore } from '@/session/remoteSessionStore';
-import { readFailedImageDelivery } from '@cindy/maker-shared/tool-process-media';
+import { readFailedImageDelivery } from '@umeda/maker-shared/tool-process-media';
 import type { RemoteMessage } from '@/session/types';
 
 describe('Desktop tool projection consumed by Mobile', () => {

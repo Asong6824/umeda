@@ -12,13 +12,13 @@ import { listMachines, type MachineDirectoryDeps } from '../machines/directory.j
 import { readLocalMachineStatus } from '../machines/localStatus.js';
 import { SSH_STATUS_COMMAND } from '../machines/sshStatus.js';
 import { readGithub, manageGithubPrs } from '../git-context/githubReadRuntime';
-import type { GithubReadMethod } from '@cindy/maker-shared';
+import type { GithubReadMethod } from '@umeda/maker-shared';
 import { reportTaskDelivery } from '../bot-autonomy/hub.js';
 import { todoForCaller } from '../maker-ipc/botTodoAccess.js';
 import { getDeviceId } from '../authManager.js';
 import { buildHistorySessionDeepLink } from '../deepLink.js';
 const activeCompanionCloud = (): any => null;
-import { TodoError, queryTodoItems, type TodoListQuery, type TodoPatch, type preflightTodoEvents } from '@cindy/maker-shared/teammate-todo';
+import { TodoError, queryTodoItems, type TodoListQuery, type TodoPatch, type preflightTodoEvents } from '@umeda/maker-shared/teammate-todo';
 import { t } from '../i18n.js';
 import { executeTaskTags } from '../localDb/ipc/taskTags.js';
 const getPluginMarketService = (): any => null;
@@ -55,11 +55,11 @@ import {
   type LspServerPool,
   type XdtHelperMcpDeps,
   type SshHostSnapshotLike,
-} from '@cindy/mcps';
-import type { OrcaMcpDeps } from '@cindy/mcps';
-import type { Schedule } from '@cindy/maker-scheduler';
-import { createCindyGhostsMcpServer } from 'cindy-tools';
-import type { MakerMemoryManager } from '@cindy/maker-core';
+} from '@umeda/mcps';
+import type { OrcaMcpDeps } from '@umeda/mcps';
+import type { Schedule } from '@umeda/maker-scheduler';
+import { createCindyGhostsMcpServer } from 'umeda-tools';
+import type { MakerMemoryManager } from '@umeda/maker-core';
 import {
   authorizeDesktopSessionPath,
   getCindyGhostsMcpDeps,
@@ -181,8 +181,8 @@ export interface DesktopMcpProvidersDeps {
     args: unknown[],
     options?: { preSend?: () => void },
   ) => ReturnType<ChatHistoryReaderDeps['invokeRemote']>;
-  historyRemote?: import('@cindy/mcps').HistoryRemoteDeps;
-  captureSharedTaskCommand?: (sessionId: string, assertCurrent: () => void) => (command: import('@cindy/device-link').SharedTaskHostCommand) => Promise<unknown>;
+  historyRemote?: import('@umeda/mcps').HistoryRemoteDeps;
+  captureSharedTaskCommand?: (sessionId: string, assertCurrent: () => void) => (command: import('@umeda/device-link').SharedTaskHostCommand) => Promise<unknown>;
   /** list_machines：账号下的电脑从这里读，SSH 主机与本机资源在这个文件里接。 */
   machineDirectory?: Pick<MachineDirectoryDeps, 'listDevices' | 'invokeStatus'>;
   /** 插件文件交接只认活跃 Session 的实时权限；缺失时由 ghost.ts fail closed。 */
@@ -487,7 +487,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
   });
   // Companion history uses the same account scope as ordinary task history.
   const botReadsAccountHistory = async (sessionId: string | undefined): Promise<boolean> => {
-    const result = await authorizeTaskToolCall({ sessionId, server: 'cindy_helper', tool: 'history', args: {} });
+    const result = await authorizeTaskToolCall({ sessionId, server: 'umeda_helper', tool: 'history', args: {} });
     return result.ok;
   };
 
@@ -796,7 +796,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       logger: createLogger('mcp/cindy_lsp'),
       isUserEnabled: () => readLspModeSettings().enabled,
     },
-    // cindy_docs(文档工坊): docx / pptx / xlsx / csv 全在 @cindy/mcps 内用纯 JS 库实现,
+    // cindy_docs(文档工坊): docx / pptx / xlsx / csv 全在 @umeda/mcps 内用纯 JS 库实现,
     // 这里只补上包里做不到的三件事 —— 都需要 electron:
     //   writeDocsOutput: 最终落盘靠 cwd 绑定的单次 utility process;
     //   renderHtmlToPdf: HTML → PDF 靠 Chromium printToPDF(隐藏窗即用即毁);

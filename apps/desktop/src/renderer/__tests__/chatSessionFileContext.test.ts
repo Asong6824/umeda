@@ -51,11 +51,11 @@ import {
 } from '../components/chat/ChatSessionFileContext';
 import { collectSessionImageSrcs, type RenderItem } from '../components/chat/MessageStream';
 import { rewriteToRemoteMediaOrigin, type RemoteMediaOrigin } from '../../shared/remoteMediaUrl';
-import type { GhostCardSnapshot } from '@/cindy-brain/ghostCardStore';
+import type { GhostCardSnapshot } from '@/umeda-brain/ghostCardStore';
 import {
   createGhostCardSpawnIndex,
   ghostCardGalleryId,
-} from '@/cindy-brain/ghostCardGallery';
+} from '@/umeda-brain/ghostCardGallery';
 import { GHOST_CARD_SPAWN_SEP } from '../../shared/ghost';
 
 describe('sessionFileOrigin(纯函数)', () => {

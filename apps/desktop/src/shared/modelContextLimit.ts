@@ -1,6 +1,6 @@
-import type { CodexContextWindowInfo } from '@cindy/maker-core';
+import type { CodexContextWindowInfo } from '@umeda/maker-core';
 import type { ModelPriceOverrideTarget } from './modelPriceOverride';
-import type { AgentKind, ProviderView } from '@cindy/model-providers';
+import type { AgentKind, ProviderView } from '@umeda/model-providers';
 
 export const DEFAULT_MODEL_COMPACTION_PCT = 90;
 

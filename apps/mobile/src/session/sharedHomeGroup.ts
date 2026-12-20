@@ -1,5 +1,5 @@
-import { isSharedTaskPeer, type SharedTaskListItem } from '@cindy/device-link';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { isSharedTaskPeer, type SharedTaskListItem } from '@umeda/device-link';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import type { MobileHomePresentation, MobileHomeSessionLike } from './mobileHome';
 import type { RemoteSessionListItem } from './sessionList';
 

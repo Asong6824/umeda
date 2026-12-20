@@ -12,8 +12,8 @@ import {
   readInstalledGhostManifestSnapshot,
   readInstalledGhostManifestSnapshotAsync,
 } from '../installedGhostManifest.js';
-import { ghostManifestDigest } from '../cindy-brain/pluginLedger.js';
-import { GhostInstallReceiptStore } from '../cindy-brain/ghostInstallReceipt.js';
+import { ghostManifestDigest } from '../umeda-brain/pluginLedger.js';
+import { GhostInstallReceiptStore } from '../umeda-brain/ghostInstallReceipt.js';
 
 const roots: string[] = [];
 

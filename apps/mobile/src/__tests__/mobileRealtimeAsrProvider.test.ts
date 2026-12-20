@@ -3,7 +3,7 @@ import { DEFAULT_MOBILE_VOICE_LITELLM_BASE_URL } from '@/config/env';
 import { i18n } from '@/i18n';
 import { setMobileDebugSink } from '@/debug/mobileDebugLog';
 import { serializeMobileDebugRecord } from '@/debug/mobileDebugRecord';
-import { VoiceInputController, VoiceTimelineLogger } from '@cindy/voice-input-core';
+import { VoiceInputController, VoiceTimelineLogger } from '@umeda/voice-input-core';
 
 const GW_PROXY = `${DEFAULT_MOBILE_VOICE_LITELLM_BASE_URL}/proxy`;
 const GW_PROXY_WSS = GW_PROXY.replace(/^https/, 'wss');

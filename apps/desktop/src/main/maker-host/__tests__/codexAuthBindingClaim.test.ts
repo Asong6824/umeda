@@ -41,7 +41,7 @@ vi.mock('../managed-skills.js', () => ({
   cindyManagedSkillRoots: async () => [],
 }));
 
-vi.mock('@cindy/maker-core', () => ({}));
+vi.mock('@umeda/maker-core', () => ({}));
 
 vi.mock('../../authBoundaryQuarantine.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../authBoundaryQuarantine.js')>();

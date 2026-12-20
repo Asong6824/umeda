@@ -1,13 +1,13 @@
 import type { ModelImageInputCatalogModel } from '../../shared/modelImageInputOverride.js';
 import { effectiveGatewayModelCost } from '../../shared/modelPriceQuote.js';
 import { projectCurrentModelSources } from './model-source-snapshots.js';
-import type { ModelDisplayPricing } from '@cindy/model-providers';
+import type { ModelDisplayPricing } from '@umeda/model-providers';
 import {
   projectProviderMediaModels, projectSelectionAliases,
   isCustomRoutedProvider,
   isOrganizationManagedProvider,
   stripCodexGatewayWirePrefix,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import {
   applyExistingModelLocalPatch,
   applyLocalModelCatalogOverrides,
@@ -18,7 +18,7 @@ import {
   applyModelMetadata,
   pickModelMetadata,
   findBaseModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 /**
  * active-catalog —— 进程级「当前生效目录」单例(纯状态 holder,零 Electron 依赖)。
  *
@@ -46,7 +46,7 @@ import {
  */
 
 import { isDeepStrictEqual } from 'node:util';
-import { compatibilityProtocol } from '@cindy/model-compat/protocol';
+import { compatibilityProtocol } from '@umeda/model-compat/protocol';
 
 import {
   BUNDLED_CATALOG,
@@ -73,7 +73,7 @@ import {
   type Provider,
   type ProviderMediaModel,
   type ProviderWireProtocol,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { selectDefaultModels } from './model-default-selection.js';
 import { codexApiModelMetadata } from './codex-api-model-capabilities.js';

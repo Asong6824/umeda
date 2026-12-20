@@ -2,7 +2,7 @@
  * MobileProviderMark —— provider-aware 模型下拉里每行前缀 / trigger 药丸的「来源徽标」。
  *
  * 对齐桌面 ProviderMark:目录供应商用**官方单色 mark**，品牌路径与 provider id/upstream
- * 识别由 @cindy/model-providers/branding 双端共享；未知自定义供应商回退首字母 monogram，使用与桌面一致的 4px 方盒。XD mark 非正方形(158:282),渲染时在 size×size 盒内
+ * 识别由 @umeda/model-providers/branding 双端共享；未知自定义供应商回退首字母 monogram，使用与桌面一致的 4px 方盒。XD mark 非正方形(158:282),渲染时在 size×size 盒内
  * 垂直居中,保证与正方形 mark 同行对齐。
  */
 import type { ReactNode } from 'react';
@@ -26,8 +26,8 @@ import {
   isProviderLogoKind,
   resolveProviderLogoKind,
   type ProviderLogoRouting,
-} from '@cindy/model-providers/branding';
-import { resolveModelIconKind } from '@cindy/model-providers/sections';
+} from '@umeda/model-providers/branding';
+import { resolveModelIconKind } from '@umeda/model-providers/sections';
 
 import { providerMonogram } from './providerModelSections';
 import { RemoteSourceMark } from './RemoteSourceMark';

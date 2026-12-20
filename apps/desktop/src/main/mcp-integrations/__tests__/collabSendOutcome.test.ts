@@ -1,4 +1,4 @@
-import type { SessionSendResult } from '@cindy/maker-core';
+import type { SessionSendResult } from '@umeda/maker-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mockState = vi.hoisted(() => ({
@@ -57,7 +57,7 @@ vi.mock('../../maker-ipc/register.js', () => ({
   captureTaskActionPermissionRequest: vi.fn(async () => null),
 }));
 
-vi.mock('@cindy/mcps', () => ({
+vi.mock('@umeda/mcps', () => ({
   setSessionPathAuthorizer: vi.fn(),
   createLiziMcpProviders: vi.fn((config: Record<string, unknown>) => {
     mockState.capturedProvidersConfig = config;
@@ -72,7 +72,7 @@ vi.mock('@cindy/mcps', () => ({
 }));
 
 vi.mock('../../maker-host/plugins/builtin-plugins.js', () => ({
-  BUILTIN_LIZI_MCP_IDS: ['cindy_orca', 'cindy_helper'],
+  BUILTIN_LIZI_MCP_IDS: ['cindy_orca', 'umeda_helper'],
   pluginIdForProviderName: (name: string) =>
     name === 'cindy_orca'
       ? 'collab'
@@ -142,7 +142,7 @@ import {
 import { createDesktopMcpProviders } from '../mcp-providers.js';
 import { createDbClient } from '../../localDb/client/DbClient.js';
 import { clearCurrentDbClient, setCurrentDbClient } from '../../localDb/client/current.js';
-import type { FeishuBotMcpHostDeps, XdtHelperMcpDeps } from '@cindy/mcps';
+import type { FeishuBotMcpHostDeps, XdtHelperMcpDeps } from '@umeda/mcps';
 import { beginAppSessionBoundary, commitVolatileAppSession } from '../../appSessionState.js';
 
 const botCapabilities = {

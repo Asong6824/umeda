@@ -1,7 +1,7 @@
 /** Portable relay identity and validation; no filesystem or Electron dependency. */
-import type { DeviceInfo } from '@cindy/device-link-protocol';
-import { nodeRelayAuthCrypto } from '@cindy/device-link/node-relay-crypto';
-import { isRelayPublicKey, verifyRelayDeviceCert, type RelayDeviceCert } from '@cindy/device-link/relay-auth';
+import type { DeviceInfo } from '@umeda/device-link-protocol';
+import { nodeRelayAuthCrypto } from '@umeda/device-link/node-relay-crypto';
+import { isRelayPublicKey, verifyRelayDeviceCert, type RelayDeviceCert } from '@umeda/device-link/relay-auth';
 import { createSecret, isSha256Hex } from './credentials';
 import { RelayError } from './errors';
 export const STATE_SCHEMA = 2;

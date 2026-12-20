@@ -4,7 +4,7 @@ import type {
   RemoteDesktopCapabilities,
   RemoteDesktopLease,
   RemoteDesktopRequest,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { remotePresentation } from "../../modules/cindy-remote-presentation/src";
 import { useRemoteDesktopPreference } from "./useLockOnExitPreference";
 import {

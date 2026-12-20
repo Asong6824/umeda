@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 const render = (ui: ReactElement) => testingRender(<MemoryRouter>{ui}</MemoryRouter>);
 vi.mock('../BotTaskModelEditor', () => ({ BotTaskModelEditor: ({ onChange }: { onChange: (value: unknown) => void }) => <button onClick={() => onChange({ harness: 'codex', model: 'budget', providerId: 'subscription', effort: 'medium', fastMode: false })}>Choose routine model</button> }));
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));

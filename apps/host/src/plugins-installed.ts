@@ -9,7 +9,7 @@
 
 import path from 'node:path';
 
-import { GhostManager } from '../../desktop/src/main/cindy-brain/GhostManager.ts';
+import { GhostManager } from '../../desktop/src/main/umeda-brain/GhostManager.ts';
 import { dataOwnerStorageKey } from '../../desktop/src/main/dataOwnerPath.ts';
 import type { InstalledGhost } from '../../desktop/src/shared/ghost.ts';
 
@@ -28,7 +28,7 @@ export function hostGhostManager(options: HostGhostManagerOptions): GhostManager
   if (cached?.key === key) return cached.manager;
   const ownerRoot = path.join(options.userDataDir, 'owners', ownerKey);
   const manager = new GhostManager({
-    getRootDir: () => path.join(ownerRoot, 'cindy-brain'),
+    getRootDir: () => path.join(ownerRoot, 'umeda-brain'),
     getStateDir: () => path.join(ownerRoot, 'ghost-install-state'),
     getOwnerContextKey: () => ownerKey,
     getLocale: () => 'en',

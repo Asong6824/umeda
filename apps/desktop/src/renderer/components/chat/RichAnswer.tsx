@@ -49,7 +49,7 @@ import {
   type RichNode,
   type RichPalette,
   type RichValue,
-} from '@cindy/maker-shared/rich-answer';
+} from '@umeda/maker-shared/rich-answer';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

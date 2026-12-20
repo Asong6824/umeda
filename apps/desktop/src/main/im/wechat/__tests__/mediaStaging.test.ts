@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { WechatTransport } from '@cindy/wechat-ilink';
+import type { WechatTransport } from '@umeda/wechat-ilink';
 
 const mocks = vi.hoisted(() => ({
   decodeWechatSilkToWav: vi.fn(),
@@ -12,11 +12,11 @@ vi.mock('../silkDecoder', () => ({
   decodeWechatSilkToWav: mocks.decodeWechatSilkToWav,
 }));
 
-vi.mock('../../../cindy-media/blobStore', () => ({
+vi.mock('../../../umeda-media/blobStore', () => ({
   resolveSafe: mocks.resolveSafe,
 }));
 
-vi.mock('../../../cindy-media/ingest', () => ({
+vi.mock('../../../umeda-media/ingest', () => ({
   ingestMedia: mocks.ingestMedia,
 }));
 

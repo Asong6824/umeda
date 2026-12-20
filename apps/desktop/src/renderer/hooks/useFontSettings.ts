@@ -25,7 +25,7 @@ import {
   type AppearanceSettings,
 } from '@/../shared/appearanceSettings';
 import { DEFAULT_FONT_SIZES } from '@/../shared/generated/appearance-tokens';
-import { resolveAppearanceScheme, type AppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme, type AppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 export interface FontSettings {
   uiFamily: string;

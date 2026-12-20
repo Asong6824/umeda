@@ -1,5 +1,5 @@
 import illustration from '../../renderer/assets/splash/illustration.webp?inline';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import wordmarkDark from '../../renderer/assets/splash/wordmark.png?inline';
 import wordmarkLight from '../../renderer/assets/splash/wordmark-light.png?inline';
 

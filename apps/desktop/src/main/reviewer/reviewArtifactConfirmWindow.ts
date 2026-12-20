@@ -1,5 +1,5 @@
 import { BrowserWindow, nativeTheme, type BrowserWindowConstructorOptions } from 'electron';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 
 import { resolveAppThemeIsDark } from '../resolved-app-theme.js';
 import { readWindowThemeSnapshot } from '../window-theme-mode-store.js';

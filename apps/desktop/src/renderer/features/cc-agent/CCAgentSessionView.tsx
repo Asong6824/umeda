@@ -19,8 +19,8 @@ import { RemoteBotFollowUpInvitation } from '@/features/bots/RemoteBotFollowUpIn
 import { BotFollowUpInvitation } from '@/features/bots/BotFollowUpInvitation';
 import { formatSessionDuration } from '@/lib/sessionDurationFormat';
 import { shouldShowOpenPathError } from '../../../shared/openPathResult';
-import { shouldShowFailedScheduleNotice } from '@cindy/maker-shared/schedule-model';
-import { canContinueFailedTurn } from '@cindy/maker-shared/synthetic-trigger';
+import { shouldShowFailedScheduleNotice } from '@umeda/maker-shared/schedule-model';
+import { canContinueFailedTurn } from '@umeda/maker-shared/synthetic-trigger';
 /**
  * CCAgentSessionView
  * ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ import {
   getProvisionalDraftTaskId,
   subscribeProvisionalDraftTaskId,
 } from './lib/provisionalDraftTaskId';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 const CindyMakeSessionGate = ({ children }: { children?: any; [k: string]: any }) => <>{children}</>;
 import { SessionRouteOriginGate } from './SessionRouteOriginGate';
 import { usePluginSkillSetup } from './pluginSkillSetup';
@@ -68,13 +68,13 @@ import {
 import {
   isCodexResumeNotReadyProjectionError,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 import {
   connectedProvidersForAgent,
   EFFORT_VALUES,
   providerOffersModel,
-} from '@cindy/model-providers';
-import type { SubagentRunsListResponse } from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/model-providers';
+import type { SubagentRunsListResponse } from '@umeda/maker-shared/subagent-workspace';
 import { useProportionalWidth } from '@/hooks/useProportionalWidth';
 import { useSubagentRunStatusIndex } from '@/hooks/useSubagentRunStatusIndex';
 import {
@@ -359,7 +359,7 @@ import { splitGroupStore } from './splitGroupStore';
 import {
   attachGhostMediaToSession,
   getGhostMediaHandoverFromDataTransfer,
-} from '@/cindy-brain/ghostMediaHandover';
+} from '@/umeda-brain/ghostMediaHandover';
 import { isGlobalDropIntercepted } from '@/lib/globalDropIntercept';
 import {
   classifyUnclassifiedDroppedItems,
@@ -7052,4 +7052,4 @@ function RunningStatusBar({
   );
 }
 
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';

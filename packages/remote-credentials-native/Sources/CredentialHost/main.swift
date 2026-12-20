@@ -1,5 +1,5 @@
 import Foundation
-import CindyRemoteCredentials
+import UmedaRemoteCredentials
 import DesktopNativeCaller
 
 #if os(macOS)

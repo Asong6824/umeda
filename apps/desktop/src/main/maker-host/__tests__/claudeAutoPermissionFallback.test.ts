@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ResponseObserverCtx } from '@cindy/anthropic-compat-proxy';
+import type { ResponseObserverCtx } from '@umeda/anthropic-compat-proxy';
 
 import {
   createClaudeAutoClassifierFailureObserver,

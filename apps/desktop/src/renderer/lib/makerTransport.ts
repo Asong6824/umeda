@@ -40,7 +40,7 @@ import {
   type InputHandoffPicture,
   type InputHandoffPresentation,
   type InputHandoffSubmission,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 type FullMaker = typeof window.electronAPI.maker;
 
@@ -732,7 +732,7 @@ export async function stopSessionBackgroundTasksFor(sessionId: string): Promise<
  * 后退化为只显示已加载消息 + 实时推送的部分值。
  */
 export function estimatedSessionValueFor(sessionId: string, options?: { includeBreakdown?: boolean; clientId?: string }): Promise<{
-  costBreakdown?: import('@cindy/maker-shared/usage-cost-details').UsageCostRow[];
+  costBreakdown?: import('@umeda/maker-shared/usage-cost-details').UsageCostRow[];
   totalValueMoney?: import('../../shared/regionalMoney').RegionalMoney | null;
   totalValueUsd?: number;
   entries: Array<{

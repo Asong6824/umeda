@@ -20,7 +20,7 @@ import {
   type OrcaRemoteWorkerOpenResult,
   type OrcaRemoteWorkerModelsRequest,
   type OrcaRemoteWorkerModelsResult,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import type { OrcaRemoteLead } from '../../shared/orcaRemoteWorker.js';
 import type { IpcHandlerRegistry } from './ipcHandlerRegistry.js';

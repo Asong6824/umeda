@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 async function loadStore() {
-  const mod = await import('../cindy-brain/ghostUnreadStore');
+  const mod = await import('../umeda-brain/ghostUnreadStore');
   mod.__resetGhostUnreadForTest();
   return mod;
 }

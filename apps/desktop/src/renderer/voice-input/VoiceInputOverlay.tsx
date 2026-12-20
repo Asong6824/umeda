@@ -17,7 +17,7 @@ import type {
   VoiceInputErrorCode,
   VoiceInputState,
   VoiceInputRendererEvent,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { Spinner } from '@/components/ui/spinner';
 import { Tip } from '@/components/ui/tooltip';

@@ -1,7 +1,7 @@
 import { oauthUtf8Bytes } from "./pluginOauthCrypto";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex } from "@noble/hashes/utils";
-import type { PluginOauthPeerIdentity } from "@cindy/device-link";
+import type { PluginOauthPeerIdentity } from "@umeda/device-link";
 
 type PinStore = {
   get(key: string): Promise<string | null>;

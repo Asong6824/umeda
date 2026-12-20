@@ -7,7 +7,7 @@ import { IpcHarness } from './helpers/ipcHarness';
 import { CredentialModeSwitchBusyError } from '../../maker-host/codex-credential-switch';
 import { startUmedaShortcutTask } from '../umedaShortcutStart';
 import { withSendToSessionLock } from '../sendToSessionLock';
-import { UMEDA_SHORTCUT_MODEL } from '@cindy/device-link';
+import { UMEDA_SHORTCUT_MODEL } from '@umeda/device-link';
 
 describe('Umeda shortcut task creation', () => {
   const id = '12345678-1234-4123-8123-123456789012';

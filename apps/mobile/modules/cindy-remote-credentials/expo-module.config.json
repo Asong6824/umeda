@@ -2,13 +2,13 @@
   "platforms": ["apple", "android"],
   "apple": {
     "podspecPath": [
-      "./ios/CindyRemoteCredentialsModule.podspec",
-      "../../../../packages/remote-credentials-native/CindyRemoteCredentials.podspec"
+      "./ios/UmedaRemoteCredentialsModule.podspec",
+      "../../../../packages/remote-credentials-native/UmedaRemoteCredentials.podspec"
     ],
-    "swiftModuleName": "CindyRemoteCredentialsModule",
-    "modules": ["CindyRemoteCredentialsModule"]
+    "swiftModuleName": "UmedaRemoteCredentialsModule",
+    "modules": ["UmedaRemoteCredentialsModule"]
   },
   "android": {
-    "modules": ["app.cindy.credentials.CindyRemoteCredentialsModule"]
+    "modules": ["app.cindy.credentials.UmedaRemoteCredentialsModule"]
   }
 }

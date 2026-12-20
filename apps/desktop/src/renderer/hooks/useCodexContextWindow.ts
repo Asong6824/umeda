@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CodexContextWindowInfo } from '@cindy/maker-core';
+import type { CodexContextWindowInfo } from '@umeda/maker-core';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 
 /** Native read-only facts. Missing/old hosts stay unknown, never fall back to a model catalog. */

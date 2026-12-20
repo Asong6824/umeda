@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
-import { standardSpeedRequest, type NativeSubscriptionAccount } from '@cindy/maker-core';
+import { standardSpeedRequest, type NativeSubscriptionAccount } from '@umeda/maker-core';
 import { subscriptionRequestAllowsFast } from './subscription-fast-request-policy.js';
-import { createWebSocketMessageTransform, type ProxyOptions } from '@cindy/anthropic-compat-proxy';
+import { createWebSocketMessageTransform, type ProxyOptions } from '@umeda/anthropic-compat-proxy';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getChatgptBridgeAuthForDispatch, invalidateChatgptBridgeAuth } from './anthropic-responses-bridge-host.js';
 import { isOpenAiSubscriptionProviderId } from './codex-account-auth.js';

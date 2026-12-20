@@ -9,7 +9,7 @@ import {
   parseRemoteCollectionListRequest,
   parseRemoteResourceGetRequest,
   parseRemoteResourceManifestRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import { getDeviceLinkInvokeContext } from './invoke-context.js';
 import {

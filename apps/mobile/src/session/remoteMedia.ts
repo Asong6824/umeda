@@ -3,7 +3,7 @@ import type { NormalizedToolMedia } from "@/session/messageNormalize";
 import {
   isPayloadDesktopLocalMediaUrl,
   isPayloadDirectPreviewableUrl,
-} from "@cindy/maker-shared/payload-summary";
+} from "@umeda/maker-shared/payload-summary";
 import { i18n } from "@/i18n";
 import { errorText } from "@/debug/fileDiagnostics";
 import { mobileDebugLog } from "@/debug/mobileDebugLog";

@@ -9,7 +9,7 @@ import {
   speakerModelCdnPath,
   speakerModelLocalName,
   type SpeakerModelAsset,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { DownloadError, createDownloader, type DownloadOptions, type DownloadResult } from '../../downloader';
 import type { VoiceSpeakerFilterStatus } from '../../../shared/voiceSpeakerFilter';

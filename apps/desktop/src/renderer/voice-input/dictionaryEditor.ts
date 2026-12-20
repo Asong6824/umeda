@@ -1,4 +1,4 @@
-import { dictionaryTermKey } from '@cindy/voice-input-core';
+import { dictionaryTermKey } from '@umeda/voice-input-core';
 
 import {
   MAX_VOICE_INPUT_DICTIONARY_ALIASES,

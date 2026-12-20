@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router';
 import { AppState } from 'react-native';
-import type { RemoteResourceBlock } from '@cindy/device-link';
-import { parseMailCard } from '@cindy/maker-shared/ghost-card-form';
+import type { RemoteResourceBlock } from '@umeda/device-link';
+import { parseMailCard } from '@umeda/maker-shared/ghost-card-form';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { getRemoteResource } from '@/device-link/remoteResources';

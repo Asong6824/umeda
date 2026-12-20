@@ -24,7 +24,7 @@ const snapshot = JSON.parse(
 const commands = new Map(
   upstream.map((entry) => [`${entry.site}/${entry.name}`, entry]),
 );
-const directory = path.join(root, "packages/lizi-mcps/src/browser/recipes");
+const directory = path.join(root, "packages/umeda-mcps/src/browser/recipes");
 const reviewed = [];
 for (const site of (await readdir(path.join(directory, '../recipe-examples'))).sort()) {
   const recipe = JSON.parse(await readFile(path.join(directory, '../recipe-examples', site, 'recipe.json'), 'utf8'));
@@ -90,7 +90,7 @@ for (const site of (await readdir(directory)).sort()) {
   await writeFile(guidePath, JSON.stringify(guide, null, 2) + "\n");
 }
 await writeFile(
-  path.join(root, "packages/opencli-vendor/cindy/legacy-coverage.json"),
+  path.join(root, "packages/opencli-vendor/umeda/legacy-coverage.json"),
   JSON.stringify(reviewed, null, 2) + "\n",
 );
 console.log(

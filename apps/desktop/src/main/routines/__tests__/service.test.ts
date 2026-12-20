@@ -1,4 +1,4 @@
-import type { RoutineState, RoutineRun, Schedule, ScheduleRun } from '@cindy/maker-scheduler';
+import type { RoutineState, RoutineRun, Schedule, ScheduleRun } from '@umeda/maker-scheduler';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => ({
   scope: 'owner-a',
@@ -66,7 +66,7 @@ vi.mock('../store.js', () => ({
   },
 }));
 import { configureRoutineHost, getRoutineEngine, readRoutineLaneModel, routineTools, stopRoutines, updateBotRoutineLifecycle } from '../service.js';
-import { handleRoutineRequest } from '../../cindy-brain/routineSlot.js';
+import { handleRoutineRequest } from '../../umeda-brain/routineSlot.js';
 import type { InstalledGhost } from '../../../shared/ghost.js';
 const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: () => () => {}, update: () => {} };
 import { admitTaskAction, assertTaskActionCurrent, hasTaskActionAuthorization } from '../../maker-ipc/taskActionAuthorization.js';
@@ -692,7 +692,7 @@ it('defers a completion event under an expired tool context and retries the same
   });
   const event = { id: 'completed-task', type: 'finished', subject: 'other-task', occurredAt: Date.now(), data: {} };
   let current = true;
-  const admission = await admitTaskAction({ server: 'cindy_helper', tool: 'start_session_task', sessionId: 'parent', args: {} }, {
+  const admission = await admitTaskAction({ server: 'umeda_helper', tool: 'start_session_task', sessionId: 'parent', args: {} }, {
     key: 'parent-turn', ownerInput: true, delegated: false,
     assertCurrent: async () => { if (!current) throw new Error('TASK_ACTION_AUTHORIZATION_EXPIRED'); },
   });
@@ -737,7 +737,7 @@ it.each(['manual', 'interval', 'event'] as const)('isolates a %s routine from a 
       ? [{ id: 'mail', kind: 'event', sourceId: 'plugin:mail', eventType: 'mail', filters: [] }]
       : [{ id: 'tick', kind: 'interval', intervalMs: 60_000 }],
   });
-  const admission = await admitTaskAction({ server: 'cindy_helper', tool: 'start_session_task', sessionId: 'parent', args: {} }, {
+  const admission = await admitTaskAction({ server: 'umeda_helper', tool: 'start_session_task', sessionId: 'parent', args: {} }, {
     key: 'parent-turn', ownerInput: true, delegated: false, assertCurrent: async () => {},
   });
   if (!admission.ok || !admission.run) throw new Error('Missing tool admission');

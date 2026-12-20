@@ -1,1 +1,1 @@
-export * from '@cindy/kos-workbench/editor/markdownTableLivePreview';
+export * from '@umeda/kos-workbench/editor/markdownTableLivePreview';

@@ -17,10 +17,10 @@ import {
   GhostChipPanelBody,
   GhostPanelError,
   GhostWebviewBody,
-} from '@/cindy-brain/ghostPanelBody';
-import { useGhostRuntimeState } from '@/cindy-brain/runtimeStates';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
-import { MAIN_VIEW_ICONS } from '@/cindy-brain/mainViewIcons';
+} from '@/umeda-brain/ghostPanelBody';
+import { useGhostRuntimeState } from '@/umeda-brain/runtimeStates';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
+import { MAIN_VIEW_ICONS } from '@/umeda-brain/mainViewIcons';
 import type { InstalledGhost } from '../../../../../shared/ghost';
 import { installedGhostStoragePart } from '../../../../../shared/pluginIdentity';
 import {

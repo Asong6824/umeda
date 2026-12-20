@@ -1,4 +1,4 @@
-import type { AsrEvent, AsrProvider } from '@cindy/voice-input-core';
+import type { AsrEvent, AsrProvider } from '@umeda/voice-input-core';
 
 import { outboundFetch } from '../maker-host/outbound-fetch.js';
 import { reportCindyGatewayKeyRejected } from '../model-access/gatewayKeyRejection.js';

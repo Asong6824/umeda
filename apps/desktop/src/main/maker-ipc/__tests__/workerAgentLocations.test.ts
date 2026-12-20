@@ -33,7 +33,7 @@ vi.mock('../../device-link/providerShareGuest.js', () => ({
 }));
 
 import { listWorkerAgentLocations, readWorkerAgentLocations } from '../workerAgentLocations.js';
-import { createGhostAgentModelsCache } from '../../cindy-brain/ghostAgentModels.js';
+import { createGhostAgentModelsCache } from '../../umeda-brain/ghostAgentModels.js';
 
 function device(overrides: Partial<DeviceLinkDeviceView>): DeviceLinkDeviceView {
   return {

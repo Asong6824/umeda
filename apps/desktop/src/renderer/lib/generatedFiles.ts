@@ -23,7 +23,7 @@ import {
   createdPathsFromDescriptor,
   describeToolUse,
   sourcePathCandidatesFromDescriptor,
-} from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
 
 import { extractCommandOutputPathCandidates } from '../../shared/commandOutputPaths';
 import { resolveToolFilePath } from './localPathResolver';

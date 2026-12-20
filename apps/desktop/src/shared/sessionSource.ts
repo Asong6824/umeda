@@ -1,4 +1,4 @@
-import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED } from '@umeda/maker-shared/cindy-make-feature';
 
 export const SESSION_SOURCES = [
   'desktop',

@@ -1,6 +1,6 @@
 import { mountPage, subscription } from '../../ui-page/harness';
 import { MessageActionBar } from '../../../src/renderer/components/chat/MessageActionBar';
-import type { UsageCostRow } from '@cindy/maker-shared/usage-cost-details';
+import type { UsageCostRow } from '@umeda/maker-shared/usage-cost-details';
 
 const money = (amount: number, estimate = false) => ({
   amount,

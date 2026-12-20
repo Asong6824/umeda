@@ -1,8 +1,8 @@
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Maker } from '@cindy/maker-core';
-import { RoutineEngine } from '@cindy/maker-scheduler';
+import type { Maker } from '@umeda/maker-core';
+import { RoutineEngine } from '@umeda/maker-scheduler';
 
 const h = vi.hoisted(() => ({
   broadcastRemoteResourceChanged: vi.fn(),

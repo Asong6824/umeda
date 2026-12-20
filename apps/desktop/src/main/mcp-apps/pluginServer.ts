@@ -9,7 +9,7 @@ import {
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
-import { pluginToolVisible, type GhostToolDecl, type GhostUiNeeds } from '@cindy/plugin-protocol';
+import { pluginToolVisible, type GhostToolDecl, type GhostUiNeeds } from '@umeda/plugin-protocol';
 import { consumePluginPageTicket, type PluginPageCall } from './pluginPageCall.js';
 
 export const PLUGIN_PAGE_TICKET = 'cindy/plugin-page-ticket';

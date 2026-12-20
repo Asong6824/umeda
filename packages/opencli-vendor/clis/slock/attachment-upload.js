@@ -1,5 +1,5 @@
-import { resolveRecipePath } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { resolveRecipePath } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 // attachment-upload.js
 // POST /api/attachments/upload — multipart, field name `files` (max 5 per call,
 // 50MB each), server-scoped (requires X-Server-Id). Bugen source-verified the

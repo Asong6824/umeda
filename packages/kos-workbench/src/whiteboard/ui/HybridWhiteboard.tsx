@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../../library/model';
 import { prepareCardAiAction, type CardAiAction, type CardAiReceipt, type CardAiRequest } from '../../cards/actions';
 import { selectedCards } from '../../cards/geometry';

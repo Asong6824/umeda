@@ -2,9 +2,9 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { UNSAFE_NavigationContext } from 'react-router-dom';
 import { BookOpen, FileText, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { WorkKnowledgeLink } from '@cindy/maker-shared/work-management';
-import type { WorkbenchSnapshot } from '@cindy/kos-workbench/library/model';
-import { isSystemPath } from '@cindy/kos-workbench/library/paths';
+import type { WorkKnowledgeLink } from '@umeda/maker-shared/work-management';
+import type { WorkbenchSnapshot } from '@umeda/kos-workbench/library/model';
+import { isSystemPath } from '@umeda/kos-workbench/library/paths';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 

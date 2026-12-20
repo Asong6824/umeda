@@ -1,6 +1,6 @@
 import type { OrcaRole, Session } from '@/lib/ccAgent.types';
 import { getSessionFor, orcaWorkflowsFor } from '@/lib/makerTransport';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import { botRouteForOwnedSession, readLoadedBotProfiles } from '@/features/bots/botSessionOwners';
 
 export function isOrcaLeadSession(session: { orcaRole?: OrcaRole | null }): boolean {

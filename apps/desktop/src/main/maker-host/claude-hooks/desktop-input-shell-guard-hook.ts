@@ -31,12 +31,12 @@ import type {
   HookEvent,
   PreToolUseHookInput,
 } from '@anthropic-ai/claude-agent-sdk';
-import type { Logger } from '@cindy/maker-core';
+import type { Logger } from '@umeda/maker-core';
 import {
   isShellDesktopInputCommand,
   SHELL_DESKTOP_INPUT_DENIAL_CODE,
   SHELL_DESKTOP_INPUT_DENIAL_REASON,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 const BASH_TOOL_NAME = 'Bash';
 

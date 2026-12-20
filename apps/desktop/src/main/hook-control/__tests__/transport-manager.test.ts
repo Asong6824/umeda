@@ -50,7 +50,7 @@ import {
   type HookMessage,
   type GroupMessagePayload,
   type ProviderBindStatusPayload,
-} from '@cindy/slack-hook-protocol';
+} from '@umeda/slack-hook-protocol';
 
 import {
   createHookControlManager,
@@ -1054,7 +1054,7 @@ describe('hook-control transport + manager(真实 ws server)', () => {
   });
 
   it('reason 常量与 hook-protocol 对齐(shared 层不引协议包, 靠本测试拴住)', async () => {
-    const protocol = await import('@cindy/slack-hook-protocol');
+    const protocol = await import('@umeda/slack-hook-protocol');
     const shared = await import('../../../shared/hookControlIpc');
     expect(shared.HOOK_BIND_REASON_NOT_INSTALLED).toBe(protocol.BIND_FAIL_REASON_NOT_INSTALLED);
   });

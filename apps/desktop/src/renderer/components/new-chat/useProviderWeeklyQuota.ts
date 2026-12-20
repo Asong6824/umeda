@@ -3,10 +3,10 @@ import type { KimiCodingUsageSnapshot } from '../../../shared/kimiCodingUsage';
 import type { OpenCodeGoUsageSnapshot } from '../../../shared/opencodeGoUsage';
 import { useEffect, useMemo, useState } from 'react';
 import { useOptionalAuthDeviceId } from '@/contexts/AuthContext';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { providerWeeklyQuotaSource } from '../../../shared/providerQuotaSource';
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
-import { matchCodexBucketForModel } from '@cindy/maker-shared/codex-usage-buckets';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
+import { matchCodexBucketForModel } from '@umeda/maker-shared/codex-usage-buckets';
 import { useCodexRateLimits } from '@/hooks/useCodexRateLimits';
 import {
   splitCodexAccountUsagePayload,

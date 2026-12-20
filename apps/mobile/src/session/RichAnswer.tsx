@@ -85,7 +85,7 @@ import {
   type RichNode,
   type RichPalette,
   type RichValue,
-} from "@cindy/maker-shared/rich-answer";
+} from "@umeda/maker-shared/rich-answer";
 import { useSessionQuickSend } from './SessionQuickSendContext';
 import type { ChatFilePathContextValue } from './chatFilePathContext';
 

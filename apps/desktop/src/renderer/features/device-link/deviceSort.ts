@@ -1,1 +1,1 @@
-export { compareDevicesByName } from '@cindy/maker-shared/device-list';
+export { compareDevicesByName } from '@umeda/maker-shared/device-list';

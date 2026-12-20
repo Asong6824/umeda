@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron';
 import { matchesForwardedRequest, readForwardedRequestSource, type AgentRequestReceipt } from '../../shared/forwardedRequest.js';
-import { DL_SESSION_HANDOFF_CHANNEL } from '@cindy/device-link';
-import { sanitizeSourceName } from '@cindy/maker-shared/message-source';
+import { DL_SESSION_HANDOFF_CHANNEL } from '@umeda/device-link';
+import { sanitizeSourceName } from '@umeda/maker-shared/message-source';
 import type { AgentInputQueuedMessage } from '../../shared/agentInputQueue.js';
 import { getDeviceLinkInvokeContext } from '../device-link/invoke-context.js';
 import { hasRemoteBotSessionLookup } from '../device-link/remoteBotSessionBoundary.js';

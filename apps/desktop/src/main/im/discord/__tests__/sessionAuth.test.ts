@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AgentKind } from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
+import type { AgentKind } from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
 
 const mocks = vi.hoisted(() => ({
   ipcHandle: vi.fn(),

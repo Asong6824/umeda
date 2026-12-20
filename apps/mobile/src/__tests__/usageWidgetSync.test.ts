@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DeviceView } from '@cindy/device-link';
-import { DEVICE_LINK_USAGE_WIDGET_SNAPSHOT_CHANNEL } from '@cindy/maker-shared/device-link-contract';
+import type { DeviceView } from '@umeda/device-link';
+import { DEVICE_LINK_USAGE_WIDGET_SNAPSHOT_CHANNEL } from '@umeda/maker-shared/device-link-contract';
 
 vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => null }));
 

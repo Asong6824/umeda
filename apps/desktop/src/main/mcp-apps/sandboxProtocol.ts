@@ -1,4 +1,4 @@
-import { withHostAppSdk } from '@cindy/maker-shared/mcp-app-sdk';
+import { withHostAppSdk } from '@umeda/maker-shared/mcp-app-sdk';
 import { app, protocol, session, type WebContents, type WebFrameMain } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';

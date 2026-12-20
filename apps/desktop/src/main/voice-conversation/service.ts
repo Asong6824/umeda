@@ -4,7 +4,7 @@ import {
   type AsrProvider,
   type AudioGate,
   type AudioTrace,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 import {
   voiceModelKey,
   type SpeechModelSelection,
@@ -61,7 +61,7 @@ export class VoiceConversationService {
       hasDictation(): boolean;
       assertCompanion(botId: string, sessionId: string): Promise<void>;
       models(): VoiceConversationModel[];
-      createDialogue?(selection: VoiceConversationStart, emit: (record: import("@cindy/maker-core").VoiceCallRecord) => void): CompanionCallDialogue;
+      createDialogue?(selection: VoiceConversationStart, emit: (record: import("@umeda/maker-core").VoiceCallRecord) => void): CompanionCallDialogue;
       createProvider(): Promise<AsrProvider>;
       createAudioGate?(onFiltered: () => void): AudioGate | undefined;
       connection(selection: SpeechModelSelection): SpeechConnection;

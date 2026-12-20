@@ -18,7 +18,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { BotGroupAttachment } from "@cindy/maker-shared/botGroupChat";
+import type { BotGroupAttachment } from "@umeda/maker-shared/botGroupChat";
 import {
   MessageListVisibilityContext,
   useMessageListItemVisible,

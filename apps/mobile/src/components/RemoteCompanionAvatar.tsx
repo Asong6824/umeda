@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import type { RemoteResourceAvatar } from '@cindy/device-link';
+import type { RemoteResourceAvatar } from '@umeda/device-link';
 import { Text } from '@/components/AppText';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';

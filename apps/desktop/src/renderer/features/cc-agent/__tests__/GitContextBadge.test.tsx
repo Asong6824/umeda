@@ -5,8 +5,8 @@ import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from '@/components/ui/tooltip';
-import type { PrStatusResult, SessionPrRef, SessionPrRefAction } from '@cindy/maker-shared';
-import { sharedTaskHostPeer } from '@cindy/device-link';
+import type { PrStatusResult, SessionPrRef, SessionPrRefAction } from '@umeda/maker-shared';
+import { sharedTaskHostPeer } from '@umeda/device-link';
 import type { Session } from '@/lib/ccAgent.types';
 import type { SessionGitContext } from '@/hooks/useSessionGitContext';
 

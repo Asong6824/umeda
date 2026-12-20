@@ -1,5 +1,5 @@
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
-import { resolveAppearanceScheme, type AppearanceSchemeId } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme, type AppearanceSchemeId } from '@umeda/maker-shared/appearance-scheme';
 import { MobileLoginHandoffStage } from '@/components/MobileLoginHandoffStage';
 import { spacing, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 

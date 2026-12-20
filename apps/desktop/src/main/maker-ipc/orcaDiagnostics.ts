@@ -1,6 +1,6 @@
 import type { WorkerOwnedWorktree } from '../../shared/orca-worker-project';
-import type { AgentKind } from '@cindy/maker-core';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import type { AgentKind } from '@umeda/maker-core';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 
 export interface OrcaDiagnosticTeamSnapshot {
   id: string;

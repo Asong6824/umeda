@@ -6,7 +6,7 @@ import { useDelayedConnectionNotice } from '@/components/ConnectionNoticeOverlay
 import { ConnectionBanner, useShowConnectionBanner } from '@/components/ConnectionBanner';
 import { localNetworkStore } from '@/device-link/localNetworkStatus';
 import { i18n } from '@/i18n';
-import type { DeviceLinkStatus } from '@cindy/device-link';
+import type { DeviceLinkStatus } from '@umeda/device-link';
 
 vi.mock('expo-router', () => ({ useFocusEffect: () => {} }));
 vi.mock('react-native', () => ({

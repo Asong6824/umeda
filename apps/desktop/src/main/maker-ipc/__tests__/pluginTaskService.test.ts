@@ -5,9 +5,9 @@ import ts from 'typescript';
 import { createOrcaTeamService, type OrcaTeamServiceDeps } from '../orcaTeamService.js';
 import { pluginTaskRouteAttempts, pluginTaskSelectionIsOpen } from '../pluginTaskDefaultRoute.js';
 import { createSessionExecutionResolver } from '../sessionExecutionSelection.js';
-import { Session } from '@cindy/maker-core';
-import { handlePluginTaskRequest } from '../../cindy-brain/taskSlot.js';
-import { withParsedPluginMessageAttachments } from '../../cindy-media/pluginMessageAttachments.js';
+import { Session } from '@umeda/maker-core';
+import { handlePluginTaskRequest } from '../../umeda-brain/taskSlot.js';
+import { withParsedPluginMessageAttachments } from '../../umeda-media/pluginMessageAttachments.js';
 import { PLUGIN_ATTACHMENT_MAX_BYTES } from '../../../shared/pluginAttachments.js';
 import type { InstalledGhost } from '../../../shared/ghost.js';
 import {
@@ -24,7 +24,7 @@ import type { PluginTaskView } from '../../../shared/pluginTasks.js';
 import { controlOwnedSessionExecution, isSameSessionExecution, withdrawOwnedSessionInputs } from '../sessionExecutionOwnership.js';
 import { PLUGIN_TEAM_PLAN_MAX_JSON_CHARS, PLUGIN_TASK_RECEIPT_MAX_JSON_CHARS } from '../../../shared/pluginTasks.js';
 import { resolveRemotePluginTaskRoute } from '../pluginTaskModelRoute.js';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 // PR #9155 P1: a cold/offline remote read held the shared receipt queue, so
 // even another plugin's already running task could not stop. Existing lifecycle

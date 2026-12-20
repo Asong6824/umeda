@@ -7,7 +7,7 @@
  * a dead session on disk.
  */
 
-import { parseAuthSessionRecord, accountVaultKey } from '@cindy/maker-shared/local-auth-types';
+import { parseAuthSessionRecord, accountVaultKey } from '@umeda/maker-shared/local-auth-types';
 import { removeLoggedOutVaultAccount } from '../../../desktop/src/main/authAccountLogoutPolicy.js';
 
 import {

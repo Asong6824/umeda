@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { DeviceProvidersPayload } from "@/device-link/deviceProvidersCache";
-import { isCindyAutoModelId } from "@cindy/model-providers/provider-identity";
+import { isCindyAutoModelId } from "@umeda/model-providers/provider-identity";
 import { modelNeedsReselection } from "./modelReselection";
 import {
   assertSubmitModelResolved,

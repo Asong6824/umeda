@@ -1,7 +1,7 @@
 /** Exact one-shot catalog pins rendered through the shared model picker. */
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AgentKind, ProviderView } from '@cindy/model-providers';
+import type { AgentKind, ProviderView } from '@umeda/model-providers';
 import { ModelSelector } from '@/components/new-chat/ModelSelector';
 import { PROVIDER_TITLE_KEY, providerDisplayName } from '@/lib/providerDisplayName';
 import { decodeCatalogModelPin } from '../../shared/catalogModelPin';
@@ -20,7 +20,7 @@ export interface OneshotPinOption {
   budget: boolean;
   subscription: boolean;
   /** Provider['routing'](IPC 载荷;ProviderLogoMark 的厂牌图标判定用)。 */
-  routing?: import('@cindy/model-providers').Provider['routing'];
+  routing?: import('@umeda/model-providers').Provider['routing'];
   logoKind?: ProviderView['logoKind'];
   /** Agent used by this exact route. Older snapshots may omit it. */
   agentSuffix?: string;

@@ -1,6 +1,6 @@
-import { publicToolPhase, publicToolResultPhase, type WorkingPhase } from '@cindy/maker-shared';
-import { parseMessageToolUse, messageContentToPreview } from '@cindy/maker-shared/message-normalize';
-import { isSubagentParentToolUseId } from '@cindy/maker-shared/message-render';
+import { publicToolPhase, publicToolResultPhase, type WorkingPhase } from '@umeda/maker-shared';
+import { parseMessageToolUse, messageContentToPreview } from '@umeda/maker-shared/message-normalize';
+import { isSubagentParentToolUseId } from '@umeda/maker-shared/message-render';
 import type { RemoteMessage } from './types';
 
 /** Only the current foreground turn can supply a caption. Never expose tool inputs. */

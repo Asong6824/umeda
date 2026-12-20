@@ -1,4 +1,4 @@
-import { remotePrStatuses, prStatusQuery, redactSensitiveText } from '@cindy/maker-shared';
+import { remotePrStatuses, prStatusQuery, redactSensitiveText } from '@umeda/maker-shared';
 /**
  * PrRefsContext — sidebar 会话列表的 PR 引用 / 状态共享缓存(session-git-pr-context)。
  *

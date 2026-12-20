@@ -18,7 +18,7 @@ import {
   resolveModelNativeApi,
   type Catalog,
   type CatalogModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   getActiveCatalog,

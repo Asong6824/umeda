@@ -8,7 +8,7 @@
  * - silentWhenIdle：整理结果只进学习记录，不发聊天消息或推送。
  */
 import { createHash } from 'node:crypto';
-import type { RoutineInput } from '@cindy/maker-scheduler';
+import type { RoutineInput } from '@umeda/maker-scheduler';
 import { BUILTIN_NIGHTLY_LEARNING_ROUTINE_PREFIX } from '../../shared/botAutonomy.js';
 import type { NightlyLearningFrequency } from '../../shared/botNightlyLearning.js';
 

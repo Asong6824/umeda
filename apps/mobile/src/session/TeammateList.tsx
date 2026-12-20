@@ -1,11 +1,11 @@
-import { resolveTeammateStatus, type TeammateStatus } from '@cindy/maker-shared/teammate-status';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { resolveTeammateStatus, type TeammateStatus } from '@umeda/maker-shared/teammate-status';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { deviceDisplayName } from '@/device-link/deviceName';
-import { readWorkingPhase } from '@cindy/maker-shared';
+import { readWorkingPhase } from '@umeda/maker-shared';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import { RemoteCompanionAvatar } from '@/components/RemoteCompanionAvatar';
 import { useAuth } from '@/auth/AuthContext';
 import { isRemoteResourceUnread } from '@/device-link/remoteResourceCache';

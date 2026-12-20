@@ -79,7 +79,7 @@ try {
     }],
     ssr: { noExternal: true },
     build: {
-      ssr: "packages/opencli-vendor/cindy/index.ts",
+      ssr: "packages/opencli-vendor/umeda/index.ts",
       outDir: output,
       emptyOutDir: false,
       minify: true,

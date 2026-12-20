@@ -99,13 +99,13 @@ vi.mock('../../model-access/gatewayKeyRejection.js', () => ({
   reportCindyGatewayKeyRejected: vi.fn(),
 }));
 
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 // model-compat's own profile table; one test adds a temporary gateway-object
 // profile because the only real one (cline-pass) shares its address with a
 // conflicting profile and never resolves.
 import upstreamProfiles from '../../../../../../packages/model-compat/src/upstream-profiles.json';
-import { BUNDLED_CATALOG, buildUserProvider, type PiModelApi } from '@cindy/model-providers';
-import { DictationDictionaryAdvisor } from '@cindy/voice-input-core';
+import { BUNDLED_CATALOG, buildUserProvider, type PiModelApi } from '@umeda/model-providers';
+import { DictationDictionaryAdvisor } from '@umeda/voice-input-core';
 import { DictionaryLearningTextModelClient } from '../../voice-input/DictionaryLearningTextModelClient.js';
 import { fetch as undiciFetch } from 'undici';
 

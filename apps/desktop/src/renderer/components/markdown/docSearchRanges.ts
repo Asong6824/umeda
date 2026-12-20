@@ -1,1 +1,1 @@
-export * from '@cindy/kos-workbench/editor/docSearchRanges';
+export * from '@umeda/kos-workbench/editor/docSearchRanges';

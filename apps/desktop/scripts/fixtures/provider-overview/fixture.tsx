@@ -1,4 +1,4 @@
-import { BUNDLED_CATALOG, buildUserProvider, type ProviderView } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, type ProviderView } from '@umeda/model-providers';
 import { ProvidersSection } from '../../../src/renderer/components/settings/ProvidersSection';
 import { ctx, mountPage, subscription, forbid } from '../../ui-page/harness';
 

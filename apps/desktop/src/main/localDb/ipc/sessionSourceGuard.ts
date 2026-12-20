@@ -1,7 +1,7 @@
 const CINDY_MAKE_SESSION_SOURCE = '__removed__';
 const isCindyMakeWorktreePath = (..._a: unknown[]): boolean => false;
 const isCindyMakeTaskSource = (_s?: unknown): boolean => false;
-import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED } from '@umeda/maker-shared/cindy-make-feature';
 import { normalizeWorkingDirForStorage } from '../../../shared/workingDir.js';
 const cleanupCindyMakeTaskWorkspace = async (..._a: unknown[]): Promise<void> => {};
 import { normalizeRemoteHostId } from '../mapper.js';

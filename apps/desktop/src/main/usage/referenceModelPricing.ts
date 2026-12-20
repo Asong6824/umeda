@@ -7,7 +7,7 @@
 
 import { BrowserWindow } from 'electron';
 import { notifyUsagePricingChanged } from './pricingChanges.js';
-import type { AgentKind } from '@cindy/model-providers';
+import type { AgentKind } from '@umeda/model-providers';
 
 import {
   getModelPriceQuote,

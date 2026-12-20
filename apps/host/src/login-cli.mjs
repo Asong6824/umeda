@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 
 import { createRequire } from 'node:module';
 
-import { CindyAuthClient } from '@cindy/maker-shared/local-auth-types';
+import { CindyAuthClient } from '@umeda/maker-shared/local-auth-types';
 
 import { readAuthEndpoints } from './auth/endpoints.mjs';
 import { runHostLogin } from './auth/login.mjs';

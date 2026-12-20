@@ -7,7 +7,7 @@ import {
   isSharedTaskPeer,
   validFileVersion,
   type DeviceFileResult,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

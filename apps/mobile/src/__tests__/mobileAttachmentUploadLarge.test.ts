@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiFetchRaw } from '@/api/client';
 import { installPeerUpload, installPeerUploadProbe } from '@/device-link/peerFileRegistry';
-import { OSS_ATTACHMENT_MAX_BYTES, buildPeerAttachmentRef, parsePeerAttachmentRef } from '@cindy/device-link';
+import { OSS_ATTACHMENT_MAX_BYTES, buildPeerAttachmentRef, parsePeerAttachmentRef } from '@umeda/device-link';
 import { i18n } from '@/i18n';
 import { sha256MobileAttachmentFile } from '@/session/mobileAttachmentSha256';
 import { uploadMobileAttachmentFromFile } from '@/session/mobileAttachmentUpload';

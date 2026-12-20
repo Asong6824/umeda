@@ -11,13 +11,13 @@ import { resolvePluginWorkerDirectory } from '../pluginWorkerDirectory.js';
 import { pluginTaskRouteAttempts, pluginTaskSelectionIsOpen } from '../pluginTaskDefaultRoute.js';
 
 import { createSessionExecutionResolver } from '../sessionExecutionSelection';
-import { createGhostProductionCallbacks } from '../../cindy-brain/__tests__/ghostProductionCallbacksFixture.js';
-import { clampPluginTaskPermissionMode } from '../../cindy-brain/pluginTaskPrefsStore.js';
+import { createGhostProductionCallbacks } from '../../umeda-brain/__tests__/ghostProductionCallbacksFixture.js';
+import { clampPluginTaskPermissionMode } from '../../umeda-brain/pluginTaskPrefsStore.js';
 import { resolveRemotePluginTaskRoute } from '../pluginTaskModelRoute.js';
 import { readDeviceProviderViews } from '../../remote-agent/controller/deviceCatalog.js';
 import { setSessionRuntimeHarness } from '../sessionRuntimeHarnessSelection.js';
 import { resolveSessionRuntimeAxes } from '../sessionRuntimeControl.js';
-import { findCatalogModel } from '@cindy/model-providers';
+import { findCatalogModel } from '@umeda/model-providers';
 
 const source = readFileSync(new URL('../register.ts', import.meta.url), 'utf8');
 

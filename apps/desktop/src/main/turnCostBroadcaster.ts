@@ -21,8 +21,8 @@
  */
 
 import { BrowserWindow } from 'electron';
-import { supplementalConversationEstimates } from '@cindy/maker-shared/usage-cost-details';
-import type { SendOrigin } from '@cindy/maker-core';
+import { supplementalConversationEstimates } from '@umeda/maker-shared/usage-cost-details';
+import type { SendOrigin } from '@umeda/maker-core';
 
 import type { MessageTurnCostPayload } from '../shared/turnCostPayload.js';
 import {

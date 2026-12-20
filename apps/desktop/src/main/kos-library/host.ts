@@ -1,10 +1,10 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { LibraryService } from '@cindy/kos-workbench/library/service';
-import { dispatchLibrary, runLibrary } from '@cindy/kos-workbench/library/rpc';
-import { createLibraryStorage, LIBRARY_SCHEMA_2, LIBRARY_SCHEMA_3, contentHash, type Statement } from '@cindy/kos-workbench/library/storage';
-import type { LibrarySqlService } from '../cindy-brain/librarySqlService';
+import { LibraryService } from '@umeda/kos-workbench/library/service';
+import { dispatchLibrary, runLibrary } from '@umeda/kos-workbench/library/rpc';
+import { createLibraryStorage, LIBRARY_SCHEMA_2, LIBRARY_SCHEMA_3, contentHash, type Statement } from '@umeda/kos-workbench/library/storage';
+import type { LibrarySqlService } from '../umeda-brain/librarySqlService';
 
 /** Personal Umeda: one owner and one developer-maintained relay. */
 export interface KosLibraryDeps {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { parseGoalCommand } from '@cindy/maker-shared/goal-command';
+import { parseGoalCommand } from '@umeda/maker-shared/goal-command';
 import { executeMobileGoalCommand, parseMobileDesktopCommand } from '@/session/desktopSlashCommands';
 import { humanizeRemoteError } from '@/device-link/remoteStatus';
 import { incomingShareSlotOrder } from '@/session/mobileLocalAttachmentUpload';

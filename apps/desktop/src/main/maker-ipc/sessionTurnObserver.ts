@@ -1,4 +1,4 @@
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import { createChannelTurnObserver } from './channelTurnSignal';
 import { MANAGED_LLAMACPP_PROVIDER_ID } from '../../shared/llamaCpp.js';
 import { ensureManagedOllamaReadyForSession } from '../local-model-runtime/preflight.js';

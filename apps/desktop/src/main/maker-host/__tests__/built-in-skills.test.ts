@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 import { scanAllSkills } from '../../skillhub/scanner';
-import { FORGE_GUIDE } from '../../cindy-brain/forgeGuide';
+import { FORGE_GUIDE } from '../../umeda-brain/forgeGuide';
 
 vi.mock('../../skillhub/customizationScanHost', async () => {
   const { buildSkillList } = await import('../../skillhub/skillListProjection');

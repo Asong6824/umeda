@@ -18,7 +18,7 @@
  */
 import fs from 'node:fs/promises';
 
-import { isCodexGatewayWireModel, resolvePiModelWireProtocol, type AgentKind, type Provider } from '@cindy/model-providers';
+import { isCodexGatewayWireModel, resolvePiModelWireProtocol, type AgentKind, type Provider } from '@umeda/model-providers';
 
 import { withOpenCodeGoSessionHeader } from '../maker-host/opencode-go-session.js';
 import { providerRuntimeCatalogPresetId } from '../maker-host/provider-route.js';

@@ -17,7 +17,7 @@ import type {
   FeishuDownloadResult,
   FeishuRecentChatMessage,
   IMAttachment,
-} from '@cindy/im';
+} from '@umeda/im';
 
 import {
   buildFeishuGroupContext,

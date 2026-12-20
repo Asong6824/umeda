@@ -4,7 +4,7 @@ import {
   PROJECT_ALIASES_GET_CHANNEL,
   PROJECT_ALIASES_CHANGED_CHANNEL,
   type HostProjectAliasesSnapshot,
-} from '@cindy/maker-shared/project-alias-sync';
+} from '@umeda/maker-shared/project-alias-sync';
 
 import type { ProjectAlias } from '../../../shared/projectAliases.js';
 import type { DbClient } from '../client/DbClient.js';

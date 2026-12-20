@@ -1,6 +1,6 @@
-import { sharedTaskGuestPeer } from '@cindy/device-link';
+import { sharedTaskGuestPeer } from '@umeda/device-link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DL_SUBSCRIBE_CHANNEL } from '@cindy/device-link';
+import { DL_SUBSCRIBE_CHANNEL } from '@umeda/device-link';
 
 vi.mock('electron', () => ({
   app: { getAppPath: () => '/tmp/cindy-test/app', getPath: () => '/tmp/cindy-test', getVersion: () => 'test' },

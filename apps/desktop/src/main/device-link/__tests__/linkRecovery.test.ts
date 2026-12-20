@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeviceLinkError } from '@cindy/device-link';
+import { DeviceLinkError } from '@umeda/device-link';
 import {
   ensureInvokeLinkReady,
   invokeWithClosedLinkRecovery,

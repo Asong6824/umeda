@@ -28,8 +28,8 @@ vi.mock('original-fs', async () => {
   return { ...fs, default: fs };
 });
 
-import type { AgentEvent, Maker, Session, SessionSendResult } from '@cindy/maker-core';
-import type { FireContext, Logger, Notifier, Schedule } from '@cindy/maker-scheduler';
+import type { AgentEvent, Maker, Session, SessionSendResult } from '@umeda/maker-core';
+import type { FireContext, Logger, Notifier, Schedule } from '@umeda/maker-scheduler';
 import {
   setCodexAppliedCustomProviderRoutes,
   type CodexCustomProviderRoute,
@@ -95,8 +95,8 @@ vi.mock('../runners/_shared', () => ({
 
 import { MakerScheduleRunner } from '../runner';
 import { applyScheduledModelSelection, createScheduledModelScope, resolveScheduledModelSelection } from '../../maker-ipc/scheduledModelSelection';
-import type { ProviderView } from '@cindy/model-providers';
-import type { Scheduler } from '@cindy/maker-scheduler';
+import type { ProviderView } from '@umeda/model-providers';
+import type { Scheduler } from '@umeda/maker-scheduler';
 
 type SessionSendOptions = Parameters<Session['send']>[1];
 type SendImpl = (

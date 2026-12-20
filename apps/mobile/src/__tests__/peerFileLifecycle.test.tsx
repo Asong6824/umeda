@@ -119,8 +119,8 @@ vi.mock("@/config/env", () => ({
   DEVICE_LINK_API_BASE_URL: "https://example.test",
   getActiveMobileSessionRealm: () => "global",
 }));
-vi.mock("@cindy/device-link", async (original) => ({
-  ...(await original<typeof import("@cindy/device-link")>()),
+vi.mock("@umeda/device-link", async (original) => ({
+  ...(await original<typeof import("@umeda/device-link")>()),
   resolveDesktopIceServers: async () => [],
 }));
 vi.mock("@/device-link/peerFileRegistry", async (original) => ({

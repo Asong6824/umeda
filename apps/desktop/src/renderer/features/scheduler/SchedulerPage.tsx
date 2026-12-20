@@ -42,7 +42,7 @@ import type {
   CreateScheduleInput,
   ScheduleTemplate,
   UpdateScheduleInput,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 
 import { useHorizontalResize } from '@/hooks/useHorizontalResize';
 

@@ -28,8 +28,8 @@ import {
   messages,
   sessions,
 } from '../localDb/schema.js';
-import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
-import { permissionModeOrAsk } from '@cindy/maker-shared/permission-mode';
+import type { InteractionDecision, InteractionRequest } from '@umeda/maker-core';
+import { permissionModeOrAsk } from '@umeda/maker-shared/permission-mode';
 import { UI_ACTION_TRIGGER_PREFIX } from '../../shared/interruptedTurn.js';
 import { createLogger } from '../logger.js';
 import { resolveBusinessSessionId } from '../sessionIds.js';

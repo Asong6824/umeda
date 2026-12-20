@@ -10,7 +10,7 @@ import {
   resolveConversationSessionHeaders,
   withChatBridgeUserAgent,
   overrideHeadersCaseInsensitive,
-} from '@cindy/responses-chat-bridge';
+} from '@umeda/responses-chat-bridge';
 import {
   isCustomRoutedProvider,
   availableModelInterfaces,
@@ -25,11 +25,11 @@ import {
   type CatalogModel,
   type Effort,
   type Provider,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { reconcileOutboundReasoningEffort } from './outbound-reasoning-effort.js';
 import { createPiProviderFetch, handlePiProviderRequest, invocationModelRecord, nativeBridgeApiKey, readBoundedResponseText, requiresNativeProviderAuth } from './pi-provider-transport.js';
-import { normalizeProviderRequest, normalizeMiniMaxResponsesReasoning, normalizeRepeatedResponseToolCallIdsFromBody } from '@cindy/model-compat';
-import { createCodexResponsesCompatibilityAdapter, sanitizeXaiTools, hasCacheOnlySearchProhibition, sanitizeByteDanceSeedTools, normalizeByteDanceSeedInput, sanitizeByteDanceSeedReasoning, normalizeStrictGatewayHistory, sanitizeDeepSeekV4CustomTools } from '@cindy/model-compat';
+import { normalizeProviderRequest, normalizeMiniMaxResponsesReasoning, normalizeRepeatedResponseToolCallIdsFromBody } from '@umeda/model-compat';
+import { createCodexResponsesCompatibilityAdapter, sanitizeXaiTools, hasCacheOnlySearchProhibition, sanitizeByteDanceSeedTools, normalizeByteDanceSeedInput, sanitizeByteDanceSeedReasoning, normalizeStrictGatewayHistory, sanitizeDeepSeekV4CustomTools } from '@umeda/model-compat';
 import { peekGrokAccessToken } from './grok-oauth-login.js';
 import { bearerAccessTokenFromHeaders } from './chatgpt-bridge-auth-invalidation.js';
 import { isAppSessionBoundaryPending } from '../appSessionState.js';
@@ -81,7 +81,7 @@ import {
   type RoutingDecision,
   type RoutingTransform,
   type RecoveryRule,
-} from '@cindy/anthropic-compat-proxy';
+} from '@umeda/anthropic-compat-proxy';
 import { buildVisionBridgeProxyTransform } from '../vision-bridge/vision-bridge-controller.js';
 import {
   chainResponseTransforms,
@@ -89,8 +89,8 @@ import {
   normalizeResponsesToolItemIds,
   createResponsesChatHandler,
   type ChatBridgeCapabilities,
-} from '@cindy/responses-chat-bridge';
-import { createResponsesAnthropicHandler } from '@cindy/responses-anthropic-bridge';
+} from '@umeda/responses-chat-bridge';
+import { createResponsesAnthropicHandler } from '@umeda/responses-anthropic-bridge';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1316,7 +1316,7 @@ function createChatBridgeDecision(
             return response;
           },
         });
-        return handlePiProviderRequest(nativeFetch, { ...body, model: actualModel } as import('@cindy/responses-chat-bridge').ResponsesRequest, res);
+        return handlePiProviderRequest(nativeFetch, { ...body, model: actualModel } as import('@umeda/responses-chat-bridge').ResponsesRequest, res);
       }
       return handler.handle({ parsedBody: body, res, requestHeaders: ctx?.headers });
     },

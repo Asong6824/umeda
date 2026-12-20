@@ -12,7 +12,7 @@
 import type { KimiCodingUsageSnapshot } from './kimiCodingUsage';
 import type { OpenCodeGoUsageSnapshot } from './opencodeGoUsage';
 
-import type { AgentKind } from '@cindy/model-providers';
+import type { AgentKind } from '@umeda/model-providers';
 
 export interface ProviderAccountUsageRequest {
   providerId: string;

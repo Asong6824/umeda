@@ -1,12 +1,12 @@
 import {
   normalizeAgentTaskUpdate,
   type AgentTaskUpdate,
-} from '@cindy/maker-shared/agent-task';
+} from '@umeda/maker-shared/agent-task';
 import {
   normalizeSubagentObservation,
   type SubagentObservation,
-} from '@cindy/maker-shared/subagent-observation';
-import type { SubagentProvider } from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/maker-shared/subagent-observation';
+import type { SubagentProvider } from '@umeda/maker-shared/subagent-workspace';
 
 interface PendingObservationWrite<T> {
   generation: number;

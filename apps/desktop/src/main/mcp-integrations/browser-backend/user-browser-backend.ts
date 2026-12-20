@@ -21,8 +21,8 @@ import { randomUUID } from 'node:crypto';
 import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { RecipeBrowserSessions } from '@cindy/browser-control-runtime';
-import { buildDomReadSource } from '@cindy/browser-control-runtime/dom-read';
+import { RecipeBrowserSessions } from '@umeda/browser-control-runtime';
+import { buildDomReadSource } from '@umeda/browser-control-runtime/dom-read';
 import type {
   BrowserExtensionBridge,
   BrowserExtensionClientInfo,

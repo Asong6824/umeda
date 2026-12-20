@@ -12,10 +12,10 @@ import {
   type AutoReviewTimeoutPolicy,
   type AutoReviewDecision,
   type AutoReviewRequest,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
-import { splitAutoReviewUserReferences } from '@cindy/maker-shared/auto-review-intent';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { splitAutoReviewUserReferences } from '@umeda/maker-shared/auto-review-intent';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 
 import { untrustedJsonBlock } from '../../shared/untrustedPrompt.js';
 

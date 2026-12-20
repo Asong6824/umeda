@@ -4,7 +4,7 @@ import {
   FILE_INLINE_MAX_BYTES,
   REMOTE_INVOKE_ALLOWLIST,
   sharedTaskHostPeer,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import {
   createMobileMakerTransport,
   MOBILE_MAKER_CHANNELS,

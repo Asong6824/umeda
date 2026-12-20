@@ -2,7 +2,7 @@ import { openSession } from '../sessionOpening.js';
 /**
  * pluginWorkspaceSessions —— workspace 槽的会话判重与创建(main 侧服务)。
  *
- * 服务 cindy-brain/workspaceSlot(经 maker-ipc register 注入),两个入口:
+ * 服务 umeda-brain/workspaceSlot(经 maker-ipc register 注入),两个入口:
  * - findActiveSessionByWorkdir:按"侧边栏同一工作区"口径判重——
  *   normalizeWorkingDirForGrouping 比较(worktree 折叠到主仓,与
  *   renderer projectGrouping 的 projectIdentityKey 同源),只看本机

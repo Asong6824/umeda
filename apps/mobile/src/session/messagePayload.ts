@@ -37,7 +37,7 @@ import {
   type MessagePayloadPreviewSeverity,
   type PayloadAttachmentLike,
   type SharedMessagePayload,
-} from '@cindy/maker-shared/payload-summary';
+} from '@umeda/maker-shared/payload-summary';
 import { i18n } from '@/i18n';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import type { ResolveRemoteMediaFn } from './remoteMedia';

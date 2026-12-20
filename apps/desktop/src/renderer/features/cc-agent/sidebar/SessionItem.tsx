@@ -1,6 +1,6 @@
 const CINDY_MAKE_SESSION_SOURCE = '__removed__';
 import { SessionTaskMenu } from './SessionTaskMenu';
-import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
+import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
 import { TaskTagMenuSection, TaskTagEditor, TaskTagDots } from '@/features/task-tags/TaskTags';
 import { Button } from '@/components/ui/button';
 /**
@@ -1368,4 +1368,4 @@ function SessionAction({
     </Tip>
   );
 }
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';

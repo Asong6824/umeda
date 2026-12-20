@@ -38,8 +38,8 @@ import {
   piSubagentRunRoot,
   stopAndRemovePiSubagentRuns,
   writePiSubagentDeletedTombstone,
-} from '@cindy/maker-core/pi-subagent-runs';
-import { DEFAULT_DRAFT_SESSION_TITLE, normalizeAutoTitle } from '@cindy/maker-shared/session-title';
+} from '@umeda/maker-core/pi-subagent-runs';
+import { DEFAULT_DRAFT_SESSION_TITLE, normalizeAutoTitle } from '@umeda/maker-shared/session-title';
 
 import { getDbClient } from '../client/current';
 import * as currentDb from '../client/current';
@@ -83,7 +83,7 @@ import {
 import { ensureDialogueWorkspaceDir } from '../dialogueWorkspace';
 import { recomputePrRefsForSession } from '../../git-context/prRefsStore';
 import * as imageCacheStore from '../../imageCacheStore';
-import { removeSessionRefsIfDeleted as removeDeletedSessionMediaRefs } from '../../cindy-media/ledger';
+import { removeSessionRefsIfDeleted as removeDeletedSessionMediaRefs } from '../../umeda-media/ledger';
 import { imAttachmentsRoot, removeImSessionAttachmentDirs } from '../../im/shared/inboundFileStaging';
 import { upsertRecentWorkdir } from './recentWorkdirs';
 import { createLogger } from '../../logger';
@@ -115,7 +115,7 @@ import type { SessionReference } from '../../../shared/sessionReference.js';
 import * as broadcastTap from '../../device-link/broadcast-tap.js';
 import { notifyAgentIslandSessionPatch } from '../agentIslandSessionPatch';
 import { ensureSessionFlagRegistryLoaded, noteSessionNotificationsMuted } from '../sessionFlagRegistry.js';
-import { recoverGeneratedImagesForHistory } from '../../cindy-media/generatedImageRecovery';
+import { recoverGeneratedImagesForHistory } from '../../umeda-media/generatedImageRecovery';
 import { noteSessionClearBoundary } from '../../messagePersistBroadcaster';
 import {
   ackSessionTurnEndedDurable,
@@ -719,7 +719,7 @@ function notifyGhostSessionStatusChange(
 ): void {
   if (status === 'active' || status === 'archived') requestSessionArchiveSync();
   if (status !== 'archived') return;
-  void import('../../cindy-brain/index.js')
+  void import('../../umeda-brain/index.js')
     .then((m) =>
       m.notifyGhostSessionEvent('archived', {
         sessionId,
@@ -1293,7 +1293,7 @@ export async function commitProvisionalSession(sessionId: string): Promise<boole
   if (claimOwnedProvisionalSession(sessionId) !== 'owned') return false;
   forgetProvisionalSession(sessionId);
   emitSessionCreated(sessionId);
-  void import('../../cindy-brain/index.js')
+  void import('../../umeda-brain/index.js')
     .then((m) =>
       m.notifyGhostSessionEvent('created', {
         sessionId,
@@ -1854,7 +1854,7 @@ export function registerSessionIpc(
     }
     // 订阅槽①旁路通知(fire-and-forget,动态 import 防环):意识旁听会话创建。
     // 资格过滤(用户主会话)与订阅者快路径都在 cindy-brain 内部,这里零判断。
-    void import('../../cindy-brain/index.js')
+    void import('../../umeda-brain/index.js')
       .then((m) =>
         m.notifyGhostSessionEvent('created', {
           sessionId: id,

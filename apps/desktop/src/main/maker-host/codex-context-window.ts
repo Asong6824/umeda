@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
-import type { CodexContextWindowInfo } from '@cindy/maker-core';
+import type { CodexContextWindowInfo } from '@umeda/maker-core';
 import {
   findCodexCatalogModel,
   patchCodexModelMaxContextWindow,

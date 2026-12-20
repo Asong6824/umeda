@@ -2,7 +2,7 @@ import {
   projectSessionActivity,
   type SessionActivitySnapshot,
   type SessionRecordStatus,
-} from '@cindy/maker-shared/session-activity';
+} from '@umeda/maker-shared/session-activity';
 import { eq } from 'drizzle-orm';
 
 import { getAgentIslandService } from '../agent-island/service.js';

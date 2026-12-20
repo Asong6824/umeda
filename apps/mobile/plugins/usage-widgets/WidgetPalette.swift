@@ -37,7 +37,7 @@ enum WidgetPalette {
 
   /// Old-data notices ("updated 7 hours ago"); not a quota state.
   static let warn = Color(rgb(0xEA6B17))
-  /// Quota states, shared with the Mac panel and the apps (`@cindy/maker-shared/quota-level`):
+  /// Quota states, shared with the Mac panel and the apps (`@umeda/maker-shared/quota-level`):
   /// plenty left is teal, 30% or less is yellow, 10% or less is red.
   static let plenty = dynamic(rgb(0x14B8A6), rgb(0x2DD4BF))
   static let quotaWarn = Color(rgb(0xF3A115))

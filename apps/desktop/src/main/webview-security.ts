@@ -49,12 +49,12 @@ import {
   noteGhostUserGesture,
   resolveGhostWebviewAttach,
   attachGhostPageModelPicker,
-} from './cindy-brain/index.js';
-import { classifyGhostPanelNavigation } from './cindy-brain/previewGate.js';
-import { ghostMediaHandoverDragScript, ghostMediaHandoverTargetTracker } from './cindy-brain/ghostMediaHandoverTargetTracker.js';
-import { registerGhostWebContents } from './cindy-brain/runtime/electronSandboxAdapter.js';
+} from './umeda-brain/index.js';
+import { classifyGhostPanelNavigation } from './umeda-brain/previewGate.js';
+import { ghostMediaHandoverDragScript, ghostMediaHandoverTargetTracker } from './umeda-brain/ghostMediaHandoverTargetTracker.js';
+import { registerGhostWebContents } from './umeda-brain/runtime/electronSandboxAdapter.js';
 import { REMOTE_PLUGIN_SETTINGS_PARTITION } from '../shared/remotePluginSettings.js';
-import { resolveRemoteSettingsAttach } from './cindy-brain/remotePluginSettingsController.js';
+import { resolveRemoteSettingsAttach } from './umeda-brain/remotePluginSettingsController.js';
 import {
   attributeRsbNativePopupSurface,
   createRsbNativePopupSurface,
@@ -1085,7 +1085,7 @@ export function installWebviewHardener(): void {
         });
         // 意识面板零弹窗、零跳转:window.open 全拒,导航锁死在自己协议同源内。
         // 两个声明式例外(都是拦下导航、主机代办,面板侧依旧零桥):
-        //   - /preview/ 预览链接 → 主窗口弹 lightbox(cindy-brain/previewGate.ts);
+        //   - /preview/ 预览链接 → 主窗口弹 lightbox(umeda-brain/previewGate.ts);
         //   - https 外链 → 外链闸(声明/授信直开,其余二次确认)转系统浏览器。
         installGhostGuestNavigationHandlers(
           contents,

@@ -12,7 +12,7 @@ import type {
   WorkManagementResponse,
   WorkRecordSummary,
   WorkTrashedParent,
-} from '@cindy/maker-shared/work-management';
+} from '@umeda/maker-shared/work-management';
 import { PlaintextEditor, type PlaintextEditorHandle } from '@/components/markdown/PlaintextEditor';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';

@@ -7,8 +7,8 @@
  * 读取时只留那台电脑开了「允许被远程调用」的供应商(`remoteInvocationEnabled === true`)：
  * 换模型、协同 Worker、定时任务的默认来源都只能落在这些供应商上。
  */
-import { CONTROLLER_CAPABILITY_PROVIDER_LOGO_KINDS_V2, readProviderMetadataContinuity, scrubSharedProvider } from '@cindy/device-link';
-import { effectiveSourceIdForModel, getModel, isModelSelectableForNewRoute, isModelVisible, remoteInvocationModels, type ProviderView, type AgentKind } from '@cindy/model-providers';
+import { CONTROLLER_CAPABILITY_PROVIDER_LOGO_KINDS_V2, readProviderMetadataContinuity, scrubSharedProvider } from '@umeda/device-link';
+import { effectiveSourceIdForModel, getModel, isModelSelectableForNewRoute, isModelVisible, remoteInvocationModels, type ProviderView, type AgentKind } from '@umeda/model-providers';
 
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 

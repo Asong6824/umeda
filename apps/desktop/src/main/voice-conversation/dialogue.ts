@@ -1,4 +1,4 @@
-import { VoiceCallContext, type VoiceCallRecord } from '@cindy/maker-core';
+import { VoiceCallContext, type VoiceCallRecord } from '@umeda/maker-core';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { createMessage, broadcastMessageAgentMetaUpdate } from '../localDb/ipc/messages.js';

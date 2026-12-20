@@ -7,7 +7,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.*
 
-class CindyRemoteCredentialsModule : Module() {
+class UmedaRemoteCredentialsModule : Module() {
   private var clientValue: MobileCredentialClient? = null
   private val client: MobileCredentialClient get() = clientValue ?: MobileCredentialClient(requireNotNull(appContext.reactContext), { appContext.currentActivity as? FragmentActivity }) {
       sendEvent("invalidated", mapOf("handle" to it))
@@ -20,7 +20,7 @@ class CindyRemoteCredentialsModule : Module() {
     }
   }
   override fun definition() = ModuleDefinition {
-    Name("CindyRemoteCredentials")
+    Name("UmedaRemoteCredentials")
     Events("invalidated")
     AsyncFunction("configure") Coroutine { realm: String, member: String, authDevice: String, token: String ->
       guarded { client.configure(realm, member, authDevice, token) }

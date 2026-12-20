@@ -25,9 +25,9 @@ import {
   type TurnPermissionPolicy,
   type UserContentBlock,
   type UserMessage,
-} from '@cindy/maker-core';
-import { projectAutoReviewUserReferences } from '@cindy/maker-shared/auto-review-intent';
-import { REMOTE_AGENT_RELAY_KEY_PATTERN, type RemoteAgentKind } from '@cindy/device-link';
+} from '@umeda/maker-core';
+import { projectAutoReviewUserReferences } from '@umeda/maker-shared/auto-review-intent';
+import { REMOTE_AGENT_RELAY_KEY_PATTERN, type RemoteAgentKind } from '@umeda/device-link';
 
 import {
   channelForceConfirmMutatingToolCall,

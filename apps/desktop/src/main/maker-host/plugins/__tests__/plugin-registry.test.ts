@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { createLiziMcpProviders } from '@cindy/mcps';
+import { createLiziMcpProviders } from '@umeda/mcps';
 import { SettingsReader } from '../settings-reader.js';
 import { PluginRegistry } from '../plugin-registry.js';
 import {
@@ -509,28 +509,28 @@ describe('isEnabled wrap integration (provider → registry gate)', () => {
     writeProjectSettings(workingDir, { ssh: false });
     registry = createRegistry();
 
-    expect(wrapIsEnabled('cindy_ssh', workingDir)).toBe(false);
+    expect(wrapIsEnabled('umeda_ssh', workingDir)).toBe(false);
   });
 
   it('does not map a custom MCP id that matches a built-in plugin id', () => {
     expect(pluginIdForKnownProviderName('ssh')).toBeNull();
-    expect(pluginIdForKnownProviderName('cindy_ssh')).toBe('ssh');
+    expect(pluginIdForKnownProviderName('umeda_ssh')).toBe('ssh');
   });
 
   it('provider cindy_feishu_bot → feishu_bot mapping works', () => {
     writeProjectSettings(workingDir, { feishu_bot: false });
     registry = createRegistry();
 
-    expect(wrapIsEnabled('cindy_feishu_bot', workingDir)).toBe(false);
+    expect(wrapIsEnabled('umeda_feishu_bot', workingDir)).toBe(false);
   });
 
   it('essential providers stay enabled even when project says false', () => {
     writeProjectSettings(workingDir, { memory: false, scheduler: false, xdt_helper: false });
     registry = createRegistry();
 
-    expect(wrapIsEnabled('cindy_memory', workingDir)).toBe(true);
-    expect(wrapIsEnabled('cindy_scheduler', workingDir)).toBe(true);
-    expect(wrapIsEnabled('cindy_helper', workingDir)).toBe(true);
+    expect(wrapIsEnabled('umeda_memory', workingDir)).toBe(true);
+    expect(wrapIsEnabled('umeda_scheduler', workingDir)).toBe(true);
+    expect(wrapIsEnabled('umeda_helper', workingDir)).toBe(true);
   });
 
   it('all real builtin provider names resolve to known plugin ids (no fail-open)', () => {

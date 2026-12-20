@@ -8,7 +8,7 @@
  */
 
 import { timingSafeEqual } from 'node:crypto';
-import type { NativeSubscriptionAccount } from '@cindy/maker-core';
+import type { NativeSubscriptionAccount } from '@umeda/maker-core';
 
 interface ActivePiProxySession {
   token: string;

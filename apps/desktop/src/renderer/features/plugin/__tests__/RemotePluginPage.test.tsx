@@ -34,7 +34,7 @@ vi.mock('@/components/new-chat/AddRemoteProjectDialog', () => ({
     <button onClick={() => onOpenChange(false)}>Cancel folder</button>
   </>,
 }));
-vi.mock('@/cindy-brain/GhostSettingsWebview', () => ({
+vi.mock('@/umeda-brain/GhostSettingsWebview', () => ({
   GhostSettingsWebview: ({
     ghost,
     remoteDeviceId,
@@ -101,7 +101,7 @@ vi.mock('../PluginManagementLayout', async (importOriginal) => ({
   ),
   PluginManagementPage: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({ useInstalledGhosts: localGhosts }));
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({ useInstalledGhosts: localGhosts }));
 const snapshot = (name: string) => ({
   version: 1,
   settingsPage: true,

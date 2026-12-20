@@ -48,7 +48,7 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react-native';
-import { shouldShowSourceDevice } from '@cindy/maker-shared/message-source';
+import { shouldShowSourceDevice } from '@umeda/maker-shared/message-source';
 import { sourceDeviceLabel } from '@/session/messageSourceLabels';
 import { useRemoteDeviceIdentity } from '@/session/remoteSessionStore';
 import {

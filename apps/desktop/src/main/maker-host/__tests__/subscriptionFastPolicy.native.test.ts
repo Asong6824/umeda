@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { CodexAgent, withFastModePolicy, type Logger } from '@cindy/maker-core';
-import { createAnthropicCompatProxy } from '@cindy/anthropic-compat-proxy';
+import { CodexAgent, withFastModePolicy, type Logger } from '@umeda/maker-core';
+import { createAnthropicCompatProxy } from '@umeda/anthropic-compat-proxy';
 import { withSubscriptionFastRequestPolicy } from '../subscription-fast-request-policy.js';
 
 const state = vi.hoisted(() => ({ allowed: true, suppressed: false }));

@@ -3,8 +3,8 @@
  * 引用（按任务保存在本次运行中，切换任务再回来仍在），以及把引用落成与群聊同一个引用块的显示数据。
  */
 import { useSyncExternalStore } from 'react';
-import { richAnswerText } from '@cindy/maker-shared/rich-answer';
-import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source';
+import { richAnswerText } from '@umeda/maker-shared/rich-answer';
+import { forwardedRequestDisplayText } from '@umeda/maker-shared/message-source';
 
 import type { ChatMessage } from '@/lib/makerChatStore';
 import type { BotGroupQuoteDisplay } from '../../../shared/botGroupChat';

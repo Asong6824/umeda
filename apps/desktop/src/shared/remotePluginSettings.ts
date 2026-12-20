@@ -18,7 +18,7 @@ export interface RemotePluginSettingsView {
 }
 export interface RemotePluginSettingsDirectory {
   viewId: string;
-  request: import('@cindy/device-link').PluginDirectoryRequest;
+  request: import('@umeda/device-link').PluginDirectoryRequest;
 }
 export interface RemotePluginSettingsDirectoryAnswer {
   viewId: string;

@@ -6,7 +6,7 @@
  * 硬编码中文, 不进 renderer i18n — 与 hook-control/interactions.ts 同规)。
  */
 
-import type { IMUnsupportedEntry } from '@cindy/im';
+import type { IMUnsupportedEntry } from '@umeda/im';
 
 import type { ImUiTextPack } from '../shared/types';
 

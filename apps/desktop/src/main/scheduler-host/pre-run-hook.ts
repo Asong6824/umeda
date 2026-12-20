@@ -20,7 +20,7 @@
  */
 
 import { execFile, spawn } from 'node:child_process';
-import type { PreRunHookRunResult, ScheduleWebhookEvent } from '@cindy/maker-scheduler';
+import type { PreRunHookRunResult, ScheduleWebhookEvent } from '@umeda/maker-scheduler';
 import { capAppend as capAppendBase, killProcessTree } from './proc-util';
 import os from 'node:os';
 

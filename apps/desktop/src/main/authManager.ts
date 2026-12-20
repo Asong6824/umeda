@@ -44,7 +44,7 @@ import {
   type LoginOutcome,
   type ProviderConfig,
   type SocialProvider,
-} from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
 const readReloginFlag = (): { version: string } | null => null;
 const clearReloginFlag = (): void => {};
 const enableUncustomizedBetaChannel = (): boolean => false;
@@ -52,7 +52,7 @@ import { linuxCredentialFailureFields } from './linuxPasswordStore.js';
 import { probeBetaManifest } from './manifestService';
 const isEnableBetaUserCustomized = (): boolean => false;
 const readUpdateChannelSettings = (): { enableBeta: boolean } => ({ enableBeta: false });
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY } from '@umeda/maker-shared/brand-identity';
 import * as canaryFlagStore from './canaryFlagStore';
 import { decodeAccessTokenOrgSlug } from './authTokenClaims';
 import { AuthRefreshBackoff } from './authRefreshBackoff';
@@ -106,7 +106,7 @@ import {
 // dev-only 登录 scenario harness(implementation-plan Step 0 WHAT4):静态 import
 // (main 禁运行时动态 import),生产构建由 vite alias 把整模块替换为空 stub
 // (vite.main.config.ts),运行时另有 app.isPackaged guard 双保险。
-import { resolveLoginScenarioFetch } from '@cindy/maker-shared/local-auth-types';
+import { resolveLoginScenarioFetch } from '@umeda/maker-shared/local-auth-types';
 
 import { createLogger } from './logger';
 import { requestErrorMessage } from './requestErrorMessage';

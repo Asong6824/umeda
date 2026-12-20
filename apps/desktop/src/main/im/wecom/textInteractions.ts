@@ -1,5 +1,5 @@
-import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
-import { escapeWecomMarkdown, type IMMessageEvent, type WecomIM } from '@cindy/im';
+import type { InteractionDecision, InteractionRequest } from '@umeda/maker-core';
+import { escapeWecomMarkdown, type IMMessageEvent, type WecomIM } from '@umeda/im';
 
 import { autoReviewUnavailablePromptLine, permissionOperationPreview, permissionPromptDescription } from '../shared/autoReviewUnavailablePrompt';
 import { isStopCommand } from '../shared/controlCommands';

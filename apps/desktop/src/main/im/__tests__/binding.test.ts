@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { BindingChangeEvent, IdentityKey } from '@cindy/im';
+import type { BindingChangeEvent, IdentityKey } from '@umeda/im';
 
 const mocks = vi.hoisted(() => ({
   rows: [] as Array<{

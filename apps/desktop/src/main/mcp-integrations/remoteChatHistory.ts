@@ -8,14 +8,14 @@ import {
   DeviceLinkError,
   DL_HISTORY_MESSAGES_CHANNEL,
   type InvokeResultPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type {
   ControlResult,
   GetMessagesArgs,
   HistoryMessage,
   HistoryPage,
   HistoryReadErrorCode,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 
 import type { RemoteHistoryMessagesRequest } from '../localDb/ipc/history.js';
 

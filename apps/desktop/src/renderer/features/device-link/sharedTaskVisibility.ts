@@ -1,5 +1,5 @@
-import { sharedTaskHostPeer, type SharedTaskListItem } from '@cindy/device-link';
-import { filterCindyMakeSharedTasks } from '@cindy/maker-shared/cindy-make-feature';
+import { sharedTaskHostPeer, type SharedTaskListItem } from '@umeda/device-link';
+import { filterCindyMakeSharedTasks } from '@umeda/maker-shared/cindy-make-feature';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import type { Session } from '@/lib/ccAgent.types';
 import { createLogger } from '@/lib/logger';

@@ -12,7 +12,7 @@ import {
   resolveProviderSwitchEffort,
   type Effort,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { resolveProviderModelEfforts } from '@/lib/providerModels';
 

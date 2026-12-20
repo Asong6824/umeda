@@ -5,7 +5,7 @@
  * brittle allow/deny list for vendor-specific auth header names.
  */
 
-import type { AgentKind, CustomProviderConfig } from '@cindy/model-providers';
+import type { AgentKind, CustomProviderConfig } from '@umeda/model-providers';
 
 import {
   readCustomProviderHeadersForMutation,

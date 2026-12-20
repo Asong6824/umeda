@@ -38,9 +38,9 @@ import {
   type PlanDecisionInput,
 } from '../botGroupDivision.js';
 import type { BotGroupAttachment, BotGroupDetail } from '../../../shared/botGroupChat.js';
-import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
+import type { InteractionDecision, InteractionRequest } from '@umeda/maker-core';
 import { installDesktopInteractionHandler, installInteractionLifecycleObserver, requestHostInteraction } from '../interactionRouter.js';
-import { GhostSetupInteractionBridge, type GhostSetupInteractionSnapshot } from '../../cindy-brain/ghostSetupInteractionBridge.js';
+import { GhostSetupInteractionBridge, type GhostSetupInteractionSnapshot } from '../../umeda-brain/ghostSetupInteractionBridge.js';
 
 function createDatabase(): Database.Database {
   const sqlite = new Database(':memory:');

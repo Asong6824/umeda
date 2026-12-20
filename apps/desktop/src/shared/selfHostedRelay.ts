@@ -2,7 +2,7 @@
  * 自建中转服务:main / preload / renderer 共用的 IPC 契约。
  * 方案见 docs/self-hosted-relay-plan.md。只接受本机应用窗口调用,不经设备互联代理。
  */
-import type { RelayJoinErrorCode } from '@cindy/device-link';
+import type { RelayJoinErrorCode } from '@umeda/device-link';
 
 export const SELF_HOSTED_RELAY_IPC = {
   COMMAND: 'self-hosted-relay:command',

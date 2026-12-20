@@ -31,11 +31,11 @@ vi.mock('original-fs', async () => {
 
 import { AcceptedCallbackDispatchCancelled } from '../../maker-ipc/acceptedCallbackRunner.js';
 
-import { Session as RealSession } from '@cindy/maker-core';
-import type { AgentEvent, Maker, Session, SessionSendResult } from '@cindy/maker-core';
-import { SCHEDULER_RUN_ID_VENDOR_OPTION } from '@cindy/maker-scheduler';
-import type { FireContext, Logger, Notifier, Schedule, ScheduleRun } from '@cindy/maker-scheduler';
-import type { ProviderView } from '@cindy/model-providers';
+import { Session as RealSession } from '@umeda/maker-core';
+import type { AgentEvent, Maker, Session, SessionSendResult } from '@umeda/maker-core';
+import { SCHEDULER_RUN_ID_VENDOR_OPTION } from '@umeda/maker-scheduler';
+import type { FireContext, Logger, Notifier, Schedule, ScheduleRun } from '@umeda/maker-scheduler';
+import type { ProviderView } from '@umeda/model-providers';
 import { resolveScheduledModelSelection } from '../../maker-ipc/scheduledModelSelection';
 import {
   setCodexAppliedCustomProviderRoutes,

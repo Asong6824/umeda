@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { JSONContent } from '@tiptap/core';
-import { leadingSlashInvocation } from '@cindy/maker-shared';
+import { leadingSlashInvocation } from '@umeda/maker-shared';
 import type { InstalledGhost } from '../../../shared/ghost';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity';
-import { filterGhostsForWorkdir } from '@/cindy-brain/ghostWorkdirFilter';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { filterGhostsForWorkdir } from '@/umeda-brain/ghostWorkdirFilter';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import {
   getDraft as getComposerDraft,
   plainTextToTiptapDoc,

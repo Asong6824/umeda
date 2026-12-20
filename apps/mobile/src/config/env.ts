@@ -9,7 +9,7 @@ import {
   type ClientEndpointMap,
   type ClientEndpointRegion,
   type RealmManifestBaseUrls,
-} from '@cindy/maker-shared/client-endpoints';
+} from '@umeda/maker-shared/client-endpoints';
 
 import type { LoginMessageKey } from '@/auth/loginMessages';
 import { resolveMobileEndpointManifest } from './endpointManifestLoader';

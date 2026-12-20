@@ -16,9 +16,9 @@
  * 跨渠道互不影响。
  */
 
-import type { IMMessageEvent, InteractiveCardSpec, TextChannelIM } from '@cindy/im';
-import { buildInboundMessageFacts } from '@cindy/im';
-import { decodeDingTalkLaneUserId, decodeWecomLane } from '@cindy/im';
+import type { IMMessageEvent, InteractiveCardSpec, TextChannelIM } from '@umeda/im';
+import { buildInboundMessageFacts } from '@umeda/im';
+import { decodeDingTalkLaneUserId, decodeWecomLane } from '@umeda/im';
 import { receivedHistoryScope, recordReceivedImageMessage } from './receivedImageHistory';
 
 import { createLogger } from '../../logger';

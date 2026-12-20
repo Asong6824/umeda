@@ -10,7 +10,7 @@
  */
 import { randomBytes } from 'node:crypto';
 
-import { findCatalogModel, type AgentKind } from '@cindy/model-providers';
+import { findCatalogModel, type AgentKind } from '@umeda/model-providers';
 
 import { getActiveCatalog } from './active-catalog.js';
 import { clearSessionProvider, getSessionProvider, hasHostedSessionModelAccess, hostedSessionModelAllowed, setSessionProvider } from './session-provider-store.js';

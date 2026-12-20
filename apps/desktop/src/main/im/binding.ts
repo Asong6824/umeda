@@ -32,7 +32,7 @@ import type {
   BindingChangeListener,
   BindingStore,
   IdentityKey,
-} from '@cindy/im';
+} from '@umeda/im';
 
 import { getDbClient } from '../localDb/client/current';
 import { imBindings } from '../localDb/schema';

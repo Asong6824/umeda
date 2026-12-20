@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import type { WorkRecordsCallback } from '@cindy/mcps';
-import { renderWorkCheckpoint } from '@cindy/maker-shared/work-checkpoint';
+import type { WorkRecordsCallback } from '@umeda/mcps';
+import { renderWorkCheckpoint } from '@umeda/maker-shared/work-checkpoint';
 import { activeOwnerScopeKey, ownerScopedUserDataPath, isAppSessionBoundaryPending } from '../appSessionState';
 import { getDbClient, tryGetDbClient } from '../localDb/client/current';
 import { sessions } from '../localDb/schema';

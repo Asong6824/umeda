@@ -148,14 +148,14 @@ function pdfjsAssetsPlugin(): Plugin {
  *
  * 排除后这些包走正常 transform 管线(它们的 exports 本就指向 ./src 原始 TS),不再有过期预打包。
  * 但仅排除还不够:这些模块经 node_modules **软链路径**进入模块图(见 renderer 报错 URL
- * `/@fs/.../node_modules/@cindy/xxx/src/index.ts`),而 Vite watcher 默认忽略 node_modules 目录,
+ * `/@fs/.../node_modules/@umeda/xxx/src/index.ts`),而 Vite watcher 默认忽略 node_modules 目录,
  * 源码变更(git pull / 合 PR / 本地编辑)不会失效 transform 缓存——引用方组件热更成引用新导出的
  * 版本后,被引用包仍是旧模块 → `does not provide an export named X` → 白屏且刷新无效。因此下方
  * `server.watch.ignored` 用反向 glob 把这些包从默认忽略里豁免,变更即时失效 + HMR,运行中的实例
  * 无需重启。这里**自动扫描** `packages/<package>` 而非手写名单:未来新增的纯内部包会被自动覆盖,不会漏。
  *
  * 「是不是内部包」按**位置**判定(`pnpm-workspace.yaml` 声明 packages 下的包即 workspace 包),
- * 而非按包名前缀(`@cindy/`)——后者会漏掉 `@cindy/im` / `@cindy/mcps` / `@cindy/*` 这类不带该
+ * 而非按包名前缀(`@umeda/`)——后者会漏掉 `@umeda/im` / `@umeda/mcps` / `@umeda/*` 这类不带该
  * scope 的内部包。位置是权威信号,包名 scope 不是。
  *
  * 只排除 deps 为空的「纯源码包」——它们没有(可能是 CJS 的)第三方子依赖,排除 100% 安全、也不会
@@ -212,13 +212,13 @@ const { specifiers: INTERNAL_PURE_PACKAGE_EXCLUDES, names: INTERNAL_PURE_PACKAGE
 const KOS_WORKBENCH_PACKAGE = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../../packages/kos-workbench/package.json'), 'utf8'),
 ) as { exports?: Record<string, string> };
-const KOS_WORKBENCH_OPTIMIZE_EXCLUDES = ['@cindy/kos-workbench', ...Object.keys(KOS_WORKBENCH_PACKAGE.exports ?? {})
+const KOS_WORKBENCH_OPTIMIZE_EXCLUDES = ['@umeda/kos-workbench', ...Object.keys(KOS_WORKBENCH_PACKAGE.exports ?? {})
   .filter(key => !key.includes('*') && !key.endsWith('.css'))
-  .map(key => `@cindy/kos-workbench/${key.replace(/^\.\//, '')}`)];
+  .map(key => `@umeda/kos-workbench/${key.replace(/^\.\//, '')}`)];
 // Its CJS/ESM third-party deps still go through prebundling so the page loads in one pass.
 const KOS_WORKBENCH_THIRD_PARTY_INCLUDES = ['dompurify', 'marked', 'yaml', 'epubjs', '@noble/hashes/sha256', '@noble/hashes/utils'];
 
-// @cindy/maker-shared is a TS source package whose only runtime dep is pure-ESM `parse5`.
+// @umeda/maker-shared is a TS source package whose only runtime dep is pure-ESM `parse5`.
 // Prebundling it into `.vite/deps` serves stale subpath exports whenever a shared contract
 // adds a new export while dev is running (causing lazy routes like /creation to throw
 // `does not provide an export named ...`). Serve its subpaths from source and prebundle `parse5`.
@@ -226,13 +226,13 @@ const MAKER_SHARED_PACKAGE = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../../packages/maker-shared/package.json'), 'utf8'),
 ) as { exports?: Record<string, string> };
 const MAKER_SHARED_OPTIMIZE_EXCLUDES = Array.from(new Set([
-  '@cindy/maker-shared',
+  '@umeda/maker-shared',
   ...Object.keys(MAKER_SHARED_PACKAGE.exports ?? {})
     .filter(key => !key.includes('*') && !key.endsWith('.css'))
-    .map(key => (key === '.' ? '@cindy/maker-shared' : `@cindy/maker-shared/${key.replace(/^\.\//, '')}`)),
+    .map(key => (key === '.' ? '@umeda/maker-shared' : `@umeda/maker-shared/${key.replace(/^\.\//, '')}`)),
 ]));
 const MAKER_SHARED_THIRD_PARTY_INCLUDES = ['parse5'];
-const SOURCE_SERVED_DEP_BEARING_PACKAGES = new Set(['@cindy/kos-workbench', '@cindy/maker-shared']);
+const SOURCE_SERVED_DEP_BEARING_PACKAGES = new Set(['@umeda/kos-workbench', '@umeda/maker-shared']);
 
 /**
  * 「带第三方依赖」的内部 workspace 包(maker-core / maker-cc-manager 等)仍走 optimizeDeps
@@ -404,7 +404,7 @@ const rendererConfig = {
       ...TIPTAP_AND_PROSEMIRROR_OPTIMIZE_EXCLUDES,
       ...CODEMIRROR_OPTIMIZE_EXCLUDES,
       ...INTERNAL_PURE_PACKAGE_EXCLUDES,
-      // KOS workbench is source-only but imports @cindy/device-link; prebundling it would
+      // KOS workbench is source-only but imports @umeda/device-link; prebundling it would
       // copy that package into .vite/deps where its own workspace imports cannot resolve.
       ...KOS_WORKBENCH_OPTIMIZE_EXCLUDES,
       ...MAKER_SHARED_OPTIMIZE_EXCLUDES,
@@ -434,7 +434,7 @@ const rendererConfig = {
       // 被 exclude 的内部包以 node_modules 软链路径进模块图,默认 `**/node_modules/**`
       // 忽略规则会让 watcher 对它们的源码变更全盲(变更后引用新导出的组件热更、被引用包
       // 却停在旧模块 → 白屏,见 discoverPureInternalPackages 顶注)。反向 glob 豁免之。
-      // Source-served dep-bearing packages (@cindy/kos-workbench, @cindy/maker-shared) need the same exemption.
+      // Source-served dep-bearing packages (@umeda/kos-workbench, @umeda/maker-shared) need the same exemption.
       ignored: [
         ...INTERNAL_PURE_PACKAGE_NAMES,
         ...SOURCE_SERVED_DEP_BEARING_PACKAGES,

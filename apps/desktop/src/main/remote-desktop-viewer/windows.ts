@@ -12,7 +12,7 @@ import {
   DeviceLinkError,
   parseClipboardContent,
   parseRemoteDesktopRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { createHash } from 'node:crypto';
 import { desktopDiagnosticCode } from '../../shared/remoteDesktopDiagnostics';
 import { REMOTE_VIEWER, type RemoteViewerTarget } from '../../shared/remoteDesktopViewer.js';

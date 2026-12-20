@@ -1,8 +1,8 @@
 import {
   parseSharedTaskSnapshot, parseSharedTaskPeer, type SharedTaskApi, type SharedTaskCaller,
   type SharedTaskDetail, type SharedTaskIdentity, type SharedTaskQueueItem,
-} from '@cindy/device-link';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+} from '@umeda/device-link';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import type { SharedTaskJournal } from '../localDb/sharedTasks.js';
 import { isIpcError } from '../../shared/ipc-errors.js';
 import { SharedTaskAccess } from './sharedTaskAccess.js';

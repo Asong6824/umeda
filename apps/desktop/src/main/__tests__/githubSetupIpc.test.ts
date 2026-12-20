@@ -41,7 +41,7 @@ vi.mock('../git-context/githubSetup', () => ({
 import { openGithubSignIn, readGithubConnection, registerGithubSetupIpc } from '../git-context/githubSetupIpc';
 import { readGhostSecret } from '../secrets/providerSecretStore';
 import { outboundFetch } from '../maker-host/outbound-fetch';
-import { getGhostSetupChangeBus } from '../cindy-brain/ghostSetupChangeBus';
+import { getGhostSetupChangeBus } from '../umeda-brain/ghostSetupChangeBus';
 
 beforeEach(() => {
   vi.clearAllMocks();

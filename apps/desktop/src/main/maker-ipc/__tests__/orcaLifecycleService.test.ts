@@ -2,7 +2,7 @@ import { admitTaskAction, captureTaskActionGuard } from '../taskActionAuthorizat
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { PluginTaskError } from '../pluginTaskService.js';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 import { AcceptedCallbackDispatchCancelled, runAcceptedCallback } from '../acceptedCallbackRunner';
 import { describe, expect, it, vi } from 'vitest';
 

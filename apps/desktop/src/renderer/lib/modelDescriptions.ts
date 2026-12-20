@@ -1,4 +1,4 @@
-import { classifyModel } from '@cindy/model-providers';
+import { classifyModel } from '@umeda/model-providers';
 import type { TFunction } from 'i18next';
 
 /** Editorial display copy only: never use a description to infer routing or capabilities.

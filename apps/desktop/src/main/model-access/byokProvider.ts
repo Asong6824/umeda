@@ -13,7 +13,7 @@ import {
   type CatalogModel,
   type CustomProviderConfig,
   type Provider,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type { ByokConnection } from './byokSync.js';
 
 /** Project trusted directory metadata into the existing routing/catalog shape. No secrets. */

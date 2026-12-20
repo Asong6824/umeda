@@ -13,7 +13,7 @@
  * 本类只做 JSONL framing 之上的请求/响应关联与事件分发, 不感知字节流来源。
  */
 
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 import type { Logger } from '../../interfaces/logger.js';
 
 import type { PiDisconnectReason, PiTransport } from './transport.js';

@@ -1,4 +1,4 @@
-import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
+import { parseOutputLimitDetails, type OutputLimitDetails } from '@umeda/maker-shared';
 /**
  * Session — 单次 agent 会话的上层包装。
  *
@@ -26,9 +26,9 @@ import type { AutoReviewDecision } from './agents/shared/auto-review-decision.js
 import {
   extractNonSecretErrorSignals,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
-import type { SessionGracefulStopState } from '@cindy/maker-shared/session-activity';
-export type { SessionGracefulStopState } from '@cindy/maker-shared/session-activity';
+} from '@umeda/maker-shared/error-redaction';
+import type { SessionGracefulStopState } from '@umeda/maker-shared/session-activity';
+export type { SessionGracefulStopState } from '@umeda/maker-shared/session-activity';
 import type {
   Effort,
   PermissionMode,
@@ -198,7 +198,7 @@ export interface SessionOptions {
   /** Runtime permission mode used to create/resume the underlying handle. */
   permissionMode?: PermissionMode;
   /**
-   * 远端 SSH 主机的 alias (来自 `@cindy/maker-remote-ssh` ConnectionPool)。
+   * 远端 SSH 主机的 alias (来自 `@umeda/maker-remote-ssh` ConnectionPool)。
    * 非空 → 这个 session 实际跑在远端机器上, workDir 是远端机器上的路径。
    * 主进程的 send 路径用它判断 "local fs guard 应不应该跑" — 远端 workdir
    * 是不可能存在于本地 fs 的, 没必要也不该 stat。

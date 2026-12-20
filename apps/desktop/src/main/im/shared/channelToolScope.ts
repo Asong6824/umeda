@@ -12,7 +12,7 @@
  * 只登记不带 transport 的 `LaneTurnScope`,供伙伴技能等按「这一轮是不是主人触发」授权。
  */
 
-import type { BlueBubblesIM, FeishuIM, TelegramIM } from '@cindy/im';
+import type { BlueBubblesIM, FeishuIM, TelegramIM } from '@umeda/im';
 
 /** MCP 侧用到的 TelegramIM 子集(结构类型, 测试可用假对象)。 */
 export type TelegramToolTransport = Pick<
@@ -46,7 +46,7 @@ export interface TelegramToolScope {
   companion: boolean;
 }
 
-/** MCP 侧用到的 FeishuIM 子集(结构类型, 测试可用假对象); 与 @cindy/mcps 的 FeishuBotLaneTransport 对齐。 */
+/** MCP 侧用到的 FeishuIM 子集(结构类型, 测试可用假对象); 与 @umeda/mcps 的 FeishuBotLaneTransport 对齐。 */
 export type FeishuToolTransport = Pick<
   FeishuIM,
   | 'getService'

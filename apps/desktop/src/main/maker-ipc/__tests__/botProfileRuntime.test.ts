@@ -11,7 +11,7 @@ import {
   withBotHomeAccess,
 } from '../botProfileRuntime';
 import { buildDefaultBotIdentity } from '../../../shared/botProfileDefaults';
-import { TEAMMATE_CORE_TOPICS, TEAMMATE_SYSTEM_SKILLS } from '@cindy/mcps';
+import { TEAMMATE_CORE_TOPICS, TEAMMATE_SYSTEM_SKILLS } from '@umeda/mcps';
 import { TEAMMATE_CORE_MAX_CHARS, buildTeammateGuide } from '../teammateGuide';
 import { buildBotMcpCatalog } from '../../maker-host/botMcpCatalog';
 
@@ -189,15 +189,15 @@ describe('Bot Profile runtime prompt', () => {
     expect(
       resolveBotMcpReferences({
         mode: 'allowlist',
-        configured: ['search', 'missing', 'cindy_memory'],
+        configured: ['search', 'missing', 'umeda_memory'],
         catalog: [
           { name: 'search', source: 'custom', available: true },
-          { name: 'cindy_memory', source: 'builtin', available: true },
+          { name: 'umeda_memory', source: 'builtin', available: true },
         ],
       }),
     ).toEqual({
       resolved: ['search'],
-      unavailable: ['missing', 'cindy_memory'],
+      unavailable: ['missing', 'umeda_memory'],
     });
   });
 

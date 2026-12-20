@@ -13,7 +13,7 @@ import { createReadStream, promises as fsp } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { sanitizeClaudeProjectKey } from '@cindy/maker-core';
+import { sanitizeClaudeProjectKey } from '@umeda/maker-core';
 
 import { claudeConfigDir } from '../../remote-agent/controller/projectFiles.js';
 

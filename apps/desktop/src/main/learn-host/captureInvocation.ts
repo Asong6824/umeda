@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 
-import type { AgentKind, ListAgentSkillsResult } from '@cindy/maker-core';
+import type { AgentKind, ListAgentSkillsResult } from '@umeda/maker-core';
 
 import { visibleMessageTextForConversationSearch } from '../localDb/conversationSearch.pure.js';
 import {

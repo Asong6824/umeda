@@ -1,6 +1,6 @@
 /** Client-owned palettes sent on every hello; cosmetic changes need no server release. */
-import { PROCESSING_REACTION_POOL, EXPRESSIVE_ERROR_POOL } from '@cindy/im';
-import type { HookStatusReactions } from '@cindy/slack-hook-protocol';
+import { PROCESSING_REACTION_POOL, EXPRESSIVE_ERROR_POOL } from '@umeda/im';
+import type { HookStatusReactions } from '@umeda/slack-hook-protocol';
 
 export const HOOK_STATUS_REACTIONS = {
   slack: {

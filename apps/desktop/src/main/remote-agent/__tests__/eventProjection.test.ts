@@ -3,12 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import type { AgentEvent } from '@cindy/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { collectGeneratedFiles } from '../../../renderer/lib/generatedFiles';
 import { resolveToolFilePath } from '../../../renderer/lib/localPathResolver';
-import { localTaskImagePath } from '../../cindy-media/taskImageMarkdown';
+import { localTaskImagePath } from '../../umeda-media/taskImageMarkdown';
 import { collectOutboundAttachments } from '../../hook-control/outbound';
 import { mapClaudeHostedEvent } from '../controller/eventMap';
 import { createRemoteAgentHandle } from '../controller/proxyHandle';

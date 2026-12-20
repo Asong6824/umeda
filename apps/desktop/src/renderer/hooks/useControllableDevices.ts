@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
 
 export interface ControllableDevice {
   deviceId: string;

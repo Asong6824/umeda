@@ -3,9 +3,9 @@ export {
   MAX_STATUS_QUERIES,
   PR_STATUS_REFRESH_INTERVAL_MS,
   prStatusKey,
-} from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
 
-import { prStatusKey } from '@cindy/maker-shared';
+import { prStatusKey } from '@umeda/maker-shared';
 import type { PrStatusResult, SessionPrRef } from './gitContext.types';
 
 /** Display surfaces show MAX_STATUS_QUERIES chips, but archive eligibility must know every

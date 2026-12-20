@@ -1,6 +1,6 @@
-import { integrationCachePut } from '../cindy-media/integrationCache';
-import { removeRefsExceptHash } from '../cindy-media/ledger';
-import { sniffMediaMime } from '../cindy-media/sniffMediaMime';
+import { integrationCachePut } from '../umeda-media/integrationCache';
+import { removeRefsExceptHash } from '../umeda-media/ledger';
+import { sniffMediaMime } from '../umeda-media/sniffMediaMime';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current';
 import { captureDataOwnerBroadcastScope, isDataOwnerBroadcastScopeCurrent } from '../device-link/broadcast-tap';
 import { copyFileToClipboardMacOS, copyFileToClipboardWindows } from '../fileClipboard';

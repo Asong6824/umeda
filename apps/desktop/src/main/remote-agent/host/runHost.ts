@@ -1,6 +1,6 @@
-import type { GeneratedImageUpstream } from '../../cindy-media/generatedImageJournal';
+import type { GeneratedImageUpstream } from '../../umeda-media/generatedImageJournal';
 import { remoteAgentStartupTiming } from '../startupTiming';
-import { parseProviderSharePeer, providerShareGuestPeer } from '@cindy/device-link';
+import { parseProviderSharePeer, providerShareGuestPeer } from '@umeda/device-link';
 import { DEFAULT_REMOTE_AGENT_LIMITS, type RemoteAgentLimits, type RemoteAgentLimitUsage } from '../../../shared/remoteAgentLimits.js';
 /**
  * 远程 Agent 运行服务(被控端：提供 Agent 登录、订阅与供应商的电脑)。
@@ -53,8 +53,8 @@ import {
   type RemoteAgentReshareResult,
   type RemoteAgentReverseRequest,
   type RemoteAgentTeardownReason,
-} from '@cindy/device-link';
-import type { AgentEvent, AgentSessionHandle, DeviceHostedLinkActivity, InteractionRequest, ForkSdkSessionOptions, ForkSdkSessionResult } from '@cindy/maker-core';
+} from '@umeda/device-link';
+import type { AgentEvent, AgentSessionHandle, DeviceHostedLinkActivity, InteractionRequest, ForkSdkSessionOptions, ForkSdkSessionResult } from '@umeda/maker-core';
 
 import { EXEC_SERVER_WS_PATH } from '../controller/execServerRelay';
 import { RemoteAgentRunClient, type RemoteAgentInvoke, type RemoteAgentPoller } from '../controller/runClient';
@@ -213,7 +213,7 @@ export interface RemoteAgentHostDeps {
    */
   managedSkills?(): Promise<Array<{ command: string; dir: string }>>;
   nativeHistory?(scope: string, command: unknown, workingDir: string, assertCurrent: () => void): Promise<unknown>;
-  fastPolicy?(controller: string, command: import('@cindy/device-link').RemoteAgentFastPolicy): Promise<unknown>;
+  fastPolicy?(controller: string, command: import('@umeda/device-link').RemoteAgentFastPolicy): Promise<unknown>;
   /** Prepare native bytes; retain recovery ownership only for receipted controllers. */
   prepareImageEvent?(hostSessionId: string, event: AgentEvent, upstream: GeneratedImageUpstream | undefined, retainForRecovery: boolean): Promise<AgentEvent>;
   imageArtifacts?(hostSessionId: string, request: Extract<RemoteAgentRequest, { op: 'images' }>): Promise<unknown>;

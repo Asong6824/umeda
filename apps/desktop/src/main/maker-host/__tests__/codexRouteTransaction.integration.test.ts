@@ -18,7 +18,7 @@ import { AppServerHost } from '../../../../../../packages/maker-core/src/agents/
 import { Maker } from '../../../../../../packages/maker-core/src/maker.js';
 import type { SessionMeta, SessionStorage } from '../../../../../../packages/maker-core/src/interfaces/session-storage.js';
 import { CodexAgent } from '../../../../../../packages/maker-core/src/agents/codex/index.js';
-import { buildUserProvider } from '@cindy/model-providers';
+import { buildUserProvider } from '@umeda/model-providers';
 import { setCustomProviders } from '../active-catalog.js';
 import { beginProviderRouteMutation, captureCodexLocalAuthPolicy } from '../provider-route.js';
 vi.mock('../../appCapabilities.js', () => ({ getAppCapabilities: () => ({ canUseCindyGateway: true }) }));

@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { statEntry, type DirEntry } from '@cindy/file-browser-core';
+import { statEntry, type DirEntry } from '@umeda/file-browser-core';
 import {
   createHtmlPreview,
   copyPreviewFile,
@@ -10,8 +10,8 @@ import {
 } from './html-preview.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';
 import { getSensitiveMediaBlocklist, isPathAllowedAgainst } from '../filePathPolicy.js';
-import { ingestMedia } from '../cindy-media/ingest.js';
-import { sniffMediaMime } from '../cindy-media/sniffMediaMime.js';
+import { ingestMedia } from '../umeda-media/ingest.js';
+import { sniffMediaMime } from '../umeda-media/sniffMediaMime.js';
 import { createLogger } from '../logger.js';
 import {
   captureDataOwnerBroadcastScope,
@@ -19,7 +19,7 @@ import {
 } from '../device-link/broadcast-tap.js';
 import { getDbClient } from '../localDb/client/current.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { isIpcError } from '../../shared/ipc-errors.js';
 import { previewTransportErrorCode, readPreviewMetadata } from './html-preview-read.js';
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import type { AuthRegion, SocialProvider } from '@cindy/maker-shared/local-auth-types';
+import type { AuthRegion, SocialProvider } from '@umeda/maker-shared/local-auth-types';
 import type { MobileSocialLoginMode } from '@/auth/mobileSocialLoginMode';
 
 /** Keeps the rendered social-login set aligned with native device availability. */

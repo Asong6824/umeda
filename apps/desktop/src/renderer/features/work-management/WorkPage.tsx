@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import { createId } from '@paralleldrive/cuid2';
 import { Check, Circle, Plus, ArrowLeft, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkRecordSummary, WorkTrashedParent } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkItemKind, WorkItemStatus, WorkItemSummary, WorkManagementRequest, WorkRecordSummary, WorkTrashedParent } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';

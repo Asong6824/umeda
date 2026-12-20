@@ -1,6 +1,6 @@
 import { deleteSecureItem, getSecureItem } from '@/auth/secureStorage';
 import { listMobileVoiceHistoryHosts } from '@/session/mobileVoiceHistoryStore';
-import type { MobileVoiceCredentialSyncResult } from '@cindy/maker-shared/device-link-contract';
+import type { MobileVoiceCredentialSyncResult } from '@umeda/maker-shared/device-link-contract';
 import { redactMobileVoiceCredentialValue } from '@/session/mobileVoiceCredentialRedaction';
 
 const STORAGE_KEY_PREFIX = 'xdt.mobileVoiceCredential.v1';

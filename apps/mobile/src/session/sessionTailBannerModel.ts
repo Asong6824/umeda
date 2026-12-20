@@ -1,4 +1,4 @@
-import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
+import { parseOutputLimitDetails, type OutputLimitDetails } from '@umeda/maker-shared';
 /**
  * 会话尾部收尾提示(error-tail / interrupted)的纯判定模型 —— 对齐桌面
  * CCAgentSessionView 的 errorTailMsg / interruptedFromSession 两套 banner 语义,
@@ -22,11 +22,11 @@ import {
   APP_EXIT_INTERRUPTED_REASON,
   CONTINUE_AFTER_APP_EXIT_PROMPT,
   CONTINUE_AFTER_ERROR_PROMPT,
-} from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/synthetic-trigger';
 import {
   messageContentToPreview,
   sortMessagesByCreatedAt,
-} from '@cindy/maker-shared/message-normalize';
+} from '@umeda/maker-shared/message-normalize';
 import type { InputProjection, QueuedRemoteMessage, RemoteMessage, RemoteSession } from '@/session/types';
 import {
   describeNonRetryableAgentError,

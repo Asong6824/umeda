@@ -1,10 +1,10 @@
 import * as SQLite from 'expo-sqlite';
 import { randomUUID } from 'expo-crypto';
 import { AppState } from 'react-native';
-import { runWorkStore, type WorkSqlDatabase } from '@cindy/maker-shared/work-store';
-import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkReplicaRequest } from '@cindy/maker-shared/work-replication';
-import { createWorkSyncLoop, syncWork } from '@cindy/maker-shared/work-sync';
-import type { WorkItem, WorkManagementRequest, WorkManagementResponse } from '@cindy/maker-shared/work-management';
+import { runWorkStore, type WorkSqlDatabase } from '@umeda/maker-shared/work-store';
+import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkReplicaRequest } from '@umeda/maker-shared/work-replication';
+import { createWorkSyncLoop, syncWork } from '@umeda/maker-shared/work-sync';
+import type { WorkItem, WorkManagementRequest, WorkManagementResponse } from '@umeda/maker-shared/work-management';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { personalRelayStorageScope } from '@/storage/personalRelayScope';

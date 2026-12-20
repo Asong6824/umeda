@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { runWorkStore, type WorkSqlDatabase } from '@cindy/maker-shared/work-store';
-import { WORK_SYNC_PREFIX, type WorkCommit, type WorkEnvelope } from '@cindy/maker-shared/work-replication';
-import type { WorkProgressRecord } from '@cindy/maker-shared/work-management';
+import { runWorkStore, type WorkSqlDatabase } from '@umeda/maker-shared/work-store';
+import { WORK_SYNC_PREFIX, type WorkCommit, type WorkEnvelope } from '@umeda/maker-shared/work-replication';
+import type { WorkProgressRecord } from '@umeda/maker-shared/work-management';
 import type { ObjectContext, RelayEnvironment } from './runtime';
 import { RelayError } from '../src/errors';
 import { readJson } from './requestJson';

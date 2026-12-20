@@ -4,7 +4,7 @@ import { countNightlyLearningTurn } from './botNightlyLearningCounter.js';
 import { learningTurnIdentity } from './botLearningFeedback.js';
 import type { BotDelegationService } from './botDelegationService.js';
 import { settleBotGroupLaneTerminal, type BotGroupChatService, type BotGroupLaneTerminal } from './botGroupChatService.js';
-import type { AgentEvent, Session } from '@cindy/maker-core';
+import type { AgentEvent, Session } from '@umeda/maker-core';
 
 // sidebar-card-mode: turn-done 后刷新列表预览,并按需生成置顶卡片摘要
 import {
@@ -50,9 +50,9 @@ import {
   shouldSkipOrcaWorkerTerminal,
   type OrcaSuppressedTerminal,
 } from './autoResumeBookkeeping.js';
-import { isSuccessfulAssistantReplyDoneData } from '../cindy-brain/assistantReplyHook.js';
-import { hasEnabledGhostAssistantHook, runGhostAssistantReplyHook } from '../cindy-brain/index.js';
-import { withGhostAssistantHookModel } from '../cindy-brain/subscriptionGateway.js';
+import { isSuccessfulAssistantReplyDoneData } from '../umeda-brain/assistantReplyHook.js';
+import { hasEnabledGhostAssistantHook, runGhostAssistantReplyHook } from '../umeda-brain/index.js';
+import { withGhostAssistantHookModel } from '../umeda-brain/subscriptionGateway.js';
 import type { PreparedSessionEvent } from './sessionEventPreparation.js';
 import type { SessionDeliveryResult } from './sessionEventDelivery.js';
 import { isSessionErrorSuppressed } from './sessionErrorSuppression.js';

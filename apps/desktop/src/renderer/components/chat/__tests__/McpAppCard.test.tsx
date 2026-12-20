@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { sharedTaskHostPeer } from '@cindy/device-link';
+import { sharedTaskHostPeer } from '@umeda/device-link';
 const state = vi.hoisted(() => ({
   deviceId: undefined as string | undefined,
   openError: undefined as Error | undefined,
@@ -37,8 +37,8 @@ vi.mock('@/components/ui/button', () => ({
 }));
 vi.mock('../McpAppPermissionPrompt', () => ({ McpAppPermissionPrompt: () => null }));
 vi.mock('@/components/ui/spinner', () => ({ Spinner: () => null }));
-vi.mock('@cindy/maker-shared/mcp-app-controller', async importOriginal => ({
-  ...await importOriginal<typeof import('@cindy/maker-shared/mcp-app-controller')>(),
+vi.mock('@umeda/maker-shared/mcp-app-controller', async importOriginal => ({
+  ...await importOriginal<typeof import('@umeda/maker-shared/mcp-app-controller')>(),
   mcpAppFailureKey: () => 'mcpApps.loadFailed',
   McpAppController: class {
     open = vi.fn(async () => {

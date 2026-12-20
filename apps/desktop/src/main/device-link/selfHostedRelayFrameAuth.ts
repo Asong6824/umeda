@@ -12,8 +12,8 @@ import {
   fetchRelayCertificates,
   RelayFrameAuthenticator,
   type DeviceLinkFrameAuth,
-} from '@cindy/device-link';
-import { nodeRelayAuthCrypto } from '@cindy/device-link/node-relay-crypto';
+} from '@umeda/device-link';
+import { nodeRelayAuthCrypto } from '@umeda/device-link/node-relay-crypto';
 import { createLogger } from '../logger.js';
 import { activeSelfHostedRelay, type ActiveSelfHostedRelay } from './selfHostedRelayRouting.js';
 

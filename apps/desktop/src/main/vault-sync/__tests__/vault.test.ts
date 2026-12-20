@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { emptyVaultReplica, syncVault, VaultClient } from '@cindy/device-link';
+import { emptyVaultReplica, syncVault, VaultClient } from '@umeda/device-link';
 import { CloudVault } from '../../../../../../packages/device-link-relay/cloudflare/vault';
 import type { ObjectStorage } from '../../../../../../packages/device-link-relay/cloudflare/runtime';
 import { WorkbenchStore } from '../../../../../../packages/kos-workbench/src/store';

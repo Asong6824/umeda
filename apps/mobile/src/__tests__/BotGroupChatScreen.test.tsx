@@ -2,7 +2,7 @@
 import { act, createContext, createElement as el, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildBotGroupCapabilityNotice, BOT_GROUP_RUNTIME_FAILURE_CODES, type BotGroupRemoteChatData } from '@cindy/maker-shared/botGroupChat';
+import { buildBotGroupCapabilityNotice, BOT_GROUP_RUNTIME_FAILURE_CODES, type BotGroupRemoteChatData } from '@umeda/maker-shared/botGroupChat';
 const chatGroupView = (..._a: unknown[]): any => null;
 const chatRoomRow = (..._a: unknown[]): any => null;
 const createChatServerClient = (..._a: unknown[]): any => null;
@@ -10,7 +10,7 @@ type ChatMessage = any;
 type ChatPage = any;
 import { shareSelectionStore } from '@/session/shareSelectionStore';
 import { i18n, SUPPORTED_LOCALES } from '@/i18n';
-import { resolveBotGroupMentions } from '@cindy/maker-shared/botGroupMentions';
+import { resolveBotGroupMentions } from '@umeda/maker-shared/botGroupMentions';
 import { ProcessDisclosureViewport } from '@/session/useProcessDisclosureViewport';
 
 const testThemeContext = createContext('light');
@@ -336,7 +336,7 @@ vi.mock('@/session/ImageLightbox', () => ({
 }));
 vi.mock('@/session/MessageRenderer', async () => {
   const { useSessionQuickSend } = await import('@/session/SessionQuickSendContext');
-  const { richAnswerText } = await import('@cindy/maker-shared/rich-answer');
+  const { richAnswerText } = await import('@umeda/maker-shared/rich-answer');
   const { createContext } = await import('react');
   return { MessageHeavyContentVisibilityContext: createContext(true),
   MarkdownBody: ({ text }: any) => {
@@ -3195,7 +3195,7 @@ it('keeps a shared rich thread answer readable without inheriting the main group
 
 // Behavior/performance: UI-only rerenders must not regroup the whole history; new data must.
 it('reuses history time grouping across unrelated UI renders and invalidates for messages', async () => {
-  const timeline = await import('@cindy/maker-shared/botTimeline');
+  const timeline = await import('@umeda/maker-shared/botTimeline');
   const grouping = vi.spyOn(timeline, 'collectBotMessageTimeGroups');
   const data = group();
   await render(data);

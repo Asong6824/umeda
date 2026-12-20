@@ -17,7 +17,7 @@ import {
   type SetupSnapshotCaps,
   type SetupSnapshotPlugin,
   type SetupSnapshotRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import type {
   SetupMigrationApplyRequest,
@@ -29,7 +29,7 @@ import type {
   SetupMigrationSource,
   SetupMigrationState,
 } from '../../shared/setupMigration.js';
-import type { GhostInstallConsentPrompt } from '../cindy-brain/ghostInstallConsent.js';
+import type { GhostInstallConsentPrompt } from '../umeda-brain/ghostInstallConsent.js';
 import { createIpcError } from '../../shared/ipc-errors.js';
 import { applySetupPlan, isRendererOwnedKey, type SetupApplyDeps } from './apply.js';
 import {

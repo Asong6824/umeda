@@ -5,7 +5,7 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
-import type { WorkItemSummary } from '@cindy/maker-shared/work-management';
+import type { WorkItemSummary } from '@umeda/maker-shared/work-management';
 import { splitWorkDescription } from './description';
 
 const remarkPlugins = [remarkGfm, remarkCjkFriendly, remarkMath];

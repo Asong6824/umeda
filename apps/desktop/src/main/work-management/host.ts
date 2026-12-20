@@ -1,4 +1,4 @@
-import type { WorkManagementCallback } from '@cindy/mcps';
+import type { WorkManagementCallback } from '@umeda/mcps';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState';
 import { getDbClient, tryGetDbClient } from '../localDb/client/current';
 import { executeWorkManagementRequest } from './service';

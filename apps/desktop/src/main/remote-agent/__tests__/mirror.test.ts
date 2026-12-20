@@ -11,10 +11,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { LOCAL_AGENT_CLIENT, type AgentEvent, type AgentSessionHandle } from '@cindy/maker-core';
+import { LOCAL_AGENT_CLIENT, type AgentEvent, type AgentSessionHandle } from '@umeda/maker-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
-import { providerShareGuestPeer } from '@cindy/device-link';
+import { providerShareGuestPeer } from '@umeda/device-link';
 const createProviderShareUsageStore = (..._a: unknown[]): any => null;
 
 import {

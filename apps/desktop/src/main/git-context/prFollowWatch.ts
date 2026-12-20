@@ -17,9 +17,9 @@
  * - 只看确定的结果(ok),失败或查不到不算变化,也不清掉基线;
  * - 全部是尽力而为:出错只记日志,不影响状态查询本身。
  */
-import type { PrStatusResult } from '@cindy/maker-shared';
-import { prStatusKey, sessionPrUrl } from '@cindy/maker-shared';
-import type { Schedule, ScheduleRunTrigger } from '@cindy/maker-scheduler';
+import type { PrStatusResult } from '@umeda/maker-shared';
+import { prStatusKey, sessionPrUrl } from '@umeda/maker-shared';
+import type { Schedule, ScheduleRunTrigger } from '@umeda/maker-scheduler';
 
 import type { PrStatusQuery } from './prStatusService';
 

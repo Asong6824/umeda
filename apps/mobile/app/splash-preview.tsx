@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { CenteredScreen } from '@/components/CenteredScreen';
 import { MOBILE_VISUAL_MOCK_ENABLED } from '@/config/env';
 

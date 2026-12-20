@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 import { untrustedJsonBlock } from '../../shared/untrustedPrompt.js';
 import { createMessage } from '../localDb/ipc/messages.js';
 import { companionEnvironmentStore } from './runtime.js';

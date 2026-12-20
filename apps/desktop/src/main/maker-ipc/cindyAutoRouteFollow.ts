@@ -5,7 +5,7 @@ import {
   movedCindyAutoSourceId,
   type AgentKind,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { isSupportedRuntimeEffort } from './runtimeSelectionAxes.js';
 import type { PendingAgentSwitchIntent } from './sessionAgentSwitchHandler.js';

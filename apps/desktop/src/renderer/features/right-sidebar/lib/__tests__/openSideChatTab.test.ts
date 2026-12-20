@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sharedTaskGuestPeer } from '@cindy/device-link';
+import { sharedTaskGuestPeer } from '@umeda/device-link';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { __resetTabGroupsForTest, getTabGroup } from '../../tabGroups';
 

@@ -16,8 +16,8 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 
-import { cleanProcessEnv, parseClaudeCliLoginStatus } from '@cindy/maker-core';
-import { hasProxyEnvConfig, parseOutboundProxyUrl } from '@cindy/anthropic-compat-proxy';
+import { cleanProcessEnv, parseClaudeCliLoginStatus } from '@umeda/maker-core';
+import { hasProxyEnvConfig, parseOutboundProxyUrl } from '@umeda/anthropic-compat-proxy';
 
 import { getReadyBinaryPath } from '../agent-binaries/index.js';
 import { createLogger } from '../logger.js';

@@ -1,4 +1,4 @@
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 import { normalizeIssuePublicName } from '../../shared/issuePublicName';
 import {
   normalizeIssueModelId,

@@ -1,4 +1,4 @@
-import type { WorkItemKind, WorkItemStatus, WorkTimeline, WorkTimelineEvent, WorkTimelineItem } from '@cindy/maker-shared/work-management';
+import type { WorkItemKind, WorkItemStatus, WorkTimeline, WorkTimelineEvent, WorkTimelineItem } from '@umeda/maker-shared/work-management';
 
 export type WorkTimelineScale = 'day' | 'week' | 'month';
 export const WORK_TIMELINE_SCALES: readonly WorkTimelineScale[] = ['day', 'week', 'month'];

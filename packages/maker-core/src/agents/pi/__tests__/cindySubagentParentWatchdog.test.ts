@@ -11,7 +11,7 @@ import {
   CINDY_SUBAGENT_PARENT_PID_ENV,
   CINDY_SUBAGENT_PARENT_WATCHDOG_INTERVAL_MS,
   CINDY_SUBAGENT_PARENT_WATCHDOG_SOURCE,
-} from '../cindy-subagent-source.js';
+} from '../umeda-subagent-source.js';
 
 /**
  * 父死子亡的**执行级**回归测试。

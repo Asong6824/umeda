@@ -11,7 +11,7 @@ import {
   resolveProviderLogoKind,
   type ProviderLogoKind,
   type ProviderLogoRouting,
-} from '@cindy/model-providers/branding';
+} from '@umeda/model-providers/branding';
 
 import {
   ANTHROPIC_MARK_PATH,

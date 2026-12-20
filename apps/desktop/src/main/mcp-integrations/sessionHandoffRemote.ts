@@ -4,7 +4,7 @@ import {
   DeviceLinkError,
   DL_SESSION_HANDOFF_CHANNEL,
   type InvokeResultPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { issueRemoteTaskActionReceipt, releaseRemoteTaskActionReceipt } from '../maker-ipc/remoteTaskActionReceipt.js';
 
 /**

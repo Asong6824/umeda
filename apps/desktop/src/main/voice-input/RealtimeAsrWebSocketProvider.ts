@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import type { ClientRequest, IncomingMessage } from 'node:http';
-import type { AsrEvent, AsrProvider, AudioTrace } from '@cindy/voice-input-core';
+import type { AsrEvent, AsrProvider, AudioTrace } from '@umeda/voice-input-core';
 import type { VoiceInputRealtimeProtocolProfile } from '../../shared/voiceInputAsrProfiles.js';
 import { createLogger } from '../logger.js';
 import { createOutboundHttpAgent } from '../maker-host/outbound-fetch.js';
@@ -734,9 +734,9 @@ export class RealtimeAsrWebSocketProvider implements AsrProvider {
   }>();
   private audioClockAligned = true;
 
-  private segmentCallback?: (segment: import('@cindy/voice-input-core').AsrSegment) => void;
+  private segmentCallback?: (segment: import('@umeda/voice-input-core').AsrSegment) => void;
 
-  onSegment(callback: (segment: import('@cindy/voice-input-core').AsrSegment) => void): void {
+  onSegment(callback: (segment: import('@umeda/voice-input-core').AsrSegment) => void): void {
     this.segmentCallback = callback;
   }
 

@@ -1,5 +1,5 @@
 import { rehydrateCloseSuppression } from '../../maker-host/rehydrateCloseSuppression.js';
-import { BUNDLED_CATALOG } from '@cindy/model-providers';
+import { BUNDLED_CATALOG } from '@umeda/model-providers';
 import { setCustomProviders } from '../../maker-host/active-catalog.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

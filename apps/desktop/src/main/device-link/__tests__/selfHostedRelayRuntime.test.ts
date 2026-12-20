@@ -60,7 +60,7 @@ vi.mock('../index.js', () => ({
   broadcast: vi.fn(), getDeviceLinkConnectionIssue: () => null,
   restartDeviceLinkForRelayChange: h.restart, setKeepAwakeEnabled: vi.fn(),
 }));
-vi.mock('@cindy/device-link-relay', () => ({
+vi.mock('@umeda/device-link-relay', () => ({
   createDeviceCredential: () => ({ credential: 'fake-credential' }),
   hashSecret: () => 'fake-hash', initializeRelay: vi.fn(), startRelayServer: h.startServer,
 }));

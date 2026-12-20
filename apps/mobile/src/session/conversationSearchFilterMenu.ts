@@ -9,7 +9,7 @@ import type {
   ConversationSearchLastActivityFilter,
   ConversationSearchSortBy,
   ConversationSearchStatusFilter,
-} from "@cindy/maker-shared/conversation-search";
+} from "@umeda/maker-shared/conversation-search";
 
 export const SEARCH_FILTER_PROJECT_ITEM_PREFIX = "project.item:";
 

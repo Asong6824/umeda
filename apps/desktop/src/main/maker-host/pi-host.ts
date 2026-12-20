@@ -1,11 +1,11 @@
-import { modelWithInterface } from '@cindy/model-providers';
+import { modelWithInterface } from '@umeda/model-providers';
 import { sessionModelInterface } from './session-model-interface.js';
-import { PI_ANSWER_DELIVERY_PROMPT } from '@cindy/maker-shared/rich-answer-guide';
+import { PI_ANSWER_DELIVERY_PROMPT } from '@umeda/maker-shared/rich-answer-guide';
 import { listCindyManagedSkills } from './managed-skills.js';
 import { scanLocalCustomizations } from '../skillhub/customizationScanHost';
 import { resolveCompanionRuntimeEnvironment } from '../bot-import/runtime.js';
 import { readCachedGenericOAuthAccessToken } from './generic-oauth.js';
-import { providerPresetModelRecord, providerModelAdapterId, providerBaseUrlForApi } from '@cindy/model-providers';
+import { providerPresetModelRecord, providerModelAdapterId, providerBaseUrlForApi } from '@umeda/model-providers';
 import { mergeByokNativeConfigs } from '../model-access/byokProvider.js';
 import { readDisabledSkillPaths } from '../skillhub/activationPreferences';
 import { subscriptionAccountKind, subscriptionAccountState, isXaiSubscriptionProviderId } from './subscription-account-auth.js';
@@ -45,7 +45,7 @@ import {
   type AuthAdapter,
   type AuthState,
   type ModelDescriptor,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   AgentRuntimeConfig,
   AuthAdapterOptions,
@@ -54,14 +54,14 @@ import type {
   PiNativeModelSpec,
   PiNativeProviderSpec,
   PiNativeProvidersResult,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   PI_REASONING_EFFORTS,
   resolvePiModelRoute,
   runtimeCustomProviderId,
   storedCustomProviderId,
-} from '@cindy/model-providers';
-import { providerCatalogForPi, providerModelRecord, providerModelGenerationRecord } from '@cindy/model-providers';
+} from '@umeda/model-providers';
+import { providerCatalogForPi, providerModelRecord, providerModelGenerationRecord } from '@umeda/model-providers';
 import type {
   Catalog,
   ModelCost,
@@ -69,11 +69,11 @@ import type {
   PiModelApi,
   PiReasoningEffort,
   ProviderWireProtocol,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { getReadyBinaryPath } from '../agent-binaries/index.js';
 import { t } from '../i18n.js';
-import { spawnPiSubagentRunner } from '../cindy-brain/piSubagentRunnerHost.js';
+import { spawnPiSubagentRunner } from '../umeda-brain/piSubagentRunnerHost.js';
 import { getPiExtraSpawnConfig } from '../mcp-integrations/piEnvironment.js';
 import { listCustomProvidersWithSecureHeaders } from './custom-provider-header-secrets.js';
 import {
@@ -1248,7 +1248,7 @@ export function buildPiNativeProvidersFromConfigs(
           reasoningEfforts?: PiReasoningEffort[];
           api?: PiModelApi;
           piApi?: PiModelApi;
-          selectedInterface?: import('@cindy/model-providers').ModelInterfaceSnapshot;
+          selectedInterface?: import('@umeda/model-providers').ModelInterfaceSnapshot;
           route?: {
             baseUrl: string;
             wireProtocol: ProviderWireProtocol;

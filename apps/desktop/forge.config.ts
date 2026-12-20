@@ -18,7 +18,7 @@ import {
   brandAppId,
   brandBundleIdPrefix,
   resolveCindyRegion,
-} from '@cindy/maker-shared/brand-identity';
+} from '@umeda/maker-shared/brand-identity';
 import { preparePackagedNodePty } from './forge-node-pty';
 import { prunePackagedRuntime, prunePackagedMigrationSnapshots } from './forge-prune-runtime';
 import { copyRuntimeDependencyTrees as copyRuntimeTrees } from './forge-runtime-deps';
@@ -28,7 +28,7 @@ import {
   swiftTargetTriple,
   swiftTargetTriplesForForgeArch,
 } from './src/main/remote-desktop/swiftTarget';
-import { READ_SHEET_RUNTIME_PACKAGES } from '../../packages/lizi-mcps/src/cindy-docs/readSheetRuntimeDeps';
+import { READ_SHEET_RUNTIME_PACKAGES } from '../../packages/umeda-mcps/src/umeda-docs/readSheetRuntimeDeps';
 import { reviewPdfRuntimePackages } from './src/main/reviewer/reviewPdfRuntimeDeps';
 import {
   validateBundledWindowsUpdaterRuntime,
@@ -195,7 +195,7 @@ const NATIVE_RUNTIME_DEPS = [
   // app 带。bufferutil / utf-8-validate 是可选 native 加速依赖, 缺失自动 fallback
   // 纯 JS, 故不强带。
   'ws',
-  // playwright-core (@cindy/browser-control-runtime 的运行时依赖): vendored 浏览器
+  // playwright-core (@umeda/browser-control-runtime 的运行时依赖): vendored 浏览器
   // runtime 通过 `require('playwright-core')` 加载它来驱动 act / snapshot / 截图 /
   // 交互等 Playwright 路径。vite externalize 后, packaged app 的 node_modules 只含
   // 本表的包 —— 不带它则打包版任何 Playwright 路径 `Cannot find module 'playwright-core'`
@@ -214,7 +214,7 @@ const NATIVE_RUNTIME_DEPS = [
   // 会 Cannot find module 直接炸 (better-sqlite3 不踩是因为它用 bindings 而非 node-addon-api)。
   // header-only, rebuild 后即无用但体积极小, 随包带无妨。
   'node-addon-api',
-  // undici (同 @cindy/browser-control-runtime 运行时依赖): vendored runtime 的
+  // undici (同 @umeda/browser-control-runtime 运行时依赖): vendored runtime 的
   // CDP 网络层 (_generated/leaf/src/infra/net/undici-runtime.ts) 通过
   // `createRequire(...).require('undici')` 懒加载它建 pinned dispatcher —— 任何
   // CDP 路径 (navigate/snapshot/act 等托管 Chrome 起来后) 都会用到。和
@@ -821,7 +821,7 @@ function extraResourcesForTarget(targetPlatform: string): string[] {
   const base = [
     'resources/icon.png',
     'resources/cindy-source.json',
-    'resources/cindy-version-protocol.json',
+    'resources/umeda-version-protocol.json',
     // Input bytes for upgrading retired preset avatars to ordinary managed images.
     'resources/legacy-teammate-avatars',
     // Bundled preset artwork main draws outside the renderer (Agent Island companion avatars).
@@ -1185,8 +1185,8 @@ function buildRemoteDesktopInput(platform: ForgePlatform, arch: ForgeArch): void
           throw new Error('Remote credentials output unavailable');
         outputs.push(path.join(location.stdout.trim(), 'cindy-macos-remote-credentials'));
         fs.cpSync(
-          path.join(location.stdout.trim(), 'CindyRemoteCredentials_CindyRemoteCredentials.bundle'),
-          path.join(destDir, 'CindyRemoteCredentials_CindyRemoteCredentials.bundle'),
+          path.join(location.stdout.trim(), 'UmedaRemoteCredentials_UmedaRemoteCredentials.bundle'),
+          path.join(destDir, 'UmedaRemoteCredentials_UmedaRemoteCredentials.bundle'),
           { recursive: true },
         );
       }
@@ -2183,7 +2183,7 @@ const config: ForgeConfig = {
           target: 'preload',
         },
         {
-          entry: 'src/main/cindy-brain/libraryDbWorker.ts',
+          entry: 'src/main/umeda-brain/libraryDbWorker.ts',
           config: 'vite.library-db-worker.config.ts',
           // 插件 Library SQLite 隔离在 per-plugin worker：恶意慢查询只饿死
           // 自己的线程，宿主可 terminate（WAL 保证不损坏库）。
@@ -2272,28 +2272,28 @@ const config: ForgeConfig = {
           target: 'preload',
         },
         {
-          entry: 'src/main/cindy-brain/piSubagentRunnerProcess.ts',
+          entry: 'src/main/umeda-brain/piSubagentRunnerProcess.ts',
           config: 'vite.preload.config.ts',
           // 正式包关闭 RunAsNode；Pi Subagent 后台管理程序通过固定的
           // utility-process 入口执行，开发版和正式包保持同一进程边界。
           target: 'preload',
         },
         {
-          entry: 'src/main/cindy-brain/nodeRuntimeWorkerProcess.ts',
+          entry: 'src/main/umeda-brain/nodeRuntimeWorkerProcess.ts',
           config: 'vite.preload.config.ts',
           // 正式包关闭 RunAsNode fuse；随包插件改由 Electron utilityProcess
           // 承载。独立 CJS entry 与 main bundle 同目录，dev / packaged 同路径。
           target: 'preload',
         },
         {
-          entry: 'src/main/cindy-brain/forgeScaffoldWorkerProcess.ts',
+          entry: 'src/main/umeda-brain/forgeScaffoldWorkerProcess.ts',
           config: 'vite.preload.config.ts',
           // Stable-parent scaffold publish/cleanup runs in a utility process;
           // the worker's cwd is the validated parent directory capability.
           target: 'preload',
         },
         {
-          entry: 'src/main/cindy-brain/ghostSnapshotWorkerProcess.ts',
+          entry: 'src/main/umeda-brain/ghostSnapshotWorkerProcess.ts',
           config: 'vite.preload.config.ts',
           // Approval snapshot mutation is cwd-relative inside a stable-parent worker.
           target: 'preload',

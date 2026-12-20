@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Simulation } from 'd3-force';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { Card } from '../cards/model';
 import { isWhiteboard } from '../cards/model';
 import type { CardRepository } from '../cards/repository';

@@ -1,5 +1,5 @@
-import type { GithubClient } from '@cindy/github-client';
-import type { PrChecksSummary } from '@cindy/maker-shared';
+import type { GithubClient } from '@umeda/github-client';
+import type { PrChecksSummary } from '@umeda/maker-shared';
 import type { PrStatusQuery } from './prStatusService';
 
 interface StateCount {

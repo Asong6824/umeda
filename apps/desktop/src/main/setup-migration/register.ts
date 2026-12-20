@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { hostname as osHostname } from 'node:os';
 
 import { BrowserWindow, ipcMain } from 'electron';
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 import {
   SETUP_SNAPSHOT_CHANNEL,
   SETUP_TRANSFER_BUILTIN_KEY_IDS,
@@ -17,8 +17,8 @@ import {
   type SetupSnapshotRequest,
   type SetupSnapshotSkill,
   type SetupTransferSecretsRequest,
-} from '@cindy/device-link';
-import { isByokProviderId, isOrganizationManagedProvider } from '@cindy/model-providers';
+} from '@umeda/device-link';
+import { isByokProviderId, isOrganizationManagedProvider } from '@umeda/model-providers';
 
 import { ghostInstallApprovalToken, type InstalledGhost } from '../../shared/ghost.js';
 import { evaluateGhostInstallConsent } from '../../shared/ghostInstallConsent.js';
@@ -45,7 +45,7 @@ import {
   hasGhostUserSecretsForSetup,
   setGhostEnabledForUser,
   storeGhostUserSecretsForSetup,
-} from '../cindy-brain/index.js';
+} from '../umeda-brain/index.js';
 import { remoteBackgroundInvoke } from '../device-link/index.js';
 import { setSetupSnapshotRemoteHandler, setSetupTransferRemoteHandler } from '../device-link/dispatch.js';
 import { defaultDeps as deviceDirectoryDeps, handleListDevices } from '../device-link/ipc.js';

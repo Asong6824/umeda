@@ -16,7 +16,7 @@ import {
   connectedProvidersForAgent,
   visibleModelUnion,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 beforeEach(() => {
   providerCache.evictAllDeviceProviders();
@@ -285,7 +285,7 @@ it('expires only the affected agent kind and keeps healthy in-flight kinds', asy
 // real renderer cache publisher. Previously a returned stale display survived its denial.
 it('clears a displayed fallback immediately on Main late denial, even while its fresh read is offline, without clearing a neighbour', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] });
-  let phase = 'fresh', deny!: (value: import('@cindy/device-link').InvokeResultPayload) => void;
+  let phase = 'fresh', deny!: (value: import('@umeda/device-link').InvokeResultPayload) => void;
   const invoke = async (target: string, channel: string, args: unknown[]) => {
     if (channel !== 'maker:provider:list') return { availableModels: [], hasFastMode: false, effortLevels: [], permissionModes: [] };
     const reply = await invokeProviderMetadataContinuity(target, channel, args, async () => {

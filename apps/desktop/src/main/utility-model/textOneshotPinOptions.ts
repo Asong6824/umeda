@@ -1,4 +1,4 @@
-import { isOpenAiSubscriptionProvider } from '@cindy/model-providers';
+import { isOpenAiSubscriptionProvider } from '@umeda/model-providers';
 /**
  * textOneshotPinOptions.ts — 快问快答(text.oneshot)可选目录模型清单与路由解析。
  *
@@ -25,7 +25,7 @@ import {
   type CatalogModel,
   type ModelDisableOverrides,
   type Provider,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { applyProviderOrder } from '../../shared/providerOrder.js';
 import { resolveDirectTextRoute, usesDirectTextRoute } from './directTextRoute.js';

@@ -145,9 +145,9 @@ import { isBuiltinRefreshableProviderId } from '../../../shared/providerModelRef
 import { SettingsPageHeader } from '@/components/ui/settings-rows';
 import { providerGroupDeviceCount } from '../../../shared/providerGroup';
 import { applyProviderOrder } from '../../../shared/providerOrder';
-import type { AgentKind, CustomProviderConfig, ProviderView } from '@cindy/model-providers';
+import type { AgentKind, CustomProviderConfig, ProviderView } from '@umeda/model-providers';
 import { isLocalCliProviderId } from '../../../shared/localCliProvider';
-import { isCustomRoutedProvider, isOrganizationManagedProvider, storedCustomProviderId } from '@cindy/model-providers';
+import { isCustomRoutedProvider, isOrganizationManagedProvider, storedCustomProviderId } from '@umeda/model-providers';
 
 // ---------------------------------------------------------------------------
 // 工具

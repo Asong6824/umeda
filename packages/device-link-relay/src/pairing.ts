@@ -17,8 +17,8 @@ import {
   hashSecret,
   safeEqualHex,
 } from './credentials';
-import { nodeRelayAuthCrypto } from '@cindy/device-link/node-relay-crypto';
-import { isRelayPublicKey, verifyRelayDeviceCert, type RelayDeviceCert } from '@cindy/device-link/relay-auth';
+import { nodeRelayAuthCrypto } from '@umeda/device-link/node-relay-crypto';
+import { isRelayPublicKey, verifyRelayDeviceCert, type RelayDeviceCert } from '@umeda/device-link/relay-auth';
 import { RelayError } from './errors';
 import { DEVICE_ID_PATTERN, normalizeName, type RelayStorePort, type StoredDevice } from './stateModel';
 

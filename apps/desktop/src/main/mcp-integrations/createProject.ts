@@ -10,7 +10,7 @@ import { normalizeRecentWorkdirPath, upsertRecentWorkdir } from '../localDb/ipc/
 import { restoreLocalProjectVisibility } from '../sidebarSettingsStore.js';
 import { isIpcError } from '../../shared/ipc-errors.js';
 import { createLogger } from '../logger.js';
-import type { ControlResult } from '@cindy/mcps';
+import type { ControlResult } from '@umeda/mcps';
 import type { DbClient } from '../localDb/client/DbClient.js';
 import type { DataOwnerPushStamp } from '../../shared/dataOwnerPush.js';
 import { throwIpcError } from '../utils/ipcValidate.js';

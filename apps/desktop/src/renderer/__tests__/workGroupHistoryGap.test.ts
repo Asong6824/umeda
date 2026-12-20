@@ -27,7 +27,7 @@ import {
 } from '../components/chat/MessageStream';
 import { HISTORY_GAP_SPLIT_MS } from '../lib/historyGap';
 import type { ChatMessage } from '@/lib/makerChatStore';
-import type { GhostCardSnapshot, GhostCardEntry } from '@/cindy-brain/ghostCardStore';
+import type { GhostCardSnapshot, GhostCardEntry } from '@/umeda-brain/ghostCardStore';
 
 // ── 工厂(带 createdAt:本组回归全靠时间戳) ──────────────────────────────────
 

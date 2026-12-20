@@ -23,7 +23,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 
 export type RemoteSessionActivityPhase = 'running' | 'needs-interaction' | 'completed' | 'error';
 
-/** 镜像 @cindy/device-link 的 SessionActivityPayload(renderer 不直接依赖该包)。 */
+/** 镜像 @umeda/device-link 的 SessionActivityPayload(renderer 不直接依赖该包)。 */
 export interface RemoteSessionActivity {
   completionToken?: string;
   sessionId: string;

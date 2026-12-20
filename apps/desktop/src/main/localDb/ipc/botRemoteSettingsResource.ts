@@ -1,7 +1,7 @@
-import { serializeModelRoutes } from '@cindy/maker-shared/model-route';
+import { serializeModelRoutes } from '@umeda/maker-shared/model-route';
 import { normalizeBotModelChain, readBotTaskModelOverride, type BotModelRoute } from '../../../shared/botModelChain.js';
 import { createHash, randomUUID } from 'node:crypto';
-import type { RemoteActionDescriptor, RemoteActionInvokeRequest, RemoteActionInvokeResponse, RemoteLocalizedText, RemoteResource } from '@cindy/device-link';
+import type { RemoteActionDescriptor, RemoteActionInvokeRequest, RemoteActionInvokeResponse, RemoteLocalizedText, RemoteResource } from '@umeda/device-link';
 import type { getBotRemoteSettingsSource } from './bots.js';
 import { botRemoteResourceFromSource } from './botRemoteResourceProjection.js';
 import { RemoteResourceRegistryError, type RemoteResourceHostContext } from '../../device-link/remoteResourceRegistry.js';

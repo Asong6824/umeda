@@ -38,8 +38,8 @@ import {
   type ProviderView,
   type RoutingDescriptor,
   isCustomRoutedProvider,
-} from '@cindy/model-providers';
-import type { RoutingDecision } from '@cindy/anthropic-compat-proxy';
+} from '@umeda/model-providers';
+import type { RoutingDecision } from '@umeda/anthropic-compat-proxy';
 
 import { getActiveCatalog, isXdCodexAnthropicBridgeModel } from './active-catalog.js';
 import { getAppCapabilities } from '../appCapabilities.js';

@@ -10,7 +10,7 @@ import {
   PINNED_AGENT_FAILED_CODE,
   SSH_AGENT_UNAVAILABLE_CODE,
   SSH_CONFIG_AUTH_UNSUPPORTED_CODE,
-} from '@cindy/maker-remote-ssh';
+} from '@umeda/maker-remote-ssh';
 
 export type ConnectFailureClass =
   | 'SSH_HOST_KEY_MISMATCH'

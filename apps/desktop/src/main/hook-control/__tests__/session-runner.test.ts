@@ -20,10 +20,10 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs/promises';
-import * as taskImages from '../../cindy-media/taskImageDelivery';
-import { rewriteTaskImageReferences } from '../../cindy-media/taskImageMarkdown';
-import type { AgentEvent, Effort, PermissionMode, PermissionModeState } from '@cindy/maker-core';
-import type { CatalogModel, ProviderView } from '@cindy/model-providers';
+import * as taskImages from '../../umeda-media/taskImageDelivery';
+import { rewriteTaskImageReferences } from '../../umeda-media/taskImageMarkdown';
+import type { AgentEvent, Effort, PermissionMode, PermissionModeState } from '@umeda/maker-core';
+import type { CatalogModel, ProviderView } from '@umeda/model-providers';
 import { IM_DEFAULT_SETTINGS } from '../../../shared/imDefaultSettings';
 
 const h = vi.hoisted(() => {
@@ -135,8 +135,8 @@ vi.mock('electron', () => ({
 // 区分"正在自动重试"与"真失败", 过载文案也直接复用 maker-core 的判定 —— 在这里
 // 复制一份桩会让两侧漂移时测试仍然全绿(旧桩把所有 error 都当终止, 恰好会掩盖
 // 非终止 error 的处理)。maker-core 零 Electron 依赖, 可直接加载。
-vi.mock('@cindy/maker-core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cindy/maker-core')>();
+vi.mock('@umeda/maker-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@umeda/maker-core')>();
   return {
     Session: actual.Session,
     hasSessionPermissionUpdates: actual.hasSessionPermissionUpdates,
@@ -257,11 +257,11 @@ const cindyMock = vi.hoisted(() => ({
     hash: 'a'.repeat(64),
   })),
 }));
-vi.mock('../../cindy-media/ingest.js', () => ({
+vi.mock('../../umeda-media/ingest.js', () => ({
   ingestMedia: cindyMock.ingestMedia,
   supportedMime: cindyMock.supportedMime,
 }));
-vi.mock('../../cindy-media/blobStore.js', () => ({ resolveSafe: cindyMock.resolveSafe }));
+vi.mock('../../umeda-media/blobStore.js', () => ({ resolveSafe: cindyMock.resolveSafe }));
 vi.mock('../../worktree/index.js', () => ({
   worktreeStore: { get: () => undefined },
   WorktreeManager: { removeWorktreeForSession: vi.fn(async () => undefined) },
@@ -426,7 +426,7 @@ vi.mock('../../im/shared/sessionProviderLabel.js', () => ({
 }));
 
 import { createMakerHookSessionRunner, extractToolResultMediaUrls } from '../session-runner.js';
-import { MAIN_OWNED_SEND_CONTEXT, Session, type AgentSessionHandle, type Capabilities } from '@cindy/maker-core';
+import { MAIN_OWNED_SEND_CONTEXT, Session, type AgentSessionHandle, type Capabilities } from '@umeda/maker-core';
 import { observeHookTurn } from '../turnObserver.js';
 import { buildHookPromptNote, SLACK_HOOK_PROMPT_NOTE } from '../outbound.js';
 import { getResolvedMainLocale } from '../../i18n.js';

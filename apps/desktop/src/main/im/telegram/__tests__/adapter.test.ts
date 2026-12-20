@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { IMMessageEvent } from '@cindy/im';
+import type { IMMessageEvent } from '@umeda/im';
 
 import { buildTelegramAdapter, TELEGRAM_TOOLS_HINT } from '../adapter';
 import { ui } from '../uiText';

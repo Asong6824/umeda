@@ -5,15 +5,15 @@ import {
   PreviewFooter,
 } from "./PreviewChrome";
 import { RemoteAttachmentPreview } from "./RemoteAttachmentPreview";
-import { segmentTeammateWork, summarizeTeammateWork, teammateWorkSummaryText } from '@cindy/maker-shared/work-activity-projection';
+import { segmentTeammateWork, summarizeTeammateWork, teammateWorkSummaryText } from '@umeda/maker-shared/work-activity-projection';
 import { TeammateProcess, TeammateWorkSegment, useTeammateElapsedTitle } from './TeammateProcess';
 import { ProcessDisclosureViewport, useProcessDisclosureViewport } from './useProcessDisclosureViewport';
 import { VideoSitePreview } from './VideoSitePreview';
 import { InlineVideoPlayer } from './InlineVideoPlayer';
-import { youtubeVideo } from '@cindy/maker-shared/rich-answer';
-import { richVisualStyle, splitRichAnswer, richAnswerText, richMediaSource, richMarkdown, richString, type RichNode } from '@cindy/maker-shared/rich-answer';
+import { youtubeVideo } from '@umeda/maker-shared/rich-answer';
+import { richVisualStyle, splitRichAnswer, richAnswerText, richMediaSource, richMarkdown, richString, type RichNode } from '@umeda/maker-shared/rich-answer';
 import { RichAnswer } from './RichAnswer';
-import { readFailedImageDelivery, readToolProcessMedia, readToolProcessText } from '@cindy/maker-shared/tool-process-media';
+import { readFailedImageDelivery, readToolProcessMedia, readToolProcessText } from '@umeda/maker-shared/tool-process-media';
 import { PluginCardActions } from '@/plugins/PluginCardActions';
 import { McpAppCard } from './McpAppCard';
 import { RichContentContext } from './richContentContext';
@@ -22,7 +22,7 @@ import { MessageListItemViewableContext, MessageListVisibility, MessageListVisib
 import { MessageContentLongPressContext } from './messageContentLongPress';
 import { CompanionLearningFooter } from './CompanionLearningFooter';
 import { CompanionTaskResultCard } from './CompanionTaskResultCard';
-import { botTaskResultKey, readBotTaskResults } from '@cindy/maker-shared/botCollaboration';
+import { botTaskResultKey, readBotTaskResults } from '@umeda/maker-shared/botCollaboration';
 import type { ErrorDiagnosisSource } from './errorDiagnosisPrompt';
 import { AgentErrorDetails } from './AgentErrorDetails';
 import { ErrorNotice } from '@/components/ErrorNotice';
@@ -33,7 +33,7 @@ import { compactMessageBubble, messageBubbleBase, userMessageBubble } from './me
 import { MarkdownCodeCopyButton } from './MarkdownCodeCopyButton';
 import { BotGroupQuote } from './BotGroupQuote';
 import { companionReplyQuoteDisplay, companionReplyQuoteFor } from './companionReplyQuote';
-import type { ChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
+import type { ChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 import { useMessageHistoryActive, useMessageHistoryPositioning } from './messageHistoryActivity';
 import { usePaneViewport } from '@/platform/AdaptiveWindowContext';
 import { messageReadingPosition } from './messageReadingPosition';
@@ -43,9 +43,9 @@ import { useAuth } from '@/auth/AuthContext';
 import { downloadRemoteMediaShareTemp } from './remoteMediaDiskCacheExpo';
 import { usePluginResultCard } from './usePluginResultCard';
 import { MessageListRevealContext } from './messageListReveal';
-import { extractPayloadToolResultMedia, managedToolMediaKind } from '@cindy/maker-shared/payload-summary';
+import { extractPayloadToolResultMedia, managedToolMediaKind } from '@umeda/maker-shared/payload-summary';
 import { AuthorizationMessageCard } from './AuthorizationMessageCard';
-import { collectBotMessageTimeGroups, formatBotMessageGroupTime, type BotTimelineMessage } from '@cindy/maker-shared/botTimeline';
+import { collectBotMessageTimeGroups, formatBotMessageGroupTime, type BotTimelineMessage } from '@umeda/maker-shared/botTimeline';
 import { CompanionMessageCard } from '@/session/CompanionMessageCard';
 import { CompanionEntering } from '@/session/CompanionEntering';
 import { LOCAL_SEND_FRESH_MS, localSendStartedAt } from '@/session/localSendMotion';
@@ -128,8 +128,8 @@ import {
   joinChatQuoteTextSegments,
   parseChatQuoteSegments,
   type ChatQuote,
-} from '@cindy/maker-shared/chat-quotes';
-import { formatCompactTokens } from '@cindy/maker-shared/usage-format';
+} from '@umeda/maker-shared/chat-quotes';
+import { formatCompactTokens } from '@umeda/maker-shared/usage-format';
 import { QuoteCapsule } from '@/session/QuoteCapsule';
 import { MessageListActionButton } from './MessageListActionButton';
 import { MessageScrollToBottomButton, SCROLL_TO_BOTTOM_FAB_SIZE } from './MessageScrollToBottomButton';
@@ -142,7 +142,7 @@ import {
 } from '@/platform/chrome';
 import { MessageActionSheet } from '@/session/MessageActionSheet';
 import { MessageUsageCost } from '@/session/MessageUsageCost';
-import { splitUsageCost } from '@cindy/maker-shared/usage-cost-details';
+import { splitUsageCost } from '@umeda/maker-shared/usage-cost-details';
 import { buildMobileMessageMenu, type MobileMessageMenuActionId } from '@/session/messageActionMenu';
 import { isShareableMessage } from '@/session/shareSelectionStore';
 import {
@@ -282,7 +282,7 @@ import {
   shouldShowSourceDevice,
   type MessageSourceDevice,
   type MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 import {
   automationOriginLabel,
   imSourceHeaderTitle,
@@ -326,13 +326,13 @@ import {
   type PendingSendBubbleActions,
 } from '@/session/PendingSendBubble';
 import { buildMobileMessageListExtraData } from '@/session/pendingSendItems';
-import { dedupeToolMediaByUrl } from '@cindy/maker-shared/message-render';
-import { tokenizeThinkingText } from '@cindy/maker-shared/thinking-text';
+import { dedupeToolMediaByUrl } from '@umeda/maker-shared/message-render';
+import { tokenizeThinkingText } from '@umeda/maker-shared/thinking-text';
 import {
   buildAgentTaskCardModel,
   type AgentTaskCardModel,
   type AgentTaskStatus,
-} from '@cindy/maker-shared/agent-task';
+} from '@umeda/maker-shared/agent-task';
 import {
   buildMessageActionBarPresentation,
   formatToolRowText,
@@ -430,7 +430,7 @@ import {
   recordMobileMarkdownParse,
   recordMobileMessageRenderItem,
 } from '@/session/mobileMarkdownRenderMetrics';
-import { latexToUnicodeApproximation } from '@cindy/maker-shared/math-markdown';
+import { latexToUnicodeApproximation } from '@umeda/maker-shared/math-markdown';
 import type { RemoteTextFilePreviewResult } from '@/device-link/mobileMakerTransport';
 import { fontWeight, lineHeight, radius, spacing, typeScale } from '@/theme/tokens';
 import { iconSize, iconStroke, monoFont, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
@@ -442,7 +442,7 @@ import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import { mobileToolRowWording } from '@/i18n/toolWording';
 import { useStableValue } from '@/utils/useStableValue';
 import { mapContentEqual, sameArrayIdentity } from '@/utils/valueEquality';
-import type { HistoryWorkLine } from '@cindy/maker-shared/message-window';
+import type { HistoryWorkLine } from '@umeda/maker-shared/message-window';
 
 const MESSAGE_CONTROL_HIT_SLOP = { bottom: 10, left: 10, right: 10, top: 10 };
 const MESSAGE_CONTROL_TOUCH_SIZE = 44;

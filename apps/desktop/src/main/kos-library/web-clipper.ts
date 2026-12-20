@@ -2,7 +2,7 @@ import { lstat, mkdir, unlink } from 'node:fs/promises';
 import { createConnection, createServer, type Socket } from 'node:net';
 import { CLIP_LIMIT, CLIP_PROTOCOL } from '../../../extensions/umeda-web-clipper/protocol.mjs';
 import { withCrossProcessLock } from '../device-link/crossProcessLock';
-import type { LibraryService } from '@cindy/kos-workbench/library/service';
+import type { LibraryService } from '@umeda/kos-workbench/library/service';
 
 const errors = new Map([
   ['INVALID_WEB_CLIP', 'INVALID_CLIP'], ['WEB_CLIP_TOO_LARGE', 'INVALID_CLIP'],

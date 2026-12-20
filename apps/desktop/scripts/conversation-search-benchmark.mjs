@@ -45,7 +45,7 @@ async function loadSearch(version) {
       setup(bundler) {
         // External runtime packages resolve from this checkout, not the temp dir.
         bundler.onResolve({ filter: /^[^./]/ }, ({ path: specifier }) => {
-          if (specifier.startsWith('@cindy/')) return;
+          if (specifier.startsWith('@umeda/')) return;
           return { path: specifier.startsWith('node:') ? specifier : require.resolve(specifier), external: true };
         });
         bundler.onLoad({ filter: /[\\/]main[\\/]logger\.ts$/ }, () => ({

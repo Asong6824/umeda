@@ -15,7 +15,7 @@ import {
   parseRemoteAgentPollResult,
   type RemoteAgentErrorInfo,
   type RemoteAgentPollResult,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 /** 经设备互联调用对方；失败时抛出带 `code` 的错误(与 remoteBackgroundInvoke 一致)。 */
 export type RemoteAgentInvoke = (args: unknown[]) => Promise<unknown>;

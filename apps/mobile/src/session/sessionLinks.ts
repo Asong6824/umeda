@@ -1,5 +1,5 @@
-import { isSharedTaskPeer } from '@cindy/device-link';
-import { BRAND_IDENTITY, allDeepLinkSchemes } from '@cindy/maker-shared/brand-identity';
+import { isSharedTaskPeer } from '@umeda/device-link';
+import { BRAND_IDENTITY, allDeepLinkSchemes } from '@umeda/maker-shared/brand-identity';
 import type { RemoteSession } from '@/session/types';
 import { UMEDA_STANDALONE } from '@/config/standalone';
 

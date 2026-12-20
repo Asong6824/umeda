@@ -1,9 +1,9 @@
-import type { AgentEvent } from '@cindy/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
 import {
   GATEWAY_PROXY_TOKEN_INVALID_REASON,
   isCindyGatewayProviderId,
   isGatewayProxyTokenInvalidError,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 
 import { isTerminalTurnErrorEvent } from './sessionTurnActivityTracker.js';
 

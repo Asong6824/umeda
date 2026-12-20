@@ -1,7 +1,7 @@
 import { useContext, useRef, useState, useSyncExternalStore } from 'react';
 import { Puzzle } from 'lucide-react';
-import { MAIN_VIEW_ICONS } from '@/cindy-brain/mainViewIcons';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { MAIN_VIEW_ICONS } from '@/umeda-brain/mainViewIcons';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { installedGhostStoragePart } from '../../../../shared/pluginIdentity';
 import { useBotProfiles } from '@/features/bots/botStore';
 import { findBotProfileForSession } from '@/features/bots/botSessionOwners';

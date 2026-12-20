@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PLUGIN_COLLECTION, type DeviceView } from '@cindy/device-link';
+import { PLUGIN_COLLECTION, type DeviceView } from '@umeda/device-link';
 import { getRemoteResource, listRemoteCollection, normalizeRemoteCollectionItems } from '@/device-link/remoteResources';
 import { invokePlugin } from '@/plugins/pluginClient';
-import { projectHistoryView } from '@cindy/maker-shared/message-window';
+import { projectHistoryView } from '@umeda/maker-shared/message-window';
 import type { RemoteMessage } from '@/session/types';
-import { UI_MOCK_PROJECTS } from '@cindy/maker-shared/ui-mock';
+import { UI_MOCK_PROJECTS } from '@umeda/maker-shared/ui-mock';
 import { markdownPreviewFixture } from '@/debug/markdownPreviewFixture';
 import type { FileBrowserReadFileResult, FileBrowserListAllFilesResult } from '@/device-link/mobileMakerTransport';
 
@@ -288,7 +288,7 @@ it('persists a renamed fixture in later directory reads', async () => {
 });
 it('returns task preferences through the same action result envelope as the real Host', async () => {
   const { pluginVisualFixture } = await import('@/debug/pluginVisualFixture');
-  const { REMOTE_RESOURCE_INVOKE_CHANNEL } = await import('@cindy/device-link');
+  const { REMOTE_RESOURCE_INVOKE_CHANNEL } = await import('@umeda/device-link');
   expect(pluginVisualFixture(REMOTE_RESOURCE_INVOKE_CHANNEL, [{
     resourceRef: { collectionId: 'plugins', id: '8' }, actionId: 'task-settings:get',
   }])).toMatchObject({ effects: [], result: { revision: 'demo-prefs', config: {}, permissionModes: ['ask', 'auto'] } });
@@ -312,7 +312,7 @@ it('allows preview deep links only for explicit development visual mock fixtures
 // Unit: exercise the actual roster/get/normalization path, including usable rich message data.
 it('opens the group advertised in the ordinary mock sidebar', async () => {
   const mock = await import('@/debug/visualMock');
-  const { BOT_GROUP_REMOTE_COLLECTION_ID } = await import('@cindy/maker-shared/botGroupChat');
+  const { BOT_GROUP_REMOTE_COLLECTION_ID } = await import('@umeda/maker-shared/botGroupChat');
   const { botGroupChatDataFromResource, BOT_GROUP_CLIENT_PRIMITIVES } = await import('@/session/botGroupRemote');
   const link = mock.createVisualMockDeviceLinkContext();
   const host = { deviceId: mock.VISUAL_MOCK_DEVICE_ID, deviceName: mock.VISUAL_MOCK_DEVICE_NAME };

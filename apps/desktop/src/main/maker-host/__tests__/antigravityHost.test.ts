@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_ANTIGRAVITY_MODELS } from '@cindy/maker-core';
+import { DEFAULT_ANTIGRAVITY_MODELS } from '@umeda/maker-core';
 import { getActiveCatalog, setAntigravityModels } from '../active-catalog.js';
 import {
   createDesktopAntigravityAuthAdapter,

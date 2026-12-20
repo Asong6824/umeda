@@ -33,7 +33,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { constants as fsConstants, promises as fs } from 'node:fs';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { piSupportedEfforts } from '@cindy/model-providers/pi-thinking-levels';
+import { piSupportedEfforts } from '@umeda/model-providers/pi-thinking-levels';
 import { readPiGlobalContext } from './global-context.js';
 import { scanPiSessionJsonl } from './session-jsonl-scan.js';
 
@@ -107,7 +107,7 @@ import {
   CINDY_PI_TEXT_ONLY_CLOSED_PREFIX,
   CINDY_PI_REQUEST_DIAGNOSTICS_PREFIX,
   projectPiRequestDiagnostics,
-  CINDY_BRIDGE_EXTENSION_SOURCE } from './cindy-bridge-source.js';
+  CINDY_BRIDGE_EXTENSION_SOURCE } from './umeda-bridge-source.js';
 import { nativeProviderAdapterAliases } from './native-provider-adapter-source.js';
 import { parsePiNativeRuntimeSettings, resolvePiNativeReserve, type PiNativeRuntimeSettings } from './native-runtime-settings.js';
 import {
@@ -115,11 +115,11 @@ import {
   CINDY_SUBAGENT_EXTENSION_FILENAME,
   CINDY_SUBAGENT_EXTENSION_SOURCE,
   CINDY_SUBAGENT_RUNNER_CONTROL_TITLE,
-} from './cindy-subagent-source.js';
+} from './umeda-subagent-source.js';
 import {
   CINDY_SUBAGENT_RUNNER_FILENAME,
   CINDY_SUBAGENT_RUNNER_SOURCE,
-} from './cindy-subagent-runner-source.js';
+} from './umeda-subagent-runner-source.js';
 import {
   normalizePiToolForAutoReview,
 } from './auto-review-policy.js';
@@ -5717,7 +5717,7 @@ export class PiAgent extends BaseAgent {
         ...(allowPiPackageManagement ? { [PI_PACKAGE_MANAGEMENT_ENV]: piPackageManagementToken } : {}),
         // 轮 40-w4-t12 HIGH-1:review-only 启动标记 —— 独立于权限文件(文件损坏/
         // 缺失时 bridge 仍保留 reviewOnly 语义, 不降级成普通 ask;见
-        // cindy-bridge-source currentPermissionState fail-closed)。
+        // umeda-bridge-source currentPermissionState fail-closed)。
         ...(reviewMode ? { CINDY_PI_REVIEW_ONLY: '1' } : {}),
         // 子代理能力与其全部控制面 env 一起注入。当前只支持本地 PI；远端会话不加载
         // 扩展，也不能看见一组指向 Desktop 本机文件的半残能力。

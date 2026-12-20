@@ -23,7 +23,7 @@ import {
   type CatalogModel,
   type ProviderView,
   type UnifiedModelEntry,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import type { AgentKind } from '@/hooks/useAgentCapabilities';
 import { cn } from '@/lib/utils';

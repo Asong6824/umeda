@@ -7,9 +7,9 @@ import {
   getActiveAppSession,
   isAppSessionBoundaryPending,
 } from '../appSessionState.js';
-import type { AgentDeps } from '@cindy/maker-core';
+import type { AgentDeps } from '@umeda/maker-core';
 import { builtInSkillDescriptorsAsync, sharedBuiltInSkillsRoot } from './built-in-skills.js';
-import { getGhostManager, listAvailableGhostsAsync } from '../cindy-brain/index.js';
+import { getGhostManager, listAvailableGhostsAsync } from '../umeda-brain/index.js';
 import { withSharedGlobalSkillProjectionMutation } from '../authBoundaryQuarantine.js';
 import { prepareCodexGlobalSkillsLinks } from './codex-global-skills.js';
 import { installedGhostStoragePart } from '../../shared/pluginIdentity.js';

@@ -265,7 +265,7 @@ describe("review read scope", () => {
     );
     await fs.mkdir(path.dirname(source), { recursive: true });
     await fs.mkdir(path.dirname(mirror), { recursive: true });
-    await fs.writeFile(manifest, '{"name":"@cindy/maker-core"}');
+    await fs.writeFile(manifest, '{"name":"@umeda/maker-core"}');
     await fs.writeFile(source, "export const value = 1;");
     await fs.link(source, mirror);
 
@@ -278,7 +278,7 @@ describe("review read scope", () => {
     );
 
     const outsideManifest = path.join(root, "outside-package.json");
-    await fs.writeFile(outsideManifest, '{"name":"@cindy/maker-core"}');
+    await fs.writeFile(outsideManifest, '{"name":"@umeda/maker-core"}');
     await fs.unlink(manifest);
     await fs.symlink(outsideManifest, manifest);
     expect(await resolveReviewReadPath(source, workspace, grants)).toBeNull();

@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PluginAuthorizationRequest } from '@cindy/device-link';
+import type { PluginAuthorizationRequest } from '@umeda/device-link';
 import { openPluginAuthorizationCard } from '../deviceCard.js';
-import { GhostSetupInteractionBridge } from '../../cindy-brain/ghostSetupInteractionBridge.js';
+import { GhostSetupInteractionBridge } from '../../umeda-brain/ghostSetupInteractionBridge.js';
 import { OauthTransactions } from '../transactions.js';
 import { assistPluginOauth } from '../controller.js';
 import { openAuthorizationOffer } from '../authorizationAdapters.js';

@@ -1,13 +1,13 @@
-import { createAutoReviewIntentProjection, type AutoReviewHistoryMessage } from '@cindy/maker-shared/auto-review-intent';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT, MAIN_OWNED_SEND_CONTEXT } from '@cindy/maker-core';
-import type { AutoReviewUserIntent, SendOptions, UserMessage } from '@cindy/maker-core';
-import { joinChatQuoteTextSegments, parseChatQuoteSegments } from '@cindy/maker-shared/chat-quotes';
-import { projectPersistedAgentFacingUserText, readAgentInputReferences } from '@cindy/maker-shared/agent-input-projection';
+import { createAutoReviewIntentProjection, type AutoReviewHistoryMessage } from '@umeda/maker-shared/auto-review-intent';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT, MAIN_OWNED_SEND_CONTEXT } from '@umeda/maker-core';
+import type { AutoReviewUserIntent, SendOptions, UserMessage } from '@umeda/maker-core';
+import { joinChatQuoteTextSegments, parseChatQuoteSegments } from '@umeda/maker-shared/chat-quotes';
+import { projectPersistedAgentFacingUserText, readAgentInputReferences } from '@umeda/maker-shared/agent-input-projection';
 
 /** Main-only projection of a protected delegated receipt; never accepted from wire input. */
 export { AUTO_REVIEW_DELEGATED_CONTINUATION };
 
-export type { AutoReviewHistoryMessage } from '@cindy/maker-shared/auto-review-intent';
+export type { AutoReviewHistoryMessage } from '@umeda/maker-shared/auto-review-intent';
 const intentProjection = createAutoReviewIntentProjection();
 /** Both queued and direct steers may reach a freshly reattached harness. */
 export async function restoreAutoReviewSteerIntent(

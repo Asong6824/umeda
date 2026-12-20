@@ -70,7 +70,7 @@ pnpm test:device-link --interop
 `CindyRelay` 用于自建中转的设备凭证。自建中转的互通由一条命令完成，不需要外部环境：
 
 ```bash
-pnpm --filter @cindy/device-link-relay run interop
+pnpm --filter @umeda/device-link-relay run interop
 ```
 
 它在本机回环地址初始化并启动 `packages/device-link-relay`，走真实加入流程拿到第二台设备的凭证，
@@ -97,7 +97,7 @@ CI 运行鉴权、跨账号隔离、多实例路由和真实背压测试；客�
 
 | 层                    | 入口/源                                                               | 主要职责                                                           |
 | --------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 共享协议/客户端单测   | `pnpm --filter @cindy/device-link test`                               | 能力降级、分片/ACK/预算、可靠顺序、故障半径、allowlist/topics      |
+| 共享协议/客户端单测   | `pnpm --filter @umeda/device-link test`                               | 能力降级、分片/ACK/预算、可靠顺序、故障半径、allowlist/topics      |
 | Desktop main/renderer | `apps/desktop/src/**/__tests__/deviceLink*.test.*` 及远程同步相关测试 | IPC 双层门禁、requestId 去重、outbox、镜像对账、连接状态和来源保护 |
 | Mobile 单测           | `apps/mobile/src/__tests__`                                           | 快照/订阅核心、peer 调度、页面接线与本地状态                       |
 | 本仓真实 socket 集成  | `pnpm test:device-link`                                               | 正式客户端与恢复核心在实际 WS 断链/丢帧下的协作                    |

@@ -1,11 +1,11 @@
-import { ghostCardSessionLinkId } from '@cindy/maker-shared/ghost-card-form';
-import { isSafeGhostRelativePath as isSafePluginUiPath, getPluginToolUi, validateWithStoredMcpApps, parseGhostMcpApps } from '@cindy/plugin-protocol';
-import { pluginHasToolUi, pluginToolVisible, pluginUiDomains, pluginUiPermissionsExpand } from '@cindy/plugin-protocol';
-import { parseGhostSecretCheck, type GhostSecretCheckDecl } from '@cindy/plugin-protocol';
-import { parseGhostRoutineEvents, type GhostRoutineEvents } from '@cindy/plugin-protocol';
-import { parseGhostModelsNeeds, type GhostModelsNeeds } from '@cindy/plugin-protocol';
-import { parseMailReader } from '@cindy/maker-shared/mail-message';
-import { isPluginModelSelection, parsePluginAuthorizationRequest, type PluginAuthorizationRequest, type PluginAuthorizationResult, type PluginModelSelection } from '@cindy/device-link';
+import { ghostCardSessionLinkId } from '@umeda/maker-shared/ghost-card-form';
+import { isSafeGhostRelativePath as isSafePluginUiPath, getPluginToolUi, validateWithStoredMcpApps, parseGhostMcpApps } from '@umeda/plugin-protocol';
+import { pluginHasToolUi, pluginToolVisible, pluginUiDomains, pluginUiPermissionsExpand } from '@umeda/plugin-protocol';
+import { parseGhostSecretCheck, type GhostSecretCheckDecl } from '@umeda/plugin-protocol';
+import { parseGhostRoutineEvents, type GhostRoutineEvents } from '@umeda/plugin-protocol';
+import { parseGhostModelsNeeds, type GhostModelsNeeds } from '@umeda/plugin-protocol';
+import { parseMailReader } from '@umeda/maker-shared/mail-message';
+import { isPluginModelSelection, parsePluginAuthorizationRequest, type PluginAuthorizationRequest, type PluginAuthorizationResult, type PluginModelSelection } from '@umeda/device-link';
 import {
   type GhostRecommendation,
   GHOST_LOCALES,
@@ -16,7 +16,7 @@ import {
   validateGhostReadmeDeclaration,
   type GhostLocale,
   type GhostManifestLocales,
-} from '@cindy/plugin-protocol';
+} from '@umeda/plugin-protocol';
 import { PLUGIN_STORAGE_PART_RE } from './pluginStoragePartPattern.js';
 import { PLUGIN_TASK_PERMISSION_MODES } from './pluginTasks.js';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from './locale';
@@ -955,7 +955,7 @@ export const GHOST_OAUTH_RESERVED_AUTHORIZE_PARAMS: readonly string[] = [
  * clientSecret 由用户在意识设置页自填(经 /oauth 只写通道入库),插件详情
  * 全量展示授权域名与 scopes。声明化的是**参数**不是**代码**:
  * 授权流程(拉浏览器、loopback 回调、state/PKCE 校验、code 换 token、刷新)
- * 永远由主机可信代码执行(cindy-brain/ghostOauthFlow.ts),意识无从插手,
+ * 永远由主机可信代码执行(umeda-brain/ghostOauthFlow.ts),意识无从插手,
  * access / refresh token 与 client 凭证全程不进沙箱,注入按 inject 声明由
  * networkSlot 出网时现取现注(401 作废重刷重试一次,与 exchange 同套路)。
  */
@@ -1735,7 +1735,7 @@ export interface GhostManifest {
   /** Host-owned mail editor; providers supply mailbox adapters only. */
   mail?: true;
   /** Fixed read-only tool for native mail previews; URLs must match an exact HTTPS host. */
-  mailReader?: import('@cindy/maker-shared/mail-message').MailReaderDeclaration;
+  mailReader?: import('@umeda/maker-shared/mail-message').MailReaderDeclaration;
   /** 注册给 agent 的工具声明；字段本身就是能力声明。 */
   tools?: GhostToolDecl[];
   /** `@` 面板入口由已安装插件的 command 提供；不支持资源搜索字段。 */
@@ -7405,7 +7405,7 @@ export type GhostPipePickResult =
     };
 
 /**
- * dir_deposit 票据的意识可见形态(与 main/cindy-brain/dirDeposit.ts 的
+ * dir_deposit 票据的意识可见形态(与 main/umeda-brain/dirDeposit.ts 的
  * DirDepositReceipt 同构;shared 不反向 import main,这里镜像声明)。
  */
 export interface DirDepositReceiptShape {
@@ -9869,7 +9869,7 @@ export function isGhostCallToolName(name: string | undefined | null): boolean {
 /** Plugin-to-host routine protocol; source identity always comes from the authenticated pipe. */
 export type GhostPipeRoutineRequest =
   | { type: 'routine-request'; action: 'status'; status: 'listening' | 'disconnected' | 'error' }
-  | { type: 'routine-request'; action: 'publish'; event: import('@cindy/maker-scheduler').RoutineEvent };
+  | { type: 'routine-request'; action: 'publish'; event: import('@umeda/maker-scheduler').RoutineEvent };
 
 /** A historical unknown declaration is not authorization. */
 export function hasGhostUiPermission(ghost: InstalledGhost): boolean {

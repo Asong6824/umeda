@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { REMOTE_DESKTOP_CHANNEL, type RemoteDesktopCapabilities } from '@cindy/device-link';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
+import { REMOTE_DESKTOP_CHANNEL, type RemoteDesktopCapabilities } from '@umeda/device-link';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
 import { extractIpcError } from '@/utils/ipcError';
 import {
   useDeviceLinkDeviceList,

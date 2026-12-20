@@ -7,7 +7,7 @@ import {
   useOpeningCollection,
   ActivePreviewCollection,
 } from './AttachmentCollection';
-import { attachmentPreviewKind } from '@cindy/maker-shared/attachment-preview';
+import { attachmentPreviewKind } from '@umeda/maker-shared/attachment-preview';
 import { FocusScope } from '@radix-ui/react-focus-scope';
 import { toLocalFileUrl } from '@/lib/localPathResolver';
 import {

@@ -1,4 +1,4 @@
-import type { DesktopInput } from '@cindy/device-link';
+import type { DesktopInput } from '@umeda/device-link';
 
 // Coordinate actual input, not the lifetime of a remote desktop connection.
 const humans = new Set<HumanDesktopInput>();

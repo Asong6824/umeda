@@ -1,5 +1,5 @@
-import type { RequestTransformCtx, RequestTransform, RecoveryRule } from '@cindy/model-compat';
-export type { RequestTransformCtx, RequestTransform, RecoveryRule } from '@cindy/model-compat';
+import type { RequestTransformCtx, RequestTransform, RecoveryRule } from '@umeda/model-compat';
+export type { RequestTransformCtx, RequestTransform, RecoveryRule } from '@umeda/model-compat';
 /**
  * 公开类型 —— 给 host 注入 transform 链 / logger 用。
  *

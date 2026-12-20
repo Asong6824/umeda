@@ -23,7 +23,7 @@ import { writeProviderGroup } from '../provider-group/store.js';
  * handler body 可脱 Electron 用 IpcHarness + 内存 db 直接 invoke 单测（规则 14）。
  */
 
-import type { CodexContextWindowInfo } from '@cindy/maker-core';
+import type { CodexContextWindowInfo } from '@umeda/maker-core';
 import {
   PI_MODEL_APIS,
   mergeDiscoveredRuntimeModels,
@@ -38,7 +38,7 @@ import {
   type ProviderModelDiscoveryFailure,
   type ProviderPreset,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import type { LocalCliDetection } from '../../shared/localCliDetect.js';
 import { MANAGED_OLLAMA_PROVIDER_ID, isManagedSidecarProviderId } from '../../shared/localModelRuntime.js';

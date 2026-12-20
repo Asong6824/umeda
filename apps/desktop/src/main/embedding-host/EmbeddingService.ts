@@ -22,7 +22,7 @@ import type {
   EmbeddingClient,
   EmbeddingInputType,
   EmbeddingModelId,
-} from '@cindy/embedding-client';
+} from '@umeda/embedding-client';
 
 import type { createLogger } from '../logger';
 import type { DbClient } from '../localDb/client/DbClient';

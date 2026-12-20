@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Crown, FileText, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isSharedTaskPeer, type SharedTaskOwnedItem } from '@cindy/device-link';
+import { isSharedTaskPeer, type SharedTaskOwnedItem } from '@umeda/device-link';
 import { SessionCard } from '@/features/cc-agent/sidebar/SessionCard';
 import { SessionItem } from '@/features/cc-agent/sidebar/SessionItem';
 import { sessionActivityMs } from '@/features/cc-agent/lib/dateSessionGrouping';

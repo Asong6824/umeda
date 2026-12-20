@@ -14,7 +14,7 @@ import {
   type TeammateTodo,
   type TodoListQuery,
   type TodoPatch,
-} from '@cindy/maker-shared/teammate-todo';
+} from '@umeda/maker-shared/teammate-todo';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { getRemoteResource, invokeRemoteResourceAction } from '@/device-link/remoteResources';

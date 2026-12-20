@@ -1,10 +1,10 @@
 import {
   isCindyProviderCodexRemoteCompactionRoute,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   RequestTransform,
   RequestTransformCtx,
-} from '@cindy/anthropic-compat-proxy';
+} from '@umeda/anthropic-compat-proxy';
 
 const PI_SESSION_ID_HEADER = 'x-cindy-pi-session-id';
 const PI_SESSION_TOKEN_HEADER = 'x-cindy-pi-session-token';

@@ -1,11 +1,11 @@
-import { WORK_CHANGE_NOTICE } from '@cindy/maker-shared/work-replication';
+import { WORK_CHANGE_NOTICE } from '@umeda/maker-shared/work-replication';
 import { wakeMobileWork } from '@/work-management/runtime';
 import { createVaultNotifier } from '@/vault/events';
-import { VAULT_CHANGE_NOTICE } from '@cindy/device-link';
+import { VAULT_CHANGE_NOTICE } from '@umeda/device-link';
 import Constants from 'expo-constants';
 import { DirectLinkTransport } from './DirectLinkTransport';
 import { tryMobilePeerInvoke, resetMobilePeer } from './peerFileRegistry';
-import { isHistoryViewUnavailable, type HistoryWorkPatch } from '@cindy/maker-shared/message-window';
+import { isHistoryViewUnavailable, type HistoryWorkPatch } from '@umeda/maker-shared/message-window';
 import { findRemoteHistoryView } from '@/session/remoteHistoryView';
 import { createBackgroundConnection } from './backgroundConnection';
 import { invokeWithHistoryViewCapability } from './historyViewCapability';
@@ -50,10 +50,10 @@ import {
   decodeModelSpeedPayload,
   MetadataContinuityReader,
   isProviderAccessDeniedError,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
-import { PROJECT_ALIASES_GET_CHANNEL, PROJECT_ALIASES_CHANGED_CHANNEL } from '@cindy/maker-shared/project-alias-sync';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
+import { PROJECT_ALIASES_GET_CHANNEL, PROJECT_ALIASES_CHANGED_CHANNEL } from '@umeda/maker-shared/project-alias-sync';
 import {
   acceptRemoteProjectAliasesChanged,
   refreshRemoteProjectAliases,
@@ -133,7 +133,7 @@ import {
   DEVICE_LINK_VOICE_DICTIONARY_SNAPSHOT_CHANNEL,
   type MobileGoalStatusPayload,
   type MobileVoiceDictionarySnapshotResult,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 import {
   DeviceLinkTopicRegistry,
   markHeldRemoteTopicsSubscribed,
@@ -1204,7 +1204,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
       // 收到的消息在分发前核对主人签发的设备证书与帧签名，防止中转替换权限请求的展示内容。
       frameAuth: currentSelfHostedRelayFrameAuth,
     }, {
-      // 自建中转不转发跨账号帧:共享任务改走这条官方连接,见 @cindy/device-link 的 routedClient。
+      // 自建中转不转发跨账号帧:共享任务改走这条官方连接,见 @umeda/device-link 的 routedClient。
       active: () => !auth.isLocalMode && getActiveSelfHostedRelay() !== null,
       options: {
         ...connectionOptions,

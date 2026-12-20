@@ -14,7 +14,7 @@
  */
 
 import { createLogger } from '../logger.js';
-import type { McpProvider } from '@cindy/maker-core';
+import type { McpProvider } from '@umeda/maker-core';
 
 import {
   isUnsafeMcpServerId,

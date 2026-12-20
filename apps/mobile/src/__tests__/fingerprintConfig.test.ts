@@ -64,7 +64,7 @@ describe("remote credentials fingerprint boundary", () => {
   const config = require(CONFIG_PATH);
   const projectRoot = dirname(CONFIG_PATH);
   const core =
-    "../../packages/remote-credentials-native/Sources/CindyRemoteCredentials/";
+    "../../packages/remote-credentials-native/Sources/UmedaRemoteCredentials/";
 
   it.each(["\n", "\r\n"])(
     "only excludes core files wholly guarded for macOS (%j)",
@@ -92,12 +92,12 @@ describe("remote credentials fingerprint boundary", () => {
       const podspec = readFileSync(
         resolve(
           projectRoot,
-          "../../packages/remote-credentials-native/CindyRemoteCredentials.podspec",
+          "../../packages/remote-credentials-native/UmedaRemoteCredentials.podspec",
         ),
         "utf8",
       );
       expect(podspec).toContain(
-        "s.source_files = 'Sources/CindyRemoteCredentials/**/*.swift'",
+        "s.source_files = 'Sources/UmedaRemoteCredentials/**/*.swift'",
       );
     },
   );
@@ -120,8 +120,8 @@ describe("remote credentials fingerprint boundary", () => {
           { recursive: true },
         );
         cpSync(
-          resolve(projectRoot, nativePath, "CindyRemoteCredentials.podspec"),
-          join(native, "CindyRemoteCredentials.podspec"),
+          resolve(projectRoot, nativePath, "UmedaRemoteCredentials.podspec"),
+          join(native, "UmedaRemoteCredentials.podspec"),
         );
         // Exercise Expo's actual directory hashing and ignore rules, without
         // spawning autolinking or modifying any working-tree/native source.
@@ -156,7 +156,7 @@ describe("remote credentials fingerprint boundary", () => {
             `${core}CredentialError.swift`,
             `${core}Resources/credentials.json`,
             `${core}NewSharedInput.swift`,
-            `${nativePath}/CindyRemoteCredentials.podspec`,
+            `${nativePath}/UmedaRemoteCredentials.podspec`,
           ])}) {
             const file = path.resolve(root, relative);
             const original = fs.existsSync(file) ? fs.readFileSync(file) : null;

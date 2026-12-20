@@ -13,7 +13,7 @@ import { broadcastSessionSpend, broadcastSessionTokens } from '../sessionSpendBr
 import { addRegionalMoney, legacyUsdMoney, normalizeRegionalMoney } from '../../shared/regionalMoney.js';
 import { createLogger } from '../logger.js';
 import type { TurnUsageContext } from './turnUsageContext.js';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 
 const log = createLogger('pi-usage');
 const pending = new Set<Promise<unknown>>();

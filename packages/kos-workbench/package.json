@@ -1,5 +1,5 @@
 {
-  "name": "@cindy/kos-workbench",
+  "name": "@umeda/kos-workbench",
   "version": "0.5.0",
   "private": true,
   "type": "module",
@@ -43,7 +43,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@cindy/device-link": "workspace:*",
+    "@umeda/device-link": "workspace:*",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/lang-markdown": "^6.5.0",
     "@codemirror/language": "^6.12.3",

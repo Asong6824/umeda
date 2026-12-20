@@ -9,7 +9,7 @@
  */
 
 
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 import { BrowserWindow } from 'electron';
 import { createLogger } from '../logger.js';
 

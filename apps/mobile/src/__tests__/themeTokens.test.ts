@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 import { applyAppearanceColors, applyAppearanceNumbers } from '@/theme/appearance';
 import { cachedThemedStyles } from '@/theme/themedStyleCache';
 import {

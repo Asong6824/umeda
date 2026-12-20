@@ -1,4 +1,4 @@
-import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_TEXT_MAX_BYTES, type UmedaShortcutStartReceipt } from '@cindy/device-link';
+import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_TEXT_MAX_BYTES, type UmedaShortcutStartReceipt } from '@umeda/device-link';
 import type { AgentInputQueuedMessage } from '../../shared/agentInputQueue.js';
 import { requireObject, throwIpcError } from '../utils/ipcValidate.js';
 import { readClaimedUiLanguage } from './uiLanguageErrorNote.js';

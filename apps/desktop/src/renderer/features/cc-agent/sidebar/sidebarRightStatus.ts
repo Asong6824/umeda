@@ -2,12 +2,12 @@ import {
   projectSessionActivity,
   type SessionActivitySnapshot,
   type SessionInterruptionState,
-} from '@cindy/maker-shared/session-activity';
+} from '@umeda/maker-shared/session-activity';
 
 import type { AttentionKind } from '@/lib/sessionAttentionStore';
 
-export { resolveSessionRightStatus as resolveSidebarRightStatus } from '@cindy/maker-shared/session-activity';
-export type { SessionRightStatus as SidebarRightStatusKind } from '@cindy/maker-shared/session-activity';
+export { resolveSessionRightStatus as resolveSidebarRightStatus } from '@umeda/maker-shared/session-activity';
+export type { SessionRightStatus as SidebarRightStatusKind } from '@umeda/maker-shared/session-activity';
 
 export interface SidebarRightStatusInput {
   interruption?: SessionInterruptionState;

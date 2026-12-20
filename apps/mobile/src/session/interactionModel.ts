@@ -9,7 +9,7 @@ import {
   selectActivePendingInteraction as sharedSelectActivePendingInteraction,
   type PendingInteractionLike,
   type PermissionReviewPresentation,
-} from '@cindy/maker-shared/interaction';
+} from '@umeda/maker-shared/interaction';
 import { i18n } from '@/i18n';
 import { askQuestionsIdentity, readAskUserDraftFor } from '@/session/interactionDraftStore';
 
@@ -58,7 +58,7 @@ export {
   type RemotePluginSetupPhase,
   type RemotePluginSetupPresentation,
   type RemotePluginSetupStep,
-} from '@cindy/maker-shared/interaction';
+} from '@umeda/maker-shared/interaction';
 
 export type MobilePermissionDecisionAction = 'allow-once' | 'always-allow';
 

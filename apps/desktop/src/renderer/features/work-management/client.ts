@@ -1,4 +1,4 @@
-import type { WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@cindy/maker-shared/work-management';
+import type { WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@umeda/maker-shared/work-management';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 

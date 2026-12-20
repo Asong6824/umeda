@@ -21,9 +21,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { getDefaultImageResizer } from '@cindy/maker-core';
+import { getDefaultImageResizer } from '@umeda/maker-core';
 
-import { getBlobsRoot, parseBlobUrl, resolveHashRef } from '../cindy-media/blobStore.js';
+import { getBlobsRoot, parseBlobUrl, resolveHashRef } from '../umeda-media/blobStore.js';
 import { resolveSessionImageLenient } from '../imageCacheStore.js';
 
 /** 缩图缓存路径可过户的图片扩展 → mime(该目录实际只产 .webp,其余留冗余)。 */

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { CreationArtifactRole, CreationPickedLocalFile } from '@cindy/maker-shared/creation-studio';
+import type { CreationArtifactRole, CreationPickedLocalFile } from '@umeda/maker-shared/creation-studio';
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
   '.png': 'image/png',

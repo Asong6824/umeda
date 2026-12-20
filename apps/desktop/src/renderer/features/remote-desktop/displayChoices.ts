@@ -1,4 +1,4 @@
-import type { RemoteDesktopDisplayMode } from '@cindy/device-link';
+import type { RemoteDesktopDisplayMode } from '@umeda/device-link';
 
 export type Size = { width: number; height: number };
 

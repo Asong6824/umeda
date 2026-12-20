@@ -2,7 +2,7 @@ import { isMap, parseDocument } from 'yaml';
 import { parseKosObject } from './core/parse';
 import type { KosObject } from './core/model';
 import { isSystemPath } from './library/paths';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 
 export const EDIT_MAX_BYTES = 240 * 1024;
 export function localDay(now = new Date()): string {

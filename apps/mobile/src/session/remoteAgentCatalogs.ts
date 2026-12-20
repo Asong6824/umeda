@@ -6,9 +6,9 @@ import { deviceDisplayName } from '@/device-link/deviceName';
  * 「其他电脑」标题。一个都没开的电脑不出现,列表不随设备数变长。
  * 别人分享给被控电脑的供应商(供应商分享)同样按「一台电脑」接在后面,见 providerShareRemoteCatalogs。
  */
-import type { DeviceView } from '@cindy/device-link';
-import type { ProviderView } from '@cindy/model-providers/registry';
-import { remoteInvocationModels } from '@cindy/model-providers';
+import type { DeviceView } from '@umeda/device-link';
+import type { ProviderView } from '@umeda/model-providers/registry';
+import { remoteInvocationModels } from '@umeda/model-providers';
 import type { NewSessionRemoteAgentPick } from './newSession';
 import { matchesEntry, mobileUnifiedEntries } from './unifiedMobileModels';
 

@@ -47,11 +47,11 @@ import {
   type CatalogIO,
   type CatalogLoadResult,
   type CatalogSourceConfig,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { createLogger } from '../logger.js';
 import { codexAccountState } from './codex-account-auth.js';
-import { listReadyProviderMediaModels } from '../cindy-media/providerMediaRuntime.js';
+import { listReadyProviderMediaModels } from '../umeda-media/providerMediaRuntime.js';
 import { speechModels } from '../voice-conversation/models.js';
 import { effectiveXdGatewayBaseUrl } from '../model-access/effectiveEndpoint.js';
 import {
@@ -139,7 +139,7 @@ import {
 } from './model-discovery/openai-media.js';
 import { clearXaiMediaModels } from './model-discovery/xai-media.js';
 import { getAuthState } from '../authManager.js';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { getActiveAppSession, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { createLocalCliModelDiscovery, defaultLocalCliProviderIo, discoverLocalCliProviders, localCliProviderRegistry } from '../model-access/localCliProviders.js';
 import { fetchProviderModels } from './provider-model-fetch.js';

@@ -4,7 +4,7 @@ import {
   TEAMMATE_SYSTEM_SKILL_IDS,
   TEAMMATE_SYSTEM_SKILLS,
   teammateSystemSkillsOff,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 import { BOT_SYSTEM_SKILL_IDS } from '../../shared/botSystemSkills.js';
 
 // Renderer code reads the ids from shared/; keep both lists identical (checked at compile time only).

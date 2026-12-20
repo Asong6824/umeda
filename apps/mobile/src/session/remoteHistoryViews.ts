@@ -1,4 +1,4 @@
-import { HistoryViewController, isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
+import { HistoryViewController, isHistoryViewUnavailable } from '@umeda/maker-shared/message-window';
 import type { MobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import type { RemoteMessage } from './types';
 import { clearHistoryDisk, historyDiskAuthority, readHistoryDisk, writeHistoryDisk } from './remoteHistoryDiskCache';

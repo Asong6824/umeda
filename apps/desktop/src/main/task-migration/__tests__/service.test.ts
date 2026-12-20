@@ -12,7 +12,7 @@ import {
   TASK_MIGRATION_LOCAL_CHANNEL,
   TASK_MIGRATION_MAX_FILES,
   TASK_MIGRATION_MAX_TRANSCRIPTS,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 const state = vi.hoisted(() => ({
   root: '',
@@ -136,7 +136,7 @@ vi.mock('../../device-link', () => ({
   ) => {
     opts?.preSend();
     if (state.timeoutAction === args[0].action) {
-      const { DeviceLinkError } = await import('@cindy/device-link');
+      const { DeviceLinkError } = await import('@umeda/device-link');
       throw new DeviceLinkError('INVOKE_TIMEOUT', 'no invoke-result within 180000ms');
     }
     const peer = device();
@@ -184,7 +184,7 @@ vi.mock('../../device-link/remoteAttachment', () => ({
   },
 }));
 vi.mock('../../security/trustedAppRenderer', () => ({ assertTrustedAppRendererEvent() {} }));
-vi.mock('../../cindy-media/refCompensationJournal', () => ({
+vi.mock('../../umeda-media/refCompensationJournal', () => ({
   captureMediaRefCompensationScope: () => ({}),
 }));
 vi.mock('../../im/binding', () => ({ bindingStore: { findByTarget: () => null } }));

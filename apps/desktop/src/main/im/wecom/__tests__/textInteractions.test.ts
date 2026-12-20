@@ -1,5 +1,5 @@
-import type { InteractionRequest } from '@cindy/maker-core';
-import type { IMMessageEvent, IMStatus, WecomIM } from '@cindy/im';
+import type { InteractionRequest } from '@umeda/maker-core';
+import type { IMMessageEvent, IMStatus, WecomIM } from '@umeda/im';
 import { describe, expect, it, vi } from 'vitest';
 
 import { formatWecomInteractionPrompt, WecomTextInteractions } from '../textInteractions';

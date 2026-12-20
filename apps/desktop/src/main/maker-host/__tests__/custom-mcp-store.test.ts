@@ -48,7 +48,7 @@ import {
 } from '../custom-mcp-store.js';
 import { confirmSetupTransfer } from '../../setup-migration/transferPrompt.js';
 import { createSetupTransferSource, SetupTransferBox } from '../../setup-migration/transfer.js';
-import { parseSetupSecretBundle, type SetupSecretBundle } from '@cindy/device-link';
+import { parseSetupSecretBundle, type SetupSecretBundle } from '@umeda/device-link';
 import type { CustomMcpConfig } from '../../../shared/customMcp.js';
 
 const CREATE_SQL = `
@@ -174,7 +174,7 @@ describe('validateCustomMcpConfig', () => {
   it('rejects ids reserved by builtin MCP servers', () => {
     const result = validateCustomMcpConfig({ ...valid, id: 'cindy_browser' }, [
       'cindy_browser',
-      'cindy_helper',
+      'umeda_helper',
     ]);
     expect(result.ok).toBe(false);
     expect(result.ok === false && result.message).toContain('reserved');

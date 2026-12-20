@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { WORK_SYNC_STATUS_CHANNEL, WORK_SYNC_RESOLVE_CHANNEL, WORK_SYNC_CONFLICT_CHANNEL } from '@cindy/maker-shared/work-management';
+import { WORK_SYNC_STATUS_CHANNEL, WORK_SYNC_RESOLVE_CHANNEL, WORK_SYNC_CONFLICT_CHANNEL } from '@umeda/maker-shared/work-management';
 import { getDbClient } from '../localDb/client/current';
 import { wakeWorkSync } from './sync';
 import { BrowserWindow, ipcMain } from 'electron';
-import { WORK_MANAGEMENT_AVAILABLE, WORK_MANAGEMENT_CHANNEL, WORK_MANAGEMENT_CHANGED, type WorkManagementRequest } from '@cindy/maker-shared/work-management';
+import { WORK_MANAGEMENT_AVAILABLE, WORK_MANAGEMENT_CHANNEL, WORK_MANAGEMENT_CHANGED, type WorkManagementRequest } from '@umeda/maker-shared/work-management';
 import { getActiveDataOwnerPushStamp } from '../appSessionState';
 import { isDataOwnerPushStamp } from '../../shared/dataOwnerPush';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../security/trustedAppRenderer';

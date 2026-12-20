@@ -5,7 +5,7 @@ import {
   desktopPermissionReady,
   type DesktopPermission,
   type RemoteDesktopPermissions as Permissions,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import accessibilityIcon from '@/assets/system-settings/accessibility-icon.png';
 import screenRecordingIcon from '@/assets/system-settings/screen-recording-icon.png';
 import { ComputerPermissionRow } from './ComputerPermissionRow';

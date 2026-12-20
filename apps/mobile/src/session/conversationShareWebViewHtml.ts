@@ -1,15 +1,15 @@
 import {
   splitRichAnswer,
   type RichValues,
-} from "@cindy/maker-shared/rich-answer";
-import { APP_DISPLAY_NAME } from "@cindy/maker-shared/branding";
+} from "@umeda/maker-shared/rich-answer";
+import { APP_DISPLAY_NAME } from "@umeda/maker-shared/branding";
 import {
   conversationShareReadableBody,
   conversationShareRichHtml,
 } from "./conversationShareRichAnswer";
 import { layoutConversationShareRichBody } from "./conversationShareRichSvg";
-import { redactSensitiveText } from "@cindy/maker-shared/error-redaction";
-import { summarizeMessageBubblePresentation } from "@cindy/maker-shared/message-presentation";
+import { redactSensitiveText } from "@umeda/maker-shared/error-redaction";
+import { summarizeMessageBubblePresentation } from "@umeda/maker-shared/message-presentation";
 import { buildKatexLoaderJs } from "@/session/mathWebViewHtml";
 import { buildMermaidLoaderJs } from "@/session/mermaidWebViewHtml";
 import {

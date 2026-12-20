@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from '../cards/repository';
 import { parseResourceEntries, resourceNoteSource, type ResourceEntry } from '../cards/resourceNote';

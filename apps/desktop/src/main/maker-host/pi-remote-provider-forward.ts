@@ -1,4 +1,4 @@
-import type { RemoteForward, RemoteForwardSpec } from '@cindy/maker-remote-ssh';
+import type { RemoteForward, RemoteForwardSpec } from '@umeda/maker-remote-ssh';
 
 interface ProviderForwardEntry {
   pending: Promise<RemoteForward>;

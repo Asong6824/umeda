@@ -1,4 +1,4 @@
-import { isVaultPath } from '@cindy/device-link';
+import { isVaultPath } from '@umeda/device-link';
 import { EDIT_MAX_BYTES } from '../documents';
 import { BOOKSHELF_PATH } from '../library/paths';
 

@@ -1,4 +1,4 @@
-import type { SetupSnapshot, SetupSnapshotPlugin } from '@cindy/device-link';
+import type { SetupSnapshot, SetupSnapshotPlugin } from '@umeda/device-link';
 
 import type { GhostPermissionItem } from '../../../shared/ghost.js';
 import type { GhostInstallConsentFacts } from '../../../shared/ghostInstallConsent.js';

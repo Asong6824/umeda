@@ -1,6 +1,6 @@
 import { createGlabCliTokenSource } from '../git-context/glabCliTokenSource';
 import { fetchGitlabMr } from '../git-context/gitlabPrSummary';
-import { remotePrStatuses } from '@cindy/maker-shared';
+import { remotePrStatuses } from '@umeda/maker-shared';
 /**
  * git-context/prStatusService 单测 — 状态映射、TTL 缓存、in-flight 去重、
  * gh 缺失/未登录降级(不缓存,远端归一 no-token)、404/网络错误映射。依赖全注入,零网络零 Electron。
@@ -17,7 +17,7 @@ import {
 import type { GhCliTokenReadResult } from '../git-context/ghCliTokenSource';
 import { fetchPrSummary, summarizeChecks } from '../git-context/prSummary';
 import { PrFollowWatch, prStatusSignature } from '../git-context/prFollowWatch';
-import type { GithubClient } from '@cindy/github-client';
+import type { GithubClient } from '@umeda/github-client';
 
 const Q = { owner: 'makecindy', repo: 'cindy', prNumber: 85 };
 const TOKEN_OK = async (): Promise<GhCliTokenReadResult> => ({ ok: true, token: 'ghp_x' });

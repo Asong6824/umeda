@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { WorkspaceObservation } from '@cindy/maker-shared/work-checkpoint';
+import type { WorkspaceObservation } from '@umeda/maker-shared/work-checkpoint';
 import { runGit } from '../git-review/gitRunner';
 
 export interface WorkSessionFacts { id: string; clearedAt: number | null; workingDir: string | null; remoteHostId: string | null; agentDeviceId: string | null }

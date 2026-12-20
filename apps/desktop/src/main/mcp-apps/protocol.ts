@@ -1,4 +1,4 @@
-import { validateCspDomains } from '@cindy/plugin-protocol';
+import { validateCspDomains } from '@umeda/plugin-protocol';
 import { Buffer } from 'node:buffer';
 import type { ReadResourceResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
@@ -51,7 +51,7 @@ export function toolVisibleTo(tool: Tool, audience: 'model' | 'app'): boolean {
   );
 }
 
-export { validateCspDomains } from '@cindy/plugin-protocol';
+export { validateCspDomains } from '@umeda/plugin-protocol';
 
 export function appCsp(meta: McpUiResourceMeta = {}): {
   header: string;

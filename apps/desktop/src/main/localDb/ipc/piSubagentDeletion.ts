@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import { app } from 'electron';
 
-import { clearPiSubagentDeletedTombstone } from '@cindy/maker-core/pi-subagent-runs';
+import { clearPiSubagentDeletedTombstone } from '@umeda/maker-core/pi-subagent-runs';
 
 let cancelImpl: ((sessionId: string) => void) | null = null;
 

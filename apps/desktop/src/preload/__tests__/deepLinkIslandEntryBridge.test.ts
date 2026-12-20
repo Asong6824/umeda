@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow } from 'electron';
-import { isValidPluginResourceId } from '@cindy/plugin-protocol';
+import { isValidPluginResourceId } from '@umeda/plugin-protocol';
 
 import { handleIncomingDeepLink, openMainWindowRemoteControlSettings, openMainWindowSession, openMainWindowUmedaPage, setDeepLinkMainWindow, takePendingDeepLink } from '../../main/deepLink';
 

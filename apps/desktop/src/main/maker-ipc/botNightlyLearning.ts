@@ -9,13 +9,13 @@
  */
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { buildBotMemoryScopeKey, MemoryError, type AgentKind, type MemoryRecord } from '@cindy/maker-core';
+import { buildBotMemoryScopeKey, MemoryError, type AgentKind, type MemoryRecord } from '@umeda/maker-core';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState.js';
 import { getDbClient } from '../localDb/client/current.js';
 import { drainPersistQueue } from '../messagePersistBroadcaster.js';
 import { createLogger } from '../logger.js';
 import { listInstalledSkills } from '../learn-host/skillsIndex.js';
-import { isSyntheticTriggerText } from '@cindy/maker-shared/synthetic-trigger';
+import { isSyntheticTriggerText } from '@umeda/maker-shared/synthetic-trigger';
 import { isAutomaticInputOriginKind } from '../../shared/agentInputQueue.js';
 import type { NightlyLearningItem, NightlyLearningRun } from '../../shared/botNightlyLearning.js';
 import { hasLearningEvidence, learningSnapshotBudget, learningSnapshotPrefix } from './botLearningReviewPlan.js';

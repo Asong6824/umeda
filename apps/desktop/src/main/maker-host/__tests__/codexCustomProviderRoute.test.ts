@@ -4,7 +4,7 @@ import {
   BUNDLED_CATALOG,
   buildUserProvider,
   type CustomProviderConfig,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   buildCodexCustomProviderArgs,

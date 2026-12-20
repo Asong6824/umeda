@@ -7,12 +7,12 @@
  * channelDefaultRoute.ts。
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 import {
   effectiveSourceIdForModel,
   movedCindyAutoSourceId,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import type { ImDefaultSettingsChannel } from '../../../shared/imDefaultSettings.js';
 import { getDbClient } from '../../localDb/client/current';

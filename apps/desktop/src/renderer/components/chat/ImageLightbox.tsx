@@ -90,7 +90,7 @@ import {
 import {
   INTERRUPTED_STROKE_DISCARD_SCREEN_PX,
   annotationStrokeScreenLength,
-} from '@cindy/maker-shared/image-annotation';
+} from '@umeda/maker-shared/image-annotation';
 import { AnnotationStrokesSvg, type AnnotationDraftPathRefs } from './AnnotationStrokesSvg';
 import { useOptionalConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { getDraft, saveDraft } from '@/lib/composerDraftStore';
@@ -129,7 +129,7 @@ import {
   PreviewScrim,
   previewPanelSize,
 } from './PreviewChrome';
-import { previewAdjacentIndex, previewSourceName } from '@cindy/maker-shared/attachment-preview';
+import { previewAdjacentIndex, previewSourceName } from '@umeda/maker-shared/attachment-preview';
 
 /** 图片不允许缩得比"适配窗口"更小,所以下限是 1 而不是共享常量的 0.2。 */
 const IMAGE_MIN_SCALE = 1;

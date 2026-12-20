@@ -1,5 +1,5 @@
-import { isNetworkishErrorMessage, isOverloadErrorMessage } from '@cindy/maker-core';
-import { matchesDeterministicUsageExhaustionText } from '@cindy/maker-shared/error-redaction';
+import { isNetworkishErrorMessage, isOverloadErrorMessage } from '@umeda/maker-core';
+import { matchesDeterministicUsageExhaustionText } from '@umeda/maker-shared/error-redaction';
 import { isRemoteAgentRouteLostReason, type InterruptedTurnErrorSignals } from './interruptedTurnAutoResume.js';
 
 /** A failed provider may be replaced, even when retrying that provider is forbidden. */

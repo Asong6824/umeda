@@ -6,8 +6,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync } from 'node:fs';
 import type { Stream } from 'node:stream';
 import { app, powerMonitor } from 'electron';
-import { hasProxyEnvConfig, parseOutboundProxyUrl } from '@cindy/anthropic-compat-proxy';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { hasProxyEnvConfig, parseOutboundProxyUrl } from '@umeda/anthropic-compat-proxy';
+import { BRAND_NAME } from '@umeda/maker-shared/branding';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
@@ -20,7 +20,7 @@ import type {
   ComputerDriverStatus,
   ComputerMcpDeps,
   ComputerMcpToolName,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 import { createLogger } from '../logger.js';
 import { outboundFetch } from '../maker-host/outbound-fetch.js';
 import { resolveDesktopOutboundProxy } from '../maker-host/outbound-proxy-resolver.js';
@@ -29,7 +29,7 @@ import {
   selectAdvertisedComputerDriverArgs,
   type ComputerDriverToolSchema,
 } from './computer-contract.js';
-import { computerResultOutcome, getComputerTool, isUnavailableWindowObservation } from '@cindy/mcps/computer';
+import { computerResultOutcome, getComputerTool, isUnavailableWindowObservation } from '@umeda/mcps/computer';
 import { callComputerToolWithOutputValidation } from './computer-output.js';
 
 const logger = createLogger('mcp/cindy_computer');

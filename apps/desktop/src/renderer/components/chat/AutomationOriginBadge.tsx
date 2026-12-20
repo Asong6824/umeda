@@ -18,7 +18,7 @@ import {
   isHookSchedulerOrigin,
 } from '@/lib/messageAutomationOrigin';
 import { joinSourceTooltip } from '@/lib/messageSourceLabel';
-import { isCrossDeviceSourceSessionId } from '@cindy/maker-shared/message-source';
+import { isCrossDeviceSourceSessionId } from '@umeda/maker-shared/message-source';
 import { sessionsStore } from '@/lib/sessionsStore';
 import { cn } from '@/lib/utils';
 

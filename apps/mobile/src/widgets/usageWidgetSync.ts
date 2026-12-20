@@ -1,9 +1,9 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import type { DeviceView } from '@cindy/device-link';
+import type { DeviceView } from '@umeda/device-link';
 import {
   DEVICE_LINK_USAGE_WIDGET_SNAPSHOT_CHANNEL,
   type MobileUsageWidgetSnapshot,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 
 /** One computer's answer. `update-desktop`: its Cindy is too old to answer. */
 export type UsageWidgetState =

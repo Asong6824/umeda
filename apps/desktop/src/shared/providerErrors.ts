@@ -12,11 +12,11 @@
  */
 
 /** 结构化错误码 —— renderer 按 `providerError.<code>` 取 i18n 文案。 */
-import { isContextOverflowErrorMessage } from '@cindy/maker-shared/context-overflow-error';
+import { isContextOverflowErrorMessage } from '@umeda/maker-shared/context-overflow-error';
 import {
   matchesDeterministicUsageExhaustionText,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 
 export type ProviderErrorCode =
   /** 401：key 无效 / OAuth token 失效。 */

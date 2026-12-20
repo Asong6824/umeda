@@ -8,7 +8,7 @@ import {
   type ProviderModelRouteConfig,
   type ProviderPreset,
   type ProviderRuntimeModelConfig,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 const cleanUrl = (url: string) => url.replace(/\/+$/, '');
 const sameRoute = (a: ProviderModelRouteConfig, b: ProviderModelRouteConfig) =>

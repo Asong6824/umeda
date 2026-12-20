@@ -3,8 +3,8 @@
  * 只暴露情况，不替 Agent 判断、排序或过滤；看不到的如实写明原因，不从结果里消失。
  */
 import type { ProviderLocalLoadDeps } from '../provider-group/localLoad.js';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
-import { MACHINE_STATUS_CHANNEL, parseMachineStatus, type MachineStatus } from '@cindy/device-link';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
+import { MACHINE_STATUS_CHANNEL, parseMachineStatus, type MachineStatus } from '@umeda/device-link';
 import type { DeviceLinkDeviceView } from '../../shared/deviceLinkIpc.js';
 import { parseSshStatus } from './sshStatus.js';
 

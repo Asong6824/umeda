@@ -8,7 +8,7 @@
  * concurrently.
  */
 
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 import {
   BUILTIN_REFRESHABLE_PROVIDER_IDS,

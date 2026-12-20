@@ -1,6 +1,6 @@
 import { assertTaskActionCurrent } from './taskActionAuthorization.js';
 import { inspectAppDefaultModel, changeAppDefaultModel } from './appDefaultModelControl.js';
-import type { BotCapabilityCallbacks, BotControlState } from '@cindy/mcps';
+import type { BotCapabilityCallbacks, BotControlState } from '@umeda/mcps';
 import { and, eq } from 'drizzle-orm';
 import { botProfiles, botProfileVersions, botSessionLinks, sessions } from '../localDb/schema.js';
 import { getDbClient } from '../localDb/client/current.js';
@@ -9,7 +9,7 @@ import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionS
 import { listCustomMcpServers } from '../maker-host/custom-mcp-store.js';
 import { normalizeBotToolCapabilities } from '../../shared/botCapabilitySelection.js';
 import { BOT_BASELINE_PLUGIN_IDS } from '../maker-host/plugins/types.js';
-import type { AgentKind, Maker } from '@cindy/maker-core';
+import type { AgentKind, Maker } from '@umeda/maker-core';
 import type { PluginRegistry } from '../maker-host/plugins/plugin-registry.js';
 import type { BotToolsetContext } from '../../shared/botRemoteCapabilities.js';
 import type { BotProfileRuntimeDeps } from './botProfileRuntime.js';

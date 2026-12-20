@@ -33,9 +33,9 @@ import {
   submitRelayPairRequest,
   waitForRelayApproval,
   type RelayFetch,
-} from '@cindy/device-link';
-import { nodeRelayAuthCrypto as crypto } from '@cindy/device-link/node-relay-crypto';
-import type { Envelope } from '@cindy/device-link-protocol';
+} from '@umeda/device-link';
+import { nodeRelayAuthCrypto as crypto } from '@umeda/device-link/node-relay-crypto';
+import type { Envelope } from '@umeda/device-link-protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { createDeviceCredential, initializeRelay, startRelayServer, type RelayServerHandle } from '../index';

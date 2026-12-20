@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Provider } from '@cindy/model-providers';
+import type { Provider } from '@umeda/model-providers';
 
 import {
   describeImageWithProvider,

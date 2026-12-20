@@ -1,5 +1,5 @@
-import { TEAMMATE_AVATAR, resolveTeammateStatus } from '@cindy/maker-shared/teammate-status';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { TEAMMATE_AVATAR, resolveTeammateStatus } from '@umeda/maker-shared/teammate-status';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { TeammateStatusDot } from './TeammateStatusDot';
 import { useTeammateStatus, useRosterActivities, teammateAttention } from './useTeammateStatus';
 /**
@@ -17,7 +17,7 @@ import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, View } 
 import { NavigationContext, NavigationRouteContext, useIsFocused } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight, ChevronUp, Plus, RefreshCw, UsersRound } from 'lucide-react-native';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import { useAuth } from '@/auth/AuthContext';
 const openManualChatInvite = (..._a: unknown[]): any => null;
 import { Text } from '@/components/AppText';

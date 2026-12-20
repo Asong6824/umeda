@@ -2,7 +2,7 @@ import {
   createUmedaCommandConsumer, UMEDA_COMMAND_FEATURE,
   REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_PROTOCOL_VERSION,
   type UmedaCommandClaim, type UmedaCommandRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { serverApiFetch } from '../serverApiClient';
 import { activeSelfHostedRelay } from './selfHostedRelayRouting';
 import { runInvoke, setControllerDisplayName } from './dispatch';

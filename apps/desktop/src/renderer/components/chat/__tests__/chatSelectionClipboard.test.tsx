@@ -34,11 +34,11 @@ vi.mock('@/features/learn/LearnStatusCard', () => ({ LearnStatusCard: () => null
 const { taskLink } = vi.hoisted(() => ({ taskLink: vi.fn() }));
 
 // Isolate task/plugin live stores, while testing their actual presentation below.
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({ useInstalledGhosts: () => [{
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({ useInstalledGhosts: () => [{
   manifest: { id: 'clipboard-plugin', name: 'Clipboard plugin' }, namespace: null, instanceKey: '_root__clipboard-plugin',
   iconDataUrl: 'https://example.com/plugin.png',
 }] }));
-vi.mock('@/cindy-brain/ghostUnreadStore', () => ({ useElementVisible: () => ({ ref: () => {}, visible: false }) }));
+vi.mock('@/umeda-brain/ghostUnreadStore', () => ({ useElementVisible: () => ({ ref: () => {}, visible: false }) }));
 vi.mock('@/features/bots/BotSessionTaskLink', () => ({ useBotTaskSession: () => taskLink() ?? ({
   resolved: true, targetId: null, row: null, session: null, activity: null,
 }) }));

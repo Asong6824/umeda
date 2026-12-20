@@ -12,7 +12,7 @@ import {
   type TodoPatch,
   type TodoState,
   type TeammateTodo,
-} from '@cindy/maker-shared/teammate-todo';
+} from '@umeda/maker-shared/teammate-todo';
 import { withCrossProcessLock } from '../device-link/crossProcessLock.js';
 import { parseLegacyWorkbenchTaskId, type LegacyWorkbenchJudgment } from './botWorkbenchLegacy.js';
 

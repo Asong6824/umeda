@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n';
-import { compareSessionListStrings } from '@cindy/maker-shared/session-list';
+import { compareSessionListStrings } from '@umeda/maker-shared/session-list';
 import type { MobileHomePresentation, MobileHomeProjectGroup } from './mobileHome';
 import {
   activityMsFromIso,

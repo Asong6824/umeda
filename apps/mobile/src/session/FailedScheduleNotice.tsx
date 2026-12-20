@@ -5,7 +5,7 @@ import {
   compareFailedScheduleRuns,
   scheduleFailureMessageKey,
   type FailedScheduleRunSnapshot,
-} from '@cindy/maker-shared/schedule-model';
+} from '@umeda/maker-shared/schedule-model';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorNotice } from '@/components/ErrorNotice';

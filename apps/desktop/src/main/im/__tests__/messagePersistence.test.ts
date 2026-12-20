@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { IMAttachment } from '@cindy/im';
+import type { IMAttachment } from '@umeda/im';
 
 vi.mock('../../localDb/ipc/messages', () => ({
   createMessage: vi.fn(),

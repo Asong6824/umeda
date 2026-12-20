@@ -1,5 +1,5 @@
 import type { NativeImage } from 'electron';
-import { REMOTE_DESKTOP_MAX_FRAME_BYTES, type RemoteDesktopCursorFrame } from '@cindy/device-link';
+import { REMOTE_DESKTOP_MAX_FRAME_BYTES, type RemoteDesktopCursorFrame } from '@umeda/device-link';
 
 /** Capture can briefly produce an empty thumbnail even with permission granted. */
 export function encodeDesktopFrame(thumbnail: NativeImage): string | null {

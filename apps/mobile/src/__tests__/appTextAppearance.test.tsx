@@ -7,7 +7,7 @@ import { act, createElement, type CSSProperties, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@cindy/maker-shared/appearance-scheme", () => ({
+vi.mock("@umeda/maker-shared/appearance-scheme", () => ({
   resolveAppearanceScheme: () => ({ mobile: { fontFamily: "Configured UI" } }),
 }));
 vi.mock("@/theme/ThemeProvider", () => ({

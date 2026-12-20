@@ -1,5 +1,5 @@
 import { atomOneLight } from './builtin/atom-one-light';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import { defaultDark } from './builtin/default-dark';
 import { defaultLight } from './builtin/default-light';
 import { eclipse } from './builtin/eclipse';

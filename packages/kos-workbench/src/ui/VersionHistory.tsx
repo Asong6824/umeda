@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { VaultFile, VaultSummary } from '@cindy/device-link';
+import type { VaultFile, VaultSummary } from '@umeda/device-link';
 import type { LibraryModel as WorkbenchStore } from '../library/model';
 import { EDIT_MAX_BYTES } from '../documents';
 import { t } from '../messages';

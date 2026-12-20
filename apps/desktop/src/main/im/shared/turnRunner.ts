@@ -45,12 +45,12 @@ import { isImSubagentEvent } from './agentEventScope';
 import { isExpiredPermissionDecision, type SharedPermission } from '../../maker-ipc/sharedPermission';
 import { presentSharedPermissionCard } from './permissionPresentation';
 import { describeInteractionSource } from './interactionSource';
-import { hasSessionPermissionUpdates } from '@cindy/maker-core';
+import { hasSessionPermissionUpdates } from '@umeda/maker-core';
 
 /**
  * 群里的授权卡改投宿主私聊时, 加在卡片正文顶部的说明。
  *
- * 放在这一层(desktop main)而不是 @cindy/im: 传输层没有 locale、也不该持有产品措辞。
+ * 放在这一层(desktop main)而不是 @umeda/im: 传输层没有 locale、也不该持有产品措辞。
  * 与个人 bot 其它 bot 侧文案(im/telegram/uiText.ts)同口径 —— 那一整套目前是单语中文,
  * 见该文件头部说明; 若要做多语言应连同整套一起改, 不在这一句上开特例。
  */
@@ -58,12 +58,12 @@ const GROUP_APPROVAL_OWNER_DM_NOTE =
   '🔐 群聊里的任务需要你授权。授权卡不会发到群里，在这里确认即可。';
 
 import { eq } from 'drizzle-orm';
-import { stripInternalWebCitations } from '@cindy/maker-shared/internal-citation';
-import { hasRichAnswer, richAnswerText } from '@cindy/maker-shared/rich-answer';
+import { stripInternalWebCitations } from '@umeda/maker-shared/internal-citation';
+import { hasRichAnswer, richAnswerText } from '@umeda/maker-shared/rich-answer';
 import {
   isProductTurnDoneEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
+} from '@umeda/maker-shared/turn-continuation';
 import { getMaker } from '../../maker-host';
 import { getDesktopProviderService } from '../../maker-host/createDesktopProviderService';
 import { isCredentialModeSwitchBusyError } from '../../maker-host/codex-credential-switch';
@@ -80,14 +80,14 @@ import { hasCustomProviderKey } from '../../maker-host/provider-route';
 import { createLogger } from '../../logger';
 import { t } from '../../i18n';
 import { resolveSafe as resolveXdtImageUrl } from '../../imageCacheStore';
-import { resolveSafe as resolveCindyMediaUrl } from '../../cindy-media/blobStore';
+import { resolveSafe as resolveCindyMediaUrl } from '../../umeda-media/blobStore';
 import { beginHeadlessGhostSetupTurn } from '../../mcp-integrations/ghostSetupInteractionSurface.js';
 
 import {
   isTerminalAgentErrorEvent,
   MAIN_OWNED_SEND_CONTEXT,
   TurnPermissionPolicyUnsupportedError,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   AgentEvent,
   AgentKind,
@@ -98,15 +98,15 @@ import type {
   Session as MakerSession,
   TurnPermissionPolicy,
   UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type {
   IMAttachment,
   IMMessageEvent,
   InteractiveCardSpec,
   StreamingTextHandle,
-} from '@cindy/im';
-import { transformXdtRefs } from '@cindy/im';
-import type { AutoReviewUserReferences } from '@cindy/maker-shared/auto-review-intent';
+} from '@umeda/im';
+import { transformXdtRefs } from '@umeda/im';
+import type { AutoReviewUserReferences } from '@umeda/maker-shared/auto-review-intent';
 
 import { persistUserMessage } from '../messagePersistence';
 import { imAutoReviewReferences } from './autoReviewReferences';
@@ -161,7 +161,7 @@ import {
   generateImSessionTitleText,
   persistGeneratedSessionTitle,
 } from './fbotTitle';
-import { localTaskImagePath, rewriteTaskImageReferences, taskImageReferences } from '../../cindy-media/taskImageMarkdown';
+import { localTaskImagePath, rewriteTaskImageReferences, taskImageReferences } from '../../umeda-media/taskImageMarkdown';
 import { materializeLocalMarkdownImageRefs, materializeLocalMarkdownImages } from './localMarkdownImages';
 import { unlinkLocalFileLinks } from './localFileLinks';
 import {

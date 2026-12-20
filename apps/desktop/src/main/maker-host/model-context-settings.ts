@@ -1,4 +1,4 @@
-import { isCodexGatewayWireModel, type AgentKind, type Catalog, type Effort } from '@cindy/model-providers';
+import { isCodexGatewayWireModel, type AgentKind, type Catalog, type Effort } from '@umeda/model-providers';
 
 import { desktopMakerLogger } from './logger-adapter.js';
 import { readSessionContextWindowBudget } from './session-context-budget-store.js';

@@ -11,7 +11,7 @@
  *    pending 状态可从 DB 确定性重建(无额外状态列)。
  */
 
-import { projectPersistedAgentFacingUserText } from '@cindy/maker-shared/agent-input-projection';
+import { projectPersistedAgentFacingUserText } from '@umeda/maker-shared/agent-input-projection';
 import {
   describeMessageSourceSender,
   formatSourceRef,
@@ -19,7 +19,7 @@ import {
   readMessageSourceGroup,
   readMessageSourceDevice,
   promptSafeSourceName,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 
 import { imChannelDisplayName } from '../../shared/imMessageSource.js';
 
@@ -923,7 +923,7 @@ function assembleHandoffText(
     );
   } else if (opts.sessionId) {
     // 早期原文检索指引:逐字窗口外的内容只剩单行提要,用户追问细节时模型必须能
-    // 翻到原文。工具名 / 参数是确定性事实(@cindy/mcps xdt-helper,session_ids 过滤,
+    // 翻到原文。工具名 / 参数是确定性事实(@umeda/mcps xdt-helper,session_ids 过滤,
     // 两个工具均支持),写死在指引里比让模型自己发现可靠(规则 9)。
     sections.push(
       `== Retrieving earlier verbatim history (use when needed) ==\n` +

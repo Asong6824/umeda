@@ -1,5 +1,5 @@
 import { StringDecoder } from 'node:string_decoder';
-import type { ResponseObserverSink } from '@cindy/anthropic-compat-proxy';
+import type { ResponseObserverSink } from '@umeda/anthropic-compat-proxy';
 
 type PriceVariant = 'standard' | 'priority';
 interface UsageKey {

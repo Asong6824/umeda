@@ -22,8 +22,8 @@ import type { Editor } from '@tiptap/core';
 import {
   boundAgentReferenceText,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
-import { projectDraftSessionTitle } from '@cindy/maker-shared/session-title';
+} from '@umeda/maker-shared/agent-input-projection';
+import { projectDraftSessionTitle } from '@umeda/maker-shared/session-title';
 
 import { i18n } from '@/i18n';
 import { parseSessionDeepLinkHref } from '@/lib/deepLink';

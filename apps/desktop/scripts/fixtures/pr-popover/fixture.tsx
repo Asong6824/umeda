@@ -1,8 +1,8 @@
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { mountPage, subscription, ctx } from '../../ui-page/harness';
 import { GitContextBadge } from '../../../src/renderer/features/cc-agent/GitContextBadge';
 import { Tooltip } from '../../../src/renderer/components/ui/tooltip';
-import { ingestCardPush } from '../../../src/renderer/cindy-brain/ghostCardStore';
+import { ingestCardPush } from '../../../src/renderer/umeda-brain/ghostCardStore';
 import type { Session } from '../../../src/renderer/lib/ccAgent.types';
 import cards from './cards.json';
 import {

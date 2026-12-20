@@ -1,6 +1,6 @@
 import { applyMacWindowBackdrop, setMacSidebarWidth } from './macosDesktopBlur';
 import { createPersonalBuildMonitor } from './personalBuildMonitor.js';
-import { updatePersonalLocalPlugins } from './cindy-brain/index.js';
+import { updatePersonalLocalPlugins } from './umeda-brain/index.js';
 import { observeDesktopStartupResult } from './devStartupStatus.js';
 import { registerRuntimeSettingsSection } from './app-settings/runtime.js';
 import { z as settingsSchema } from 'zod';
@@ -84,7 +84,7 @@ import os from 'node:os';
 import { pipeline } from 'node:stream/promises';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import windowStateKeeper from 'electron-window-state';
-import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@umeda/maker-shared/branding';
 import {
   shouldRequestSingleInstanceLock,
   resolveSingleInstanceLockUserDataDir,
@@ -256,8 +256,8 @@ import {
 import { RendererBootGuard } from './renderer-boot-guard';
 import yaml from 'js-yaml';
 import matter from 'gray-matter';
-import type { Maker } from '@cindy/maker-core';
-import { shouldPruneSkillScanDirectory } from '@cindy/maker-core/skill-scan-limits';
+import type { Maker } from '@umeda/maker-core';
+import { shouldPruneSkillScanDirectory } from '@umeda/maker-core/skill-scan-limits';
 import {
   im,
   feishuIm,
@@ -272,7 +272,7 @@ import {
 import { buildBotImConnectionListPayload } from './im/shared/botImConnectionRuntime.js';
 import { readWechatChannelSettings } from './im/wechat/channelSettings.js';
 import { readXCompanionAssignment } from './hook-control/ipc.js';
-import type { BotControlState } from '@cindy/mcps';
+import type { BotControlState } from '@umeda/mcps';
 import { setTelegramRemoteSource } from './device-link/telegramRemoteControl';
 import * as authManager from './authManager';
 import { createAuthCredentialRecovery } from './authCredentialRecovery';
@@ -288,7 +288,7 @@ import {
 import * as profileEdit from './profileEdit';
 import { uploadPublicAsset } from './ossPublicUpload';
 import { toSdrAvatarImage } from './hdrAvatarToSdr';
-import { removeRefs as removeMediaRefs } from './cindy-media/ledger';
+import { removeRefs as removeMediaRefs } from './umeda-media/ledger';
 import {
   installWebviewHardener,
   setLoginCaptchaOriginResolver,
@@ -318,7 +318,7 @@ import { countLiveBridgeMcpSessions } from './mcp-integrations/codexHttpBridge.j
 import { shutdownPiEnvironment } from './mcp-integrations/piEnvironment.js';
 import { fetchRemoteMediaImageBytes } from './device-link/remoteMediaProtocol';
 import * as imageCacheStore from './imageCacheStore';
-import { readCachedImage } from './cindy-media/readCachedImage';
+import { readCachedImage } from './umeda-media/readCachedImage';
 import {
   collectStreamWithLimit,
   createLightboxMediaHandlers,
@@ -334,7 +334,7 @@ import {
   stageLocalFileToCache,
 } from './file-browser/remote-file-cache';
 import { sweepLegacyDialogueWorkingDirs } from './localDb/dialogueWorkdirSelfHeal';
-import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@umeda/maker-shared/brand-identity';
 import * as videoCacheStore from './videoCacheStore';
 import { imageSchemePrivilege, registerImageProtocolHandler } from './imageProtocol';
 import { videoSchemePrivilege, registerVideoProtocolHandler } from './videoProtocol';
@@ -342,11 +342,11 @@ import { modelSchemePrivilege, registerModelProtocolHandler } from './modelProto
 import {
   cindyMediaSchemePrivilege,
   registerCindyMediaProtocolHandler,
-} from './cindy-media/cindyMediaProtocol';
-import * as cindyMediaBlobStore from './cindy-media/blobStore';
-import * as cindyChatAttachments from './cindy-media/chatAttachments';
-import { getFixedDirectoryStats, openOrCreateFixedDirectory } from './cindy-media/fixedDirectory';
-import { createStorageIpcHandlers } from './cindy-media/storageIpc';
+} from './umeda-media/umedaMediaProtocol';
+import * as cindyMediaBlobStore from './umeda-media/blobStore';
+import * as cindyChatAttachments from './umeda-media/chatAttachments';
+import { getFixedDirectoryStats, openOrCreateFixedDirectory } from './umeda-media/fixedDirectory';
+import { createStorageIpcHandlers } from './umeda-media/storageIpc';
 import { registerLocalAgentConfirmationIpc, cancelLocalAgentConfirmations } from './local-agent/confirmation.js';
 import { disposeLocalAgentHost, localAgentConnections, localAgentDeveloperConnection, revokeLocalAgentConnections, setLocalAgentCreateVisibleSessions } from './local-agent/service.js';
 import { clearLocalEntries } from './device-link/remoteMediaCacheStore';
@@ -357,7 +357,7 @@ import {
 import {
   getAllRegisteredDraftUrls,
   reportDraftUrls as registerWindowDraftUrls,
-} from './cindy-media/draftUrlRegistry';
+} from './umeda-media/draftUrlRegistry';
 import { loadAllQueueSnapshotPayloads } from './localDb/agentInputQueueSnapshots';
 import {
   remoteMediaSchemePrivilege,
@@ -376,7 +376,7 @@ import { resolveShellOpenPathTarget } from './shellOpenPath';
 import { posixDrivePathToWin32 } from '../shared/pathText';
 import { handleOpenFileInBrowser } from './openFileInBrowser';
 import { createWindowsFileUrlOpener } from './windowsFileUrlOpener';
-import { cindyGhostSchemePrivilege } from './cindy-brain/runtime/electronSandboxAdapter';
+import { cindyGhostSchemePrivilege } from './umeda-brain/runtime/electronSandboxAdapter';
 import { fetchReleaseNotes, fetchReleaseNotesIndex } from './releaseNotesService';
 import { resolveWorkspacePathCached, resolveWorkspacePathBatchCached } from './pathResolver';
 import { registerLocalDbIpc } from './localDb/ipc/registerAll';
@@ -485,7 +485,7 @@ import {
   clearStalePiSubagentLaunchFence,
   hasActivePiSubagentRunsSync,
   stopAllPiSubagentRunsForExit,
-} from '@cindy/maker-core/pi-subagent-runs';
+} from '@umeda/maker-core/pi-subagent-runs';
 
 import { onQuit, installQuitHandler } from './lifecycle';
 import { initStartupDiagnostics } from './startup-diagnostics';
@@ -692,7 +692,7 @@ import {
 import { isCindyEmbeddingModelAvailable } from './maker-host/provider-access-policy.js';
 import { setCustomProviders } from './maker-host/active-catalog.js';
 import { clearModelVisibilityMirror } from './maker-host/model-visibility-mirror.js';
-import { setClaudeSupportedModelsListener } from '@cindy/maker-core';
+import { setClaudeSupportedModelsListener } from '@umeda/maker-core';
 import {
   noteAnthropicSdkSupportedModels,
   clearAnthropicDiscoveredModels,
@@ -1131,15 +1131,15 @@ import {
   resolveGhostControlPointPlugin,
   diagnoseScheduleHookPluginForActiveOwner,
   getLiveScreenHost,
-} from './cindy-brain/index.js';
-import { setCodexImageAuthBinding } from './cindy-brain/codexImageAuthBinding.js';
-import { configureMailAttachmentHost } from './cindy-brain/mailAttachmentUpload.js';
+} from './umeda-brain/index.js';
+import { setCodexImageAuthBinding } from './umeda-brain/codexImageAuthBinding.js';
+import { configureMailAttachmentHost } from './umeda-brain/mailAttachmentUpload.js';
 import { writeTempFile, materializeDirectSendOssAttachments } from './maker-ipc/normalizeAttachments.js';
 import { listActiveClaudeBackgroundActivitySessions } from './maker-host/claude-session-background-activity.js';
 import { registerRelaunchBusyActivityIpc } from './relaunchBusyActivityIpc.js';
 import { describeRelaunchTurns } from './relaunchTurnFacts.js';
-import { getGhostSetupChangeBus } from './cindy-brain/ghostSetupChangeBus.js';
-import { getGhostSetupInteractionBridge } from './cindy-brain/ghostSetupInteractionBridge.js';
+import { getGhostSetupChangeBus } from './umeda-brain/ghostSetupChangeBus.js';
+import { getGhostSetupInteractionBridge } from './umeda-brain/ghostSetupInteractionBridge.js';
 const registerPluginMarketIpc = (..._a: unknown[]): void => {};
 const syncDefaultMarketPlugins = async (..._a: unknown[]): Promise<'completed'> => 'completed';
 const refreshForegroundMarketPlugins = async (..._a: unknown[]): Promise<'completed'> => 'completed';
@@ -1148,9 +1148,9 @@ const installLocalPluginShare = async (..._a: unknown[]): Promise<any> => { thro
 import { StableOwnerPostCommitStep } from './stableOwnerPostCommit.js';
 const registerPluginContributionsIpc = (..._a: unknown[]): void => {};
 const registerPluginPublisherIpc = (..._a: unknown[]): void => {};
-import { findCindyFileInArgv } from './cindy-brain/argv.js';
-import { handleIncomingCindyFile } from './cindy-brain/openFileInstall.js';
-import { registerCindyFileAssociation } from './cindy-brain/fileAssociation.js';
+import { findCindyFileInArgv } from './umeda-brain/argv.js';
+import { handleIncomingCindyFile } from './umeda-brain/openFileInstall.js';
+import { registerCindyFileAssociation } from './umeda-brain/fileAssociation.js';
 const runPluginStorageSmoke = async (..._a: unknown[]): Promise<any> => { throw new Error('Removed'); };
 import { runComputerUseSmokeIfRequested } from './smoke/computerUseSmoke.js';
 import { getResolvedMainLocale, setMainLocale, t } from './i18n.js';
@@ -2749,7 +2749,7 @@ registerLayoutIpc();
 
 // ── 意识仓库 IPC──────────────────────────────────────────────────────
 // renderer 首帧 sendSync 拉已装意识清单(意识面板与内置面板同帧注册,规则 7
-// 无跳变)、install/uninstall 写路径、changed 广播。见 main/cindy-brain/。
+// 无跳变)、install/uninstall 写路径、changed 广播。见 main/umeda-brain/。
 // 图片通道的 ChatGPT 鉴权必须由 Main 静态装配；禁止在请求时 import maker-host
 // 生成延迟 chunk（Main bundle 反向 require 会重复执行启动副作用）。
 setCodexImageAuthBinding({
@@ -2877,6 +2877,10 @@ authManager.setStableOwnerPostCommitTask(async ({ reason, scopeKey, dataOwnerId 
 //                     统一协议,历史 xdt-* 协议只读兼容)
 protocol.registerSchemesAsPrivileged([
   {
+    scheme: 'umeda-desktop-capture',
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+  {
     scheme: 'cindy-desktop-capture',
     privileges: { standard: true, secure: true, supportFetchAPI: true },
   },
@@ -2888,6 +2892,7 @@ protocol.registerSchemesAsPrivileged([
   remoteMediaSchemePrivilege,
   cindyGhostSchemePrivilege,
   cindyMediaSchemePrivilege,
+  { ...cindyMediaSchemePrivilege, scheme: 'cindy-media' },
   mcpAppSchemePrivilege,
 ]);
 
@@ -2901,7 +2906,7 @@ if (started) {
 }
 
 // (Removed: one-shot mivo retirement migration. Mivo MCP was reactivated
-// in this branch — see packages/lizi-mcps/src/mivo/. The cleanup migration
+// in this branch — see packages/umeda-mcps/src/mivo/. The cleanup migration
 // was deleting the freshly-saved mivo_api_key.enc on every startup, gating
 // the LiziMcpProvider off so LLM never saw mivo tools. The migration is no
 // longer wanted; if a user genuinely never used mivo, the absent file
@@ -9696,7 +9701,7 @@ app.on('ready', async () => {
       );
     }
   }
-  // IM channels (@cindy/im): 完全独立 workspace 包，跟随 app 生命周期。
+  // IM channels (@umeda/im): 完全独立 workspace 包，跟随 app 生命周期。
   // 注册 IPC handlers 必须在 init 之前——init 失败时 emit 的状态事件依赖 IPC bridge 转发。
   // IPC handlers 必须无条件注册:用户在 Settings 页保存凭证时, renderer 走这些
   // channel 跟 main 通信, 跟用户登录态无关。

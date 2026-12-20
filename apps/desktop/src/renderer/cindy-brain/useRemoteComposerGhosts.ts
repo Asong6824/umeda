@@ -13,7 +13,7 @@ import {
   isSharedTaskPeer,
   PLUGIN_COLLECTION,
   REMOTE_RESOURCE_CHANGED_CHANNEL,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 const EMPTY: GhostComposerEntry[] = [];
 

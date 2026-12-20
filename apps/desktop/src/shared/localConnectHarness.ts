@@ -2,7 +2,7 @@ import type {
   CustomProviderConfig,
   CustomProviderRuntimeConfig,
   ProviderRuntimeModelConfig,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   LOCAL_ADVANCED_PRESET_IDS,

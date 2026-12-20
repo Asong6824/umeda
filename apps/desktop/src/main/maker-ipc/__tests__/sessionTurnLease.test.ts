@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Session, type AgentEvent, type AgentSessionHandle } from '@cindy/maker-core';
+import { Session, type AgentEvent, type AgentSessionHandle } from '@umeda/maker-core';
 
 import type { DbClient } from '../../localDb/client/DbClient.js';
 import { tx as runDbTx } from '../../localDb/worker/opHandlers/tx.js';

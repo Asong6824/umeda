@@ -2,7 +2,7 @@
  * Personal WeChat channel copy. Keep this pack independent from other IM
  * channels so channel-specific wording cannot leak into WeChat replies.
  */
-import type { IMUnsupportedEntry } from '@cindy/im';
+import type { IMUnsupportedEntry } from '@umeda/im';
 
 import type { ImUiTextPack } from '../shared/types';
 

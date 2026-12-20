@@ -3,7 +3,7 @@ import {
   requireNativeModule,
   type EventSubscription,
 } from 'expo-modules-core';
-import type { AudioTrace } from '@cindy/voice-input-core';
+import type { AudioTrace } from '@umeda/voice-input-core';
 import { i18n } from '@/i18n';
 import { logMobileVoice } from '@/session/mobileVoiceDiagnostics';
 

@@ -1,4 +1,4 @@
-import type { DirectRuntimeCommand, DirectRuntimeEvent } from '@cindy/device-link';
+import type { DirectRuntimeCommand, DirectRuntimeEvent } from '@umeda/device-link';
 export const DIRECT_LINK_LOCAL = {
   REGISTER: 'direct-link:host:register',
   COMMAND: 'direct-link:host:command',

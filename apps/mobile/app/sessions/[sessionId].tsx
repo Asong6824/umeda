@@ -35,8 +35,8 @@ import { useSessionPaneLayout, useSessionSidebarWidthPreference } from '@/sessio
 import { nativeComposerAvailable } from '@/session/ComposerNativeInput';
 import { getActiveMobileSessionRealm } from '@/config/env';
 import { FailedScheduleNotice } from '@/session/FailedScheduleNotice';
-import { shouldShowFailedScheduleNotice, type FailedScheduleRunSnapshot } from '@cindy/maker-shared/schedule-model';
-import type { TokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
+import { shouldShowFailedScheduleNotice, type FailedScheduleRunSnapshot } from '@umeda/maker-shared/schedule-model';
+import type { TokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
 import { CompanionThreadRoot } from '@/session/CompanionThreads';
 import { SessionMessageHistory } from '@/session/SessionMessageHistory';
 import { CompanionHeader } from '@/session/CompanionHeader';
@@ -56,8 +56,8 @@ import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner 
 import { mobileDurableOutbox, durableOutboxDisplayItem, getCurrentMobileOutboxRecords, reconcileMobileOutboxDrafts } from '@/session/mobileDurableOutbox';
 import { retainOutboxFile, durableOutboxUploadUri, removeOutboxFiles, outboxAttachmentNeedsLocalBytes } from '@/session/durableOutboxFiles';
 import { isDurableOutboxSettled, observeDurableOutboxSending, type DurableOutboxRecord } from '@/session/durableOutbox';
-import { isInFlightDeviceLinkError, isSharedTaskPeer, resolveRemoteText } from '@cindy/device-link';
-import { takeRefinementContextTail, truncateRefinementReply } from '@cindy/voice-input-core';
+import { isInFlightDeviceLinkError, isSharedTaskPeer, resolveRemoteText } from '@umeda/device-link';
+import { takeRefinementContextTail, truncateRefinementReply } from '@umeda/voice-input-core';
 import {
   ArrowDown,
   Camera,
@@ -182,7 +182,7 @@ import { shouldClearOperationErrorAfterSync, type SessionOperationError } from '
 import { createTransientTopicSubscriptionCoordinator } from '@/device-link/transientTopicSubscription';
 import { useMobileMakerTransport } from '@/device-link/useMobileMakerTransport';
 import { findRemoteHistoryView, useRemoteHistoryView } from '@/session/remoteHistoryView';
-import { HistoryViewHandoff, historyAfter, isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
+import { HistoryViewHandoff, historyAfter, isHistoryViewUnavailable } from '@umeda/maker-shared/message-window';
 import { SideChatsSheet } from '@/session/SideChatsSheet';
 import { PiSessionTreeSheet } from '@/session/PiSessionTreeSheet';
 import { useSideChatCount } from '@/session/useSideChatCount';
@@ -293,11 +293,11 @@ import { useDeviceApiKeyStatus, useDeviceModelPricing } from '@/device-link/useD
 import type { DeviceApiKeyStatus } from '@/device-link/deviceModelMetaCache';
 import type { MobileModelMemoryAccessors } from '@/session/draftModelMemory';
 import type { MobileModelConfiguration } from '@/session/unifiedMobileModels';
-import { resolveAgentCapability } from '@cindy/model-providers';
+import { resolveAgentCapability } from '@umeda/model-providers';
 import { ModelPickerSheet } from '@/session/ModelPickerSheet';
 import { MobileModelIconMark } from '@/session/MobileProviderMark';
-import { getModel, type ProviderView } from '@cindy/model-providers/registry';
-import { shouldBlockLegacyRemoteModelWindowSwitch } from '@cindy/maker-shared/agent-capabilities';
+import { getModel, type ProviderView } from '@umeda/model-providers/registry';
+import { shouldBlockLegacyRemoteModelWindowSwitch } from '@umeda/maker-shared/agent-capabilities';
 import { clearSessionMirror, makeSessionMirrorAccessors } from '@/session/sessionModelMirror';
 import { effortLabelFromRuntime, rowFastEditable } from '@/session/modelPickerRows';
 import {
@@ -405,7 +405,7 @@ import {
   type ComposerSlashRuntimeAlias,
   type ComposerVoiceDraftUpdate,
 } from '@/session/composerDocument';
-import { boundAgentReferenceText } from '@cindy/maker-shared/agent-input-projection';
+import { boundAgentReferenceText } from '@umeda/maker-shared/agent-input-projection';
 import {
   appendQuote,
   clearQuotes,
@@ -416,9 +416,9 @@ import {
   useSessionQuotes,
 } from '@/session/chatQuoteStore';
 import { QuoteCapsule } from '@/session/QuoteCapsule';
-import { formatQuotesForSend, stripChatQuoteMarkerLines } from '@cindy/maker-shared/chat-quotes';
-import { permissionModeOrAsk } from '@cindy/maker-shared/permission-mode';
-import { projectDraftSessionTitle } from '@cindy/maker-shared/session-title';
+import { formatQuotesForSend, stripChatQuoteMarkerLines } from '@umeda/maker-shared/chat-quotes';
+import { permissionModeOrAsk } from '@umeda/maker-shared/permission-mode';
+import { projectDraftSessionTitle } from '@umeda/maker-shared/session-title';
 import { confirmFullAccessChange } from '@/session/fullAccessConfirmation';
 import {
   confirmAgentLocationForPick,
@@ -488,12 +488,12 @@ import { buildErrorDiagnosisPrompt, type ErrorDiagnosisSource } from '@/session/
 import { useHistoryRecoveryNavigation } from '@/session/useHistoryRecoveryNavigation';
 import { useSessionActivityInvalidation } from '@/session/useSessionActivityInvalidation';
 import { useSessionMessageHistoryRead } from '@/session/useSessionMessageHistoryRead';
-import { canOfferCodexHistoryRecovery } from '@cindy/maker-shared/error-redaction';
+import { canOfferCodexHistoryRecovery } from '@umeda/maker-shared/error-redaction';
 import {
   CONTINUE_AFTER_APP_EXIT_PROMPT,
   CONTINUE_AFTER_ERROR_PROMPT,
   canContinueFailedTurn,
-} from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/synthetic-trigger';
 import {
   ComposerToolbarLeftGroup,
   ComposerToolbarSpacer,
@@ -720,7 +720,7 @@ import type {
   MobileGoalLimitsInput,
   MobileGoalStatusPayload,
   MobileSessionAgentSwitchIntent,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 import {
   REMOTE_MEDIA_NEVER_EXPIRES,
   localCopyResolvedMedia,
@@ -802,7 +802,7 @@ import type {
   MobileSlashCommand,
   RemoteDirectoryEntry,
 } from '@/device-link/mobileMakerTransport';
-import type { MobileCodexRateLimitsResult } from '@cindy/maker-shared/device-link-contract';
+import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n';
 import { useTheme, useThemedStyles, type ThemeColors } from '@/theme';

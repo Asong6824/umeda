@@ -1,4 +1,4 @@
-import { EFFORT_VALUES } from '@cindy/model-providers';
+import { EFFORT_VALUES } from '@umeda/model-providers';
 
 import type { Effort } from '@/lib/userPreferences.types';
 

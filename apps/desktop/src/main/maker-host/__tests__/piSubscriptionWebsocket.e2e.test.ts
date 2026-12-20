@@ -10,9 +10,9 @@ import { zstdDecompressSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { createAnthropicCompatProxy } from '@cindy/anthropic-compat-proxy';
+import { createAnthropicCompatProxy } from '@umeda/anthropic-compat-proxy';
 import { PI_NATIVE_PROVIDER_ADAPTER_SOURCE } from '../../../../../../packages/maker-core/src/agents/pi/native-provider-adapter-source.js';
-import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../../../../../../packages/maker-core/src/agents/pi/cindy-bridge-source.js';
+import { CINDY_BRIDGE_EXTENSION_SOURCE } from '../../../../../../packages/maker-core/src/agents/pi/umeda-bridge-source.js';
 
 vi.mock('../../appSessionState.js', () => ({ activeOwnerScopeKey: () => 'fixture-owner', isAppSessionBoundaryPending: () => false }));
 vi.mock('../codex-account-auth.js', () => ({ isOpenAiSubscriptionProviderId: (id: string) => id === 'openai' || id === 'account-b' }));

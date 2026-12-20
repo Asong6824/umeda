@@ -6,7 +6,7 @@ import {
   TASK_MIGRATION_MAX_FILES,
   type TaskMigrationRequest,
   type TaskMigrationView,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type { Session } from '@/lib/ccAgent.types';
 import { copyDefaultLabelKey, type TaskMoveDestination } from './TaskMoveSubmenu';
 import { Button } from '@/components/ui/button';

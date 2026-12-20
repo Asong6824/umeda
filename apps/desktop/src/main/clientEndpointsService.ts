@@ -32,7 +32,7 @@
  *    同一条阻断循环,文件缺失 / 非法同样弹框——配置错要炸出来,不静默猜测;
  *    仅本地文件路径放开 allowHttp(localhost 场景),CDN 路径校验零放松。
  *
- * 共享逻辑(schema / 非空 URL 校验 / 缺省字段归一)在 @cindy/maker-shared/client-endpoints;
+ * 共享逻辑(schema / 非空 URL 校验 / 缺省字段归一)在 @umeda/maker-shared/client-endpoints;
  * 本文件负责 desktop 侧 IO 与 renderer 消费(sendSync IPC,首帧同步可用)。
  *
  * 依赖方向(2026-07 重构后):manifestService(更新链)经 getClientEndpoint
@@ -41,7 +41,7 @@
  */
 
 import fs from 'node:fs';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import path from 'node:path';
 
 import { app, clipboard, dialog, ipcMain, net, netLog } from 'electron';
@@ -56,7 +56,7 @@ import {
   type ClientEndpointRegion,
   type ParseClientEndpointManifestResult,
   type RealmManifestBaseUrls,
-} from '@cindy/maker-shared/client-endpoints';
+} from '@umeda/maker-shared/client-endpoints';
 
 import {
   createDefaultProbes,

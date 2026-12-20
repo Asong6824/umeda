@@ -9,7 +9,7 @@ import {
   type StartSessionOptions,
   type ForkSdkSessionOptions,
   type RefreshLocalModelsOptions,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   isSubscriptionProvider,
   type SubscriptionProvider,

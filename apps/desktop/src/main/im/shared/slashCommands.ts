@@ -20,7 +20,7 @@ import {
   connectedProvidersForAgent,
   getModel,
   isModelVisible,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { createLogger } from '../../logger';
 
 import { resetImSessionToChannelDefaults } from './channelDefaultRouteSync';
@@ -35,7 +35,7 @@ import {
 import { startThreadControlFlow } from './controlFlow';
 import { enterControl } from './controlState';
 import { bindingStore, executeDetach } from '../binding';
-import type { IdentityKey, InteractiveCardSpec } from '@cindy/im';
+import type { IdentityKey, InteractiveCardSpec } from '@umeda/im';
 import type { ImChannelAdapter } from './types';
 import {
   permissionModeCommandContext,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MachineStatus } from '@cindy/device-link';
+import type { MachineStatus } from '@umeda/device-link';
 import type { DeviceLinkDeviceView } from '../../../shared/deviceLinkIpc.js';
 import { countMachineRunningTasks, listMachines, type MachineDirectoryDeps } from '../directory.js';
 

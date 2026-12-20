@@ -1,5 +1,5 @@
 import { DEFAULT_FONT_SIZES } from './generated/appearance-tokens';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 const schemeFontSizes = resolveAppearanceScheme().desktop.fontSizes;
 

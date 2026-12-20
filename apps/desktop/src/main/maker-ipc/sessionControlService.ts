@@ -5,9 +5,9 @@ import type {
   Effort,
   SessionGracefulStopResult,
   SessionTurnControlSnapshot,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { assertTaskActionCurrent, bindTaskActionInput, combineInputGuards } from './taskActionAuthorization.js';
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 
 import type {
   PendingSessionRuntimeMutation,

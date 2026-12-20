@@ -4,7 +4,7 @@
  * budgetRowDisabled 三态)。纯逻辑,node env。
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers/registry';
+import type { ProviderView } from '@umeda/model-providers/registry';
 
 import { i18n } from '@/i18n';
 import type { MobileAgentCapabilities } from '@/session/agentCapabilities';

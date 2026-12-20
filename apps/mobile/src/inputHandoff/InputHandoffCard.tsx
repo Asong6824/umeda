@@ -13,11 +13,11 @@ import type {
   InputHandoffAction,
   InputHandoffSnapshot,
   InputHandoffValues,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import {
   inputHandoffHeldElsewhere,
   inputHandoffStepKey,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useAuth } from "@/auth/AuthContext";
 import { Text } from "@/components/AppText";
 import {

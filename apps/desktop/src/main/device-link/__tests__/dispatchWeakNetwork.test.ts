@@ -1,4 +1,4 @@
-import { providerShareHostPeer, sharedTaskGuestPeer } from '@cindy/device-link';
+import { providerShareHostPeer, sharedTaskGuestPeer } from '@umeda/device-link';
 /**
  * dispatchWeakNetwork.test.ts — 被控端弱网收尾行为契约。
  * -------------------------------------------------------------------------
@@ -33,7 +33,7 @@ import {
   type Envelope,
   type DirectRuntime,
   type DirectRuntimeEvents,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 vi.mock('electron', () => ({
   app: {

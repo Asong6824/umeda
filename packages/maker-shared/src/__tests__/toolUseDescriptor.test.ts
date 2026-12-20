@@ -530,7 +530,7 @@ describe('piEditReplacements', () => {
  */
 describe('MCP 工具的产出文件(outPath 约定)', () => {
   it('带 outPath 的 MCP 调用被算作新建了那个文件', () => {
-    const d = describeToolUse('mcp__cindy_docs__make_pptx', {
+    const d = describeToolUse('mcp__umeda_docs__make_pptx', {
       slides: [{ layout: 'cover', title: 'Q3' }],
       outPath: 'documents/Q3.pptx',
     });
@@ -546,7 +546,7 @@ describe('MCP 工具的产出文件(outPath 约定)', () => {
   });
 
   it('没有 outPath 的 MCP 调用不产出任何路径(读类工具不该冒出卡)', () => {
-    const d = describeToolUse('mcp__cindy_docs__read_sheet', { path: 'data.xlsx' });
+    const d = describeToolUse('mcp__umeda_docs__read_sheet', { path: 'data.xlsx' });
     expect(createdPathsFromDescriptor(d)).toEqual([]);
   });
 
@@ -562,7 +562,7 @@ describe('MCP 工具的产出文件(outPath 约定)', () => {
 
 describe('中间件不算成品(素材候选)', () => {
   it('产出型调用引用的其它路径会被列为素材候选', () => {
-    const d = describeToolUse('mcp__cindy_docs__render_pdf', {
+    const d = describeToolUse('mcp__umeda_docs__render_pdf', {
       htmlPath: 'tmp/design.html',
       outPath: 'documents/report.pdf',
     });
@@ -572,7 +572,7 @@ describe('中间件不算成品(素材候选)', () => {
   });
 
   it('内联正文不会被当成路径候选(html/markdown 动辄上千字)', () => {
-    const d = describeToolUse('mcp__cindy_docs__render_pdf', {
+    const d = describeToolUse('mcp__umeda_docs__render_pdf', {
       html: `<html>${'x'.repeat(2000)}</html>`,
       outPath: 'documents/report.pdf',
     });
@@ -580,7 +580,7 @@ describe('中间件不算成品(素材候选)', () => {
   });
 
   it('不产出文件的调用没有素材候选(读类工具不该反杀任何东西)', () => {
-    const d = describeToolUse('mcp__cindy_docs__read_sheet', { path: 'data.xlsx' });
+    const d = describeToolUse('mcp__umeda_docs__read_sheet', { path: 'data.xlsx' });
     expect(sourcePathCandidatesFromDescriptor(d)).toEqual([]);
   });
 });

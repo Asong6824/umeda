@@ -1,5 +1,5 @@
 import packaging from '../../packaging.json';
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 
 export const DESKTOP_PACKAGE_PRODUCT = packaging.product;
 

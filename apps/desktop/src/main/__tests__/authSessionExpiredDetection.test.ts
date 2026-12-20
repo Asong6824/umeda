@@ -246,7 +246,7 @@ describe('desktop auth session-expiry detection', () => {
 
   it('keeps the Ghost sweep inside the shared owner state machine', () => {
     const ghostSource = readFileSync(
-      resolve(process.cwd(), 'src/main/cindy-brain/index.ts'),
+      resolve(process.cwd(), 'src/main/umeda-brain/index.ts'),
       'utf8',
     ).replace(/\r\n/g, '\n');
     const start = ghostSource.indexOf('export async function suspendAllGhosts(): Promise<void> {');
@@ -269,7 +269,7 @@ describe('desktop auth session-expiry detection', () => {
 
   it('gates Ghost runtime lookups only on the process-local AppSession boundary', () => {
     const ghostSource = readFileSync(
-      resolve(process.cwd(), 'src/main/cindy-brain/index.ts'),
+      resolve(process.cwd(), 'src/main/umeda-brain/index.ts'),
       'utf8',
     ).replace(/\r\n/g, '\n');
     const start = ghostSource.indexOf('export function isGhostAvailableForActiveSession(');

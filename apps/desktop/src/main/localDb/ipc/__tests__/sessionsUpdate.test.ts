@@ -22,7 +22,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import type { InvokeResultPayload } from '@cindy/device-link';
+import type { InvokeResultPayload } from '@umeda/device-link';
 
 import { messages, recentWorkdirs, sessions } from '../../schema';
 import { tx as runDbTransaction } from '../../worker/opHandlers/tx';
@@ -110,7 +110,7 @@ vi.mock('electron', () => ({
   // 也避免 Windows 把 POSIX 字面量解析成盘符根相对路径。
   app: { getPath: () => h.userDataDir, setBadgeCount: h.setBadgeCount },
 }));
-vi.mock('@cindy/maker-core/pi-subagent-runs', () => ({
+vi.mock('@umeda/maker-core/pi-subagent-runs', () => ({
   piSubagentRunRoot: (agentHome: string, sessionId: string) =>
     path.join(agentHome, 'runtime', 'pi-subagent-runs', sessionId),
   stopAndRemovePiSubagentRuns: h.stopAndRemovePiSubagentRuns,
@@ -181,7 +181,7 @@ vi.mock('../../../maker-host/index.js', () => ({
 vi.mock('../../../turn-change-set/store.js', () => ({
   removeTurnChangeSetsForSession: vi.fn(async () => undefined),
 }));
-vi.mock('../../../cindy-brain/index.js', () => ({
+vi.mock('../../../umeda-brain/index.js', () => ({
   notifyGhostSessionEvent: vi.fn(),
 }));
 // 偏好文件不可读时 store 会拒绝写（保留坏文件给人工修）：个别用例需要让它抛错。

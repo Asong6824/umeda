@@ -6,7 +6,7 @@ import { useTaskListBack } from '@/utils/useTaskListBack';
 import { BotGroupProcess } from './BotGroupProcess';
 import { useGroupPersonalMask } from './useGroupPersonalMask';
 import { GroupMaskAvatar, GroupMaskStatus, GroupMaskSettingsSheet, GroupMaskCatchupSheet } from './GroupMaskControls';
-import type { ChatMaskMention } from '@cindy/maker-shared/botGroupChat';
+import type { ChatMaskMention } from '@umeda/maker-shared/botGroupChat';
 import { deviceDisplayName } from '@/device-link/deviceName';
 import { BotGroupTopicImageShare } from './BotGroupTopicImageShare';
 import { ShareMessageCheckbox } from './ShareMessageCheckbox';
@@ -49,7 +49,7 @@ import { useAdaptiveWindow } from '@/platform/AdaptiveWindowContext';
 import { sessionPaneLayout } from './sessionPaneLayout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import {
   BOT_GROUP_REMOTE_COLLECTION_ID,
   isBotGroupRuntimeFailureCode,
@@ -67,7 +67,7 @@ import {
   type BotGroupPlanStepView,
   type BotGroupPlanView,
   type BotGroupRemoteChatData,
-} from '@cindy/maker-shared/botGroupChat';
+} from '@umeda/maker-shared/botGroupChat';
 import {
   botGroupComposerPlanState,
   botGroupNewMessageCount,
@@ -76,8 +76,8 @@ import {
   botGroupPlanFollowUp,
   continuableRoundEndId,
   openBotGroupPlan,
-} from '@cindy/maker-shared/botGroupPresentation';
-import { collectBotMessageTimeGroups, formatBotMessageGroupTime } from '@cindy/maker-shared/botTimeline';
+} from '@umeda/maker-shared/botGroupPresentation';
+import { collectBotMessageTimeGroups, formatBotMessageGroupTime } from '@umeda/maker-shared/botTimeline';
 import { markRemoteResourceRead } from '@/device-link/remoteResourceCache';
 import { useIsFocused } from 'expo-router';
 import { AppState } from 'react-native';

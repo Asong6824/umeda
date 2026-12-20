@@ -5,8 +5,8 @@
  * 只把运行期 reviewer 切到 Cindy，不改用户设置、不广播 Auto→Ask，也不弹确认。
  */
 
-import type { PermissionMode } from '@cindy/maker-core';
-import type { ResponseObserver, ResponseObserverCtx } from '@cindy/anthropic-compat-proxy';
+import type { PermissionMode } from '@umeda/maker-core';
+import type { ResponseObserver, ResponseObserverCtx } from '@umeda/anthropic-compat-proxy';
 
 const CLASSIFIER_SYSTEM_PREFIX = 'You are a security monitor for autonomous AI coding agents.';
 

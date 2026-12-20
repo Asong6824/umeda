@@ -19,8 +19,8 @@ import {
   type RemoteDesktopVideoSettings,
   type RemoteDesktopRequest,
   type DesktopInput,
-} from '@cindy/device-link';
-import { mountRemoteDesktopViewer } from '@cindy/maker-shared/remote-desktop-viewer';
+} from '@umeda/device-link';
+import { mountRemoteDesktopViewer } from '@umeda/maker-shared/remote-desktop-viewer';
 import { extractIpcError } from '@/utils/ipcError';
 import { createLogger } from '@/lib/logger';
 import {
@@ -160,7 +160,7 @@ export class DesktopViewerController {
   private pasteWait = 0;
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSettings = false;
-  private offers = new Set<import('@cindy/device-link').RemoteDesktopLease>();
+  private offers = new Set<import('@umeda/device-link').RemoteDesktopLease>();
   private mediaChanging = false;
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   private statsAt = 0;

@@ -1,4 +1,4 @@
-import { serializeModelRoutes } from '@cindy/maker-shared/model-route';
+import { serializeModelRoutes } from '@umeda/maker-shared/model-route';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import {
   resolveRemoteText,
   parseRemoteResourceChangedPayload,
   type RemoteActionInvokeResponse,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';

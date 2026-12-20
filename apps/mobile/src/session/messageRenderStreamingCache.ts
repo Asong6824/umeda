@@ -1,12 +1,12 @@
 import {
   findAgentTaskUpdate,
   type AgentTaskUpdate,
-} from '@cindy/maker-shared/agent-task';
-import type { MessageRenderOptions } from '@cindy/maker-shared/message-render';
-import { isPlanUserBoundary } from '@cindy/maker-shared/message-render';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
-import { extractPayloadToolResultMedia } from '@cindy/maker-shared/payload-summary';
-import { isSyntheticTriggerText } from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/agent-task';
+import type { MessageRenderOptions } from '@umeda/maker-shared/message-render';
+import { isPlanUserBoundary } from '@umeda/maker-shared/message-render';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
+import { extractPayloadToolResultMedia } from '@umeda/maker-shared/payload-summary';
+import { isSyntheticTriggerText } from '@umeda/maker-shared/synthetic-trigger';
 import {
   buildMobileMessageRenderItems,
   type MobileMessageRenderItem,

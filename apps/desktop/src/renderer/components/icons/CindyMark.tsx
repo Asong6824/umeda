@@ -3,7 +3,7 @@ import {
   CINDY_MARK_PATH,
   CINDY_MARK_EARRING_PATH,
   CINDY_MARK_EARRING_COLOR,
-} from '@cindy/model-providers/branding';
+} from '@umeda/model-providers/branding';
 
 /** Chrome's compact Cindy artwork, with foreground inherited from the surrounding theme. */
 export function CindyMark({ size = 14, className }: { size?: number; className?: string }) {

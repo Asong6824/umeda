@@ -51,7 +51,7 @@ import { resolveAgentIslandVisibleSessionIdForWorkdirBrowseRail } from '@/lib/ag
 import type { AgentKind } from '@/lib/ccAgent.types';
 import { CCAgentSessionView } from '../CCAgentSessionView';
 const CindyMakeSessionGate = ({ children }: { children?: any; [k: string]: any }) => <>{children}</>;
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import {
   comparePinnedByStatusThenPinnedDesc,
   compareSessionsByStatusThenSortTimeDesc,

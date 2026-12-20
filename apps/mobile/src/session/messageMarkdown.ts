@@ -1,10 +1,10 @@
-import { richAnswerText } from '@cindy/maker-shared/rich-answer';
-import { normalizeMathDelimiters } from '@cindy/maker-shared/math-markdown';
+import { richAnswerText } from '@umeda/maker-shared/rich-answer';
+import { normalizeMathDelimiters } from '@umeda/maker-shared/math-markdown';
 import {
   BARE_HTTP_URL_RE_SOURCE,
   clipBareHttpAutolinkText,
   markdownWrapMarkerFromPrefix,
-} from '@cindy/maker-shared/url-text-boundary';
+} from '@umeda/maker-shared/url-text-boundary';
 import {
   classifyChatPathLinkTarget,
   findBareFilePathMatch,

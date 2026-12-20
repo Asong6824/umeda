@@ -12,16 +12,16 @@ vi.mock('electron', () => ({
 vi.mock('../../imageCacheStore.js', () => ({
   resolveSafe: vi.fn(),
 }));
-vi.mock('../../cindy-media/blobStore.js', () => ({
+vi.mock('../../umeda-media/blobStore.js', () => ({
   resolveSafe: vi.fn(),
   supportedMime: vi.fn(),
   mimeForExt: vi.fn(),
 }));
-vi.mock('../../cindy-media/ledger.js', () => ({
+vi.mock('../../umeda-media/ledger.js', () => ({
   removeRefById: vi.fn(),
   deleteZeroRefBlobRecord: vi.fn(),
 }));
-vi.mock('../../cindy-media/ingest.js', () => ({ ingestMedia: vi.fn() }));
+vi.mock('../../umeda-media/ingest.js', () => ({ ingestMedia: vi.fn() }));
 vi.mock('../../device-link/mediaTransfer.js', () => ({
   downloadToFile: vi.fn(),
   removeRemote: vi.fn(),
@@ -41,11 +41,11 @@ import {
   writeTempFile,
 } from '../normalizeAttachments.js';
 import * as imageCacheStore from '../../imageCacheStore.js';
-import * as cindyMediaBlobStore from '../../cindy-media/blobStore.js';
-import { ingestMedia } from '../../cindy-media/ingest.js';
+import * as cindyMediaBlobStore from '../../umeda-media/blobStore.js';
+import { ingestMedia } from '../../umeda-media/ingest.js';
 import { downloadToFile, removeRemote } from '../../device-link/mediaTransfer.js';
 import { buildAttachmentOssRef } from '../../../shared/attachmentOssRef.js';
-import { configureMailAttachmentHost, prepareMailAttachmentSelection } from '../../cindy-brain/mailAttachmentUpload.js';
+import { configureMailAttachmentHost, prepareMailAttachmentSelection } from '../../umeda-brain/mailAttachmentUpload.js';
 
 const tempDirs: string[] = [];
 

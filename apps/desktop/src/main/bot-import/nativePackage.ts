@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parseRoutineInput } from '@cindy/maker-scheduler';
+import { parseRoutineInput } from '@umeda/maker-scheduler';
 import { BOT_CAPABILITY_ICONS, botMarketLocale, type BotCapabilityIcon, type BotMarketCopy, type BotMarketEntry, type BotMarketLocale, type BotMarketTranslations, type BotPackageIdentity } from '../../shared/botMarket.js';
 import { validateBotSkillFiles } from '../maker-ipc/botSkillStore.js';
 import { CompanionImportError, type ImportItem, type ImportSnapshot } from './types.js';

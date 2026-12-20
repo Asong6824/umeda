@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import {
   inspectExternalEditedInsertedText,
   type DictationDictionaryAdviceInput,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { markAppearanceSettingsReaderWindow } from '../appearance-settings-reader.js';
 import { markMicrophonePermissionReaderWindow } from './microphonePermissionIpc.js';

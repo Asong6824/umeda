@@ -1,4 +1,4 @@
-import { clampEffortToSupported, EFFORT_VALUES, type Effort } from '@cindy/model-providers';
+import { clampEffortToSupported, EFFORT_VALUES, type Effort } from '@umeda/model-providers';
 
 /** Resolve an outgoing preference against this invocation's declared capabilities. */
 export function reconcileOutboundReasoningEffort(

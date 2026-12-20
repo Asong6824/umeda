@@ -1,5 +1,5 @@
-import { renderHistoryView, type HistoryViewController, type HistoryViewSnapshot } from '@cindy/maker-shared/message-window';
-import type { AgentTaskUpdate } from '@cindy/maker-shared/agent-task';
+import { renderHistoryView, type HistoryViewController, type HistoryViewSnapshot } from '@umeda/maker-shared/message-window';
+import type { AgentTaskUpdate } from '@umeda/maker-shared/agent-task';
 import { buildMobileMessageRenderItems, insertMobileForkOriginItem, type MobileForkOrigin, type MobileMessageRenderItem, type MobileWorkChildItem } from './messageRenderModel';
 import type { RemoteMessage } from './types';
 import { buildMobileStreamingRenderWindow, committedMobileStreamingPrefixItemCount,

@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../cindy-subagent-runner-source.js';
+import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../umeda-subagent-runner-source.js';
 
 /**
  * Every case here spawns a real runner process (and that runner spawns a fake

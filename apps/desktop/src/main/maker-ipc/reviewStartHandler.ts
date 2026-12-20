@@ -4,9 +4,9 @@ import type {
   SessionSendOptions,
   SessionSendResult,
   UserMessage,
-} from '@cindy/maker-core';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
-import { isTurnContinuationBoundaryEvent } from '@cindy/maker-shared/turn-continuation';
+} from '@umeda/maker-core';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
+import { isTurnContinuationBoundaryEvent } from '@umeda/maker-shared/turn-continuation';
 
 import type { ReviewAttachmentInput } from '../reviewer/reviewEvidence.js';
 import { splitReviewFindingsMarker } from '../reviewer/reviewFindingsMarker.js';

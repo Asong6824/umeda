@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Box, Network } from 'lucide-react';
-import type { AgentKind, ProviderView } from '@cindy/model-providers';
+import type { AgentKind, ProviderView } from '@umeda/model-providers';
 import { Button } from '../ui/button';
 import { SegmentedControl } from '../ui/segmented-control';
 import { QuotaHoverCard } from '../status/QuotaHoverCard';

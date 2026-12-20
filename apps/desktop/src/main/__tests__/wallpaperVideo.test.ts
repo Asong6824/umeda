@@ -36,20 +36,20 @@ vi.mock('../../shared/wallpaper-video-manifest.json', () => ({
 vi.mock('../downloader/index.js', () => ({ createDownloader: () => m.download }));
 vi.mock('../clientEndpointsService.js', () => ({ getClientEndpoint: m.endpoint }));
 vi.mock('../maker-host/outbound-fetch.js', () => ({ guardedOutboundFetch: vi.fn() }));
-vi.mock('../cindy-media/ingest.js', async () => {
-  const { writeBlob } = await import('../cindy-media/blobStore');
+vi.mock('../umeda-media/ingest.js', async () => {
+  const { writeBlob } = await import('../umeda-media/blobStore');
   return {
     ingestClientWallpaper: (args: { buffer: Buffer; mimeType: string }) =>
       writeBlob({ ...args, scope: 'client-wallpaper' }),
   };
 });
-vi.mock('../cindy-media/recycler.js', () => ({ recycleClientWallpapers: m.recycle }));
+vi.mock('../umeda-media/recycler.js', () => ({ recycleClientWallpapers: m.recycle }));
 vi.mock('../custom-wallpaper-settings.js', () => ({
   readReferencedClientWallpaperUrls: () =>
     ['.mp4', '.webp'].map((ext) => `cindy-media://client-wallpaper/${m.hash}${ext}`),
 }));
 import { ensureWallpaperVideo, ensureWallpaperImage, __testing } from '../wallpaper-video';
-import { resolveHashRef, readClientWallpaperFile } from '../cindy-media/blobStore';
+import { resolveHashRef, readClientWallpaperFile } from '../umeda-media/blobStore';
 
 beforeEach(() => {
   vi.clearAllMocks();

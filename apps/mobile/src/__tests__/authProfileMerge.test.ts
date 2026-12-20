@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { AuthMembership } from '@cindy/maker-shared/local-auth-types';
+import type { AuthMembership } from '@umeda/maker-shared/local-auth-types';
 
 import {
   mapMembershipToMobileUser,

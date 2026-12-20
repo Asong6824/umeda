@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import {
   isSharedTaskPeer,
   isProviderSharePeer,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
-import { GhostInstallConsentContent } from '@/cindy-brain/GhostInstallConsentHost';
+import { GhostInstallConsentContent } from '@/umeda-brain/GhostInstallConsentHost';
 import {
   getDataOwnerGeneration,
   isDataOwnerGenerationCurrent,

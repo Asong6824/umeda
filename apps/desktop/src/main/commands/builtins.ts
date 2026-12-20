@@ -12,8 +12,8 @@
 
 import { spawn } from 'node:child_process';
 import { app, BrowserWindow, webContents } from 'electron';
-import { parseGoalCommand } from '@cindy/maker-shared/goal-command';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { parseGoalCommand } from '@umeda/maker-shared/goal-command';
+import { BRAND_NAME } from '@umeda/maker-shared/branding';
 import { MAKER_PUSH } from '../maker-ipc/channels.js';
 import { createLogger } from '../logger.js';
 import { t } from '../i18n.js';

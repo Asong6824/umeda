@@ -1,5 +1,5 @@
-import type { UserContentBlock, UserMessage } from '@cindy/maker-core';
-import type { IMAttachment } from '@cindy/im';
+import type { UserContentBlock, UserMessage } from '@umeda/maker-core';
+import type { IMAttachment } from '@umeda/im';
 
 const TAKEOVER_DELIVERY_CONTEXT =
   '<cindy_delivery_context>' +

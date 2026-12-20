@@ -16,7 +16,7 @@ import {
   type AgentSessionHandle,
   type Capabilities,
   type TurnContinuationState,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { observeHookTurn } from '../turnObserver';
 import {
   onChannelTurn,
@@ -38,7 +38,7 @@ import {
   HOOK_FEATURE_TURN_REOPEN,
   type HookMessage,
   type TaskDispatchPayload,
-} from '@cindy/slack-hook-protocol';
+} from '@umeda/slack-hook-protocol';
 
 import {
   buildHookSessionTitle,
@@ -51,7 +51,7 @@ import {
   type HookSessionRunner,
   type PrepareWorktreeResult,
 } from '../dispatcher';
-import type { HookMediaStore } from '../../cindy-media/hookOutbox';
+import type { HookMediaStore } from '../../umeda-media/hookOutbox';
 import type { HookBindingStore } from '../bindings';
 import { isPathWithin } from '../paths';
 import { createHookRequestLedger, type HookRequestLedger, type HookTerminalRecord } from '../requestLedger';

@@ -15,7 +15,7 @@
  * - 业务 token 管理、飞书业务态
  */
 
-import { DEFAULT_DRAFT_SESSION_TITLE } from '@cindy/maker-shared/session-title';
+import { DEFAULT_DRAFT_SESSION_TITLE } from '@umeda/maker-shared/session-title';
 import fs from 'node:fs';
 import path from 'node:path';
 import { clearTimeout as clearNodeTimeout, setTimeout as setNodeTimeout } from 'node:timers';

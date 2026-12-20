@@ -17,7 +17,7 @@ let installedGhosts: Array<{
   namespace?: string | null;
   dir?: string;
 }> = [];
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   readInstalledGhostsSnapshot: () =>
     installedGhosts.map((ghost) => ({
       ...ghost,

@@ -8,7 +8,7 @@ import {
   type CreationKind,
   type CreationMetricComparisonRow,
   type CreationOverviewStats,
-} from '@cindy/maker-shared/creation-studio';
+} from '@umeda/maker-shared/creation-studio';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';
 import { requestCreation } from './client';

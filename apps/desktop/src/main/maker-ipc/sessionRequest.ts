@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { isLibraryExtraDirSlot } from './extraDirsValidator.js';
 
-import type { AgentKind, CreateSessionOptions, WorkspaceKind } from '@cindy/maker-core';
+import type { AgentKind, CreateSessionOptions, WorkspaceKind } from '@umeda/maker-core';
 
 import { requireObject, requireString, throwIpcError } from '../utils/ipcValidate.js';
 

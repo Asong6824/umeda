@@ -1,4 +1,4 @@
-import { collectNativeToolMedia, type NativeToolMedia } from '@cindy/maker-shared/tool-process-media';
+import { collectNativeToolMedia, type NativeToolMedia } from '@umeda/maker-shared/tool-process-media';
 /**
  * Claude Code SDKMessage → maker-core 语义 AgentEvent 翻译器。
  *
@@ -17,18 +17,18 @@ import { collectNativeToolMedia, type NativeToolMedia } from '@cindy/maker-share
  */
 
 import type { AgentEvent, AgentTaskStatus, AgentTaskUsage, AgentTaskUpdateEventData } from '../../types/events.js';
-import { normalizeWorkflowProgressEntries } from '@cindy/maker-shared/agent-task';
+import { normalizeWorkflowProgressEntries } from '@umeda/maker-shared/agent-task';
 import {
   extractNonSecretErrorSignals,
   GATEWAY_PROXY_TOKEN_INVALID_REASON,
   isCindyGatewayProxyTokenInvalidError,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import {
   holdStandaloneStopTokenDelta,
   stripInternalWebCitations,
   type StandaloneStopTokenHold,
-} from '@cindy/maker-shared/internal-citation';
+} from '@umeda/maker-shared/internal-citation';
 import type { createAsyncQueue } from '../shared/async-queue.js';
 import { stripTerminalControlSequences } from '../shared/terminal-output.js';
 import { formatOverloadRetryMessage, parseOverloadError } from '../shared/overload-error.js';

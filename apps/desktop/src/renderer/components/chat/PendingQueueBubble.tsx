@@ -1,4 +1,4 @@
-import { buildQueueRowPresentation } from '@cindy/maker-shared/queue';
+import { buildQueueRowPresentation } from '@umeda/maker-shared/queue';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ListEnd, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

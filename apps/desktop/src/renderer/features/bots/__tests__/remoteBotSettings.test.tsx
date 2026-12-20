@@ -5,7 +5,7 @@ import {
   REMOTE_RESOURCE_CHANGED_CHANNEL,
   REMOTE_RESOURCE_GET_CHANNEL,
   REMOTE_RESOURCE_INVOKE_CHANNEL,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { RemoteBotSettings } from '../RemoteBotSettings';
 import { parseRemoteMediaUrl } from '../../../../shared/remoteMediaUrl';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';

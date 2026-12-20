@@ -1481,7 +1481,7 @@ export interface AgentDeps {
    * 调:`for await of` (event 流) / `interrupt` / `setModel` /
    * `setPermissionMode` / `applyFlagSettings` / `stopTask`(可选 — 缺失时用户
    * Stop 退化为 interrupt-only,后台 wake 任务不被连带停止)。`RemoteQuery`
-   * (`@cindy/maker-cc-manager`) 全部已实现, host 直接 cast as Query 即可。
+   * (`@umeda/maker-cc-manager`) 全部已实现, host 直接 cast as Query 即可。
    *
    * **MVP 不支持**:rewind / fork 等需要 SDK 内部重建 Query 的操作 — 远端
    * cc-mgr daemon 协议没暴露, ClaudeCodeAgent 撞到会 throw。
@@ -1500,9 +1500,9 @@ export interface AgentDeps {
      * 给 cc-mgr daemon 起 SDK Query 时用的全部 options
      * (cwd / model / env / mcpServers / systemPrompt / additionalDirectories /
      *  permissionMode / extraOptions)。结构参见
-     *  `import('@cindy/maker-cc-manager').QueryStartParams`。
+     *  `import('@umeda/maker-cc-manager').QueryStartParams`。
      *
-     * 用 `unknown` 是为了避免 maker-core 顶层 import @cindy/maker-cc-manager
+     * 用 `unknown` 是为了避免 maker-core 顶层 import @umeda/maker-cc-manager
      * (那是 host-only 包, maker-core 不该耦合)。host 层实现时 cast 进去即可。
      */
     startParams: Record<string, unknown>;
@@ -1519,7 +1519,7 @@ export interface AgentDeps {
      * ExitPlanMode). Host layer registers this on the RPC client; maker-core wires
      * it to the session's interactionResolver.
      *
-     * Params/Result shapes follow `@cindy/maker-cc-manager` ApprovalRequestParams/Result
+     * Params/Result shapes follow `@umeda/maker-cc-manager` ApprovalRequestParams/Result
      * but typed as unknown here to avoid cross-package dependency.
      */
     onApprovalRequest?: (params: unknown) => Promise<unknown>;
@@ -1551,7 +1551,7 @@ export interface AgentDeps {
      * only when the remote env actually carries CLAUDE_CODE_OAUTH_TOKEN
      * (native OAuth route), never for gateway-key sessions.
      *
-     * Params/Result follow `@cindy/maker-cc-manager` OAuthRefreshParams/Result
+     * Params/Result follow `@umeda/maker-cc-manager` OAuthRefreshParams/Result
      * ({ sessionId } → { token: string | null }), typed as unknown
      * to avoid cross-package dependency.
      */
@@ -1946,7 +1946,7 @@ export interface StartSessionOptions {
   /** Product project membership; does not change filesystem permissions or cwd. */
   projectDir?: string | null;
   /**
-   * 远端目标 host id (`@cindy/maker-remote-ssh` ConnectionPool 里的 host alias)。
+   * 远端目标 host id (`@umeda/maker-remote-ssh` ConnectionPool 里的 host alias)。
    * 设置后, agent 不在本机 spawn 进程, 改成通过 deps.getRemoteCodexTransport(id) 拿到
    * SSH-bridged transport 跟远端 codex daemon 通信。
    * workingDir 在 remote 场景下是 *远端机器上的绝对路径* (本地 fs 不存在也行)。

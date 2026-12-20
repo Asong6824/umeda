@@ -14,10 +14,10 @@
  */
 import { createHash } from 'node:crypto';
 
-import type { UserContentBlock, UserMessage } from '@cindy/maker-core';
-import type { VisionBridgeHook, VisionBridgeResult } from '@cindy/maker-core';
+import type { UserContentBlock, UserMessage } from '@umeda/maker-core';
+import type { VisionBridgeHook, VisionBridgeResult } from '@umeda/maker-core';
 
-import { isKnownNoVisionModel, normalizeVisionModelId, type CatalogModel } from '@cindy/model-providers';
+import { isKnownNoVisionModel, normalizeVisionModelId, type CatalogModel } from '@umeda/model-providers';
 
 import {
   isTargetModelsCustomized,

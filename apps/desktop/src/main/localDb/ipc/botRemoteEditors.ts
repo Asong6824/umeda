@@ -1,8 +1,8 @@
 import type { BotAutonomySettingsView } from '../../../shared/botAutonomy.js';
-import { serializeModelRoutes } from '@cindy/maker-shared/model-route';
+import { serializeModelRoutes } from '@umeda/maker-shared/model-route';
 import { normalizeBotModelChain, type BotModelRoute } from '../../../shared/botModelChain.js';
 import { createHash } from 'node:crypto';
-import { resolveRemoteText, type RemoteActionDescriptor, type RemoteActionInvokeResponse, type RemoteLocalizedText, type RemoteResource } from '@cindy/device-link';
+import { resolveRemoteText, type RemoteActionDescriptor, type RemoteActionInvokeResponse, type RemoteLocalizedText, type RemoteResource } from '@umeda/device-link';
 import type { BotRemoteSettingsDeps, createBotRemoteSettingsResource } from './botRemoteSettingsResource.js';
 import type { RemoteResourceHostContext } from '../../device-link/remoteResourceRegistry.js';
 import type { BotSkillDetail } from '../../../shared/botSkill.js';

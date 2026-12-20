@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type N
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import type { BotGroupRemoteChatData } from '@cindy/maker-shared/botGroupChat';
+import type { BotGroupRemoteChatData } from '@umeda/maker-shared/botGroupChat';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { getRemoteResource } from '@/device-link/remoteResources';

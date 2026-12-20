@@ -12,14 +12,14 @@
  *   renderer 窗口不存在时执行,准入真源必须 main 可靠可读。renderer 经
  *   PROVIDER_LIST 的 ProviderView 标志位(suspended / model.disabled)消费,不另存副本。
  * - 与「显示 / 隐藏」(modelVisibilityPrefs)是两根正交的轴,语义见
- *   @cindy/model-providers 的 disableOverrides.ts 头注。
+ *   @umeda/model-providers 的 disableOverrides.ts 头注。
  */
 
 import {
   isModelDisabled,
   modelDisableKey,
   type ModelDisableOverrides,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { desktopMakerLogger } from './logger-adapter.js';
 import { createOverrideSettingsFile, portableOverrideSettings } from './override-settings-file.js';

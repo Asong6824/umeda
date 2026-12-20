@@ -4,7 +4,7 @@ import type {
   AccountDeletionStatus,
   AuthFlowState,
   VerificationKind,
-} from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
 
 export type DesktopLoginAction =
   | { type: 'reset' }

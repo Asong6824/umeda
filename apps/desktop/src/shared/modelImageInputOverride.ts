@@ -1,4 +1,4 @@
-import { classifyVisionCapability, type CatalogModel } from '@cindy/model-providers';
+import { classifyVisionCapability, type CatalogModel } from '@umeda/model-providers';
 import type { ModelPriceOverrideTarget } from './modelPriceOverride';
 
 export interface ModelImageInputTarget extends ModelPriceOverrideTarget {

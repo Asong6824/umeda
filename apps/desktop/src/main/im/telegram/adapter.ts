@@ -3,7 +3,7 @@ import { captureImContext } from '../../../shared/imMessageSource';
  * main/im/telegram/adapter.ts
  * ---------------------------------------------------------------------------
  * 个人 Telegram bot 的 ImChannelAdapter — DM + 群 lane 双形态, 不启用
- * threadScoped(群路由靠 lane 合成 userId, 见 @cindy/im telegram/codec.ts):
+ * threadScoped(群路由靠 lane 合成 userId, 见 @umeda/im telegram/codec.ts):
  *   - DM: userId = Telegram 数字 user id, 每 (bot, owner) 一个长期会话;
  *   - 群/topic: userId = `g/{chatId}[/{threadId}]`, 每 lane 一个长期会话,
  *     与官方 bot 的 telegram:group/topic externalKey 语义对齐。
@@ -16,8 +16,8 @@ import { captureImContext } from '../../../shared/imMessageSource';
  */
 
 import fs from 'node:fs';
-import type { TelegramIM } from '@cindy/im';
-import { decodeTelegramLaneUserId, decodeTelegramMessageId } from '@cindy/im';
+import type { TelegramIM } from '@umeda/im';
+import { decodeTelegramLaneUserId, decodeTelegramMessageId } from '@umeda/im';
 
 import type { ImChannelAdapter, ImOrchestratorConfig } from '../shared/types';
 import { ownerScopedImUserDataPath } from '../ownerScopedStorage';

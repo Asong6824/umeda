@@ -1,4 +1,4 @@
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
 import { REVIEWS_ROOT, isSystemPath } from '../library/paths';

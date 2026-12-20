@@ -7,7 +7,7 @@
  * **能力有没有被写进提示词**,以及**没挂的能力有没有被闭嘴**。
  */
 import { describe, expect, it } from 'vitest';
-import { TEAMMATE_SYSTEM_SKILLS } from '@cindy/mcps';
+import { TEAMMATE_SYSTEM_SKILLS } from '@umeda/mcps';
 
 import {
   buildBotTeammateRoster,

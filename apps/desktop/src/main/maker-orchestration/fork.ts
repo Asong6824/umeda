@@ -11,14 +11,14 @@
 
 import { eq, and, lt, gt, asc, desc, isNull, or, sql } from 'drizzle-orm';
 import { createId } from '@paralleldrive/cuid2';
-import { CodexResumePreparationBlockedError, isCodexHistoryRecoveryRequired } from '@cindy/maker-core';
-import { CODEX_RESUME_NOT_READY_WIRE_MESSAGE } from '@cindy/maker-shared/agent-input-projection';
+import { CodexResumePreparationBlockedError, isCodexHistoryRecoveryRequired } from '@umeda/maker-core';
+import { CODEX_RESUME_NOT_READY_WIRE_MESSAGE } from '@umeda/maker-shared/agent-input-projection';
 
 const assertCindyMakeSessionAvailable = (_source?: unknown): void => {};
 import { remoteBackgroundInvoke } from '../device-link/index.js';
 import { forkRemoteAgentSession } from '../remote-agent/controller/fork.js';
 import { remoteAgentInvoker } from '../remote-agent/controller/runClient.js';
-import { parseProviderSharePeer } from '@cindy/device-link';
+import { parseProviderSharePeer } from '@umeda/device-link';
 import {
   authorizeSharedTaskHistory, authorizeSharedTaskExecutor, releaseSharedTaskAuthorization,
 } from '../remote-agent/controller/providerShareTaskLocation.js';

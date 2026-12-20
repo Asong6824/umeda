@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { SCHEDULE_WEBHOOK_PRESETS } from '@cindy/maker-scheduler/webhook-formats';
+import { SCHEDULE_WEBHOOK_PRESETS } from '@umeda/maker-scheduler/webhook-formats';
 import { parseWebhookFormatText } from '../lib/scheduleFormLogic';
 import { WebhookEventSelect } from './WebhookEventSelect';
 

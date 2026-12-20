@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWebSocketMessageTransform } from '@cindy/anthropic-compat-proxy';
-import type { NativeSubscriptionAccount } from '@cindy/maker-core';
+import { createWebSocketMessageTransform } from '@umeda/anthropic-compat-proxy';
+import type { NativeSubscriptionAccount } from '@umeda/maker-core';
 
 const state = vi.hoisted(() => ({ owner: 'owner-a', pending: false, provider: 'openai' as string | null, guest: false, hosted: false, fastAllowed: true }));
 vi.mock('../../appSessionState.js', () => ({ activeOwnerScopeKey: () => state.owner, isAppSessionBoundaryPending: () => state.pending }));

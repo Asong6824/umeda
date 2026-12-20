@@ -1,4 +1,4 @@
-import { askAnswerError, askQuestionOptions, answerKey } from "@cindy/maker-shared";
+import { askAnswerError, askQuestionOptions, answerKey } from "@umeda/maker-shared";
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 /**

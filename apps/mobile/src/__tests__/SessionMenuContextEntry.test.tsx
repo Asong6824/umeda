@@ -9,7 +9,7 @@ import {
   type SessionMenuSheetProps,
 } from "@/session/SessionMenuSheet";
 import { i18n } from "@/i18n";
-import { sharedTaskHostPeer } from '@cindy/device-link';
+import { sharedTaskHostPeer } from '@umeda/device-link';
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");

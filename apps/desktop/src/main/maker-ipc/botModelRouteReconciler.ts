@@ -2,7 +2,7 @@ import { parseScheduledModelBaseline } from '../../shared/scheduledModelBaseline
 import { ScheduledModelSelectionBusyError } from './scheduledModelSelection';
 import { getSessionRuntimeControlSnapshot } from './sessionRuntimeControl';
 import { throwIpcError } from '../utils/ipcValidate.js';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 import { normalizeBotModelChain, type BotModelRoute } from '../../shared/botModelChain.js';
 
 interface RuntimeRoute {

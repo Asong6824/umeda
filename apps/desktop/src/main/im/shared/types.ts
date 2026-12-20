@@ -10,7 +10,7 @@ import type { ImContextSnapshot } from '../../../shared/imMessageSource';
  * ImChannelAdapter 参数化 —— 同一套编排逻辑挂 feishu / slack 两个 adapter。
  *
  * 设计要点:
- *   - adapter.im 只要求 @cindy/im 的 ChannelIM 能力接口, 不要求具体类;
+ *   - adapter.im 只要求 @umeda/im 的 ChannelIM 能力接口, 不要求具体类;
  *     可选能力(emoji 回应)用 `im.reactToMessage?.()` 探测, 不另设 caps 开关
  *   - sessions 命名空间封装"这个渠道的 session 行长什么样"(id 格式 / source
  *     列值 / 默认 title / workingDir 策略 / 渠道专属列), DB 读写逻辑共用
@@ -25,11 +25,11 @@ import type {
   InteractionRequest,
   PermissionMode,
   TurnPermissionPolicy,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import type { GroupHistoryAccessScope } from './groupHistoryAccess';
 import type { ChannelToolScope } from './channelToolScope';
 import type { ImChannelNoteSource } from './channelNote';
-import type { ImOutputDriver, IMAttachment, IMMessageEvent, IMUnsupportedEntry, TextChannelIM } from '@cindy/im';
+import type { ImOutputDriver, IMAttachment, IMMessageEvent, IMUnsupportedEntry, TextChannelIM } from '@umeda/im';
 
 /** 渠道名 — 同时是 sessions.source 列值与 IdentityKey.channel 的值域。 */
 export type ImChannelName =

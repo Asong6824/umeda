@@ -1,1 +1,1 @@
-export * from '@cindy/kos-workbench/editor/markdownFenceLines';
+export * from '@umeda/kos-workbench/editor/markdownFenceLines';

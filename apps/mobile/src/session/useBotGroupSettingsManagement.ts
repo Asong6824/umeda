@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import type { BotGroupRemoteActionId, BotGroupRemoteChatData } from '@cindy/maker-shared/botGroupChat';
-import { chatGroupMembership } from '@cindy/maker-shared/botGroupPresentation';
+import type { BotGroupRemoteActionId, BotGroupRemoteChatData } from '@umeda/maker-shared/botGroupChat';
+import { chatGroupMembership } from '@umeda/maker-shared/botGroupPresentation';
 const chatGroupView = (..._a: unknown[]): any => null;
 type ChatActor = any;
 type ChatGroupSettingsAction = any;

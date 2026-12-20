@@ -12,7 +12,7 @@ import {
   type PiModelApi,
   type ProviderModelRouteConfig,
   type ProviderWireProtocol,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export type CustomProviderAuthMode = 'apiKey' | 'oauth' | 'none';
 

@@ -3,7 +3,7 @@ import {
   ghostCommandTokenLength,
   parseGhostCommandToken,
   type GhostCommandSource,
-} from '@cindy/maker-shared/ghost-command';
+} from '@umeda/maker-shared/ghost-command';
 import {
   composerDocumentProjectedText,
   normalizeComposerDocument,

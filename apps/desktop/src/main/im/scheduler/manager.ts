@@ -8,7 +8,7 @@ import {
   type SchedulerAdvertisementFrame,
   type SchedulerChannelBinding,
   type SchedulerRuntimeFrame,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { RuntimeGapSet } from './runtimeGaps';
 import {
   isDesktopSchedulerPlatform,

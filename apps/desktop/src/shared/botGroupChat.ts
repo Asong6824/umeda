@@ -1,2 +1,2 @@
 /** Shared wire and presentation contract; Desktop import path. */
-export * from '@cindy/maker-shared/botGroupChat';
+export * from '@umeda/maker-shared/botGroupChat';

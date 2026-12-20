@@ -8,13 +8,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 // The builtin is provided by workerd; these tests exercise the portable ports.
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
-import { createRelaySigningKey, issueRelayDeviceCert, signRelayInitialization, createRelayPairSecret, computeRelayPairProof, type RelayInitialization } from '@cindy/device-link';
-import { nodeRelayAuthCrypto as crypto } from '@cindy/device-link/node-relay-crypto';
+import { createRelaySigningKey, issueRelayDeviceCert, signRelayInitialization, createRelayPairSecret, computeRelayPairProof, type RelayInitialization } from '@umeda/device-link';
+import { nodeRelayAuthCrypto as crypto } from '@umeda/device-link/node-relay-crypto';
 import { createDeviceCredential, hashSecret } from '../../src/credentials';
 import { UmedaRelay } from '../worker';
 import type { EdgeSocket, ObjectContext, ObjectStorage, RelayEnvironment, SocketAttachment } from '../runtime';
 import type { VaultBucket } from '../vault';
-import { VaultClient, VaultSyncError, VAULT_CHUNK_BYTES, VAULT_LEGACY_FILE_MAX_BYTES } from '@cindy/device-link';
+import { VaultClient, VaultSyncError, VAULT_CHUNK_BYTES, VAULT_LEGACY_FILE_MAX_BYTES } from '@umeda/device-link';
 
 class MemoryStorage implements ObjectStorage {
   readonly values = new Map<string, unknown>();

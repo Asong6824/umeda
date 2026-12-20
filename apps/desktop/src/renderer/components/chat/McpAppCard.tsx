@@ -1,7 +1,7 @@
 import { McpAppPermissionPrompt } from './McpAppPermissionPrompt';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import {
   McpAppController,
   MCP_APP_MAX_HEIGHT,
@@ -9,7 +9,7 @@ import {
   mcpAppFailureKey,
   type AppRpc,
   type AppInvoker,
-} from '@cindy/maker-shared/mcp-app-controller';
+} from '@umeda/maker-shared/mcp-app-controller';
 import { getStickySessionDeviceId } from '@/features/device-link/stickySessionOrigin';
 import { remoteProjectsStore } from '@/features/device-link/remoteProjectsStore';
 import { Button } from '@/components/ui/button';

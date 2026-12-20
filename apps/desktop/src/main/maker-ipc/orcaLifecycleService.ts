@@ -1,7 +1,7 @@
 import type { OrcaWorkerCreateRequest } from './orcaWorkerDefaults';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 
-import { normalizeOrcaWorkerLabel } from '@cindy/maker-shared/orca-team';
+import { normalizeOrcaWorkerLabel } from '@umeda/maker-shared/orca-team';
 import { createHostSendFailure } from '../maker-host/send-outcome.js';
 import { buildUiAssignmentInitialTask } from './orcaUiAssignment.js';
 import type { DispatchWorkerTaskResult, OrcaWorkerEffort } from './orcaTeamService.js';

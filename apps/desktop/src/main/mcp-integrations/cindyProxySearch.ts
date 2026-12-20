@@ -7,7 +7,7 @@ import { outboundFetch } from '../maker-host/outbound-fetch.js';
 import {
   matchesDeterministicUsageExhaustionText,
   redactSensitiveText,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 
 export const CINDY_SEARCH_MODEL_NAME = 'cindy/web-search';
 const CINDY_SEARCH_WEB_TOOL_TYPE = 'web_search_20250305';

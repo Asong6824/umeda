@@ -27,13 +27,13 @@ vi.mock('../built-in-skills.js', () => ({
     { name: 'learn', absolutePath: path.join(state.root, 'shared-system-skills', 'skills', 'learn') },
   ],
 }));
-vi.mock('../../cindy-brain/index.js', () => ({
+vi.mock('../../umeda-brain/index.js', () => ({
   getGhostManager: () => ({ verifyApprovedSkillSnapshot: async () => state.verified }),
   listAvailableGhostsAsync: async () => [
     {
       enabled: state.enabled,
       namespace: null,
-      dir: path.join(state.root, 'cindy-brain', '_ns', '_root', 'my-plugin'),
+      dir: path.join(state.root, 'umeda-brain', '_ns', '_root', 'my-plugin'),
       approvedSkillRoot: path.join(
         state.root,
         state.owner,
@@ -51,7 +51,7 @@ vi.mock('../../cindy-brain/index.js', () => ({
     ...(state.organization ? [{
       enabled: state.enabled,
       namespace: 'acme',
-      dir: path.join(state.root, 'cindy-brain', 'my-plugin'),
+      dir: path.join(state.root, 'umeda-brain', 'my-plugin'),
       approvedSkillRoot: path.join(state.root, state.owner, 'ghost-install-state', 'skill-snapshots', 'organization'),
       manifest: { id: 'my-plugin', skill: { items: [{ name: 'demo', dir: 'skills/demo', description: 'Organization skill' }] } },
     }] : []),

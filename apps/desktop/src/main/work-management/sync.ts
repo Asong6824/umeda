@@ -1,5 +1,5 @@
 import { net } from 'electron';
-import { createWorkSyncLoop, syncWork } from '@cindy/maker-shared/work-sync';
+import { createWorkSyncLoop, syncWork } from '@umeda/maker-shared/work-sync';
 import { activeOwnerScopeKey, getActiveDataOwnerPushStamp, isAppSessionBoundaryPending } from '../appSessionState';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { tryGetDbClient } from '../localDb/client/current';

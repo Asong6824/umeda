@@ -1,4 +1,4 @@
-import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_START_CHANNEL } from '@cindy/device-link';
+import { UMEDA_SHORTCUT_MODEL, UMEDA_SHORTCUT_START_CHANNEL } from '@umeda/device-link';
 import { startUmedaShortcutTask } from './umedaShortcutStart.js';
 import { registerRuntimeSettingsSection } from '../app-settings/runtime.js';
 import { z as settingsSchema } from 'zod';
@@ -19,7 +19,7 @@ import { restorePluginPageSession } from '../mcp-apps/pluginPageCall.js';
 import { resumeInterruptedScheduleRun } from '../scheduler-host/index.js';
 import { readTaskDeliveryNote } from '../bot-autonomy/hub.js';
 import { setVoiceTaskDispatch, setVoiceCallMemoryReader } from '../voice-conversation/taskBridge.js';
-import { buildBotMemoryScopeKey, SessionCreationCleanupPendingError } from '@cindy/maker-core';
+import { buildBotMemoryScopeKey, SessionCreationCleanupPendingError } from '@umeda/maker-core';
 import { createOrcaWorkerProjectHandlers } from './orcaWorkerProjectHandlers';
 import { getTeamByWorkerSession } from '../localDb/orcaTeamStore';
 import { readWorkerProjectContext, createWorkerWorktree, rememberWorkerProject, probeWorkerProject, resolveWorkerWorktreeSourceSelection, getWorkerOwnedWorktree } from './orcaWorkerProject';
@@ -38,7 +38,7 @@ import { assertBotTaskCoordination, classifySessionMessagePurpose, coordinationI
 import type { BotTaskCoordination, SessionMessagePurpose } from '../../shared/botTaskCoordination.js';
 import { openSession, setSessionOpeningModelAdmission } from '../localDb/sessionOpening.js';
 import { createPluginTaskReviewResolver } from './pluginTaskReviewContext.js';
-import { createPluginTargetReviewLoader } from '../cindy-brain/pluginTargetReview.js';
+import { createPluginTargetReviewLoader } from '../umeda-brain/pluginTargetReview.js';
 import { isPluginTaskPermissionAllowed, assertPluginTaskResult, createPluginTaskService, PluginTaskError, type PluginTaskService } from './pluginTaskService.js';
 import { resolveRemotePluginTaskRoute } from './pluginTaskModelRoute.js';
 import { resolvePluginWorkerDirectory } from './pluginWorkerDirectory.js';
@@ -69,12 +69,12 @@ import {
   pluginTaskAuthorizationRevision,
   preparePluginInvocation,
   acceptPluginInvocation,
-} from '../cindy-brain/index.js';
+} from '../umeda-brain/index.js';
 import { listPluginTargetCandidates, resolvePluginTargetSession } from './pluginTargetCandidates.js';
 import { assertPluginObservableTask, listPluginObserveTasks } from './pluginObserveTasks.js';
 import { createPluginCompanionHost } from './pluginCompanionHost.js';
 import { createPluginTargetStore } from './pluginTargetStore.js';
-import { collectPluginAttachmentPayloadTexts, withPluginMessageAttachments } from '../cindy-media/pluginMessageAttachments.js';
+import { collectPluginAttachmentPayloadTexts, withPluginMessageAttachments } from '../umeda-media/pluginMessageAttachments.js';
 import { isPluginTaskPermissionMode, type PluginTaskRoute, type PluginTaskRequest } from '../../shared/pluginTasks.js';
 import { buildPluginMessage } from '../../shared/pluginMessage.js';
 import { createHash as pluginTaskConfigHash } from 'node:crypto';
@@ -208,11 +208,11 @@ import {
   isPiSubagentTerminal,
   listPiSubagentRuns,
   piSubagentRunRoot,
-} from '@cindy/maker-core/pi-subagent-runs';
+} from '@umeda/maker-core/pi-subagent-runs';
 import {
   PI_CACHE_RECOVERY_EXPECTATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT,
   INHERITED_CAPABILITY_SELECTION, MAIN_OWNED_SEND_CONTEXT, TurnDispatchRejectedError,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { AUTO_REVIEW_DELEGATED_CONTINUATION, readAutoReviewUserText, restoreAutoReviewSteerIntent, restoreAutoReviewUserIntent } from './autoReviewUserIntent.js';
 import type {
   AgentEvent,
@@ -229,7 +229,7 @@ import type {
   SessionSendOptions,
   SessionSendResult,
   UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   actualSourceIdForModel,
   effectiveSourceIdForModel,
@@ -245,20 +245,20 @@ import {
   isOrganizationManagedProvider,
   supportsSubscriptionFastPolicy,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { createId } from '@paralleldrive/cuid2';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
-import { normalizeOrcaWorkerLabel } from '@cindy/maker-shared/orca-team';
-import { permissionModeOrAsk } from '@cindy/maker-shared/permission-mode';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
+import { normalizeOrcaWorkerLabel } from '@umeda/maker-shared/orca-team';
+import { permissionModeOrAsk } from '@umeda/maker-shared/permission-mode';
 import {
   isProductTurnCompletionTailEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
+} from '@umeda/maker-shared/turn-continuation';
 import {
   CONTROLLER_CAPABILITY_SET_MODEL_EXPLICIT_PROVIDER_NULL_V1,
   DL_SESSION_REFERENCE_CAPABILITY_CHANNEL,
   readInputDeliveryClientIds,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { and, asc, desc, eq, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import { applyScheduledModelSelection, createScheduledModelScope, createScheduledModelSelectionResolver, writeScheduledModelBaselineIfProfileCurrent, ScheduledModelSelectionBusyError, type ScheduledModelSelection, type ScheduledModelSelectionLease } from './scheduledModelSelection';
 import { parseScheduledModelBaseline, type ScheduledModelBaseline } from '../../shared/scheduledModelBaseline';
@@ -314,7 +314,7 @@ import { getDesktopCommandRegistry } from '../commands/index.js';
 import {
   initGhostGrantConfirmBridge,
   type GhostGrantConfirmInteractionSnapshot,
-} from '../cindy-brain/ghostGrantConfirmBridge.js';
+} from '../umeda-brain/ghostGrantConfirmBridge.js';
 import { createFeishuDesktopConfirmNotifier } from '../im/desktopConfirmNoticeWiring.js';
 import { buildInputHandoffNoticeText } from '../im/desktopConfirmNotice.js';
 import { sendInputHandoffChannelNotice, notifyInputHandoffOnce, forgetInputHandoffNotice } from '../im/shared/inputHandoffChannelNotice.js';
@@ -327,17 +327,17 @@ import {
   projectPendingInteractionsForRemote,
   type GhostSetupInteractionResponseTarget,
   type GhostSetupInteractionSnapshot,
-} from '../cindy-brain/ghostSetupInteractionBridge.js';
-import { initGhostSetupCoordinator } from '../cindy-brain/ghostSetupCoordinator.js';
-import { classifyGhostVisibility } from '../cindy-brain/ghostVisibility.js';
-import { resolveSafe as resolveCindyMediaUrl } from '../cindy-media/blobStore.js';
+} from '../umeda-brain/ghostSetupInteractionBridge.js';
+import { initGhostSetupCoordinator } from '../umeda-brain/ghostSetupCoordinator.js';
+import { classifyGhostVisibility } from '../umeda-brain/ghostVisibility.js';
+import { resolveSafe as resolveCindyMediaUrl } from '../umeda-media/blobStore.js';
 const companionAvatarCache: any = { resolve: async () => null, clear: () => {}, dispose: () => {} };
-import { ingestMedia } from '../cindy-media/ingest.js';
-import { removeRefs as removeMediaRefs } from '../cindy-media/ledger.js';
-import { sniffMediaMime } from '../cindy-media/sniffMediaMime.js';
-import { toolNotFoundMessage } from '../cindy-brain/pipeDispatcher.js';
-import { getGhostSetupChangeBus } from '../cindy-brain/ghostSetupChangeBus.js';
-import { isGhostDisabledForWorkdir } from '../cindy-brain/ghostWorkdirPrefs.js';
+import { ingestMedia } from '../umeda-media/ingest.js';
+import { removeRefs as removeMediaRefs } from '../umeda-media/ledger.js';
+import { sniffMediaMime } from '../umeda-media/sniffMediaMime.js';
+import { toolNotFoundMessage } from '../umeda-brain/pipeDispatcher.js';
+import { getGhostSetupChangeBus } from '../umeda-brain/ghostSetupChangeBus.js';
+import { isGhostDisabledForWorkdir } from '../umeda-brain/ghostWorkdirPrefs.js';
 import {
   executeGhostSetupAction,
   executeGhostSetupInlineAction,
@@ -349,7 +349,7 @@ import {
   getGhostSetupAssessment,
   remotePluginSettings,
   isGhostAvailableForActiveSession,
-} from '../cindy-brain/index.js';
+} from '../umeda-brain/index.js';
 import {
   hasDeliveryNamespace,
   installedGhostStoragePart,
@@ -437,13 +437,13 @@ import {
   supportsAtProjectAgentResources,
 } from './atAgentCatalog.js';
 import * as imageCacheStore from '../imageCacheStore.js';
-import * as cindyChatAttachments from '../cindy-media/chatAttachments.js';
+import * as cindyChatAttachments from '../umeda-media/chatAttachments.js';
 import { materializeSshRemoteMedia } from '../file-browser/ssh-media.js';
-import { readGeneratedImageFile, MAX_GENERATED_IMAGE_BYTES } from '../cindy-media/generatedMedia.js';
-import { createGeneratedImageDelivery } from '../cindy-media/generatedImageDelivery.js';
+import { readGeneratedImageFile, MAX_GENERATED_IMAGE_BYTES } from '../umeda-media/generatedMedia.js';
+import { createGeneratedImageDelivery } from '../umeda-media/generatedImageDelivery.js';
 import { authorizeSharedTaskHistory, liveSharedTaskTarget } from '../remote-agent/controller/providerShareTaskLocation.js';
 const resolveRemoteAgentTarget = (..._a: unknown[]): any => null;
-import { setGeneratedImageRecovery } from '../cindy-media/generatedImageRecovery.js';
+import { setGeneratedImageRecovery } from '../umeda-media/generatedImageRecovery.js';
 import {
   getCurrentDbClientSnapshot,
   getDbClient,
@@ -1124,8 +1124,8 @@ import {
   companionCloudCapsVersion,
   parseCompanionCloudRemoteActionResult,
   parseCompanionCloudRemoteTargets,
-} from '@cindy/device-link';
-import { INPUT_HANDOFF_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_PICTURE_CHANNEL, INPUT_HANDOFF_LOCAL_RAISE_CHANNEL, type InputHandoffHolder, type InputHandoffSnapshot } from '@cindy/device-link';
+} from '@umeda/device-link';
+import { INPUT_HANDOFF_LOCAL_CHANNEL, INPUT_HANDOFF_LOCAL_PICTURE_CHANNEL, INPUT_HANDOFF_LOCAL_RAISE_CHANNEL, type InputHandoffHolder, type InputHandoffSnapshot } from '@umeda/device-link';
 import { getInputHandoffService, initInputHandoffService } from '../input-handoff/service.js';
 import { closeInputHandoffAskpass, initInputHandoffAskpass } from '../input-handoff/askpass/index.js';
 import { resolveGithubAuthRecovery } from '../input-handoff/askpass/githubRecoveryHost.js';
@@ -1161,15 +1161,15 @@ import {
   prependHandoffToUserMessage,
   type HandoffWireMessage,
 } from './agentHandoff.js';
-import { sanitizeSourceName } from '@cindy/maker-shared/message-source';
+import { sanitizeSourceName } from '@umeda/maker-shared/message-source';
 import { registerSessionHandoffIpc } from './sessionHandoffIpc.js';
 import {
   installLocalAgentVisibleSessionHost,
   hasLocalAgentVisibleRuntime,
   takeOverLocalAgentVisibleSession,
 } from '../local-agent/visibleSessions.js';
-import { ingestChatImageFromPath } from '../cindy-media/chatAttachments.js';
-import { INPUT_HANDOFF_ENDED_PREFIX, UI_ACTION_TRIGGER_PREFIX, CONTINUE_AFTER_APP_EXIT_PROMPT } from '@cindy/maker-shared/synthetic-trigger';
+import { ingestChatImageFromPath } from '../umeda-media/chatAttachments.js';
+import { INPUT_HANDOFF_ENDED_PREFIX, UI_ACTION_TRIGGER_PREFIX, CONTINUE_AFTER_APP_EXIT_PROMPT } from '@umeda/maker-shared/synthetic-trigger';
 import {
   createContextOverflowRollover,
   canContinueContextRecovery,
@@ -1573,19 +1573,19 @@ import {
   getFocusedGhostSessionId,
   notifyGhostSessionEvent,
   getInstalledGhostName,
-} from '../cindy-brain/index.js';
+} from '../umeda-brain/index.js';
 import {
   clampPluginTaskPermissionMode,
   setPluginTaskConfigValidator,
   writePluginTaskConfig,
   readGhostErrandSessionId,
   writeGhostErrandSessionId,
-} from '../cindy-brain/pluginTaskPrefsStore.js';
-import { isGhostPickedDir } from '../cindy-brain/pickGrantsStore.js';
+} from '../umeda-brain/pluginTaskPrefsStore.js';
+import { isGhostPickedDir } from '../umeda-brain/pickGrantsStore.js';
 import {
   resolveGhostUserHookModel,
   withGhostUserHookModel,
-} from '../cindy-brain/subscriptionGateway.js';
+} from '../umeda-brain/subscriptionGateway.js';
 import { createSessionExecutionResolver, resolveSessionExecutionSelection } from './sessionExecutionSelection.js';
 import { createGhostErrandRunner } from './ghostErrandRunner.js';
 import {
@@ -2801,7 +2801,7 @@ interface OrcaCollabService {
       harness?: AgentKind;
       model?: string;
       providerId?: string | null;
-      effort?: import('@cindy/maker-core').Effort;
+      effort?: import('@umeda/maker-core').Effort;
       fastMode?: boolean | 'ultrafast';
     };
   }) => Promise<
@@ -3523,7 +3523,7 @@ export async function confirmTaskAction(
     // command, child request or standing instructions here, including on remote cards.
     description: context?.risk
       ? `${description}\n\n${JSON.stringify(input, null, 2)}` : description,
-    toolName: `mcp__${context?.server ?? 'cindy_helper'}__${tool}`,
+    toolName: `mcp__${context?.server ?? 'umeda_helper'}__${tool}`,
     input,
     metadata: { hostOwnedConfirmation: 'task_action' },
   };
@@ -5089,7 +5089,7 @@ async function authorizeSessionDelegation(sessionId: string, message: string,
   const plan = session?.stablePlanModeState;
   if (!session || !permission || !plan || plan.enabled || permission.mode === 'plan') return { kind: 'none' };
   if (permission.mode !== 'auto') return { kind: 'authorized' };
-  const { toolAutoReviewAction } = await import('@cindy/maker-core');
+  const { toolAutoReviewAction } = await import('@umeda/maker-core');
   // A remote teammate has no local session id; its own identity replaces the fallback (#9198).
   const decision = await session.reviewHostPermissionAction(toolAutoReviewAction('delegate_owner_request',
     { ...delegationReviewTarget(target), message }, DELEGATION_REVIEW_CONTEXT));
@@ -19900,7 +19900,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   }, async (sessionId, serverId, toolName, args, originDescription, toolDefinition) => {
     const session = maker.getSession(sessionId);
     if (!session) return { verdict: 'ask', unavailable: true };
-    const { toolAutoReviewAction } = await import('@cindy/maker-core');
+    const { toolAutoReviewAction } = await import('@umeda/maker-core');
     const result = await session.reviewHostPermissionAction(toolAutoReviewAction(
       `mcp__${serverId}__${toolName}`, args,
       originDescription ?? ('Request origin: an MCP App page tools/call, not an agent-generated tool call. '+

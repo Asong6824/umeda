@@ -1,7 +1,7 @@
-import { getModel, type ProviderView } from "@cindy/model-providers/registry";
-import type { AgentKind } from "@cindy/model-providers/types";
-import { matchCodexBucketForModel } from "@cindy/maker-shared/codex-usage-buckets";
-import type { MobileCodexRateLimitsResult } from "@cindy/maker-shared/device-link-contract";
+import { getModel, type ProviderView } from "@umeda/model-providers/registry";
+import type { AgentKind } from "@umeda/model-providers/types";
+import { matchCodexBucketForModel } from "@umeda/maker-shared/codex-usage-buckets";
+import type { MobileCodexRateLimitsResult } from "@umeda/maker-shared/device-link-contract";
 import type { MobileModelPricingMap } from "@/device-link/mobileMakerTransport";
 
 /** Desktop priceTierOf: standard USD output price; discounts do not change the tier. */

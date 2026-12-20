@@ -4,11 +4,11 @@ import { parseKimiUsageRequest, isKimiCodingProvider } from '../../shared/kimiCo
 import { isOpenCodeGoProvider, parseOpenCodeGoUsageRequest } from '../../shared/opencodeGoUsage.js';
 import { readKimiCodingAccountUsage, readOpenCodeGoAccountUsage } from '../maker-host/provider-account-usage.js';
 const PROVIDER_SHARE_INSIGHTS_CHANNEL = 'provider-share:insights';
-import { hasRichAnswer, compactRichAnswer, richAnswerText } from '@cindy/maker-shared/rich-answer';
+import { hasRichAnswer, compactRichAnswer, richAnswerText } from '@umeda/maker-shared/rich-answer';
 import type { RemoteAgentLimitUsage } from '../../shared/remoteAgentLimits.js';
 import { executeTaskTags, TASK_TAG_CHANNEL } from '../localDb/ipc/taskTags.js';
 import { encodeMessageBodies, versionMessageBody } from './sessionMessageReuse.js';
-import type { TaskTagRequest } from '@cindy/maker-shared';
+import type { TaskTagRequest } from '@umeda/maker-shared';
 import {
   FILE_PEER_CHANNEL,
   REMOTE_AGENT_CHANNEL,
@@ -36,7 +36,7 @@ import {
   MESSAGE_BODY_FORMAT,
   PROVIDER_METADATA_TRUST_MS,
   readProviderMetadataContinuity,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { requestFilePeer, stopFilePeers } from './filePeer';
 import { requestTaskMigration } from '../task-migration/service';
 import { normalizeProviderOrder } from "../../shared/providerOrder.js";
@@ -62,7 +62,7 @@ import { compactToolCardResult } from '../../shared/toolResultPersistCap.js';
  * 本地 settings(第二道),server 缓存陈旧 / 被绕过时兜底。
  */
 
-import { StallDiagnostics, diagnosticChannel, diagnosticRef, diagnosticOperation } from '@cindy/device-link';
+import { StallDiagnostics, diagnosticChannel, diagnosticRef, diagnosticOperation } from '@umeda/device-link';
 import { RemoteInvokeTiming, observeRemoteInvoke } from './remoteInvokeTiming.js';
 const delegatedProviderShareGuestAccess = (..._a: unknown[]): any => null;
 const delegatedProviderShareLeases = (..._a: unknown[]): any[] => [];
@@ -114,32 +114,32 @@ import {
   type MakerEventBatchPayload,
   type PushOwnerStamp,
   type Topic,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   DEVICE_LINK_RECONCILIATION_PROBE_MARKER,
   type MobileVoiceDictionaryLearningRequest,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 import {
   resolveProviderLogoKind,
   type ProviderLogoKind,
   type ProviderLogoRouting,
-} from '@cindy/model-providers/branding';
-import { isModelVisible } from '@cindy/model-providers/sections';
+} from '@umeda/model-providers/branding';
+import { isModelVisible } from '@umeda/model-providers/sections';
 import { app } from 'electron';
 import { remoteDesktop, requestRemoteDesktop } from '../remote-desktop';
 import { remoteCredentialHost } from '../remote-desktop/credentialHost';
-import { ORCA_REMOTE_WORKER_OPEN_CHANNEL, REMOTE_DESKTOP_CHANNEL } from '@cindy/device-link';
-import type { DeviceLinkClient } from '@cindy/device-link';
+import { ORCA_REMOTE_WORKER_OPEN_CHANNEL, REMOTE_DESKTOP_CHANNEL } from '@umeda/device-link';
+import type { DeviceLinkClient } from '@umeda/device-link';
 import { isDeferredHistoryPush, deferredToolBoundary, buildHistoryWorkPatch, thinkingDeltaUpdatesWorkLine } from './historyViewPush';
-import { HISTORY_WORK_PATCH_CHANNEL } from '@cindy/maker-shared/message-window';
-import { mapHistoryViewMessages, type HistoryMessageSource, type HistoryViewItem } from '@cindy/maker-shared/message-window';
+import { HISTORY_WORK_PATCH_CHANNEL } from '@umeda/maker-shared/message-window';
+import { mapHistoryViewMessages, type HistoryMessageSource, type HistoryViewItem } from '@umeda/maker-shared/message-window';
 import { createLogger } from '../logger';
 import { projectMobileMessagePage, projectMobileToolPush } from './mobileToolProjection';
 import { normalizeSessionProviderId } from '../maker-host/session-provider-store.js';
 import { readDeviceLinkSettings } from './settings-store';
 import { deviceAccessGeneration, noteControllerAccessAllowed, noteControllerAccessDenied,
   remoteControlAccessGeneration, syncRemoteControlAccessGeneration } from './remoteControlAccess.js';
-import { PLUGIN_OAUTH_CHANNEL, PROVIDER_GROUP_REMOTE_CHANNEL } from '@cindy/device-link';
+import { PLUGIN_OAUTH_CHANNEL, PROVIDER_GROUP_REMOTE_CHANNEL } from '@umeda/device-link';
 import { requestPluginOauth, invalidatePluginOauth } from '../plugin-oauth/runtime.js';
 import { dispatchLocalInvoke } from './invoke-registry';
 import {
@@ -153,7 +153,7 @@ import {
   redactMessageRowForSharedGuest,
   redactSharedGuestPush,
 } from './sharedTaskMessageOrigin';
-import { isProviderSharePeer, isScopedPeer, isSharedTaskPeer, parseProviderSharePeer, PROVIDER_SHARE_RELAY_CAPABILITY, SHARED_TASK_CAPABILITY } from '@cindy/device-link';
+import { isProviderSharePeer, isScopedPeer, isSharedTaskPeer, parseProviderSharePeer, PROVIDER_SHARE_RELAY_CAPABILITY, SHARED_TASK_CAPABILITY } from '@umeda/device-link';
 import { captureSharedTaskPeer, captureSharedTaskPush, assertSharedTaskInvoke, sharedTaskMetadataTopic, sharedTaskAccessFailure } from './sharedTaskDispatch.js';
 import { runAsBackgroundDbRpc } from '../localDb/client/rpcAdmission.js';
 import { fetchLocalMediaToOss } from './mediaFetch';
@@ -178,7 +178,7 @@ import {
   sanitizeBotAuthorizationMetaForRemote,
   projectInteractionDismissedForRemote,
   projectInteractionRequestForRemote,
-} from '../cindy-brain/ghostSetupInteractionBridge.js';
+} from '../umeda-brain/ghostSetupInteractionBridge.js';
 import {
   remoteWorkingDirRejectionToIpcError,
   type RemoteWorkingDirGuard,
@@ -919,11 +919,11 @@ function projectInvokeResultForTunnel(
     // A display-only capability survives route redaction. Never forward a stored hint.
     delete rest.kimiCodingUsageAgents;
     const kimiAgents = (['claude-code', 'codex', 'pi'] as const)
-      .filter(agent => isKimiCodingProvider(p as unknown as import('@cindy/model-providers').Provider, agent));
+      .filter(agent => isKimiCodingProvider(p as unknown as import('@umeda/model-providers').Provider, agent));
     if (kimiAgents.length) rest.kimiCodingUsageAgents = kimiAgents;
     delete rest.opencodeGoUsageAgents;
     const opencodeGoAgents = (['claude-code', 'codex', 'pi'] as const)
-      .filter(agent => isOpenCodeGoProvider(p as unknown as import('@cindy/model-providers').Provider, agent));
+      .filter(agent => isOpenCodeGoProvider(p as unknown as import('@umeda/model-providers').Provider, agent));
     if (opencodeGoAgents.length) rest.opencodeGoUsageAgents = opencodeGoAgents;
     rest.routing = projectRoutingForDisplay(p.routing);
     return rest;

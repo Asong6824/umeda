@@ -1,4 +1,4 @@
-import type { CatalogModel } from '@cindy/model-providers';
+import type { CatalogModel } from '@umeda/model-providers';
 
 import { modelBrand, type ModelBrand } from '@/lib/modelDisplayNames';
 export { modelBrand, type ModelBrand } from '@/lib/modelDisplayNames';

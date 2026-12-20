@@ -39,9 +39,9 @@ import { NavigationCountBadge } from '@/components/sidebar/NavigationCountBadge'
 import { useAuth } from '@/contexts/AuthContext';
 const usePluginReviewUpdates = () => ({ updates: [] as Array<{ unread: boolean; status?: string }>, markAllRead: () => {} });
 import { AttentionDot, type DotTone } from '@/components/sidebar/AttentionDot';
-import { useAnyGhostUnread } from '@/cindy-brain/ghostUnreadStore';
-import { useGhostMainViews, type GhostMainViewItem } from '@/cindy-brain/ghostMainViews';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useAnyGhostUnread } from '@/umeda-brain/ghostUnreadStore';
+import { useGhostMainViews, type GhostMainViewItem } from '@/umeda-brain/ghostMainViews';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { useActiveMainView } from '@/hooks/useActiveMainView';
 import { SidebarInlineSearch } from '@/features/cc-agent/sidebar/SidebarInlineSearch';
 import { SidebarIconButton, SIDEBAR_RAIL_ICON_BUTTON_CLASS } from './SidebarIconButton';

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Schedule, SchedulerEvent } from '@cindy/maker-scheduler';
+import type { Schedule, SchedulerEvent } from '@umeda/maker-scheduler';
 
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
 import { createLogger } from '@/lib/logger';
-import { activeScheduleFailures, isUnreadScheduleRun } from '@cindy/maker-shared/schedule-model';
+import { activeScheduleFailures, isUnreadScheduleRun } from '@umeda/maker-shared/schedule-model';
 import { loadScheduleSidebarIndexRuns } from '../lib/scheduleSidebarIndexRuns';
 import { subscribeScheduleRunReadSync } from '../lib/scheduleRunReadSync';
 

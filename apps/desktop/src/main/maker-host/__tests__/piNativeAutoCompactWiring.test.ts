@@ -98,7 +98,7 @@ vi.mock('../../logger.js', () => ({
 }));
 
 import { buildPiAgent } from '../pi-host.js';
-import type { AgentRuntimeConfig } from '@cindy/maker-core';
+import type { AgentRuntimeConfig } from '@umeda/maker-core';
 
 const logger = {
   trace: vi.fn(),

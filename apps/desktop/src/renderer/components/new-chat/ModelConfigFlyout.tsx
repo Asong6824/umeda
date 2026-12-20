@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTranslation } from 'react-i18next';
 
-import { formatContextWindow, type UnifiedModelEntry } from '@cindy/model-providers';
+import { formatContextWindow, type UnifiedModelEntry } from '@umeda/model-providers';
 
 import { cn } from '@/lib/utils';
 import {

@@ -151,7 +151,7 @@ describe('GhostWebviewBody', () => {
     } satisfies GhostManifest;
     const { container } = render(
       <GhostWebviewBody
-        ghost={{ manifest: inPlace, namespace: 'xd', dir: '/userData/cindy-brain/xd-feishu' }}
+        ghost={{ manifest: inPlace, namespace: 'xd', dir: '/userData/umeda-brain/xd-feishu' }}
         html={inPlace.settingsHtml}
       />,
     );
@@ -183,7 +183,7 @@ describe('GhostWebviewBody', () => {
     const orgManifest = { ...manifest, id: 'helper' } satisfies GhostManifest;
     const { container } = render(
       <GhostWebviewBody
-        ghost={{ manifest: orgManifest, namespace: 'acme', dir: '/userData/cindy-brain/_ns/acme/helper' }}
+        ghost={{ manifest: orgManifest, namespace: 'acme', dir: '/userData/umeda-brain/_ns/acme/helper' }}
         html={orgManifest.mainView?.html}
       />,
     );

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { stripInternalWebCitations } from '@cindy/maker-shared/internal-citation';
+import { stripInternalWebCitations } from '@umeda/maker-shared/internal-citation';
 
 import {
   classifyCodexError,
@@ -1477,7 +1477,7 @@ describe('translateItemNotification commandExecution output normalization', () =
     const q = createAsyncQueue<AgentEvent>();
     const ctx = makeCtx(rt);
     const rawCommand =
-      '"C:\\Program Files\\WindowsApps\\Microsoft.PowerShell_7.6.3.0_x64__8wekyb3d8bbwe\\pwsh.exe" -Command \'pnpm --filter @cindy/maker-core build\'';
+      '"C:\\Program Files\\WindowsApps\\Microsoft.PowerShell_7.6.3.0_x64__8wekyb3d8bbwe\\pwsh.exe" -Command \'pnpm --filter @umeda/maker-core build\'';
 
     translateItemNotification(
       'started',
@@ -1505,7 +1505,7 @@ describe('translateItemNotification commandExecution output normalization', () =
         input: {
           command: rawCommand,
           cwd: 'E:\\xdt-maker',
-          displayCommand: 'pnpm --filter @cindy/maker-core build',
+          displayCommand: 'pnpm --filter @umeda/maker-core build',
         },
       },
     });

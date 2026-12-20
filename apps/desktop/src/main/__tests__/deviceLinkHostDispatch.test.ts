@@ -63,7 +63,7 @@ import { createIpcError } from '../../shared/ipc-errors';
 import { __testing as registry } from '../device-link/invoke-registry';
 import { executeUmedaCommand } from '../device-link/umedaCommands';
 import { getDeviceLinkInvokeContext } from '../device-link/invoke-context';
-import type { InvokeResultPayload } from '@cindy/device-link';
+import type { InvokeResultPayload } from '@umeda/device-link';
 
 const SRC = 'controller-device';
 const kimiRead = vi.hoisted(() => vi.fn());

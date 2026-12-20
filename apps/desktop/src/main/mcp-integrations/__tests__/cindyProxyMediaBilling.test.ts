@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CindyProxyMediaServiceOptions } from '../../cindy-proxy-media/types.js';
+import type { CindyProxyMediaServiceOptions } from '../../umeda-proxy-media/types.js';
 
 const mocks = vi.hoisted(() => ({
   createService: vi.fn(),
@@ -12,10 +12,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../model-access/effectiveEndpoint.js', () => ({
   effectiveXdGatewayBaseUrl: () => 'https://gateway.example.invalid',
 }));
-vi.mock('../../cindy-proxy-media/service.js', () => ({
+vi.mock('../../umeda-proxy-media/service.js', () => ({
   createCindyProxyMediaService: mocks.createService,
 }));
-vi.mock('../../cindy-media/generatedMedia.js', () => ({
+vi.mock('../../umeda-media/generatedMedia.js', () => ({
   createBlobImageStorage: () => ({}),
   createBlobVideoStorage: () => ({}),
 }));

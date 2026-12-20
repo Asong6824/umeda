@@ -19,7 +19,7 @@ import type {
   AndroidScreenState,
   AndroidStatusSummary,
   AndroidUiNode,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 import {
   readAndroidAutomationSettings,
   type AndroidAutomationSettings,

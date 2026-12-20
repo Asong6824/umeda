@@ -19,7 +19,7 @@ import type {
   RemoteDesktopDisplay,
   RemoteDesktopVideoSettings,
   RemoteDesktopDisplayMode,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { RemoteDesktopDisplaySettings } from "./RemoteDesktopDisplaySettings";
 import {
   RemoteDesktopSecuritySettings,

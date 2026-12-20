@@ -2,7 +2,7 @@ import { mountPage, subscription } from '../../ui-page/harness';
 import { ModelSelectorContent } from '../../../src/renderer/components/new-chat/ModelSelector';
 import { recordRecentModel } from '../../../src/renderer/state/recentModels';
 import { addModelFavorite } from '../../../src/renderer/state/modelFavorites';
-import type { ProviderView, UnifiedModelEntry } from '@cindy/model-providers';
+import type { ProviderView, UnifiedModelEntry } from '@umeda/model-providers';
 import { useTranslation } from 'react-i18next';
 import { cindyAiAccountName } from '../../../src/shared/cindyAiPresentation';
 

@@ -1,5 +1,5 @@
 import { captureTurnUsageContext, turnBillingSource, type TurnUsageContext } from './turnUsageContext.js';
-import type { AgentEvent, Session } from '@cindy/maker-core';
+import type { AgentEvent, Session } from '@umeda/maker-core';
 
 import { buildTurnUsageDetails } from '../../shared/turnUsageDetails.js';
 
@@ -26,7 +26,7 @@ import {
   sumTurnUsageSegments,
 } from '../usage/turnCostCalculator.js';
 import { isExclusiveXaiModelId } from '../../shared/subscriptionModels.js';
-import { isCodexGatewayWireModel } from '@cindy/model-providers';
+import { isCodexGatewayWireModel } from '@umeda/model-providers';
 import { type RegionalMoney } from '../../shared/regionalMoney.js';
 import { currentLedgerCurrency } from '../usage/ledgerCurrency.js';
 import { triggerClaudeSubscriptionUsageRefresh, triggerXaiSubscriptionUsageRefresh } from './usage.js';

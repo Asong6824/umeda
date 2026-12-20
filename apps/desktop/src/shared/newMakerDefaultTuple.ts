@@ -10,7 +10,7 @@ import {
   type CatalogModel,
   type Effort,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 type MakerVendor = 'cc' | 'codex' | 'pi' | 'antigravity' | 'orca';
 

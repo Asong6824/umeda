@@ -1,4 +1,4 @@
-import type { IMUnsupportedEntry } from '@cindy/im';
+import type { IMUnsupportedEntry } from '@umeda/im';
 
 import type { ImUiTextPack } from '../shared/types';
 

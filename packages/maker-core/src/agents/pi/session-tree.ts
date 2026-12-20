@@ -1,4 +1,4 @@
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
 import type {
   SessionTreeEntryKind,
   SessionTreeHistoryMessage,

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { readBotGroupRuntimeFailureReason, type BotGroupRuntimeFailureCode } from '@cindy/maker-shared/botGroupChat';
+import { readBotGroupRuntimeFailureReason, type BotGroupRuntimeFailureCode } from '@umeda/maker-shared/botGroupChat';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { AgentErrorDetails } from './AgentErrorDetails';
 

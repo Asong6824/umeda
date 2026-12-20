@@ -51,7 +51,7 @@ import {
   type MutationResult,
   type SyncAliasState,
   type VoiceDictionarySyncState,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { createLogger } from '../logger.js';
 import { getActiveAppSession, ownerScopedUserDataPath } from '../appSessionState.js';

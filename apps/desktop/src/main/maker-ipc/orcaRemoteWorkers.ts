@@ -20,9 +20,9 @@ import {
   type OrcaRemoteWorkerModelsRequest,
   type OrcaRemoteWorkerModelsResult,
   type OrcaRemoteWorkerOpenResult as DeviceOpenResult,
-} from '@cindy/device-link';
-import { isMobilePlatform } from '@cindy/maker-shared/device-list';
-import type { AgentKind } from '@cindy/maker-core';
+} from '@umeda/device-link';
+import { isMobilePlatform } from '@umeda/maker-shared/device-list';
+import type { AgentKind } from '@umeda/maker-core';
 
 import type { DeviceLinkDeviceView } from '../../shared/deviceLinkIpc.js';
 import {

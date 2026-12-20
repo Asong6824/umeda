@@ -1,4 +1,4 @@
-import { APP_DISPLAY_NAME, BRAND_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME, BRAND_NAME } from '@umeda/maker-shared/branding';
 
 import { atContextVisibleSessionIdsFromRendererUrl } from '../../shared/atContextRouteScope.js';
 import type { TabRegistry } from '../rsb-browser-bridge/registry.js';

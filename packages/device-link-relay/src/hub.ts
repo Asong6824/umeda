@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 /**
- * WebSocket 中转:与官方 relay 相同的线协议(`@cindy/device-link-protocol` v1)。
+ * WebSocket 中转:与官方 relay 相同的线协议(`@umeda/device-link-protocol` v1)。
  *
  * 只理解连接层帧与路由头;隧道层 payload(invoke 的 channel/args、push 内容)原样转发,不解析。
  * 与官方行为对齐的要点:
@@ -21,7 +21,7 @@ import {
   type HelloAckPayload,
   type PresenceSnapshot,
   type RelayErrorCode,
-} from '@cindy/device-link-protocol';
+} from '@umeda/device-link-protocol';
 import type { RelayLogger } from './logger';
 import type { StoredDevice } from './stateModel';
 

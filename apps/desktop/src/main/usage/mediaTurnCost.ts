@@ -1,5 +1,5 @@
 import type { DbClient } from '../localDb/client/DbClient.js';
-import { supplementalConversationEstimates } from '@cindy/maker-shared/usage-cost-details';
+import { supplementalConversationEstimates } from '@umeda/maker-shared/usage-cost-details';
 import { readPriorUserRoundCost } from '../localDb/ipc/messages.js';
 import {
   addCompatibleRegionalMoney,

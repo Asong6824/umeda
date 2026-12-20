@@ -7,8 +7,8 @@ import {
   createGhostCardSpawnIndex,
   extractGhostCardGallerySrcs,
   ghostCardGalleryId,
-} from '@/cindy-brain/ghostCardGallery';
-import type { GhostCardSnapshot } from '@/cindy-brain/ghostCardStore';
+} from '@/umeda-brain/ghostCardGallery';
+import type { GhostCardSnapshot } from '@/umeda-brain/ghostCardStore';
 import { GHOST_CARD_SPAWN_SEP } from '../../shared/ghost';
 
 function media(char: string, ext = 'png'): string {

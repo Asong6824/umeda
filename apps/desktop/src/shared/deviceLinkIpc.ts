@@ -116,10 +116,10 @@ export interface ControlledByDevice {
   name: string;
 }
 
-/** 本机 relay 连接状态(同 @cindy/device-link 的 DeviceLinkStatus) */
+/** 本机 relay 连接状态(同 @umeda/device-link 的 DeviceLinkStatus) */
 export type DeviceLinkStatus = 'stopped' | 'connecting' | 'online';
 
-/** 连接问题分类(同 @cindy/device-link 的 DeviceLinkConnectionIssueKind) */
+/** 连接问题分类(同 @umeda/device-link 的 DeviceLinkConnectionIssueKind) */
 export type DeviceLinkConnectionIssueKind =
   | 'auth-failed'
   | 'device-removed'
@@ -129,7 +129,7 @@ export type DeviceLinkConnectionIssueKind =
   /** 连续多次握手成功后仍在稳定期内断开。 */
   | 'unstable';
 
-/** 连接问题(同 @cindy/device-link 的 DeviceLinkConnectionIssue) */
+/** 连接问题(同 @umeda/device-link 的 DeviceLinkConnectionIssue) */
 export interface DeviceLinkConnectionIssue {
   kind: DeviceLinkConnectionIssueKind;
   closeCode?: number;

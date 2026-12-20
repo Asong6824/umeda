@@ -1,7 +1,7 @@
 import { generalSettings } from './GeneralSettings.settings-search';
 import { useTranslation } from 'react-i18next';
 import { TriangleAlert } from 'lucide-react';
-import { requiresFullAccessConfirmation } from '@cindy/maker-shared/permission-mode';
+import { requiresFullAccessConfirmation } from '@umeda/maker-shared/permission-mode';
 import { FullAccessConfirmContent } from '@/components/new-chat/FullAccessConfirmContent';
 import { PermissionSelector } from '@/components/new-chat/PermissionSelector';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';

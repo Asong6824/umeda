@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { parseRemoteResourceGetRequest } from '@cindy/device-link';
+import { parseRemoteResourceGetRequest } from '@umeda/device-link';
 import { resolveBotChatIdentity } from '../botChatPresentation';
 import type { BotChatBinding } from '../botChatPresentation';
 const h = vi.hoisted(() => ({

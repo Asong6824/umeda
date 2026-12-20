@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { resolveCard } from '../../cards/model';
 import { displayTitle } from '../../documents';
 import { Icon } from '../../ui/Icons';

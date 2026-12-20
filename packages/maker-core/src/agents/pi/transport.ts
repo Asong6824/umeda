@@ -29,7 +29,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 import type { Logger } from '../../interfaces/logger.js';
 
 /** transport 关闭信息:远端进程退出码 / 信号 + 人类可读原因。 */

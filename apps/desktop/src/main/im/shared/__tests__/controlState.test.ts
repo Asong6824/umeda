@@ -6,7 +6,7 @@ import { enterControl, exitControl, getControlScope, isInControl } from '../cont
  * /ctr 锁的键语义契约。飞书群消息侧的 key 是话题 lane(g/{chatId}/{threadId}),
  * 卡片回调侧必须归一成同一条 lane 才能解锁 — 用 operator.open_id 解锁会落空,
  * 该 lane 永远锁在「选择中」(曾导致「明明创建了还提示还在选择中」的线上 bug,
- * 传输层修复见 packages/lizi-im feishu 的 cardLanes 登记反查)。
+ * 传输层修复见 packages/umeda-im feishu 的 cardLanes 登记反查)。
  */
 describe('controlState key semantics', () => {
   it('group lane and owner open_id are distinct keys — exit must use the enter key', () => {

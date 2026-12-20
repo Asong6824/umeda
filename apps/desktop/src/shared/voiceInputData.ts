@@ -5,15 +5,15 @@ import type {
   DictationDictionaryLearningCandidateState,
   DictationDictionaryLearningEntryState,
   DictationRefinementContext,
-} from '@cindy/voice-input-core';
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+} from '@umeda/voice-input-core';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 import {
   coalesceDictionaryLearningActions,
   DEFAULT_SPEAKER_GATE_STRICTNESS,
   DICTIONARY_CANDIDATE_PROMOTION_COUNT,
   isSpeakerGateStrictness,
   type SpeakerGateStrictness,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 export {
   compactVoiceInputHistoryIfNeeded,
   estimateVoiceInputHistoryContextChars,
@@ -22,7 +22,7 @@ export {
   VOICE_INPUT_HISTORY_COMPACT_TARGET_CHARS,
   VOICE_INPUT_HISTORY_COMPACT_KEEP_ENTRIES,
   VOICE_INPUT_HISTORY_HEADER,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { CURRENT_CINDY_REGION } from './brandRegion';
 import { SUPPORTED_LOCALES, type SupportedLocale } from './locale';

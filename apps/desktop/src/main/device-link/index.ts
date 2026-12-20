@@ -1,15 +1,15 @@
 import { startWorkSync, wakeWorkSync } from '../work-management/sync';
-import { WORK_CHANGE_NOTICE } from '@cindy/maker-shared/work-replication';
+import { WORK_CHANGE_NOTICE } from '@umeda/maker-shared/work-replication';
 const PROVIDER_SHARE_AVAILABILITY_CAPABILITY = '';
 const readShareAvailabilityCatalog = async (..._a: unknown[]): Promise<any> => null;
-import { pluginDeviceSync } from '../cindy-brain/index.js';
-import { PLUGIN_SYNC_CHANNEL } from '../cindy-brain/deviceSyncSlot.js';
+import { pluginDeviceSync } from '../umeda-brain/index.js';
+import { PLUGIN_SYNC_CHANNEL } from '../umeda-brain/deviceSyncSlot.js';
 import { PluginSyncAccess } from './pluginSyncAccess.js';
 /**
  * device-link host —— 跨设备远程控制的 main 进程接线层。
  *
  * 职责(对齐 heartbeatService 的纯 host 风格):
- *  - 把 @cindy/device-link 的 DeviceLinkClient 接入 authManager / ws / 系统信息
+ *  - 把 @umeda/device-link 的 DeviceLinkClient 接入 authManager / ws / 系统信息
  *  - 登录后自动连 relay,登出即断;token 取现值,过期由 getToken 内部 refresh
  *  - presence / 连接状态变化广播给 renderer(设置页实时刷新)
  *  - 「允许被控」开关的读写入口(落盘 + 实时 presence-set)
@@ -65,9 +65,9 @@ import {
   type NotifySender,
   DeviceLinkError,
   resolveRemoteInvokeTimeoutMs,
-} from '@cindy/device-link';
-import { DEVICE_LINK_VOICE_DICTIONARY_SNAPSHOT_CHANNEL } from '@cindy/maker-shared/device-link-contract';
-import { sanitizeSourceName, type MessageSourceHostDevice } from '@cindy/maker-shared/message-source';
+} from '@umeda/device-link';
+import { DEVICE_LINK_VOICE_DICTIONARY_SNAPSHOT_CHANNEL } from '@umeda/maker-shared/device-link-contract';
+import { sanitizeSourceName, type MessageSourceHostDevice } from '@umeda/maker-shared/message-source';
 import * as authManager from '../authManager';
 import { remoteCredentialHost } from '../remote-desktop/credentialHost';
 import { activeOwnerScopeKey, getActiveAppSession, getActiveDataOwnerPushStamp, isAppSessionBoundaryPending } from '../appSessionState.js';
@@ -200,7 +200,7 @@ import { createDesktopUmedaInbox } from './umedaCommands';
 import { createDesktopVaultSync } from '../vault-sync/runtime';
 import { setVaultSyncWaker } from '../vault-sync/wake';
 import { wakeKosLibrary } from '../kos-library/ipc';
-import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@cindy/device-link';
+import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@umeda/device-link';
 
 import { currentRelayFrameAuth } from './selfHostedRelayFrameAuth.js';
 import { ensureInvokeLinkReady, invokeWithClosedLinkRecovery, requiresSessionLink } from './linkRecovery';

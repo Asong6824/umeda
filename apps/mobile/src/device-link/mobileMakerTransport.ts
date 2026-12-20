@@ -1,4 +1,4 @@
-import { pendingGhostCardFormDelivery } from '@cindy/maker-shared/ghost-card-form';
+import { pendingGhostCardFormDelivery } from '@umeda/maker-shared/ghost-card-form';
 import {
   tryMobilePeerFile,
   peerMediaUri,
@@ -6,9 +6,9 @@ import {
 } from "./peerFileRegistry";
 import { withTransientRemoteRetry } from "./remoteRetry";
 import { getActiveMobileSessionRealm } from '@/config/env';
-import { expandGhostCommand, parseGhostCommandWord, splitGhostDirective } from '@cindy/maker-shared/ghost-command';
+import { expandGhostCommand, parseGhostCommandWord, splitGhostDirective } from '@umeda/maker-shared/ghost-command';
 import { composerPluginListSchema, isComposerPluginCatalogUnsupportedError, type ComposerPlugin } from '@/session/remoteComposerPlugins';
-import type { OrcaWorkerAgentKind, OrcaWorkerPermissionMode } from "@cindy/maker-shared/orca-team";
+import type { OrcaWorkerAgentKind, OrcaWorkerPermissionMode } from "@umeda/maker-shared/orca-team";
 import { fetchAgentCapabilities } from "@/session/agentCapabilitiesCache";
 import {
   getMobileAuthOwner,
@@ -17,7 +17,7 @@ import {
 import type {
   ConversationSearchRequest,
   ConversationSearchResponse,
-} from "@cindy/maker-shared/conversation-search";
+} from "@umeda/maker-shared/conversation-search";
 import type {
   InputProjection,
   PendingInteraction,
@@ -35,7 +35,7 @@ import {
   DEVICE_LINK_VOICE_DICTIONARY_LEARNING_CHANNEL,
   DEVICE_LINK_VOICE_TRANSCRIBE_CHANNEL,
   MOBILE_REMOTE_INVOKE_CHANNELS,
-} from "@cindy/maker-shared/device-link-contract";
+} from "@umeda/maker-shared/device-link-contract";
 import {
   CONTROLLER_CAPABILITY_PROVIDER_LOGO_KINDS_V2,
   ORCA_EXECUTION_DEVICES_CHANNEL,
@@ -47,14 +47,14 @@ import {
   assertFileReadActive,
   validFileVersion,
   type DeviceFileResult,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { errorText, mediaExtOf, nextFileTrace } from "@/debug/fileDiagnostics";
 import { mobileDebugLog } from "@/debug/mobileDebugLog";
 import type {
   HistoryViewPage,
   HistoryDetailPage,
   HistoryWorkReference,
-} from "@cindy/maker-shared/message-window";
+} from "@umeda/maker-shared/message-window";
 import type {
   MobileGoalLimitsInput,
   MobileGoalStatusPayload,
@@ -66,12 +66,12 @@ import type {
   MobileVoiceDictionaryLearningRequest,
   MobileVoiceDictionarySnapshotResult,
   MobileVoiceDictionaryLearningResult,
-} from "@cindy/maker-shared/device-link-contract";
-import type { ProviderView } from "@cindy/model-providers/registry";
+} from "@umeda/maker-shared/device-link-contract";
+import type { ProviderView } from "@umeda/model-providers/registry";
 import {
   NATIVE_SUBSCRIPTION_DEFAULT_PROVIDER_IDS,
   type NativeSubscriptionAuth,
-} from "@cindy/model-providers/types";
+} from "@umeda/model-providers/types";
 import type { RewindPreviewPayload } from "@/session/rewindPreview";
 import type {
   MobileRemoteMediaFetchOptions,

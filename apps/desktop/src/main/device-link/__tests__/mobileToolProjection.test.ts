@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractPayloadToolResultMedia, extractPayloadToolResultFiles } from '@cindy/maker-shared/payload-summary';
+import { extractPayloadToolResultMedia, extractPayloadToolResultFiles } from '@umeda/maker-shared/payload-summary';
 import {
   MOBILE_HISTORY_PAGE_BYTES, MOBILE_TOOL_RESULT_BYTES,
   projectMobileMessagePage, projectMobileToolMessage, projectMobileToolPush, projectMobileToolResult,

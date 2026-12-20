@@ -7,7 +7,7 @@ import {
   type NotifyCategory,
   type NotifyPayload,
   type NotifySender,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 /**
  * 手机推送(notify 帧)的纯逻辑:payload 组装 + 短窗去重。

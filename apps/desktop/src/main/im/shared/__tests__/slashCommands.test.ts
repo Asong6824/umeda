@@ -49,7 +49,7 @@ vi.mock('../controlState', () => ({
   enterControl: vi.fn(),
 }));
 
-import type { ChannelIM, TextChannelIM } from '@cindy/im';
+import type { ChannelIM, TextChannelIM } from '@umeda/im';
 
 import { ui } from '../../feishu/uiText';
 import { ui as telegramUi } from '../../telegram/uiText';

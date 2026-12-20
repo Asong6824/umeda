@@ -1,7 +1,7 @@
-import { groupTeammateProcess } from '@cindy/maker-shared/message-render';
-import { hasRichAnswer } from '@cindy/maker-shared/rich-answer';
-import { botTaskResultKey, readBotTaskResults } from '@cindy/maker-shared/botCollaboration';
-import { HISTORY_GAP_SPLIT_MS } from '@cindy/maker-shared/history-gap';
+import { groupTeammateProcess } from '@umeda/maker-shared/message-render';
+import { hasRichAnswer } from '@umeda/maker-shared/rich-answer';
+import { botTaskResultKey, readBotTaskResults } from '@umeda/maker-shared/botCollaboration';
+import { HISTORY_GAP_SPLIT_MS } from '@umeda/maker-shared/history-gap';
 import type { MobileMessageRenderItem, MobileWorkGroupItem, MobileWorkChildItem } from './messageRenderModel';
 
 const expandWorkGroups = (items: readonly MobileMessageRenderItem[]): MobileMessageRenderItem[] =>

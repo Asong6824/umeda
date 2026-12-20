@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PluginUiEnablePrompt } from "@/plugins/PluginUiEnablePrompt";
-import { sharedTaskHostPeer, providerShareHostPeer } from "@cindy/device-link";
+import { sharedTaskHostPeer, providerShareHostPeer } from "@umeda/device-link";
 import PluginsScreen from "@/plugins/PluginsScreen";
 import { usePluginManagement } from "@/plugins/usePluginManagement";
 

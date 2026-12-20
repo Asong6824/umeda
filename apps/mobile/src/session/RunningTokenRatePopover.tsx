@@ -11,7 +11,7 @@ import {
   saveCachedRateHistory,
   RATE_SAMPLE_FRESH_MS,
   type RateHistory,
-} from "@cindy/maker-shared/usage-format";
+} from "@umeda/maker-shared/usage-format";
 import { useTheme, useThemedStyles, type ThemeColors } from "@/theme";
 import {
   fontWeight,

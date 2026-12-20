@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { accountVaultKey } from '@cindy/maker-shared/local-auth-types';
+import { accountVaultKey } from '@umeda/maker-shared/local-auth-types';
 import { cancelledCreationDraft, outboxCreationRetryIdentity } from '../session/cancelledCreationDraft';
 import { DEFAULT_NEW_SESSION_DRAFT } from '../session/newSession';
 const cindyMakeOutboxPolicy = async (..._args: unknown[]): Promise<'deliver' | 'discard'> => 'deliver';

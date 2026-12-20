@@ -26,7 +26,7 @@ const isCindyMakeFamilySource = (..._a: unknown[]): boolean => false;
 
 import type { Session } from '@/lib/ccAgent.types';
 import { withProjectSessions } from './projectGrouping';
-import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED } from '@umeda/maker-shared/cindy-make-feature';
 const isCindyMakeMergeSession = (..._a: unknown[]) => false;
 import {
   MACHINE_ALL,

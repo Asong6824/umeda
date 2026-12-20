@@ -1,5 +1,5 @@
-import { DeviceLinkError, type InvokeResultPayload } from '@cindy/device-link';
-import type { SchedulerDevice, SchedulerRemoteDeps, SchedulerRemoteOp } from '@cindy/mcps';
+import { DeviceLinkError, type InvokeResultPayload } from '@umeda/device-link';
+import type { SchedulerDevice, SchedulerRemoteDeps, SchedulerRemoteOp } from '@umeda/mcps';
 import { classifyRemoteHistoryError } from './remoteChatHistory.js';
 
 /**

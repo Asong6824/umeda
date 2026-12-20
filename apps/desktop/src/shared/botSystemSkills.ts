@@ -4,7 +4,7 @@
  * background work together. Stored as `capabilities.systemSkillsOff`; absent means every one is on,
  * so profiles written before this field keep their behaviour.
  *
- * The ids mirror `TEAMMATE_SYSTEM_SKILL_IDS` in `@cindy/mcps` (main asserts they match); renderer
+ * The ids mirror `TEAMMATE_SYSTEM_SKILL_IDS` in `@umeda/mcps` (main asserts they match); renderer
  * code cannot import that package.
  */
 export const BOT_SYSTEM_SKILL_IDS = ['todo', 'routine', 'follow'] as const;

@@ -12,8 +12,8 @@ import {
   type Catalog,
   type CatalogXdMediaKind,
   type Provider,
-} from '@cindy/model-providers';
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+} from '@umeda/model-providers';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
 
 export interface ProviderAccessContext {
   /** False for account-free local sessions, in every build flavor. */

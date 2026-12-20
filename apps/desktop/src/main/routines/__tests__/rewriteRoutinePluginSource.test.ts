@@ -5,7 +5,7 @@ import {
   rewriteRoutinePluginSource,
   type Routine,
   type RoutineEvent,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 
 describe('rewriteRoutinePluginSource', () => {
   it('does not deliver the replacement plugin events to routines of the archived source', () => {

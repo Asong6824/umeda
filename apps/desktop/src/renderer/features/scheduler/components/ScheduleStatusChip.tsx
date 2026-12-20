@@ -12,7 +12,7 @@
  */
 
 import { cn } from '@/lib/utils';
-import type { ScheduleStatus } from '@cindy/maker-scheduler';
+import type { ScheduleStatus } from '@umeda/maker-scheduler';
 import { useTranslation } from 'react-i18next';
 
 export type ChipVariant = ScheduleStatus | 'running';

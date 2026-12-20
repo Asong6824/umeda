@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import { GHOST_ERRAND_PERMISSION_MODES } from '../../shared/ghost.js';
 import type { PluginTaskPermissionMode, PluginTaskRoute, PluginTaskRun, PluginTaskView, PluginTeamPlan } from '../../shared/pluginTasks.js';
 import { isPluginTaskPermissionMode, isPluginTeamPlanWithinBudget, PLUGIN_TASK_RECEIPT_MAX_JSON_CHARS } from '../../shared/pluginTasks.js';
 import type { PluginMessageAttachment } from '../../shared/pluginAttachments.js';
-import { withParsedPluginMessageAttachments, type PluginMessageImage } from '../cindy-media/pluginMessageAttachments.js';
-import { DEFAULT_DRAFT_SESSION_TITLE } from '@cindy/maker-shared/session-title';
+import { withParsedPluginMessageAttachments, type PluginMessageImage } from '../umeda-media/pluginMessageAttachments.js';
+import { DEFAULT_DRAFT_SESSION_TITLE } from '@umeda/maker-shared/session-title';
 import {
   isSameSessionExecution,
   queuedInputBelongsTo,

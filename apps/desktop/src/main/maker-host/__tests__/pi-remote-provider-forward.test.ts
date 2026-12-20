@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { RemoteForward } from '@cindy/maker-remote-ssh';
+import type { RemoteForward } from '@umeda/maker-remote-ssh';
 
 import { createPiRemoteProviderForwardLease } from '../pi-remote-provider-forward';
 

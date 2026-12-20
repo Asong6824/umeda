@@ -15,11 +15,11 @@
   另暂缓 19 条直接落盘命令（含两个强制截图的 GeoGebra 绘图命令），剩余 1,065 条命令、25 个上游别名。原因记录在 [selection.json](cindy/selection.json)，
   同步会沿用此选择，排除条目不进入模块导入表和可执行目录。
 - Cindy 原有 56 个 ID：47 个转到新版适配器，7 个保留原流程，两个爬虫练习站移至
-  `packages/lizi-mcps/src/browser/recipe-examples`，不再出现在默认列表。
+  `packages/umeda-mcps/src/browser/recipe-examples`，不再出现在默认列表。
   逐项记录见 [legacy-coverage.json](cindy/legacy-coverage.json)。
 - Cindy 独立增加 App Store 搜索、Google Play 搜索、TapTap 中国站游戏详情、Steam 玩家评价、
   Open Library 书目查询和 Crossref 文献/DOI 查询，共 6 个配方，位于
-  `packages/lizi-mcps/src/browser/cindy-recipes`。共 1,150 个可发现 ID、166 份指南；这个数包含别名和兼容入口。
+  `packages/umeda-mcps/src/browser/cindy-recipes`。共 1,150 个可发现 ID、166 份指南；这个数包含别名和兼容入口。
 - 兼容入口保持输入名，输出改为新版结构化结果；用户本地覆盖层仍优先于内置层。
 
 通过 `browser(action="siteguide")` 查询精简完整目录；传 `site`（域名或上游站点名）
@@ -153,8 +153,8 @@ pnpm install --no-frozen-lockfile
 node scripts/check-opencli-recipes.mjs
 node scripts/check-opencli-bundle.mjs
 node scripts/verify-opencli-browser.mjs
-pnpm --filter @cindy/mcps exec vitest run src/browser --maxWorkers=1
-pnpm --filter @cindy/browser-control-runtime exec vitest run src/recipe-sessions.test.ts
+pnpm --filter @umeda/mcps exec vitest run src/browser --maxWorkers=1
+pnpm --filter @umeda/browser-control-runtime exec vitest run src/recipe-sessions.test.ts
 pnpm licenses:generate
 ```
 

@@ -35,13 +35,13 @@ import {
   type ClaudeSubscriptionUsageSnapshot,
 } from '../shared/claudeSubscriptionUsage';
 import type { XaiSubscriptionUsageSnapshot } from '../shared/xaiSubscriptionUsage';
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 
 import {
   UNSAFE_BUCKET_KEYS,
   codexLimitBucketKey,
   isCodexBucketStale,
-} from '@cindy/maker-shared/codex-usage-buckets';
+} from '@umeda/maker-shared/codex-usage-buckets';
 
 import { createLogger } from './logger';
 import { tapWindowBroadcast } from './device-link/broadcast-tap.js';

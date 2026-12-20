@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PluginCardActions } from "../plugins/PluginCardActions";
 import { pluginCardPlainText } from "../plugins/pluginCardText";
-import { pendingGhostCardFormDelivery } from "@cindy/maker-shared/ghost-card-form";
+import { pendingGhostCardFormDelivery } from "@umeda/maker-shared/ghost-card-form";
 import { MobileMailHtmlPreview } from '../plugins/MobileMailHtmlPreview';
 
 vi.mock('react-native-webview', () => ({ WebView: forwardRef((props: any, ref) => {

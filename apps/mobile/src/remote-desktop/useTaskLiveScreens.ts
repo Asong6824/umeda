@@ -6,7 +6,7 @@ import {
   REMOTE_DESKTOP_CHANNEL,
   type RemoteDesktopCapabilities,
   type RemoteLiveScreen,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 
 const REFRESH_MS = 15_000;

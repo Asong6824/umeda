@@ -1,5 +1,5 @@
-import { APP_DISPLAY_NAME as BRAND_NAME } from '@cindy/maker-shared/branding';
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+import { APP_DISPLAY_NAME as BRAND_NAME } from '@umeda/maker-shared/branding';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 import type { BotAvatarHue } from './botAvatarHue.js';
 import { isSupportedBotAvatarValue } from './botAvatarValue.js';
 

@@ -12,7 +12,7 @@ import { createServer as createHttpServer, type IncomingMessage, type Server, ty
 import { createServer as createHttpsServer } from 'node:https';
 import { isIP, type AddressInfo, type Socket } from 'node:net';
 import path from 'node:path';
-import { PROTOCOL_VERSION, WS_MAX_PAYLOAD_BYTES } from '@cindy/device-link-protocol';
+import { PROTOCOL_VERSION, WS_MAX_PAYLOAD_BYTES } from '@umeda/device-link-protocol';
 import { WebSocketServer } from 'ws';
 import { parseRelayAuthorization } from './credentials';
 import { RelayError } from './errors';

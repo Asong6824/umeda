@@ -9,7 +9,7 @@ import { ed25519 } from '@noble/curves/ed25519';
 import { hmac } from '@noble/hashes/hmac';
 import { sha256 } from '@noble/hashes/sha256';
 import { getRandomBytes } from 'expo-crypto';
-import type { RelayAuthCrypto } from '@cindy/device-link';
+import type { RelayAuthCrypto } from '@umeda/device-link';
 
 export const mobileRelayAuthCrypto: RelayAuthCrypto = {
   sha256: (data) => sha256(data),

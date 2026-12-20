@@ -1,4 +1,4 @@
-import { prNumberLabel } from '@cindy/maker-shared';
+import { prNumberLabel } from '@umeda/maker-shared';
 /**
  * GitContextBadge — 会话顶栏的 git 上下文徽标(session-git-pr-context)。
  *
@@ -43,8 +43,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { sessionPrUrl } from '@cindy/maker-shared';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { sessionPrUrl } from '@umeda/maker-shared';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { SessionPrManager } from './SessionPrManager';
 import { WINDOW_NO_DRAG_STYLE } from '@/components/layout/windowDrag';
 import { ChromeIconButton } from '@/components/title-bar/ChromeIconButton';
@@ -62,7 +62,7 @@ import {
 } from './gitContextPrVisuals';
 
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { useSessionPrCard } from '@/cindy-brain/useSessionPrCard';
+import { useSessionPrCard } from '@/umeda-brain/useSessionPrCard';
 
 const GhostCardPreview = lazy(() => import('@/components/chat/GhostToolCard').then((m) => ({ default: m.GhostCardPreview })));
 

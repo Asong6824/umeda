@@ -1,4 +1,4 @@
-import { createFilePeerRuntime } from '@cindy/device-link';
+import { createFilePeerRuntime } from '@umeda/device-link';
 import type { FilePeerHostApi } from '../shared/filePeer';
 
 export function startFilePeerHost(api: FilePeerHostApi) {

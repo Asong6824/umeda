@@ -2,7 +2,7 @@ import {
   parseOrcaInitialWorkerRef,
   renderOrcaLeadSystemPrompt,
   renderOrcaWorkerSystemPrompt,
-} from '@cindy/orca-workflow';
+} from '@umeda/orca-workflow';
 
 import { getSessionOrcaRole, getWorkerLink, getRemoteOrcaSession } from '../localDb/orcaTeamStore.js';
 import type { OrcaRemoteLead } from '../../shared/orcaRemoteWorker.js';

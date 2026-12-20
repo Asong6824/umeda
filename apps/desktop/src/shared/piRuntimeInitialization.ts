@@ -3,7 +3,7 @@ import type {
   ProviderPreset,
   ProviderPresetRuntime,
   ProviderRuntimeModelConfig,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 /** Remote presets may predate explicit Pi protocol metadata. Such a runtime is not saveable. */
 export function isConfiguredPresetRuntime(

@@ -16,8 +16,8 @@ import { BotGroupProcess } from './BotGroupProcess';
  * 行用 `memo` 包住：父组件只在这条消息（或它的引用、安排快照、高亮状态）真的变了时才会
  * 让它重绘；回调一律是父组件的稳定引用，按消息 id 调用。
  */
-import type { BotGroupAuthorKind } from '@cindy/maker-shared/botGroupChat';
-import { hasRichAnswer } from '@cindy/maker-shared/rich-answer';
+import type { BotGroupAuthorKind } from '@umeda/maker-shared/botGroupChat';
+import { hasRichAnswer } from '@umeda/maker-shared/rich-answer';
 import { memo, useMemo, useEffect, useState, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, CornerDownRight, RefreshCcw } from 'lucide-react';
@@ -26,7 +26,7 @@ import { BotGroupThreadPreview, BotGroupThreadShareQuote, botGroupThreadShareLab
 import { toast } from '@/lib/toast';
 import { editBotGroupSend, retryBotGroupSend, type BotGroupOutboxEntry } from './botGroupOutbox';
 
-import { formatBotTimelineClock, formatBotTimelineDate } from '@cindy/maker-shared/botTimeline';
+import { formatBotTimelineClock, formatBotTimelineDate } from '@umeda/maker-shared/botTimeline';
 import { MarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { ChatBubble, CHAT_BUBBLE_COLUMN_CLASS } from '@/components/chat/ChatBubble';
 import { SessionQuickSendProvider } from '@/components/chat/SessionQuickSendContext';

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
-import type { TelegramHistoryImageRef } from '@cindy/im';
-import { resolveSafe } from '../../cindy-media/blobStore';
-import { getBlobInfo } from '../../cindy-media/ledger';
-import { integrationCacheGet, integrationCachePut } from '../../cindy-media/integrationCache';
+import type { TelegramHistoryImageRef } from '@umeda/im';
+import { resolveSafe } from '../../umeda-media/blobStore';
+import { getBlobInfo } from '../../umeda-media/ledger';
+import { integrationCacheGet, integrationCachePut } from '../../umeda-media/integrationCache';
 import { getCurrentDbClientSnapshot } from '../../localDb/client/current';
 import { readOfficialGroupImage } from '../../hook-control/groupImageBridge';
 import { verifiedInboundMediaMime } from './inboundMediaVerify';

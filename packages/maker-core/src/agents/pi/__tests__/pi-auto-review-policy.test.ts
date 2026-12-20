@@ -169,7 +169,7 @@ describe('classifyPiToolForAutoReview', () => {
 
   /**
    * 如实钉住只读工具在本 adapter 的**可达面**:bridge 对 read/grep/find/ls 在非凭证路径时
-   * 直接放行、不冒泡(`cindy-bridge-source.ts` 的 READONLY_BUILTINS 快路径),所以能走到这里的
+   * 直接放行、不冒泡(`umeda-bridge-source.ts` 的 READONLY_BUILTINS 快路径),所以能走到这里的
    * 只读调用只有命中凭证路径那一类 —— 由凭证分支收成 prompt-each-time。
    *
    * 反过来说:区外目录级递归读在 Pi 当前**不经** host 审阅(与 Claude 存在行为差异),但那不是

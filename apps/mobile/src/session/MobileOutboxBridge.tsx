@@ -1,4 +1,4 @@
-import { readChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
+import { readChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 const useChatOutboxDelivery = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Alert, AppState } from "react-native";
@@ -10,7 +10,7 @@ import {
 } from "@/auth/authOwnerGeneration";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import { DeviceLinkError, parseSharedTaskPeer, UMEDA_SHORTCUT_START_CHANNEL, UMEDA_SHORTCUT_START_CAPABILITY,
-  type UmedaShortcutStartInput, type UmedaShortcutStartReceipt } from "@cindy/device-link";
+  type UmedaShortcutStartInput, type UmedaShortcutStartReceipt } from "@umeda/device-link";
 import {
   createMobileMakerTransport,
   type RemoteInvoke,

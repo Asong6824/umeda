@@ -42,10 +42,10 @@ vi.mock('../../imageCacheStore.js', () => ({
     throw new Error('not used');
   },
 }));
-vi.mock('../../cindy-media/chatAttachments.js', () => ({
+vi.mock('../../umeda-media/chatAttachments.js', () => ({
   collectCindyMediaUrls: () => [],
 }));
-vi.mock('../../cindy-media/blobStore.js', () => ({
+vi.mock('../../umeda-media/blobStore.js', () => ({
   resolveSafe: () => {
     throw new Error('not used');
   },

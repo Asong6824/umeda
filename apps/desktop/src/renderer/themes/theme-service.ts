@@ -1,7 +1,7 @@
 import { colorRegistry } from './color-registry';
 import { Emitter } from './event';
 import type { ColorIdentifier, ColorValue, Theme } from './types';
-import { resolveAppearanceScheme, type AppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme, type AppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 import { isLocalThemeId } from '../../shared/local-themes';
 
 const THEME_STYLE_ID = 'theme-vars';

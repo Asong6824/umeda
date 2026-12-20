@@ -6,7 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Schedule } from '@cindy/maker-scheduler';
+import type { Schedule } from '@umeda/maker-scheduler';
 
 const mocks = vi.hoisted(() => ({
   detectCwd: vi.fn(),

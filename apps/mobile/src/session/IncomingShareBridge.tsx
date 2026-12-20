@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { UMEDA_SHORTCUT_START_CAPABILITY, UMEDA_SHORTCUT_TEXT_MAX_BYTES, UMEDA_SHORTCUT_MODEL } from '@cindy/device-link';
-import { parseGhostCommandWord } from '@cindy/maker-shared/ghost-command';
+import { UMEDA_SHORTCUT_START_CAPABILITY, UMEDA_SHORTCUT_TEXT_MAX_BYTES, UMEDA_SHORTCUT_MODEL } from '@umeda/device-link';
+import { parseGhostCommandWord } from '@umeda/maker-shared/ghost-command';
 
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';

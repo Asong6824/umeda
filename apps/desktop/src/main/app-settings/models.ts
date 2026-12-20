@@ -1,6 +1,6 @@
 import { manageAppPreferences } from './preferences.js';
-import { isModelVisible } from '@cindy/model-providers';
-import type { AppModelsRequest } from '@cindy/mcps';
+import { isModelVisible } from '@umeda/model-providers';
+import type { AppModelsRequest } from '@umeda/mcps';
 import type { registerProviderHandlers } from '../maker-ipc/providerHandlers.js';
 import { manageProviderConnection, type RequestProviderSecret } from './connections.js';
 

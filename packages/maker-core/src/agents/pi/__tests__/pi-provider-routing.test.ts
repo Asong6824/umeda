@@ -17,8 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-import { CINDY_BRIDGE_EXTENSION_SOURCE } from "../cindy-bridge-source.js";
-import { CINDY_SUBAGENT_EXTENSION_SOURCE } from "../cindy-subagent-source.js";
+import { CINDY_BRIDGE_EXTENSION_SOURCE } from "../umeda-bridge-source.js";
+import { CINDY_SUBAGENT_EXTENSION_SOURCE } from "../umeda-subagent-source.js";
 import { piCacheRouteKey } from '../cache-compatibility.js';
 import * as piSubagentRuns from '../pi-subagent-runs.js';
 

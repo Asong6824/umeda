@@ -17,7 +17,7 @@
 import { app, net } from 'electron';
 import * as canaryFlagStore from './canaryFlagStore';
 
-import { resolveUpdateChannel, type UpdateChannel } from '@cindy/maker-shared/update-channel';
+import { resolveUpdateChannel, type UpdateChannel } from '@umeda/maker-shared/update-channel';
 
 import { supportsBetaUpdateChannel } from '../shared/updateChannelCapability';
 import { createLogger } from './logger';

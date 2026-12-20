@@ -1,16 +1,16 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createCindyProxyMediaService } from '../cindy-proxy-media/service.js';
-import type { CindyProxyMediaService } from '../cindy-proxy-media/types.js';
+import { createCindyProxyMediaService } from '../umeda-proxy-media/service.js';
+import type { CindyProxyMediaService } from '../umeda-proxy-media/types.js';
 import {
   createSeedance25Provider,
   createSeedanceProvider,
-} from '../cindy-proxy-media/video/providers/seedance.js';
-import { createHappyhorseProvider } from '../cindy-proxy-media/video/providers/happyhorse.js';
+} from '../umeda-proxy-media/video/providers/seedance.js';
+import { createHappyhorseProvider } from '../umeda-proxy-media/video/providers/happyhorse.js';
 import { resolveSafe as resolveXdtImage } from '../imageCacheStore.js';
-import { createBlobImageStorage, createBlobVideoStorage } from '../cindy-media/generatedMedia.js';
-import { VideoProviderRegistry } from '../cindy-proxy-media/video/registry.js';
+import { createBlobImageStorage, createBlobVideoStorage } from '../umeda-media/generatedMedia.js';
+import { VideoProviderRegistry } from '../umeda-proxy-media/video/registry.js';
 import { createLogger } from '../logger.js';
-import { mediaErrorForLog } from '../cindy-media/mediaRequestLog.js';
+import { mediaErrorForLog } from '../umeda-media/mediaRequestLog.js';
 import { getProviderSecretStore } from '../secrets/providerSecretStore.js';
 import { effectiveXdGatewayBaseUrl } from '../model-access/effectiveEndpoint.js';
 import { withCindyGatewayKeyRejectionReport } from '../model-access/gatewayKeyRejection.js';
@@ -69,7 +69,7 @@ const gatewayMediaFetch = withCindyGatewayKeyRejectionReport(async (input, init)
 /**
  * XD Gateway 图像/视频后端单例。lizi_art MCP 工具层已退役(2026-07-12),
  * 本服务不再对 agent 暴露工具,只作为 host 侧链路的后端:
- * - cindy 槽(意识代办 gen/edit image + video,见 cindy-brain/index.ts)。
+ * - cindy 槽(意识代办 gen/edit image + video,见 umeda-brain/index.ts)。
  * (mivo 装配已随 lizi_mivo MCP 退役移除,2026-07-13,能力在意识 xd-mivo。)
  */
 export function getCindyProxyMediaService(): CindyProxyMediaService {

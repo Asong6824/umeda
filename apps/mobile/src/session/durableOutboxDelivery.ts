@@ -1,4 +1,4 @@
-import type { InputDeliveryProjection } from "@cindy/device-link";
+import type { InputDeliveryProjection } from "@umeda/device-link";
 import { isExplicitRemoteNotFoundError } from "./newSessionWorktree";
 import {
   createDurableOutbox,

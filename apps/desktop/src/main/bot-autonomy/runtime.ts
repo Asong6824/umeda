@@ -13,7 +13,7 @@
  *
  * 日志只记类别、计数与错误码，不记任务标题、问题或错误原文。
  */
-import type { RoutineEngine } from '@cindy/maker-scheduler';
+import type { RoutineEngine } from '@umeda/maker-scheduler';
 import {
   AUTONOMY_THRESHOLDS,
   HOST_SESSIONS_SOURCE_ID,

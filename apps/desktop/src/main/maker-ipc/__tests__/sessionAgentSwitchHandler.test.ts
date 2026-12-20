@@ -18,7 +18,7 @@ import { remoteAgentLinkError } from '../../remote-agent/controller/runClient';
 import { IpcHarness } from './helpers/ipcHarness';
 import { getDeviceLinkInvokeContext, runDeviceLinkInvokeContext } from '../../device-link/invoke-context';
 import { applyScheduledModelSelection, type ScheduledModelSelection } from '../scheduledModelSelection';
-import { authorizeSharedTaskOperation } from '@cindy/device-link';
+import { authorizeSharedTaskOperation } from '@umeda/device-link';
 import type { SharedTaskPeerCapture } from '../../device-link/sharedTaskDispatch';
 import { createSharedTaskSettingGuard } from '../sharedTaskSetting';
 

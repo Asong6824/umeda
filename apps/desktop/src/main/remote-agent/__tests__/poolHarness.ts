@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { RemoteAgentKind } from '@cindy/device-link';
-import type { AgentEvent, AgentSessionHandle } from '@cindy/maker-core';
+import type { RemoteAgentKind } from '@umeda/device-link';
+import type { AgentEvent, AgentSessionHandle } from '@umeda/maker-core';
 import { expect, vi } from 'vitest';
 
 import { RemoteConnectionPool } from '../controller/connectionPool';

@@ -1,9 +1,9 @@
-import { TEAMMATE_STATUS_ORDER, resolveTeammateStatus } from '@cindy/maker-shared/teammate-status';
+import { TEAMMATE_STATUS_ORDER, resolveTeammateStatus } from '@umeda/maker-shared/teammate-status';
 import { readForwardedRequestSource } from '../../../shared/forwardedRequest.js';
 import { createHash } from 'node:crypto';
 import { botTodoRemoteProjection } from './botTodoRemoteProjection.js';
 import { todoAccess } from '../../maker-ipc/botTodoAccess.js';
-import { queryTodoItems, type TodoListQuery, type TodoPatch } from '@cindy/maker-shared/teammate-todo';
+import { queryTodoItems, type TodoListQuery, type TodoPatch } from '@umeda/maker-shared/teammate-todo';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { getDbClient } from '../client/current.js';
 import { botSessionLinks } from '../schema.js';

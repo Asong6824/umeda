@@ -1,7 +1,7 @@
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import type { PluginTaskRoute } from '../../shared/pluginTasks.js';
-import { isPluginModelPickerRouteAvailable } from '../cindy-brain/ghostModelPicker.js';
-import { GHOST_REMOTE_AGENT_MODELS } from '../cindy-brain/ghostAgentModels.js';
+import { isPluginModelPickerRouteAvailable } from '../umeda-brain/ghostModelPicker.js';
+import { GHOST_REMOTE_AGENT_MODELS } from '../umeda-brain/ghostAgentModels.js';
 import { PluginTaskError } from './pluginTaskService.js';
 
 /** The caller supplies the ordinary authenticated remote catalog reader, never picker caches.

@@ -39,7 +39,7 @@ const h = vi.hoisted(() => ({
   recoverGrokAuthAfterRejection: vi.fn(),
   warn: vi.fn(),
   request: vi.fn(),
-  catalogIo: null as Parameters<typeof import('@cindy/model-providers').loadCatalog>[1] | null,
+  catalogIo: null as Parameters<typeof import('@umeda/model-providers').loadCatalog>[1] | null,
 }));
 
 vi.mock('../../userDataPath.js', () => ({ getUserDataDir: () => os.tmpdir(), userDataPath: (...parts: string[]) => path.join(os.tmpdir(), ...parts) }));
@@ -50,14 +50,14 @@ vi.mock('electron', () => ({
   net: { request: h.request },
 }));
 
-vi.mock('@cindy/model-providers', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cindy/model-providers')>();
+vi.mock('@umeda/model-providers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@umeda/model-providers')>();
   return {
     ...actual,
     loadCatalog: vi.fn(
       (
         source: Record<string, unknown>,
-        io: Parameters<typeof import('@cindy/model-providers').loadCatalog>[1],
+        io: Parameters<typeof import('@umeda/model-providers').loadCatalog>[1],
         onResolved?: (result: unknown) => void,
       ) =>
         new Promise((resolve) => {
@@ -223,8 +223,8 @@ import {
   type Catalog,
   type CustomProviderConfig,
   XAI_API_CUSTOM_PROVIDER_ID,
-} from '@cindy/model-providers';
-import { deriveCindyMediaConfig } from '../../cindy-brain/cindyMediaCatalog.js';
+} from '@umeda/model-providers';
+import { deriveCindyMediaConfig } from '../../umeda-brain/cindyMediaCatalog.js';
 import { getProviderSecretStore } from '../../secrets/providerSecretStore.js';
 import {
   getActiveCatalog,

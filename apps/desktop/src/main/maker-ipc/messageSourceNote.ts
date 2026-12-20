@@ -5,8 +5,8 @@ import {
   readMessageSourcePlugin,
   type MessageSourceDevice,
   type MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
-import { isSyntheticTriggerText } from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/message-source';
+import { isSyntheticTriggerText } from '@umeda/maker-shared/synthetic-trigger';
 import { readForwardedRequestSource } from '../../shared/forwardedRequest.js';
 
 /**

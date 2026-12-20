@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@cindy/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
 import type { AgentInputCoordinator } from './agent-input-coordinator.js';
 
 /** Read at each boundary: delivery/idle callbacks may change recovery ownership. */

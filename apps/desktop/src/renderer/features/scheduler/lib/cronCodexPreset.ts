@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
-import { SUPPORTED_INTERVAL_MINUTES } from '@cindy/maker-shared';
+import { SUPPORTED_INTERVAL_MINUTES } from '@umeda/maker-shared';
 
-export { SUPPORTED_INTERVAL_MINUTES } from '@cindy/maker-shared';
+export { SUPPORTED_INTERVAL_MINUTES } from '@umeda/maker-shared';
 
 /**
  * cronCodexPreset — codex 8 种 schedule mode ↔ 5-field cron 双向转换

@@ -1,4 +1,4 @@
-import { CAPTCHA_CHALLENGE_PAGE_PATH } from '@cindy/maker-shared/local-auth-types';
+import { CAPTCHA_CHALLENGE_PAGE_PATH } from '@umeda/maker-shared/local-auth-types';
 
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 const TURNSTILE_LOCAL_DOCUMENT_URLS = new Set(['about:blank', 'about:srcdoc']);

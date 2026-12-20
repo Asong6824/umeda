@@ -22,8 +22,8 @@ import {
   type RemoteText,
   type RemoteActionDescriptor,
   type RemoteResourceBlock,
-} from '@cindy/device-link';
-import { BOT_GROUP_CHAT_PRIMITIVE, type BotGroupMemberView } from '@cindy/maker-shared/botGroupChat';
+} from '@umeda/device-link';
+import { BOT_GROUP_CHAT_PRIMITIVE, type BotGroupMemberView } from '@umeda/maker-shared/botGroupChat';
 
 import { normalizeRemoteActions, normalizeRemoteBlocks } from './remoteResourceContent';
 import type { RemoteInvoke } from './mobileMakerTransport';

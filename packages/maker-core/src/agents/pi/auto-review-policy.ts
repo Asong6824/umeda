@@ -4,7 +4,7 @@
  * 裁决。判定档语义见 core 文件头。
  *
  * pi 侧的到达面与 CC 不同:bridge 在 pi 进程内直通「只读内置四件套且入参不碰凭证
- * 路径」(见 cindy-bridge-source.ts READONLY_BUILTINS + touchesCredentialPath),
+ * 路径」(见 umeda-bridge-source.ts READONLY_BUILTINS + touchesCredentialPath),
  * `bypassPermissions` 全放行 —— 能到这里的是 bash / powershell / edit / write / 桥接 MCP 工具 /
  * 凭证路径的只读调用 / 未来新增内置工具。只读分支扫全部字符串入参判凭证,与 bridge
  * 同判定:bridge 升级上来的凭证读在 auto 档必须送审,不能被 path 字段缺失静态放行。
@@ -21,7 +21,7 @@ import {
   type ReviewableAction,
   type ReviewVerdict,
 } from '../shared/auto-review.js';
-import { CINDY_SUBAGENT_TOOL_NAME } from './cindy-subagent-source.js';
+import { CINDY_SUBAGENT_TOOL_NAME } from './umeda-subagent-source.js';
 
 export type PiAutoReviewVerdict = ReviewVerdict;
 
@@ -56,7 +56,7 @@ function describeOtherTool(toolName: string, input: Record<string, unknown>): st
  * pi 只读内置工具(与 cindy-bridge READONLY_BUILTINS 同集)。入参路径字段统一为 `path`。
  *
  * 注意可达面:bridge 对这四个工具在**非凭证路径**时直接放行、根本不冒泡
- * (`cindy-bridge-source.ts` 的 `READONLY_BUILTINS.has(toolName) && !credentialRead` → return),
+ * (`umeda-bridge-source.ts` 的 `READONLY_BUILTINS.has(toolName) && !credentialRead` → return),
  * 所以能走到本 adapter 的只读调用只有「命中凭证路径」那一类,下面的凭证分支已经把它收成
  * `prompt-each-time`。因此这里不做 CC 那套 `scope:'file' | 'tree'` 的区分 —— 加了也不会执行。
  * Pi 的区外目录级递归读(`grep`/`find`/`ls` 根在工作区外)当前确实不经 host 审阅,与 Claude

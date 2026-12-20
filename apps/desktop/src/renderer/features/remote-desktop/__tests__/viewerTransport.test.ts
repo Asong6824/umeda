@@ -5,7 +5,7 @@ import { DesktopViewerController, type ViewerSnapshot } from '../viewerControlle
 const runtime = vi.hoisted(() => ({
   post: null as ((message: Record<string, unknown>) => void) | null,
 }));
-vi.mock('@cindy/maker-shared/remote-desktop-viewer', () => ({
+vi.mock('@umeda/maker-shared/remote-desktop-viewer', () => ({
   mountRemoteDesktopViewer: (_root: HTMLElement, post: typeof runtime.post) => {
     runtime.post = post;
     return { receive: vi.fn(), dispose: vi.fn() };

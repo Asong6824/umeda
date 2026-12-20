@@ -29,7 +29,7 @@ import {
   subagentSpawnReceiptName,
   subagentSpawnResultIndicatesRunning,
   type SubagentRunStatusIndex,
-} from '@cindy/maker-shared/agent-task';
+} from '@umeda/maker-shared/agent-task';
 
 import type { Message } from '@/lib/ccAgent.types';
 import type { AgentTaskStatus, AgentTaskUpdate } from '@/lib/makerChatStore';

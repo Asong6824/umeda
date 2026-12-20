@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { MobileCodexRateLimitsResult } from "@cindy/maker-shared/device-link-contract";
-import { REMOTE_INVOKE_ALLOWLIST } from "@cindy/device-link";
+import type { MobileCodexRateLimitsResult } from "@umeda/maker-shared/device-link-contract";
+import { REMOTE_INVOKE_ALLOWLIST } from "@umeda/device-link";
 import {
   NATIVE_SUBSCRIPTION_AUTHS,
   NATIVE_SUBSCRIPTION_DEFAULT_PROVIDER_IDS,
-} from "@cindy/model-providers/types";
+} from "@umeda/model-providers/types";
 import { SUBSCRIPTION_USAGE_CHANNELS } from "@/device-link/mobileMakerTransport";
 import {
   isSubscriptionUsageSource,

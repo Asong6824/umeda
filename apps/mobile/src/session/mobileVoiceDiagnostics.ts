@@ -1,4 +1,4 @@
-import type { VoiceTimelineEvent } from '@cindy/voice-input-core';
+import type { VoiceTimelineEvent } from '@umeda/voice-input-core';
 import { mobileDebugLog, type MobileDebugLevel } from '@/debug/mobileDebugLog';
 
 /**

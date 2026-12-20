@@ -7,7 +7,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 import type { CodexHttpBridge } from '../../mcp-integrations/codexHttpBridge.js';
 import {
@@ -72,7 +72,7 @@ describe('prepareCcRemoteQueryMcp', () => {
       }, {
         ensureBridgeStarted: async () => !recovered && failure === 'bridge' ? null : {
           port: 38080, bridge,
-          serverNames: !recovered && failure === 'missing-helper' ? ['cindy_memory'] : ['cindy_memory', 'cindy_helper'],
+          serverNames: !recovered && failure === 'missing-helper' ? ['umeda_memory'] : ['umeda_memory', 'umeda_helper'],
         },
         ensureForward: async () => {
           if (!recovered && failure === 'forward') throw new Error('forward unavailable');
@@ -130,10 +130,10 @@ describe('buildCcRemoteHttpMcpServers', () => {
       host: HOST, sessionId: 'bot-session', sessionInstanceId: 'bot-instance', workingDir: '/remote/bot', botSession,
       vendorOptions: { [CODEX_ALLOWED_BUILTIN_PLUGIN_IDS_KEY]: allowed },
     }, {
-      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_helper', 'cindy_orca'], bridge }),
+      ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_helper', 'cindy_orca'], bridge }),
       ensureForward: async () => 47921, getBridgeToken: () => 'remote-test-token', isCollabEnabled: () => false,
     });
-    expect(Object.keys(servers)).toEqual(['cindy_helper']);
+    expect(Object.keys(servers)).toEqual(['umeda_helper']);
     expect(servers.cindy_helper).toEqual({ type: 'http', url: 'http://127.0.0.1:47921/mcp/cindy_helper?session=bot-session&instance=bot-instance', headers: { Authorization: 'Bearer remote-test-token' } });
     expect(registered.get('bot-session')).toMatchObject({ sessionInstanceId: 'bot-instance', remoteHostId: 'host-1' });
     cleanup();
@@ -220,7 +220,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
       {
         ensureBridgeStarted: async () => ({
           port: 38080,
-          serverNames: ['cindy_orca', 'orca_worker_bridge', 'cindy_memory'],
+          serverNames: ['cindy_orca', 'orca_worker_bridge', 'umeda_memory'],
           bridge,
         }),
         ensureForward: vi.fn(async () => 47921),
@@ -361,7 +361,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
       {
         ensureBridgeStarted: async () => ({
           port: 38080,
-          serverNames: ['cindy_orca', 'orca_worker_bridge', 'cindy_memory', 'cindy_ssh'],
+          serverNames: ['cindy_orca', 'orca_worker_bridge', 'umeda_memory', 'umeda_ssh'],
           bridge,
         }),
         ensureForward: vi.fn(async () => 47921),
@@ -530,7 +530,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
     const { servers } = await buildCcRemoteHttpMcpServers(
       { host: HOST, sessionId: 's1', workingDir: '/remote/repo' },
       {
-        ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['cindy_memory'], bridge }),
+        ensureBridgeStarted: async () => ({ port: 38080, serverNames: ['umeda_memory'], bridge }),
         ensureForward,
       },
     );
@@ -545,7 +545,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
       {
         ensureBridgeStarted: async () => ({
           port: 38080,
-          serverNames: ['cindy_orca', 'orca_worker_bridge', 'cindy_memory', 'cindy_ssh'],
+          serverNames: ['cindy_orca', 'orca_worker_bridge', 'umeda_memory', 'umeda_ssh'],
           bridge,
         }),
         ensureForward: vi.fn(async () => 47921),
@@ -554,7 +554,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
       },
     );
     expect(Object.keys(servers).sort()).toEqual([
-      'cindy_memory',
+      'umeda_memory',
       'cindy_orca',
       'orca_worker_bridge',
     ]);
@@ -578,7 +578,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
       {
         ensureBridgeStarted: async () => ({
           port: 38080,
-          serverNames: ['cindy_orca', 'orca_worker_bridge', 'cindy_memory'],
+          serverNames: ['cindy_orca', 'orca_worker_bridge', 'umeda_memory'],
           bridge,
         }),
         ensureForward: vi.fn(async () => 47921),
@@ -587,7 +587,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
         synthesizeVendorOptions: async () => ({}),
       },
     );
-    expect(Object.keys(servers)).toEqual(['cindy_memory']);
+    expect(Object.keys(servers)).toEqual(['umeda_memory']);
   });
 
   it('memory flag flips change the generation fingerprint (server set is part of the generation)', async () => {
@@ -595,7 +595,7 @@ describe('buildCcRemoteHttpMcpServers', () => {
     const deps = {
       ensureBridgeStarted: async () => ({
         port: 38080,
-        serverNames: ['cindy_orca', 'orca_worker_bridge', 'cindy_memory'],
+        serverNames: ['cindy_orca', 'orca_worker_bridge', 'umeda_memory'],
         bridge,
       }),
       ensureForward: vi.fn(async () => 47921),

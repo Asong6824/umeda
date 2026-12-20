@@ -19,7 +19,7 @@ import {
   type OrcaTeamWorker,
   type OrcaWorkerAgentKind,
   type OrcaWorkerPermissionMode,
-} from '@cindy/maker-shared/orca-team';
+} from '@umeda/maker-shared/orca-team';
 import { Text } from '@/components/AppText';
 import {
   ContextSheetChoiceRow,
@@ -38,7 +38,7 @@ import {
   type OrcaWorkerFormValue,
 } from '@/session/orcaTeam';
 import { iconSize, iconStroke, lineHeight, radius, typeScale, useTheme } from '@/theme';
-import type { OrcaExecutionDeviceView } from '@cindy/device-link';
+import type { OrcaExecutionDeviceView } from '@umeda/device-link';
 
 const CUSTOM_ROLE = '__custom__';
 

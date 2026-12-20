@@ -7,7 +7,7 @@ import {
   PreviewButton,
   PreviewScrim,
 } from './PreviewChrome';
-import { previewSourceName } from '@cindy/maker-shared/attachment-preview';
+import { previewSourceName } from '@umeda/maker-shared/attachment-preview';
 import { shouldShowOpenPathError } from '../../../shared/openPathResult';
 /**
  * ModelLightbox

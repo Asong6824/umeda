@@ -1,5 +1,5 @@
-import { forwardedRequestDisplayText, isHookSchedulerOrigin } from '@cindy/maker-shared/message-source';
-import { queueItemVisibleSource, queueItemVisibleText } from '@cindy/maker-shared/queue';
+import { forwardedRequestDisplayText, isHookSchedulerOrigin } from '@umeda/maker-shared/message-source';
+import { queueItemVisibleSource, queueItemVisibleText } from '@umeda/maker-shared/queue';
 import { UI_ACTION_TRIGGER_PREFIX, type QueuedMessage } from '@/lib/makerChatStore';
 import { stripChatQuoteMarkerLines } from '@/lib/chatQuotes';
 import {

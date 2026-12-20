@@ -1,4 +1,4 @@
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 import { t } from '../../i18n';
 
 // One actual channel owner per runtime. A product terminal does not unsubscribe:

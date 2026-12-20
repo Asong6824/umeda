@@ -9,7 +9,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 import type { Logger } from '../../interfaces/logger.js';
 import type {
   AcpJsonRpcError,

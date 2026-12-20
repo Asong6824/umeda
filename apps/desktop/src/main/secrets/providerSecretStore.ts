@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { migrateGhostSecretAliases } from './ghostSecretAliasMigration.js';
 import { readChunkedSecret, writeChunkedSecret } from './chunkedSecretFile.js';
 
-import { storedCustomProviderId } from '@cindy/model-providers';
+import { storedCustomProviderId } from '@umeda/model-providers';
 
 import { createLogger } from '../logger.js';
 import {

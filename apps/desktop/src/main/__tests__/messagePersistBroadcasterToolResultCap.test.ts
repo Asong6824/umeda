@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { extractToolResultDiagnostics } from '@cindy/maker-shared/tool-result-compaction';
+import { extractToolResultDiagnostics } from '@umeda/maker-shared/tool-result-compaction';
 
 vi.mock('../localDb/ipc/messages.js', () => ({
   broadcastMessageAgentMetaUpdate: vi.fn(async () => true),
@@ -25,7 +25,7 @@ vi.mock('../localDb/subagentRuns.js', () => ({
 vi.mock('../logger.js', () => ({
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
-vi.mock('../cindy-media/chatAttachments.js', () => ({
+vi.mock('../umeda-media/chatAttachments.js', () => ({
   commitMessageMediaRefs: vi.fn(async () => null),
 }));
 vi.mock('electron', () => ({
@@ -39,7 +39,7 @@ vi.mock('../device-link/broadcast-tap.js', () => ({
 }));
 
 import { createMessage, updateMessageContent } from '../localDb/ipc/messages.js';
-import { commitMessageMediaRefs } from '../cindy-media/chatAttachments.js';
+import { commitMessageMediaRefs } from '../umeda-media/chatAttachments.js';
 import {
   clearSessionPersistState,
   flushOrphanToolResults,

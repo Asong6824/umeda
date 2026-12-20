@@ -1,4 +1,4 @@
-import { mailReadingColor } from '@cindy/maker-shared/mail-text-edit';
+import { mailReadingColor } from '@umeda/maker-shared/mail-text-edit';
 
 const authoredStyleAttribute = 'data-cindy-mail-authored-style';
 

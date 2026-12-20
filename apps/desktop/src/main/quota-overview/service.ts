@@ -16,11 +16,11 @@ const projectModelAccessBalance = (..._a: unknown[]): any => null;
  * Cindy balance (at most once a minute), other computers and Codex reset credits.
  */
 
-import { isSessionActivityRunning } from '@cindy/maker-shared/session-activity';
+import { isSessionActivityRunning } from '@umeda/maker-shared/session-activity';
 import type {
   MobileCodexRateLimitsResult,
   MobileUsageWidgetSnapshotResult,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 
 import type { ModelAccessCreditUsage } from '../../shared/modelAccess.js';
 import type {

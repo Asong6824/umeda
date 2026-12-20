@@ -1,14 +1,14 @@
 import { BotChatReplyTarget } from '@/features/bots/BotChatQuoteViews';
 import { useBotChatQuote } from '@/features/bots/botChatQuoteContext';
 import { botReplyQuoteFor } from '@/features/bots/botDmQuote';
-import { hasRichAnswer, richAnswerText } from '@cindy/maker-shared/rich-answer';
+import { hasRichAnswer, richAnswerText } from '@umeda/maker-shared/rich-answer';
 import { BotLearningFooter } from '@/features/bots/BotLearningFooter';
 import { BotStarterOptions } from '@/features/bots/BotStarterOptions';
 import { stripStarterOptionList } from '../../../shared/botStarterOptions';
 import { BotSessionTaskResultCard } from '@/features/bots/BotSessionTaskResultCard';
 import { BotDmThreadPreview } from '@/features/bots/BotDmThreadPreview';
 import { useBotDmThreadForMessage } from '@/features/bots/botDmThreadsContext';
-import { botTaskResultKey, type BotCollaborationMeta } from '@cindy/maker-shared/botCollaboration';
+import { botTaskResultKey, type BotCollaborationMeta } from '@umeda/maker-shared/botCollaboration';
 /**
  * AssistantMessage
  * ---------------------------------------------------------------------------
@@ -53,8 +53,8 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatModelShortLabel } from '@/lib/modelShortLabel';
-import { stripGoalVerdictBlock } from '@cindy/maker-shared/goal-verdict';
-import { getGhostCardEntry, subscribeGhostCards } from '@/cindy-brain/ghostCardStore';
+import { stripGoalVerdictBlock } from '@umeda/maker-shared/goal-verdict';
+import { getGhostCardEntry, subscribeGhostCards } from '@/umeda-brain/ghostCardStore';
 import { GhostToolCard } from './GhostToolCard';
 import type { KnownLocalFileRef } from '@/lib/localPathResolver';
 import type { AgentKind as RendererAgentKind } from '@/lib/ccAgent.types';
@@ -500,4 +500,4 @@ export const AssistantMessage = memo(function AssistantMessage({
     </div>
   );
 });
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';

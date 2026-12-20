@@ -1,7 +1,7 @@
 import {
   isExclusiveXaiModelId,
   isSubscriptionDirectModel,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 /**
  * 父会话来源已知时,保存的 Claude Code 子代理覆写是否注入。

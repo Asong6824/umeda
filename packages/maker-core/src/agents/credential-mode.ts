@@ -1,6 +1,6 @@
 import type { AgentKind } from '../types/common.js';
 import type { AgentCredentialMode } from '../interfaces/auth-adapter.js';
-import { isCodexGatewayWireModel } from '@cindy/model-providers/classification';
+import { isCodexGatewayWireModel } from '@umeda/model-providers/classification';
 
 export interface ResolveAgentCredentialModeOptions {
   agentKind: AgentKind;

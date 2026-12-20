@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';

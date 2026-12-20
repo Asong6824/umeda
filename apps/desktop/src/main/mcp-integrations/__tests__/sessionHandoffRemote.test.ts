@@ -5,7 +5,7 @@ import {
   REMOTE_INVOKE_ALLOWLIST,
   resolveRemoteInvokeTimeoutMs,
   type InvokeResultPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { createRemoteSessionHandoff } from '../sessionHandoffRemote.js';
 import { releaseRemoteTaskActionReceipt, validateRemoteTaskActionReceipt } from '../../maker-ipc/remoteTaskActionReceipt.js';
 import { captureAgentRequest } from '../../maker-ipc/forwardedRequest.js';

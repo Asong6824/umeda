@@ -1,8 +1,8 @@
 import {
   parseChatQuoteSegments,
   stripChatQuoteMarkerLines,
-} from '@cindy/maker-shared/chat-quotes';
-import { slashCommandDisplayLabel } from '@cindy/maker-shared/composer-palette';
+} from '@umeda/maker-shared/chat-quotes';
+import { slashCommandDisplayLabel } from '@umeda/maker-shared/composer-palette';
 import {
   type ConversationShareAttachment,
   type ConversationShareBodyPart,

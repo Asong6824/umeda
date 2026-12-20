@@ -1,6 +1,6 @@
 import { formatForwardedRequest } from '../../../shared/forwardedRequest.js';
 import { describe, expect, it, vi } from 'vitest';
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 
 import type { AgentInputQueuedMessage } from '../../../shared/agentInputQueue.js';
 import { admitTaskAction } from '../taskActionAuthorization.js';
@@ -439,7 +439,7 @@ describe('session control domain service', () => {
       let current = true;
       const accepted: string[] = [];
       const decision = await admitTaskAction(
-        { server: 'cindy_helper', sessionId: 'caller', tool: 'steer_session', args: {} },
+        { server: 'umeda_helper', sessionId: 'caller', tool: 'steer_session', args: {} },
         {
           key: 'input', ownerInput: true, delegated: false,
           assertCurrent: async () => {

@@ -4,7 +4,7 @@ import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/vi
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { displayTitle, parseWikilinkTarget, resolveReference } from '../documents';
 import { CARD_KIND_LABEL, cardsFromFiles, isWhiteboard } from '../cards/model';
 import { mentionLink } from '../cards/links';

@@ -20,7 +20,7 @@ import {
 /**
  * Phase 3: MakerScheduleRunner
  *
- * 实现 `ScheduleRunner` 接口（来自 @cindy/maker-scheduler）。
+ * 实现 `ScheduleRunner` 接口（来自 @umeda/maker-scheduler）。
  *
  * 一次 fire 的工作流：
  *   1. effort 白名单校验 — 防止 user-input 把非法 effort 透传给 maker.createSession
@@ -46,8 +46,8 @@ import {
 
 import { randomUUID } from 'node:crypto';
 
-import { isTerminalAgentErrorEvent } from '@cindy/maker-core';
-import { formatSourceRef } from '@cindy/maker-shared/message-source';
+import { isTerminalAgentErrorEvent } from '@umeda/maker-core';
+import { formatSourceRef } from '@umeda/maker-shared/message-source';
 import {
   restoreAutoReviewUserIntent,
   type AutoReviewHistoryMessage,
@@ -59,14 +59,14 @@ import type {
   Effort,
   PermissionMode,
   Session,
-} from '@cindy/maker-core';
-import { clampEffortToSupported } from '@cindy/model-providers';
+} from '@umeda/maker-core';
+import { clampEffortToSupported } from '@umeda/model-providers';
 import {
   describeModelRouteRejection,
   type ModelRouteRejectReason,
 } from '../maker-host/model-route-guard.js';
 import { shouldApplyExclusiveProviderRerouteLive } from '../maker-host/model-route-guard-live.js';
-import { SCHEDULER_RUN_ID_VENDOR_OPTION } from '@cindy/maker-scheduler';
+import { SCHEDULER_RUN_ID_VENDOR_OPTION } from '@umeda/maker-scheduler';
 import type {
   Schedule,
   ScheduleRun,
@@ -76,7 +76,7 @@ import type {
   FireContext,
   FireResult,
   Scheduler,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 
 import { createMessage, rewindPersistedUserMessageAfterClear } from '../localDb/ipc/messages.js';
 import {
@@ -4028,7 +4028,7 @@ export function buildSilentRunInstruction(teammate = false): string {
   }
   return [
     '\n\n---\n[Silent scheduled run]',
-    `Successful checks without changes stay quiet. Do not announce checks or routine progress. If there is a new actionable result, a check failure, or this is an explicit reminder/scheduled delivery, call ${teammate ? 'cindy_helper' : 'cindy_scheduler'} call_tool({ name: "schedule_notify_current_run", args: {} }), then write the concise final report. Only that final report is published.`,
+    `Successful checks without changes stay quiet. Do not announce checks or routine progress. If there is a new actionable result, a check failure, or this is an explicit reminder/scheduled delivery, call ${teammate ? 'umeda_helper' : 'umeda_scheduler'} call_tool({ name: "schedule_notify_current_run", args: {} }), then write the concise final report. Only that final report is published.`,
   ].join('');
 }
 

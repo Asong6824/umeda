@@ -1,13 +1,13 @@
-import { remotePrStatuses, prStatusQuery, type PrIdentity } from '@cindy/maker-shared';
+import { remotePrStatuses, prStatusQuery, type PrIdentity } from '@umeda/maker-shared';
 /**
  * get_task_digest 的 Desktop 数据源:把 `taskDigest.ts` 的纯组装接到本机数据库、会话控制、
  * 观察层与跨电脑只读通路上。跨电脑只走已有、已在被控端白名单里的读通道
  * (local-db:sessions:get / maker:list-active / 历史消息 / PR 引用与状态),不新增 wire 协议。
  */
 import { and, eq, isNull } from 'drizzle-orm';
-import type { InvokeResultPayload } from '@cindy/device-link';
-import type { HistoryDevice, TaskDigestRoute } from '@cindy/mcps';
-import type { AgentKind } from '@cindy/model-providers';
+import type { InvokeResultPayload } from '@umeda/device-link';
+import type { HistoryDevice, TaskDigestRoute } from '@umeda/mcps';
+import type { AgentKind } from '@umeda/model-providers';
 
 import { deriveFollowUpUsage, suggestFollowUpRoute } from '../bot-autonomy/followUpRoute.js';
 import { parseActiveSessionList } from '../bot-autonomy/phase.js';

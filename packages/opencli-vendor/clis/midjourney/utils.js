@@ -1,5 +1,5 @@
-import { recipeCopySource, recipeOutputPath, resolveRecipePath, statRecipeFileSync } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { recipeCopySource, recipeOutputPath, resolveRecipePath, statRecipeFileSync } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 import {
   ArgumentError,
   AuthRequiredError,

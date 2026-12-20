@@ -1,7 +1,7 @@
 import {
   REMOTE_DESKTOP_DEFAULT_IDLE_MINUTES,
   isRemoteDesktopIdleMinutes,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 

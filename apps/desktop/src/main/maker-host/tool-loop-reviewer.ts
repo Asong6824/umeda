@@ -12,8 +12,8 @@ import type {
   ToolLoopReviewDecision,
   ToolLoopReviewer,
   ToolLoopReviewRequest,
-} from '@cindy/maker-core';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-core';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 
 import { redactSecrets } from '../git-snapshot/secretRedactor.js';
 import type { requestUtilityText } from '../utility-model/oneShotCandidates.js';

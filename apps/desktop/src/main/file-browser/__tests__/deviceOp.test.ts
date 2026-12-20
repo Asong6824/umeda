@@ -15,8 +15,8 @@ import path from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorkdirWatchManager, type RemoteFileTreeEvent } from '@cindy/remote-file-service';
-import { FILE_BROWSER_EVENT_CHANNEL } from '@cindy/device-link';
+import { WorkdirWatchManager, type RemoteFileTreeEvent } from '@umeda/remote-file-service';
+import { FILE_BROWSER_EVENT_CHANNEL } from '@umeda/device-link';
 import type { RemoteWorkingDirCheckResult } from '../../device-link/remote-workdir-guard.js';
 
 const pushSpy = vi.fn();

@@ -10,7 +10,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, FolderOpen, X } from 'lucide-react';
 
-import type { PluginTaskPreferences } from '@cindy/device-link';
+import type { PluginTaskPreferences } from '@umeda/device-link';
 import { Button } from '@/components/ui/button';
 import { useModelPickerAgents } from '@/hooks/useAvailableAgents';
 import { extractIpcError } from '@/utils/ipcError';

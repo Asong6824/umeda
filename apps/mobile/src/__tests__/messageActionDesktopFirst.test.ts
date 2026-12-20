@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslation } from 'react-i18next';
-import { readToolProcessMedia } from '@cindy/maker-shared/tool-process-media';
+import { readToolProcessMedia } from '@umeda/maker-shared/tool-process-media';
 import { i18n } from '@/i18n';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import { useFoldableExpandedState, __test_internals } from '@/session/expandedBlockMemory';

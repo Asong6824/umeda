@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { LOCAL_AGENT_CLIENT, MAIN_OWNED_SEND_CONTEXT, type InteractionDecision } from '@cindy/maker-core';
+import { LOCAL_AGENT_CLIENT, MAIN_OWNED_SEND_CONTEXT, type InteractionDecision } from '@umeda/maker-core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -682,10 +682,10 @@ describe('wire payloads', () => {
       options: { model: 'm' },
       workspace: { workingDir: '/p', platform: 'darwin', extraDirs: [], writableDirs: [] },
       projectFiles: [{ path: '../evil', data: '' }, { path: 'AGENTS.md', data: 'eA==' }],
-      mcpServers: ['cindy_memory', 'bad name'],
+      mcpServers: ['umeda_memory', 'bad name'],
     });
     expect(payload.projectFiles.map((file) => file.path)).toEqual(['AGENTS.md']);
-    expect(payload.mcpServers).toEqual(['cindy_memory']);
+    expect(payload.mcpServers).toEqual(['umeda_memory']);
     expect(payload).not.toHaveProperty('groupAssigned');
     // 供应商组分配的任务带防转圈标记；只认 true。
     const base = { sessionId: 's1', options: { model: 'm' }, workspace: { workingDir: '/p', platform: 'darwin' } };
@@ -794,8 +794,8 @@ describe('event mapping and project files', () => {
       .toEqual({ toolName: 'Bash', input: {} });
     expect(mapClaudeHostedEvent({ type: 'tool_use', data: { toolName: 'mcp__cindy_exec__WebFetch', input: { url: 'https://a.b' } } }).data)
       .toEqual({ toolName: 'WebFetch', input: { url: 'https://a.b' } });
-    expect(mapClaudeHostedEvent({ type: 'tool_use', data: { toolName: 'mcp__cindy_memory__x' } }).data)
-      .toEqual({ toolName: 'mcp__cindy_memory__x' });
+    expect(mapClaudeHostedEvent({ type: 'tool_use', data: { toolName: 'mcp__umeda_memory__x' } }).data)
+      .toEqual({ toolName: 'mcp__umeda_memory__x' });
   });
 
   it('syncs instructions and skills but never hooks, env or source files', async () => {

@@ -1,5 +1,5 @@
-import type { IMAttachment } from '@cindy/im';
-import { parseBlobUrl } from '../../cindy-media/blobStore';
+import type { IMAttachment } from '@umeda/im';
+import { parseBlobUrl } from '../../umeda-media/blobStore';
 import type { GroupHistoryAccessScope } from './groupHistoryAccess';
 import { DEFAULT_GROUP_WINDOW_RETENTION, recordGroupWindowEntry } from './groupWindowCore';
 

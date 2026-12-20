@@ -39,7 +39,7 @@ vi.mock('@/lib/toast', () => ({
 vi.mock('../plugins', () => ({}));
 
 const installedGhostsMock = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => installedGhostsMock.list,
   readInstalledGhostsSnapshot: () => installedGhostsMock.list,
 }));

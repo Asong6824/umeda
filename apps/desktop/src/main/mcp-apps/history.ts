@@ -1,4 +1,4 @@
-import { parseMcpAppRecord, projectMcpAppContent } from '@cindy/maker-shared/mcp-apps';
+import { parseMcpAppRecord, projectMcpAppContent } from '@umeda/maker-shared/mcp-apps';
 import { uiText } from '../uiText.js';
 
 /** Keep Host trust visible in the existing public title, without exporting private metadata. */

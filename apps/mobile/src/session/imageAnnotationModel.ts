@@ -4,7 +4,7 @@
  * 笔迹一律存**归一化坐标**(0..1,相对图片自然尺寸),显示(SVG overlay)与
  * 烧录(WebView canvas)共用同一映射,所见即所得。视觉参数、线宽公式、归一化与
  * 采点过滤、SVG path 与 canvas 重放算法全部来自跨端共享核心
- * `@cindy/maker-shared/image-annotation`(与桌面同一份实现)。
+ * `@umeda/maker-shared/image-annotation`(与桌面同一份实现)。
  *
  * 手机版特有的部分:
  *   - contain 布局计算(RN 没有 getBoundingClientRect,显示矩形要从容器尺寸、
@@ -25,17 +25,17 @@ import {
   normalizeAnnotationPoint as normalizeSharedAnnotationPoint,
   shouldAppendAnnotationPoint,
   type AnnotationStroke,
-} from '@cindy/maker-shared/image-annotation';
+} from '@umeda/maker-shared/image-annotation';
 import { MOBILE_IMAGE_UPLOAD_MAX_LONG_EDGE } from '@/session/mobileImagePreprocess';
 
-// 视觉参数与纯函数的唯一真相源是跨端共享核心(@cindy/maker-shared/image-annotation);
+// 视觉参数与纯函数的唯一真相源是跨端共享核心(@umeda/maker-shared/image-annotation);
 // 这里只做薄 re-export,既有调用点与测试不必改导入路径。
 export {
   ANNOTATION_OUTLINE_COLOR,
   ANNOTATION_OUTLINE_WIDTH_RATIO,
   ANNOTATION_STROKE_COLOR,
   MIN_POINT_DISTANCE_RATIO,
-} from '@cindy/maker-shared/image-annotation';
+} from '@umeda/maker-shared/image-annotation';
 export {
   annotationOutlineWidth,
   annotationStrokeToSvgPath,

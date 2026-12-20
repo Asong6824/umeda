@@ -1,4 +1,4 @@
-import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
+import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
 /**
  * mirrorCacheStore —— 控制端「远程会话镜像」的本地冷缓存(落盘)。
  * ---------------------------------------------------------------------------
@@ -32,7 +32,7 @@ import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
  */
 
 import path from 'node:path';
-import { historyCacheReceiptFollows } from '@cindy/maker-shared/message-window';
+import { historyCacheReceiptFollows } from '@umeda/maker-shared/message-window';
 import fsp from 'node:fs/promises';
 import { createHash, randomBytes } from 'node:crypto';
 

@@ -1,1 +1,1 @@
-export * from '@cindy/maker-shared/schedule-delete';
+export * from '@umeda/maker-shared/schedule-delete';

@@ -2,7 +2,7 @@ import {
   resolveAppearanceScheme,
   type AppearanceBrandStyle,
   type AppearanceSchemeId,
-} from '@cindy/maker-shared/appearance-scheme';
+} from '@umeda/maker-shared/appearance-scheme';
 import { isLocalThemeId } from '../../shared/local-themes';
 import type { Theme, ThemeBrandAsset, ThemeType } from '@/themes/types';
 import headDark from '@/assets/head-image-dark.png';

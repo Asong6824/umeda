@@ -4,11 +4,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import type { Schedule } from '@cindy/maker-scheduler';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@cindy/maker-core';
-import { GhostCardService } from '../../cindy-brain/cardService.js';
-import { GhostFsSlot } from '../../cindy-brain/fsSlot.js';
-import { GhostPipeDispatcher } from '../../cindy-brain/pipeDispatcher.js';
+import type { Schedule } from '@umeda/maker-scheduler';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@umeda/maker-core';
+import { GhostCardService } from '../../umeda-brain/cardService.js';
+import { GhostFsSlot } from '../../umeda-brain/fsSlot.js';
+import { GhostPipeDispatcher } from '../../umeda-brain/pipeDispatcher.js';
 import type { GhostPipeToolCall, InstalledGhost } from '../../../shared/ghost.js';
 import { installedGhostStoragePart, resolveInstalledGhost } from '../../../shared/pluginIdentity.js';
 import { SchedulerScriptCapabilityBroker } from '../script-capability-broker';
@@ -35,7 +35,7 @@ const finalizeCallMock = vi.hoisted(() => vi.fn());
 const findAvailableGhostMock = vi.hoisted(() => vi.fn());
 const findTrustedXdGhostMock = vi.hoisted(() => vi.fn());
 
-vi.mock('../../cindy-brain/index.js', () => ({
+vi.mock('../../umeda-brain/index.js', () => ({
   findAvailableGhostForAuthorization: findAvailableGhostMock,
   findTrustedXdGhostForScript: findTrustedXdGhostMock,
   getGhostPipeDispatcher: () => ({ callGhostTool: callGhostToolMock }),

@@ -27,7 +27,7 @@ import {
   CINDY_BRIDGE_EXTENSION_SOURCE,
   CINDY_PI_BASH_DEFAULT_TIMEOUT_SECONDS,
   CINDY_PI_BASH_MAX_TIMEOUT_SECONDS,
-} from '../cindy-bridge-source.js';
+} from '../umeda-bridge-source.js';
 
 it('strips Fast control paths from shell environments without mutating the runner environment', () => {
   const source = CINDY_BRIDGE_EXTENSION_SOURCE;
@@ -1643,13 +1643,13 @@ describe('cindy-bridge extension source', () => {
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain('permissionToolName = gatewayCall?.qualifiedName');
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain('permissionInput = gatewayCall?.args');
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain(
-      "qualifiedName: 'mcp__cindy_helper__' + name",
+      "qualifiedName: 'mcp__umeda_helper__' + name",
     );
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain(
-      "qualifiedName: 'mcp__cindy_memory__call_tool'",
+      "qualifiedName: 'mcp__umeda_memory__call_tool'",
     );
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain(
-      "this.botMemoryFacadeEnabled && serverName === 'cindy_memory'",
+      "this.botMemoryFacadeEnabled && serverName === 'umeda_memory'",
     );
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain("name = 'memory_review'");
     expect(CINDY_BRIDGE_EXTENSION_SOURCE).toContain("name = 'memory_consolidate'");
@@ -2089,7 +2089,7 @@ describe('cindy-bridge extension source', () => {
         mkdirSync(path.dirname(localMirror), { recursive: true });
         writeFileSync(
           path.join(localPackage, 'package.json'),
-          '{"name":"@cindy/maker-core"}',
+          '{"name":"@umeda/maker-core"}',
         );
         writeFileSync(localSource, 'export const value = 1;');
         linkSync(localSource, localMirror);
@@ -2099,14 +2099,14 @@ describe('cindy-bridge extension source', () => {
 
         const outsideManifest = path.join(outsideDir, 'package.json');
         const localManifest = path.join(localPackage, 'package.json');
-        writeFileSync(outsideManifest, '{"name":"@cindy/maker-core"}');
+        writeFileSync(outsideManifest, '{"name":"@umeda/maker-core"}');
         unlinkSync(localManifest);
         symlinkSync(outsideManifest, localManifest);
         expect(
           normalizeReviewReadInput('read', { path: localSource }, [workingDir]),
         ).toBe(false);
         unlinkSync(localManifest);
-        writeFileSync(localManifest, '{"name":"@cindy/maker-core"}');
+        writeFileSync(localManifest, '{"name":"@umeda/maker-core"}');
 
         linkSync(localSource, path.join(outsideDir, 'third-link.ts'));
         expect(
@@ -2152,7 +2152,7 @@ describe('cindy-bridge extension source', () => {
         mkdirSync(path.dirname(mirrorPath), { recursive: true });
         writeFileSync(
           path.join(sourcePackage, "package.json"),
-          '{"name":"@cindy/maker-core"}',
+          '{"name":"@umeda/maker-core"}',
         );
         writeFileSync(sourcePath, "export const safe = true;");
         linkSync(sourcePath, mirrorPath);
@@ -2349,7 +2349,7 @@ it('re-surfaces the disclosure set once after compaction instead of editing ever
   const client = { request: async () => ({ content: [] }) };
   const callTool = { name: 'call_tool', description: 'd', inputSchema: { type: 'object' } };
   const sendWorker = { name: 'send_to_worker', description: 'd', inputSchema: { type: 'object' } };
-  gateway.add('cindy_memory', client, [callTool]);
+  gateway.add('umeda_memory', client, [callTool]);
   gateway.add('cindy_orca', client, [sendWorker]);
   gateway.disclosedSchemas.set('cindy_memory\u0000call_tool', gateway.schemaFingerprint(callTool));
   gateway.disclosedSchemas.set('cindy_orca\u0000send_to_worker', gateway.schemaFingerprint(sendWorker));
@@ -2409,12 +2409,12 @@ it.each(['list_machines', 'ask_user_question_async'])('registers %s directly wit
   } };
   const gateway = new context.Gateway();
   const withoutHost: any[] = [];
-  gateway.add('cindy_helper', client, [{ name: 'list_tools', inputSchema: { type: 'object' } }, { name: 'call_tool', inputSchema: { type: 'object' } }]);
+  gateway.add('umeda_helper', client, [{ name: 'list_tools', inputSchema: { type: 'object' } }, { name: 'call_tool', inputSchema: { type: 'object' } }]);
   gateway.register({ registerTool: (tool: unknown) => withoutHost.push(tool) });
   expect(withoutHost.map((tool) => tool.name)).not.toContain(name);
 
   const direct = new context.Gateway();
-  direct.add('cindy_helper', client, [{ name, inputSchema: { type: 'object' } }]);
+  direct.add('umeda_helper', client, [{ name, inputSchema: { type: 'object' } }]);
   const tools: any[] = [];
   direct.register({ registerTool: (tool: unknown) => tools.push(tool) });
   const tool = tools.find((item) => item.name === name);
@@ -2422,7 +2422,7 @@ it.each(['list_machines', 'ask_user_question_async'])('registers %s directly wit
   await tool.execute('call-1', args, new AbortController().signal);
   expect(calls.at(-1)).toMatchObject({ method: 'tools/call', params: { name, arguments: args } });
   // Ask and Auto judge the real MCP identity, so this auto-approves like the same tool over MCP.
-  expect(direct.resolveHookedCall(name, {}).qualifiedName).toBe('mcp__cindy_helper__' + name);
+  expect(direct.resolveHookedCall(name, {}).qualifiedName).toBe('mcp__umeda_helper__' + name);
   expect(direct.resolveHookedCall('read', {})).toBeNull();
 });
 
@@ -2447,7 +2447,7 @@ it('routes Bot shortcuts through the scoped helper entry without exposing them t
     return { content: [{ type: 'text', text: 'ok' }] };
   } };
   const gateway = new context.Gateway();
-  gateway.add('cindy_helper', client, [
+  gateway.add('umeda_helper', client, [
     { name: 'list_tools', inputSchema: { type: 'object' } },
     { name: 'call_tool', inputSchema: { type: 'object' } },
   ]);
@@ -2503,7 +2503,7 @@ it('routes Bot shortcuts through the scoped helper entry without exposing them t
     }
     if (name === 'send_to_agent') expect(tool.parameters.properties.target_id.maxLength).toBe(210);
     const resolved = gateway.resolveDirectHelperTool(name, args);
-    expect(resolved.qualifiedName).toBe('mcp__cindy_helper__' + name);
+    expect(resolved.qualifiedName).toBe('mcp__umeda_helper__' + name);
     expect(resolved.args).toEqual(args); // Permission review retains the actual operation and arguments.
     const controller = new AbortController();
     await tool.execute('call-1', args, controller.signal);
@@ -2603,7 +2603,7 @@ it('lets cindy_mcp_call_tool omit args and forwards an empty object for no-param
     return { content: [{ type: 'text', text: 'ok' }] };
   } };
   const gateway = new context.Gateway();
-  gateway.add('cindy_memory', client, [
+  gateway.add('umeda_memory', client, [
     { name: 'list_tools', inputSchema: { type: 'object' } },
     // 真实 cindy server 的 call_tool schema 形状指纹: name:string + args:object + required 含 name。
     { name: 'call_tool', inputSchema: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' } }, required: ['name'] } },
@@ -2618,14 +2618,14 @@ it('lets cindy_mcp_call_tool omit args and forwards an empty object for no-param
   // 披露门: 先按 schema 检视一次再调用 (与生产路径同序)。
   // 目标选 list_tools 而不是 call_tool: 后者的参数必填 name, 「完全省略 args」对它本来就
   // 是非法调用, 用它当夹具会把「省略即转发 {}」与「信封缺 name」两件事混在一起。
-  await gateway.listResult({ server: 'cindy_memory', tool: 'list_tools' });
-  await gateway.executeCall({ server: 'cindy_memory', tool: 'list_tools' });
+  await gateway.listResult({ server: 'umeda_memory', tool: 'list_tools' });
+  await gateway.executeCall({ server: 'umeda_memory', tool: 'list_tools' });
   expect(requests).toHaveLength(1);
   expect(requests[0].method).toBe('tools/call');
   expect(requests[0].params).toEqual({ name: 'list_tools', arguments: {} });
   // 对照: 显式传 args 时仍原样转发 (既有行为不变), 含通用 call_tool 的 {name, args} 信封。
-  await gateway.listResult({ server: 'cindy_memory', tool: 'call_tool' });
-  await gateway.executeCall({ server: 'cindy_memory', tool: 'call_tool', args: { name: 'memory_list', args: {} } });
+  await gateway.listResult({ server: 'umeda_memory', tool: 'call_tool' });
+  await gateway.executeCall({ server: 'umeda_memory', tool: 'call_tool', args: { name: 'memory_list', args: {} } });
   expect(requests[1].params).toEqual({
     name: 'call_tool',
     arguments: { name: 'memory_list', args: {} },
@@ -2662,16 +2662,16 @@ it('tells the model the call_tool envelope instead of forwarding a flattened env
     return { content: [{ type: 'text', text: 'ok' }] };
   } };
   const gateway = new context.Gateway();
-  gateway.add('cindy_memory', client, [
+  gateway.add('umeda_memory', client, [
     { name: 'list_tools', inputSchema: { type: 'object' } },
     // 真实 cindy server 的 call_tool schema 形状指纹: name:string + args:object + required 含 name。
     { name: 'call_tool', inputSchema: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' } }, required: ['name'] } },
   ]);
   gateway.register({ registerTool: () => undefined });
-  await gateway.listResult({ server: 'cindy_memory', tool: 'call_tool' });
+  await gateway.listResult({ server: 'umeda_memory', tool: 'call_tool' });
   // 模型把内层参数平铺进 args、丢掉 name: 不触达 MCP, 一次说清正确形态。
   await expect(gateway.executeCall({
-    server: 'cindy_memory',
+    server: 'umeda_memory',
     tool: 'call_tool',
     args: { filename: 'project_x.md' },
   })).rejects.toThrow(/envelope \{"name": <tool>, "args"/);
@@ -2706,29 +2706,29 @@ it('intercepts a double-wrapped envelope and an entry-tool name before they reac
     return { content: [{ type: 'text', text: 'ok' }] };
   } };
   const gateway = new context.Gateway();
-  gateway.add('cindy_memory', client, [
+  gateway.add('umeda_memory', client, [
     // 真实 cindy_memory 的两入口形态: 只向 MCP 暴露 list_tools + call_tool(token economy),
     // memory_write 藏在服务端自家 registry, 不进 tools/list。
     { name: 'list_tools', inputSchema: { type: 'object' } },
     { name: 'call_tool', inputSchema: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' } }, required: ['name'] } },
   ]);
   gateway.register({ registerTool: () => undefined });
-  await gateway.listResult({ server: 'cindy_memory', tool: 'call_tool' });
+  await gateway.listResult({ server: 'umeda_memory', tool: 'call_tool' });
   // 2026-10-31 实测双包形状一: {name:外层名, args:{name:内层名, args:参数}} ——
   // 转发到服务端只会拿到 UNKNOWN_TOOL(requested=call_tool), 模型无从自纠; 桥在本地看穿。
   // 形状一/二里的内层工具都不在本地工具表(真实服务不进 tools/list), 靠两入口形状判定拦截。
   await expect(gateway.executeCall({
-    server: 'cindy_memory', tool: 'call_tool',
+    server: 'umeda_memory', tool: 'call_tool',
     args: { name: 'call_tool', args: { name: 'memory_write', args: { type: 'project' } } },
   })).rejects.toThrow(/nested twice/);
   // 双包形状二: {name:正确名, args:{args:参数}} —— 参数藏在第二层 args 里。
   await expect(gateway.executeCall({
-    server: 'cindy_memory', tool: 'call_tool',
+    server: 'umeda_memory', tool: 'call_tool',
     args: { name: 'memory_write', args: { args: { type: 'project' } } },
   })).rejects.toThrow(/nested twice/);
   // 信封 name 填了入口工具名 call_tool 本身。
   await expect(gateway.executeCall({
-    server: 'cindy_memory', tool: 'call_tool',
+    server: 'umeda_memory', tool: 'call_tool',
     args: { name: 'call_tool', args: { type: 'project' } },
   })).rejects.toThrow(/must be the INNER tool/);
   // 形状二触发过一次内层 list_tools 代拉(schemaless → 两入口启发式), 之后不再发请求。
@@ -2736,7 +2736,7 @@ it('intercepts a double-wrapped envelope and an entry-tool name before they reac
   expect(requests[0].params).toEqual({ name: 'list_tools', arguments: {} });
   // 正确信封原样放行。
   await gateway.executeCall({
-    server: 'cindy_memory', tool: 'call_tool',
+    server: 'umeda_memory', tool: 'call_tool',
     args: { name: 'memory_write', args: { type: 'project' } },
   });
   expect(requests).toHaveLength(2);

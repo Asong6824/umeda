@@ -16,8 +16,8 @@ import { useEffect, useState } from 'react';
 import {
   buildSubagentRunStatusIndex,
   type SubagentRunStatusIndex,
-} from '@cindy/maker-shared/agent-task';
-import type { SubagentRun, SubagentRunsListResponse } from '@cindy/maker-shared/subagent-workspace';
+} from '@umeda/maker-shared/agent-task';
+import type { SubagentRun, SubagentRunsListResponse } from '@umeda/maker-shared/subagent-workspace';
 
 import {
   getDataOwnerGeneration,

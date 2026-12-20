@@ -1,1 +1,1 @@
-export { historyAfter } from '@cindy/maker-shared/message-window';
+export { historyAfter } from '@umeda/maker-shared/message-window';

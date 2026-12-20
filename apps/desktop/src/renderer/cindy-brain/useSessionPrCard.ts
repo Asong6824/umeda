@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { readGhostCardSupersededBy } from '@cindy/maker-shared/ghost-card-form';
+import { readGhostCardSupersededBy } from '@umeda/maker-shared/ghost-card-form';
 import {
   ensureSessionCards,
   getGhostCardSnapshot,

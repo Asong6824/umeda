@@ -10,9 +10,9 @@
  * 调用先连回同一个会话；只改设置的调用(换模型、权限档、计划模式、目录等)只记在本机，连回来时带上。
  */
 import fsp from 'node:fs/promises';
-import { isTerminalAgentErrorEvent, MAIN_OWNED_SEND_CONTEXT } from '@cindy/maker-core';
+import { isTerminalAgentErrorEvent, MAIN_OWNED_SEND_CONTEXT } from '@umeda/maker-core';
 
-import type { RemoteAgentMethod, RemoteAgentReply, RemoteAgentReverseRequest, RemoteAgentTeardownReason } from '@cindy/device-link';
+import type { RemoteAgentMethod, RemoteAgentReply, RemoteAgentReverseRequest, RemoteAgentTeardownReason } from '@umeda/device-link';
 import type {
   AgentEvent,
   AgentKind,
@@ -26,7 +26,7 @@ import type {
   SendOptions,
   UsageSnapshot,
   UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import type { ExecutorAction } from '../executor/gate';
 import type { ExecutorConfirmation } from '../executor/executor';

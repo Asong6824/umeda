@@ -11,8 +11,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
 
-import type { AgentEvent, Session, SessionSendResult } from '@cindy/maker-core';
-import type { ChannelIM } from '@cindy/im';
+import type { AgentEvent, Session, SessionSendResult } from '@umeda/maker-core';
+import type { ChannelIM } from '@umeda/im';
 
 const mocks = vi.hoisted(() => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },

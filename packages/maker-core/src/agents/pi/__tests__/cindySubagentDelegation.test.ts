@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CINDY_SUBAGENT_EXTENSION_SOURCE } from '../cindy-subagent-source.js';
+import { CINDY_SUBAGENT_EXTENSION_SOURCE } from '../umeda-subagent-source.js';
 
 // Execute the exact staged extension, including its filesystem mailbox and
 // lifecycle handlers. Export helpers only in this test's in-memory module.

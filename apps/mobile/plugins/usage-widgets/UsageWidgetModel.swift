@@ -293,7 +293,7 @@ struct WidgetFormat {
     return s("durationShort.minutes", ["m": "\(m)"])
   }
 
-  /// Reset-time color (`resetTimeLevel` in `@cindy/maker-shared/quota-level`): only for quota that
+  /// Reset-time color (`resetTimeLevel` in `@umeda/maker-shared/quota-level`): only for quota that
   /// will go unused, a day or less to go is yellow, six hours or less red. Counted from now, so a
   /// widget that has not been refreshed still turns red on time.
   func resetLevel(_ source: WidgetSource) -> String {

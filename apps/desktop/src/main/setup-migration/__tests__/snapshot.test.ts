@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { parseSetupSnapshot, serializedSetupSnapshotBytes } from '@cindy/device-link';
+import { parseSetupSnapshot, serializedSetupSnapshotBytes } from '@umeda/device-link';
 
 import {
   collectSetupSnapshot,

@@ -6,7 +6,7 @@
  * `companionBotId`, 且不注册设置卡的 session-auth IPC。
  */
 
-import type { DiscordIM } from '@cindy/im';
+import type { DiscordIM } from '@umeda/im';
 
 import { createImOrchestrator, type ImOrchestrator } from '../shared/orchestrator';
 import type { ImOrchestratorConfig } from '../shared/types';

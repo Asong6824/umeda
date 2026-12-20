@@ -24,8 +24,8 @@ import { manageSessionPrs } from './manageSessionPrs';
  */
 
 import { app, BrowserWindow, ipcMain } from 'electron';
-import { GithubClient } from '@cindy/github-client';
-import { prStatusKey, isPrHost } from '@cindy/maker-shared';
+import { GithubClient } from '@umeda/github-client';
+import { prStatusKey, isPrHost } from '@umeda/maker-shared';
 import { eq } from 'drizzle-orm';
 
 import { createLogger } from '../logger.js';
@@ -38,7 +38,7 @@ import {
   githubTransport,
 } from './githubReadHost';
 import type { GithubReadService } from './githubReadService';
-import type { GithubReadMethod } from '@cindy/maker-shared';
+import type { GithubReadMethod } from '@umeda/maker-shared';
 import { optionalNullableString, requireString, throwIpcError } from '../utils/ipcValidate';
 import { getSharedGhCliTokenSource } from './ghCliTokenSource.js';
 import { registerGithubSetupIpc } from './githubSetupIpc.js';

@@ -1,4 +1,4 @@
-import { formatCompactMetric, type CreationMetricSnapshot } from '@cindy/maker-shared/creation-studio';
+import { formatCompactMetric, type CreationMetricSnapshot } from '@umeda/maker-shared/creation-studio';
 
 interface CreationMetricChartProps {
   snapshots: CreationMetricSnapshot[];

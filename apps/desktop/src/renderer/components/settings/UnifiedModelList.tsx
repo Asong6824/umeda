@@ -89,8 +89,8 @@ import {
   nativeModelAgents,
   resolveModelIconKind,
   markedSelectionAliasGroups, type SelectionAliasPreferences,
-} from '@cindy/model-providers';
-import type { AgentKind, CatalogModel, ProviderView } from '@cindy/model-providers';
+} from '@umeda/model-providers';
+import type { AgentKind, CatalogModel, ProviderView } from '@umeda/model-providers';
 import { modelCompactionTarget } from '../../../shared/modelContextLimit';
 
 const AGENT_LABEL: Record<AgentKind, string> = {

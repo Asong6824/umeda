@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Schedule, Scheduler } from '@cindy/maker-scheduler';
+import type { Schedule, Scheduler } from '@umeda/maker-scheduler';
 import type { ScheduleWebhookRemoteDeps } from '../remote';
 
 // 测试价值

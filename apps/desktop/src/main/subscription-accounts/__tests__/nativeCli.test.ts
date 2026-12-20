@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   hold: false,
 }));
 vi.mock('node:child_process', () => ({ spawn: h.spawn }));
-vi.mock('@cindy/maker-core', () => ({
+vi.mock('@umeda/maker-core', () => ({
   cleanProcessEnv: () => ({
     PATH: '/fixture/bin',
     OPENAI_API_KEY: 'fixture-key',

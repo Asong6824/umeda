@@ -28,14 +28,14 @@ const MONOREPO_ROOT = resolve(DESKTOP_ROOT, '..', '..');
 // expects to find it relative to apps/desktop/.
 const TARGETS = [
   {
-    pkgName: '@cindy/maker-cc-manager',
+    pkgName: '@umeda/maker-cc-manager',
     pkgDir: resolve(MONOREPO_ROOT, 'packages', 'maker-cc-manager'),
     bundleFile: 'dist/cc-mgr.mjs',
     destDir: resolve(DESKTOP_ROOT, 'resources', 'cc-manager'),
     destFile: 'cc-mgr.mjs',
   },
   {
-    pkgName: '@cindy/anthropic-compat-proxy',
+    pkgName: '@umeda/anthropic-compat-proxy',
     dependencyDirs: [resolve(MONOREPO_ROOT, 'packages', 'model-compat')],
     pkgDir: resolve(MONOREPO_ROOT, 'packages', 'anthropic-compat-proxy'),
     bundleFile: 'dist/proxy.mjs',
@@ -43,7 +43,7 @@ const TARGETS = [
     destFile: 'proxy.mjs',
   },
   {
-    pkgName: '@cindy/remote-file-service',
+    pkgName: '@umeda/remote-file-service',
     pkgDir: resolve(MONOREPO_ROOT, 'packages', 'remote-file-service'),
     bundleFile: 'dist/file-service.mjs',
     destDir: resolve(DESKTOP_ROOT, 'resources', 'remote-file-service'),
@@ -51,7 +51,7 @@ const TARGETS = [
   },
   {
     // 自建中转:部署到用户服务器的同一个中转内核(docs/self-hosted-relay-plan.md)。
-    pkgName: '@cindy/device-link-relay',
+    pkgName: '@umeda/device-link-relay',
     dependencyDirs: [
       resolve(MONOREPO_ROOT, 'packages', 'device-link'),
       resolve(MONOREPO_ROOT, 'packages', 'device-link-protocol'),
@@ -62,7 +62,7 @@ const TARGETS = [
     destFile: 'relay.mjs',
   },
   {
-    pkgName: '@cindy/maker-pi-manager',
+    pkgName: '@umeda/maker-pi-manager',
     pkgDir: resolve(MONOREPO_ROOT, 'packages', 'maker-pi-manager'),
     bundleFile: 'dist/pi-manager.mjs',
     destDir: resolve(DESKTOP_ROOT, 'resources', 'pi-manager'),

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { InputHandoffSnapshot } from '@cindy/device-link';
+import type { InputHandoffSnapshot } from '@umeda/device-link';
 import {
   inputHandoffRecordMessage,
   parseInputHandoffEndRecord,
   UI_ACTION_TRIGGER_PREFIX,
-} from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/synthetic-trigger';
 import { INPUT_HANDOFF_MAX_PER_TASK, InputHandoffService, buildInputHandoffContinuation, type InputHandoffServiceDeps } from '../service.js';
 import { readInputHandoffSetting } from '../botPolicy.js';
 import { fakeDesktop, type FakeStage } from './fakeDesktop.js';

@@ -2,7 +2,7 @@ import {
   REMOTE_DESKTOP_CHANNEL,
   type RemoteCredentialRequest,
   type RemoteDesktopRequest,
-} from "@cindy/device-link";
+} from "@umeda/device-link";
 import {
   getMobileAuthOwner,
   isMobileAuthOwnerCurrent,

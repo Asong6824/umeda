@@ -1,6 +1,6 @@
-import type { DeviceView, PresenceSnapshot } from '@cindy/device-link';
-import type { DeviceAccessState } from '@cindy/maker-shared/device-list';
-import { isControllableDevice } from '@cindy/maker-shared/device-list';
+import type { DeviceView, PresenceSnapshot } from '@umeda/device-link';
+import type { DeviceAccessState } from '@umeda/maker-shared/device-list';
+import { isControllableDevice } from '@umeda/maker-shared/device-list';
 
 export interface PresenceDevicePatchResult {
   devices: readonly DeviceView[];

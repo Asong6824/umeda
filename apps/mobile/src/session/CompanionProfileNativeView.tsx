@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { RemoteResource } from '@cindy/device-link';
+import type { RemoteResource } from '@umeda/device-link';
 import type { CompanionProfileData, ProfilePanel, ProfileValues } from './companionProfileData';
 export interface CompanionProfileNativeViewProps {
   visible: boolean; title: string; name: string; page: string; deviceId: string; deviceName: string;

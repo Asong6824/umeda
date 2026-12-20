@@ -19,18 +19,18 @@ import {
   type ConversationSearchResultItem,
   type ConversationSearchSessionSummary,
   type ConversationSearchStatusFilter,
-} from '@cindy/maker-shared/conversation-search';
-import { stripTrailingPathSeparators } from '@cindy/maker-shared/path-text';
-import { resolveProjectAliasForSessions, type ProjectAliasDisplayIndex } from '@cindy/maker-shared/project-alias-sync';
+} from '@umeda/maker-shared/conversation-search';
+import { stripTrailingPathSeparators } from '@umeda/maker-shared/path-text';
+import { resolveProjectAliasForSessions, type ProjectAliasDisplayIndex } from '@umeda/maker-shared/project-alias-sync';
 import {
   remoteSessionDisplayTitle,
   sessionRowMessagePreview,
   toRemoteSessionListItem,
   type RemoteSessionListItem,
-} from '@cindy/maker-shared/session-list';
-import type { DeviceAccessState } from '@cindy/maker-shared/device-list';
-import { collapseWorktreeDirForGrouping } from '@cindy/maker-shared/worktree-paths';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+} from '@umeda/maker-shared/session-list';
+import type { DeviceAccessState } from '@umeda/maker-shared/device-list';
+import { collapseWorktreeDirForGrouping } from '@umeda/maker-shared/worktree-paths';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import { createMobileMakerTransport } from '@/device-link/mobileMakerTransport';
 import { deviceMirrorCleanupDisposition } from '@/device-link/presenceDevices';

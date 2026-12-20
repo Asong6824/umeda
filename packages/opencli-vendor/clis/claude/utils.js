@@ -1,6 +1,6 @@
 import * as __cindy_node_fs from "node:fs";
 import * as __cindy_node_path from "node:path";
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 import { ArgumentError, AuthRequiredError, CommandExecutionError } from '@jackwener/opencli/errors';
 
 export const CLAUDE_DOMAIN = 'claude.ai';

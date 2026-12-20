@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { remotePrStatuses, prStatusQuery } from '@cindy/maker-shared';
+import { remotePrStatuses, prStatusQuery } from '@umeda/maker-shared';
 import { utf8ByteLength } from './mobileHomeListCache';
 import {
   PR_STATUS_REFRESH_INTERVAL_MS,
@@ -7,7 +7,7 @@ import {
   prStatusKey,
   type PrStatusResult,
   type SessionPrRef,
-} from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
 
 /**
  * 首页「任务信息 · PR 状态」的按任务缓存。

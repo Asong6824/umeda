@@ -14,14 +14,14 @@ import {
   mentionDirectiveSegments,
   type GhostDirectiveDisplay,
   type GhostDirectiveSegment,
-} from '@/cindy-brain/ghostCommand';
+} from '@/umeda-brain/ghostCommand';
 import {
   hostCapabilityDirectiveSegments,
   type HostCapabilityDirectiveDisplay,
-} from '@/cindy-brain/hostCapabilityInvocation';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+} from '@/umeda-brain/hostCapabilityInvocation';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { isValidGhostId } from '../../../shared/ghost';
-import { isValidPluginNamespace } from '@cindy/plugin-protocol';
+import { isValidPluginNamespace } from '@umeda/plugin-protocol';
 import {
   findInstalledGhostByIdentity,
   findInstalledGhostByInstanceId,

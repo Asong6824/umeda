@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { isVaultPath, VAULT_FILE_MAX_BYTES, type VaultDisk } from '@cindy/device-link';
+import { isVaultPath, VAULT_FILE_MAX_BYTES, type VaultDisk } from '@umeda/device-link';
 
 /** Filesystem adapter: the selected root may be redirected; links below it are never followed. */
 export class VaultFolder implements VaultDisk {

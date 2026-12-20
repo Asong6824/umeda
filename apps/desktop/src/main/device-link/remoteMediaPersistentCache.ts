@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { parseAttachmentOssRef, parsePeerAttachmentRef } from '@cindy/device-link';
-import { blobUrl, extForMime } from '../cindy-media/blobStore';
+import { parseAttachmentOssRef, parsePeerAttachmentRef } from '@umeda/device-link';
+import { blobUrl, extForMime } from '../umeda-media/blobStore';
 import { getActiveAppSession } from '../appSessionState';
 import { getDbClient } from '../localDb/client/current';
-import { integrationCacheGet, integrationCachePut } from '../cindy-media/integrationCache';
-import { sniffMediaMime } from '../cindy-media/sniffMediaMime';
+import { integrationCacheGet, integrationCachePut } from '../umeda-media/integrationCache';
+import { sniffMediaMime } from '../umeda-media/sniffMediaMime';
 import { captureDataOwnerBroadcastScope, isDataOwnerBroadcastScopeCurrent } from './broadcast-tap';
 
 export const REMOTE_MEDIA_INTEGRATION = 'remote-media';

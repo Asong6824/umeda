@@ -24,7 +24,7 @@ vi.mock('../../localDb/client/current.js', () => ({
 import { syncBotLanePermission, syncBotLinkedLanePermissions } from '../botPermissionSync.js';
 import { persistPermissionModeWithoutRuntime, profilePermissionForSessionMode } from '../sessionPermissionPersistence.js';
 import { prepareBotPermissionDispatch, withBotPermissionChangeForBot } from '../botPermissionDispatch.js';
-import type { Session } from '@cindy/maker-core';
+import type { Session } from '@umeda/maker-core';
 
 function createDatabase(): Database.Database {
   const sqlite = new Database(':memory:');

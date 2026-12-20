@@ -34,7 +34,7 @@ import {
   parseOutboundProxyUrl,
   redactProxyUrlForLog,
   type OutboundProxyResolver,
-} from '@cindy/anthropic-compat-proxy';
+} from '@umeda/anthropic-compat-proxy';
 
 import { createMakerLogger } from './logger-adapter.js';
 
@@ -285,7 +285,7 @@ async function resolveViaSystemProxy(upstreamUrl: string): Promise<SystemProxyRe
   return { value, unknownReason, skippedUnsupported };
 }
 
-// 惰性初始化:单测可能对 @cindy/anthropic-compat-proxy 做部分 mock(如 codexProxyHost
+// 惰性初始化:单测可能对 @umeda/anthropic-compat-proxy 做部分 mock(如 codexProxyHost
 // 测试只 mock 了 createAnthropicCompatProxy),模块加载期不能调用包函数。
 let _envResolver: ((upstreamUrl: string) => string | null) | null = null;
 function envResolver(upstreamUrl: string): string | null {

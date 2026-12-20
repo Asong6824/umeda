@@ -4,8 +4,8 @@
  * onSessionClosed，按 register 的 captureCloseContext 计算 preserveAutoResumeIntent)与真实的供应商组 service；
  * 只把组内电脑、交接与任务记录换成内存实现。
  */
-import type { SessionStatus } from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
+import type { SessionStatus } from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 

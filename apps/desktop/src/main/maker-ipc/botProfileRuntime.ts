@@ -1,9 +1,9 @@
 import { isChatOnlyGroupLane } from '../../shared/botGroupChat.js';
 import { buildTeammateGuide as buildBotCapabilityContextPrompt } from './teammateGuide.js';
 import { BOT_DENIED_TOOLS_VENDOR_KEY, readBotSystemSkillsOff } from '../../shared/botSystemSkills.js';
-import { teammateDeniedTools } from '@cindy/mcps';
+import { teammateDeniedTools } from '@umeda/mcps';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { buildBotMemoryScopeKey } from '@cindy/maker-core';
+import { buildBotMemoryScopeKey } from '@umeda/maker-core';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
@@ -830,7 +830,7 @@ export async function hydrateBotProfileRuntime(
     (row.role === 'channel' && typeof opts.vendorOptions?.feishuChatId === 'string')
     || boundImChannels.includes('feishu')
   ) {
-    const imServer = 'cindy_feishu_bot';
+    const imServer = 'umeda_feishu_bot';
     const imToolset = PROVIDER_NAME_TO_PLUGIN_ID[imServer];
     if (
       !runtimeConfiguredMcpServers.includes(imServer)

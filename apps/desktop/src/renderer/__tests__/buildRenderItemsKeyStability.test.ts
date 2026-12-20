@@ -1082,7 +1082,7 @@ describe('buildRenderItems — key stability', () => {
   });
 
   // ── case 3:plan session 在流内只产一张 stable-key 卡 ─────────────────────
-  // session 分组 / 输入解析语义的覆盖在 @cindy/maker-shared 的 messageRender.test.ts;
+  // session 分组 / 输入解析语义的覆盖在 @umeda/maker-shared 的 messageRender.test.ts;
   // 这里只锁桌面时间线行为:多步骤计划插卡,单步骤计划继续保持紧凑。
 
   it('inserts a multi-step plan card between surrounding tool segments', () => {

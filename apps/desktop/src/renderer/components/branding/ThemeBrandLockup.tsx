@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { AppearanceSchemeId } from '@cindy/maker-shared/appearance-scheme';
+import type { AppearanceSchemeId } from '@umeda/maker-shared/appearance-scheme';
 import { useBrandAssets } from '@/appearance/useBrandAssets';
 import { cn } from '@/lib/utils';
 import type { Theme, ThemeBrandAsset } from '@/themes/types';

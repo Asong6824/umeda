@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REMOTE_RESOURCE_INVOKE_CHANNEL } from '@cindy/device-link';
+import { REMOTE_RESOURCE_INVOKE_CHANNEL } from '@umeda/device-link';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent, isDataOwnerIdCurrent } from '@/contexts/dataOwnerGeneration';
 import { toast } from '@/lib/toast';
 import { BotFollowUpInvitationCard } from './BotFollowUpInvitation';

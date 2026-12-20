@@ -1,4 +1,4 @@
-import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source';
+import { forwardedRequestDisplayText } from '@umeda/maker-shared/message-source';
 /**
  * 待发送消息 → 消息流渲染项。
  * ---------------------------------------------------------------------------
@@ -16,19 +16,19 @@ import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source'
  * 未派发条目保持队列 / outbox 顺序。已派发气泡在分组前占据本地用户消息的位置，
  * 正式回流以同一个 clientId 原位替换，不比较控制端与主机的时钟。
  */
-import { queueItemVisibleText, type QueueRowPresentation } from '@cindy/maker-shared/queue';
-import { syntheticTriggerKind } from '@cindy/maker-shared/synthetic-trigger';
+import { queueItemVisibleText, type QueueRowPresentation } from '@umeda/maker-shared/queue';
+import { syntheticTriggerKind } from '@umeda/maker-shared/synthetic-trigger';
 import {
   isHookSchedulerOrigin,
   readMessageSourceDevice,
   readMessageSourcePlugin,
   sanitizeSourceName,
   type MessageSourceDevice,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 import {
   parseChatQuoteSegments,
   stripChatQuoteMarkerLines,
-} from '@cindy/maker-shared/chat-quotes';
+} from '@umeda/maker-shared/chat-quotes';
 import { i18n } from '@/i18n';
 import type { MobileOutboxDisplayItem, MobileOutboxThumb } from '@/session/sessionOutbox';
 import {
@@ -36,7 +36,7 @@ import {
   type SentInlineToken,
 } from '@/session/sentMessageAtoms';
 import type { QueuedRemoteMessage } from '@/session/types';
-import type { ChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
+import type { ChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 import { queuedMessageReplyQuote } from '@/session/inputProjection';
 import { sentImageGalleryKey, type GetSentMessageImagePreview } from '@/session/sentMessageImagePreviews';
 import type { MobileMessageRenderItem } from '@/session/messageRenderModel';

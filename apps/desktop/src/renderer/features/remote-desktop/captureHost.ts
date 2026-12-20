@@ -11,7 +11,7 @@ import {
   type RemoteDesktopCursor,
   type RemoteDesktopChannelReply,
   type RemoteDesktopChannelRequestMessage,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 /** The id of a well-formed channel request envelope, whatever its payload. */
 function channelRequestId(message: unknown): string | null {

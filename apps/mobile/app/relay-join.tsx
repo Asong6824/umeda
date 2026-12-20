@@ -24,7 +24,7 @@ import {
   type RelayInfo,
   type RelayJoinErrorCode,
   type RelayJoinLink,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import { useAuth } from '@/auth/AuthContext';
 import { getMobileAuthOwner } from '@/auth/authOwnerGeneration';

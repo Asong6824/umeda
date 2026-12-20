@@ -14,7 +14,7 @@
  * 渠道失败提示, 不静默换模型。
  */
 
-import type { AgentKind, Effort, PermissionMode } from '@cindy/maker-core';
+import type { AgentKind, Effort, PermissionMode } from '@umeda/maker-core';
 
 import { normalizeDbAgentKind } from '../../../shared/agentKindConversion';
 import { getCurrentDbClientSnapshot } from '../../localDb/client/current';

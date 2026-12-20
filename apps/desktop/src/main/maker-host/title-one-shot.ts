@@ -1,4 +1,4 @@
-import { isOpenAiSubscriptionProvider } from '@cindy/model-providers';
+import { isOpenAiSubscriptionProvider } from '@umeda/model-providers';
 import { isClaudeSubscriptionProviderId } from './subscription-account-auth.js';
 /**
  * title-one-shot —— 会话标题的「单次 HTTP」生成器。
@@ -44,15 +44,15 @@ import {
   isModelSelectableForNewRoute,
   nativeDefaultSourceId,
   providerCatalogId,
-} from '@cindy/model-providers';
-import { toSdkModelString } from '@cindy/maker-core';
-import { AUTO_TITLE_MAX_CHARS } from '@cindy/maker-shared/session-title';
+} from '@umeda/model-providers';
+import { toSdkModelString } from '@umeda/maker-core';
+import { AUTO_TITLE_MAX_CHARS } from '@umeda/maker-shared/session-title';
 
 import { createLogger } from '../logger.js';
 import { getAppCapabilities } from '../appCapabilities.js';
 
 import { getActiveCatalog } from './active-catalog.js';
-import { isModelDisabled, isProviderDisabled } from '@cindy/model-providers';
+import { isModelDisabled, isProviderDisabled } from '@umeda/model-providers';
 import { readModelDisableOverrides } from './model-disable-store.js';
 import { readClaudeApiKey, readCodexOneShotCreds } from './auth-adapters.js';
 import { outboundUndiciFetch } from './outbound-fetch.js';

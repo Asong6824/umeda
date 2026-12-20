@@ -30,7 +30,7 @@ import { pipeline } from 'node:stream/promises';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 
 import JSZip from 'jszip';
-import { findClaudeSessionJsonl } from '@cindy/maker-core';
+import { findClaudeSessionJsonl } from '@umeda/maker-core';
 
 import { activeOwnerScopeKey } from '../appSessionState.js';
 import { getDbClient } from '../localDb/client/current.js';
@@ -47,7 +47,7 @@ import { readBoundClaudeConfigDir } from '../subscription-accounts/store.js';
 import { resolveSafe as resolveImageUrl } from '../imageCacheStore.js';
 import { resolveSafe as resolveVideoUrl } from '../videoCacheStore.js';
 import { resolveSafe as resolveModelUrl } from '../modelCacheStore.js';
-import { resolveSafe as resolveCindyMediaUrl, getBlobsRoot as cindyMediaBlobsRoot } from '../cindy-media/blobStore.js';
+import { resolveSafe as resolveCindyMediaUrl, getBlobsRoot as cindyMediaBlobsRoot } from '../umeda-media/blobStore.js';
 import { app } from 'electron';
 
 import {
@@ -60,8 +60,8 @@ import {
   type XdtshareOrcaManifest,
   type XdtshareOrcaWorkerManifest,
   type XdtshareTranscriptRef,
-} from './xdtshareFormat.pure.js';
-import { buildPlainFile, sealPayload } from './xdtshareCrypto.js';
+} from './umedaShareFormat.pure.js';
+import { buildPlainFile, sealPayload } from './umedaShareCrypto.js';
 import {
   collectMediaUrls,
   extractLoosePath,

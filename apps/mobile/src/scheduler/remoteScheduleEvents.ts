@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   projectScheduleEvent,
   type ScheduleEventProjection,
-} from '@cindy/maker-shared/schedule-events';
+} from '@umeda/maker-shared/schedule-events';
 import { noteScheduleEventInIndexCache } from '@/session/scheduleIndex';
 
 export interface RemoteScheduleEventSnapshot {

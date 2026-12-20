@@ -8,7 +8,7 @@ import type {
   HostConfig,
   ManagedConfigWriteToken,
   ReadSshConfigResult,
-} from '@cindy/maker-remote-ssh';
+} from '@umeda/maker-remote-ssh';
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => Promise<unknown> | unknown>(),
@@ -57,8 +57,8 @@ vi.mock('electron', async (importOriginal) => {
   };
 });
 
-vi.mock('@cindy/maker-remote-ssh', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cindy/maker-remote-ssh')>();
+vi.mock('@umeda/maker-remote-ssh', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@umeda/maker-remote-ssh')>();
   return {
     ...actual,
     defaultSshConfigPath: () => '/virtual/.ssh/config',

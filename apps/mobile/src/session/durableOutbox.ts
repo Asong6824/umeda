@@ -1,9 +1,9 @@
-import type { AnnotationRegion } from "@cindy/maker-shared/image-annotation";
+import type { AnnotationRegion } from "@umeda/maker-shared/image-annotation";
 import type { NewSessionDraft } from "./newSession";
 import type { ComposerDocument } from './composerDocument';
 import type { MobileOutboxItem } from "./sessionOutbox";
 import type { QueuedRemoteMessage, RemoteSerializedAttachment } from "./types";
-import { isUmedaCommandInput } from '@cindy/device-link';
+import { isUmedaCommandInput } from '@umeda/device-link';
 
 export interface DurableUpload {
   slot: number;
@@ -35,13 +35,13 @@ export interface DurableOutboxRecord {
       messageId?: string | null;
       error?: 'THREAD_SHARE_FAILED' | 'SHARE_UNAVAILABLE';
     };
-    quote?: import('@cindy/maker-shared/botGroupChat').BotGroupQuoteView;
+    quote?: import('@umeda/maker-shared/botGroupChat').BotGroupQuoteView;
     after: number;
     /** Server cursor; `after` above is only the local displayed row position. */
     afterServerSequence?: string;
   };
   /** Permanent resource identity for sends queued from a companion, including after page exit/restart. */
-  resourceRef?: import('@cindy/device-link').RemoteResourceRef;
+  resourceRef?: import('@umeda/device-link').RemoteResourceRef;
   /** Stable disk/file identity when a cancelled creation is retried with a fresh session ID. */
   storageSessionId?: string;
   item: MobileOutboxItem;
@@ -56,7 +56,7 @@ export interface DurableOutboxRecord {
     sourceDeviceId: string;
     state: 'submitting' | 'queued' | 'accepted';
     terminal?: true;
-    input: import('@cindy/device-link').UmedaCommandInput;
+    input: import('@umeda/device-link').UmedaCommandInput;
   };
   /** Persisted before enqueue; absent on older records means unknown, not unsent. */
   enqueueStarted?: boolean;

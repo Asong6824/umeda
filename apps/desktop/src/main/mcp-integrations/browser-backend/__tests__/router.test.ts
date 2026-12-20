@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BrowserControlResult } from '@cindy/browser-control-runtime';
+import type { BrowserControlResult } from '@umeda/browser-control-runtime';
 
 import { BackendRouter } from '../router.js';
 import type { BackendKind, BrowserBackend } from '../types.js';

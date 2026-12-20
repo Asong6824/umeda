@@ -1,4 +1,4 @@
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OrcaWorkerProviderRoutingContext } from '../orcaWorkerCreationService';

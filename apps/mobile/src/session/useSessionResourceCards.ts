@@ -8,7 +8,7 @@ import {
   type RemoteCollectionDescriptor,
   type RemoteResource,
   type RemoteResourceLink,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import {

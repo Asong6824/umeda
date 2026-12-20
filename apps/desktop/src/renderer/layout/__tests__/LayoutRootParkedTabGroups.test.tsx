@@ -22,12 +22,12 @@ const probe = vi.hoisted(() => ({
 }));
 const installedGhostsMock = vi.hoisted(() => ({ list: [] as unknown[] }));
 
-vi.mock('@/cindy-brain/useInstalledGhosts', () => ({
+vi.mock('@/umeda-brain/useInstalledGhosts', () => ({
   useInstalledGhosts: () => installedGhostsMock.list,
   readInstalledGhostsSnapshot: () => installedGhostsMock.list,
 }));
-vi.mock('../../cindy-brain/ghostPanels', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../cindy-brain/ghostPanels')>();
+vi.mock('../../umeda-brain/ghostPanels', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../umeda-brain/ghostPanels')>();
   return { ...actual, useGhostPanelsSync: () => 0 };
 });
 vi.mock('@/features/right-sidebar/TabGroupPanel', async () => {

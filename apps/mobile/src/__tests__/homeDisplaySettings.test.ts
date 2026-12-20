@@ -14,7 +14,7 @@ import { applyHomeContentFilters, filterSharedHomeRows } from '@/session/homeCon
 import { buildGroupedHomeRows, buildMixedHomeRows } from '@/session/homeSections';
 import type { MobileHomePresentation, MobileHomeProjectGroup } from '@/session/mobileHome';
 import type { RemoteSessionListItem } from '@/session/sessionList';
-import { groupAutomationListItems } from '@cindy/maker-shared/session-list';
+import { groupAutomationListItems } from '@umeda/maker-shared/session-list';
 import { reorderVisibleProjectByDropIndex } from '@/session/homeProjectOrder';
 import {
   __testing as prStoreTesting,

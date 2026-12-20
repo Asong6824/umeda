@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { resolveRemoteText, type RemoteResource } from '@cindy/device-link';
+import { resolveRemoteText, type RemoteResource } from '@umeda/device-link';
 import { useAuth } from '@/auth/AuthContext';
 import { RemoteCompanionAvatar } from '@/components/RemoteCompanionAvatar';
-import type { TeammateTodo } from '@cindy/maker-shared/teammate-todo';
+import type { TeammateTodo } from '@umeda/maker-shared/teammate-todo';
 import { radius, spacing, useThemedStyles, type ThemeColors } from '@/theme';
 import { CHAT_HEADER_MARK_SIZE, ChatIdentityHeader, ChatIdentitySubtitle } from './ChatIdentityHeader';
 import { CompanionGlanceSheet } from './CompanionGlanceSheet';

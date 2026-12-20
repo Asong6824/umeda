@@ -1,5 +1,5 @@
 import { withRehydrateCloseSuppressed } from '../maker-host/rehydrateCloseSuppression.js';
-import type { AgentKind, Effort } from '@cindy/maker-core';
+import type { AgentKind, Effort } from '@umeda/maker-core';
 
 import {
   getSessionProvider,

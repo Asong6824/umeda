@@ -5,7 +5,7 @@ import { Image, Linking, Pressable, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import * as Application from 'expo-application';
 import { useTranslation } from 'react-i18next';
-import { youtubeVideo } from '@cindy/maker-shared/rich-answer';
+import { youtubeVideo } from '@umeda/maker-shared/rich-answer';
 import { Text } from '@/components/AppText';
 import { useTheme } from '@/theme';
 import { allowWebsiteNavigation } from './browserAddress';

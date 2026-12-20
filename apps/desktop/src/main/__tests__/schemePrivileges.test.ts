@@ -50,7 +50,7 @@ const { remoteMediaSchemePrivilege } = await import(
   '../device-link/remoteMediaProtocol'
 );
 const { cindyMediaSchemePrivilege } = await import(
-  '../cindy-media/cindyMediaProtocol'
+  '../umeda-media/umedaMediaProtocol'
 );
 
 const ALL = [

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { BUNDLED_CATALOG, buildUserProvider, resolveAgentCapability, type CatalogModel } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, resolveAgentCapability, type CatalogModel } from '@umeda/model-providers';
 import {
   clearDiscoveredProviderModels, getActiveCatalog, setActiveCatalog, setCustomProviders,
   setDiscoveredCodexModels, setDiscoveredProviderModels,

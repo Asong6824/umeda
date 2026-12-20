@@ -1,7 +1,7 @@
 import { isTeammateTask } from './teammateTaskSource';
-import { readTokenSpeedSnapshot, type TokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
-import { historyTurnEnded, nextHistoryCacheReceipt } from '@cindy/maker-shared/message-window';
-import { normalizeTaskTags, reconcileTaskTags } from '@cindy/maker-shared';
+import { readTokenSpeedSnapshot, type TokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
+import { historyTurnEnded, nextHistoryCacheReceipt } from '@umeda/maker-shared/message-window';
+import { normalizeTaskTags, reconcileTaskTags } from '@umeda/maker-shared';
 import {
   createContext,
   createElement,
@@ -21,28 +21,28 @@ import {
   SESSION_SYNC_CHANNEL,
   expandMakerEventBatchPayload,
   type SessionActivityPayload,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   applyAgentTaskUpdateEvent,
   isSameAgentTaskAlias,
   normalizeAgentTaskUpdate,
   type AgentTaskUpdate,
-} from '@cindy/maker-shared/agent-task';
-import type { MobileGoalStatusPayload } from '@cindy/maker-shared/device-link-contract';
-import { isRemoteTextDelta, readRemoteTextSnapshot, reconcileRemoteText, consumeRemoteSessionSync } from '@cindy/maker-shared/message-window';
-import { applyCodexPlanSnapshotOnDone, markCodexPlanTurnFailed } from '@cindy/maker-shared/message-render';
+} from '@umeda/maker-shared/agent-task';
+import type { MobileGoalStatusPayload } from '@umeda/maker-shared/device-link-contract';
+import { isRemoteTextDelta, readRemoteTextSnapshot, reconcileRemoteText, consumeRemoteSessionSync } from '@umeda/maker-shared/message-window';
+import { applyCodexPlanSnapshotOnDone, markCodexPlanTurnFailed } from '@umeda/maker-shared/message-render';
 import {
   buildSessionMessagePreviewIndex,
   sessionRowMessagePreview,
   type RemoteSessionLiveActivity,
-} from '@cindy/maker-shared/session-list';
-import { buildDeviceIdentity, resolveCanonicalDeviceId } from '@cindy/maker-shared/mobile-home';
+} from '@umeda/maker-shared/session-list';
+import { buildDeviceIdentity, resolveCanonicalDeviceId } from '@umeda/maker-shared/mobile-home';
 import {
   isProductTurnDoneEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
-import { isDefaultDraftSessionTitle } from '@cindy/maker-shared/session-title';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+} from '@umeda/maker-shared/turn-continuation';
+import { isDefaultDraftSessionTitle } from '@umeda/maker-shared/session-title';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 import { EMPTY_INPUT_PROJECTION, normalizeInputProjection } from '@/session/inputProjection';
 import { sortPendingInteractions } from '@/session/interactionModel';
 import { clearAskUserDraft } from '@/session/interactionDraftStore';
@@ -625,7 +625,7 @@ function joinableWindowCoverage(
   return coverage;
 }
 // Per-session live sub-agent task state, decoded from `agent_task_update` events (live-only,
-// never persisted — see @cindy/maker-shared/agent-task). Keyed taskId/parentToolUseId → update.
+// never persisted — see @umeda/maker-shared/agent-task). Keyed taskId/parentToolUseId → update.
 const sessionTaskUpdates = new Map<string, ReadonlyMap<string, AgentTaskUpdate>>();
 // `maker:event` reaches the control phone before the desktop's async DB write completes.
 // Keep one temporary assistant row per session and reconcile it with the persisted row by

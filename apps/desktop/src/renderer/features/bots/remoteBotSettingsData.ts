@@ -5,7 +5,7 @@ import {
   type RemoteResourceRef,
   type RemoteResourceAvatar,
   type RemoteActionDescriptor,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { normalizeBotModelChain, type BotModelRoute } from '../../../shared/botModelChain';
 
 export type SettingsValues = Record<string, string | boolean>;

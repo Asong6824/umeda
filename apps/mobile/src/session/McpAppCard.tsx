@@ -1,8 +1,8 @@
-import { MCP_APP_MAX_HEIGHT } from '@cindy/maker-shared/mcp-app-controller';
+import { MCP_APP_MAX_HEIGHT } from '@umeda/maker-shared/mcp-app-controller';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { Text } from '@/components/AppText';
 import { useTheme, textStyles, fontWeight, radius, spacing } from '@/theme';
 import { useMcpAppViews, NativeMcpAppSlot, mcpAppSurfaceAvailable } from './McpAppViews';

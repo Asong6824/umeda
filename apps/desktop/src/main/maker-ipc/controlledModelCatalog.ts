@@ -1,4 +1,4 @@
-import { scrubSharedProviderCatalog, type InvokeResultPayload } from '@cindy/device-link';
+import { scrubSharedProviderCatalog, type InvokeResultPayload } from '@umeda/device-link';
 import { MODEL_CATALOG_READ_CHANNELS, type ControlledModelLocation } from '../../shared/controlledModelCatalog.js';
 import { extractIpcError } from '../../shared/ipcError.js';
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;

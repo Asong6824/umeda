@@ -38,7 +38,7 @@ module.exports = {
       "MacSystemAccount",
     ].map(
       (name) =>
-        `../../packages/remote-credentials-native/Sources/CindyRemoteCredentials/${name}.swift`,
+        `../../packages/remote-credentials-native/Sources/UmedaRemoteCredentials/${name}.swift`,
     ),
   ],
   // These images are compiled into the native catalog, not delivered by Metro.
@@ -95,7 +95,7 @@ module.exports = {
       {
         type: "file",
         filePath:
-          "../../packages/remote-credentials-native/CindyRemoteCredentials.podspec",
+          "../../packages/remote-credentials-native/UmedaRemoteCredentials.podspec",
         reasons: ["remote credentials native dependencies"],
       },
     ]),

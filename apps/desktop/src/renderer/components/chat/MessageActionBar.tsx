@@ -67,7 +67,7 @@ import { formatAbsolute, useRelativeTime } from '@/hooks/useRelativeTime';
 import { SHARE_EXCLUDE_ATTR } from '@/lib/shareConversationImage';
 import { formatCompactTokens, formatTurnCostMoney } from '@/lib/usageFormat';
 import { buildTurnUsageTooltipLines } from '@/lib/turnUsageTooltip';
-import { splitUsageCost } from '@cindy/maker-shared/usage-cost-details';
+import { splitUsageCost } from '@umeda/maker-shared/usage-cost-details';
 import { UsageCostPopover } from '@/components/status/UsageCostPopover';
 import type { TurnUsageDetails } from '../../../shared/turnUsageDetails';
 import {

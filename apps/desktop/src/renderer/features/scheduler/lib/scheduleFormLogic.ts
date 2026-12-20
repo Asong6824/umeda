@@ -14,21 +14,21 @@
  *   - buildScheduleInput:表单 → CreateScheduleInput(原 toInput 迁入)
  */
 
-import type { Schedule, CreateScheduleInput, PreRunPluginFailureAction, ScheduleTemplate, ScheduleWorkspaceKind, ScriptCapability } from '@cindy/maker-scheduler';
+import type { Schedule, CreateScheduleInput, PreRunPluginFailureAction, ScheduleTemplate, ScheduleWorkspaceKind, ScriptCapability } from '@umeda/maker-scheduler';
 import {
   effectiveSourceIdForModel,
   getModel,
   type AgentKind,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type { SessionReference } from '../../../../shared/sessionReference';
 import {
   DEFAULT_SCHEDULE_WEBHOOK_PRESET,
   parseWebhookFormat,
   scheduleWebhookPreset,
   type ScheduleWebhookSource,
-} from '@cindy/maker-scheduler/webhook-formats';
-import { parseScheduleDeadline } from '@cindy/maker-shared/schedule-form';
+} from '@umeda/maker-scheduler/webhook-formats';
+import { parseScheduleDeadline } from '@umeda/maker-shared/schedule-form';
 
 /** Effort 白名单 — 与 Phase 2 mapper enum 一致;UI 提交前的最后一道关卡。 */
 export const EFFORT_VALUES = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'] as const;

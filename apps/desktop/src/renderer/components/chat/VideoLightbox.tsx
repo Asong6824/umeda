@@ -34,7 +34,7 @@ import {
 import { registerMedia } from '@/lib/mediaPlaybackBus';
 import { useVideoContextMenu } from './useVideoContextMenu';
 import { PREVIEW_PANEL_CLASS, PREVIEW_PANEL_STYLE, PreviewHeader, PreviewFooter, PreviewScrim } from './PreviewChrome';
-import { previewSourceName } from '@cindy/maker-shared/attachment-preview';
+import { previewSourceName } from '@umeda/maker-shared/attachment-preview';
 
 interface VideoLightboxProps {
   src: string;

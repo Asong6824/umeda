@@ -13,9 +13,9 @@
  */
 
 import path from 'node:path';
-import { ClaudeCodeAgent } from '@cindy/maker-core/agents/claude-code';
-import { CodexAgent } from '@cindy/maker-core/agents/codex';
-import { Maker, PiAgent } from '@cindy/maker-core';
+import { ClaudeCodeAgent } from '@umeda/maker-core/agents/claude-code';
+import { CodexAgent } from '@umeda/maker-core/agents/codex';
+import { Maker, PiAgent } from '@umeda/maker-core';
 
 import { hasClaudeNativeLogin } from '../../../desktop/src/main/maker-host/claude-native-auth.ts';
 

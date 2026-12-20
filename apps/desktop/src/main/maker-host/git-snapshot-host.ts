@@ -7,7 +7,7 @@ const makeSourceCheckoutPath = (..._a: unknown[]): string => '';
  * and oneShot label generation.
  */
 
-import type { AgentKind, Maker } from '@cindy/maker-core';
+import type { AgentKind, Maker } from '@umeda/maker-core';
 import { app } from 'electron';
 import path from 'node:path';
 import { currentOperationBudget, operationCheckpoint, operationWait } from '../utils/operationBudget';

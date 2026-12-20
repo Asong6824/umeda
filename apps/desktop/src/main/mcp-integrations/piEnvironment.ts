@@ -38,11 +38,11 @@ import {
   type McpProviderContext,
   type PiExtraSpawnConfig,
   type PiExtraSpawnConfigContext,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
-import { getLiziMcpSessionContext, type LiziMcpSessionContext } from '@cindy/mcps';
+import { getLiziMcpSessionContext, type LiziMcpSessionContext } from '@umeda/mcps';
 
-import type { Logger as MakerLogger } from '@cindy/maker-core';
+import type { Logger as MakerLogger } from '@umeda/maker-core';
 
 import {
   REMOTE_COLLAB_SERVER_NAMES,
@@ -206,7 +206,7 @@ export async function getPiExtraSpawnConfig(
     && !disabledPluginIds.includes('collab');
   const capabilityGated = (servers: NonNullable<PiExtraSpawnConfig['mcpBridge']>['servers']) =>
     servers.filter((server) => {
-      if (server.name === 'cindy_memory' && sessionCtx?.memoryEnabled !== true) return false;
+      if (server.name === 'umeda_memory' && sessionCtx?.memoryEnabled !== true) return false;
       // Cindy Make 个人版工具只给带标记的任务;匿名会话与普通任务一律不见(fail-closed)。
       if (
         server.name === CINDY_MAKE_MCP_SERVER_NAME
@@ -263,7 +263,7 @@ export async function getPiExtraSpawnConfig(
       token: bridge?.token ?? '',
       servers,
       ...((sessionCtx?.botMcpPolicy || sessionCtx?.memoryScopeKey?.startsWith('bot:'))
-        && servers.some((server) => server.name === 'cindy_memory' || server.name === 'cindy_helper')
+        && servers.some((server) => server.name === 'umeda_memory' || server.name === 'umeda_helper')
         ? { botMemoryFacade: true }
         : {}),
       ...(Array.isArray(vendorOptions[BOT_DENIED_TOOLS_VENDOR_KEY])

@@ -2,7 +2,7 @@ import {
   MODEL_ACCESS_MEDIA_CAPABILITIES,
   type MediaCapability,
   type ModelAccessParseResult,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 export const MODEL_ACCESS_INVOCATION_GUIDE_SCHEMA_VERSION = 1 as const;
 export const MODEL_ACCESS_INVOCATION_GUIDE_PATH = '/api/model-access/invocation-guide' as const;

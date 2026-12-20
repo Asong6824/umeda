@@ -1,21 +1,21 @@
 type IssueConfirmDraft = any;
 const clearIssueConfirmDraftsForSession = (..._a: unknown[]) => {};
 const applyCindyMakeCardAttention = (..._a: unknown[]) => {};
-import { parseOutputLimitDetails, type OutputLimitDetails } from '@cindy/maker-shared';
-import { pendingGhostCardFormDelivery } from '@cindy/maker-shared/ghost-card-form';
+import { parseOutputLimitDetails, type OutputLimitDetails } from '@umeda/maker-shared';
+import { pendingGhostCardFormDelivery } from '@umeda/maker-shared/ghost-card-form';
 import { isVoiceCallTaskMessage } from '../../shared/voiceConversation';
 import { remoteAgentLimitErrorKey } from '../../shared/remoteAgentLimits';
 import { sharedTaskRecoveryReason } from '../../shared/sharedTaskRecovery';
-import { readBotTaskResults } from '@cindy/maker-shared/botCollaboration';
-import { asyncQuestionNeedsSupplement, formatAsyncQuestionSupplement } from '@cindy/maker-shared/interaction';
+import { readBotTaskResults } from '@umeda/maker-shared/botCollaboration';
+import { asyncQuestionNeedsSupplement, formatAsyncQuestionSupplement } from '@umeda/maker-shared/interaction';
 import { isComposerTypingRecently } from './composerTypingActivity';
-import { readTokenSpeedSnapshot, type TokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
+import { readTokenSpeedSnapshot, type TokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
 import { remotePluginSetupErrorCode, type PluginSetupCommandError } from './pluginSetupCommandError';
 export type { PluginSetupCommandError } from './pluginSetupCommandError';
 import { emitTaskTagCatalog } from '@/features/task-tags/taskTagEvents';
-import { normalizeTaskTags } from '@cindy/maker-shared';
+import { normalizeTaskTags } from '@umeda/maker-shared';
 import type { ImMessageSource } from '../../shared/imMessageSource';
-import { sharedTaskAuthorMemberId, sharedTaskAuthorName } from '@cindy/maker-shared';
+import { sharedTaskAuthorMemberId, sharedTaskAuthorName } from '@umeda/maker-shared';
 import { readBotAuthorizationCard } from '../../shared/botAuthorization';
 import { readBotStarterOptions } from '../../shared/botStarterOptions';
 const isCindyMakeAttentionActive = (..._a: unknown[]) => false; const cindyMakeAttentionCount = (..._a: unknown[]) => 0;
@@ -23,7 +23,7 @@ import { confirmRemoteUsers, reserveRemoteUser } from './remoteUserHandoff';
 import { readRemoteHistoryCache, remoteHistoryCacheWriter } from './remoteHistoryCache';
 import { encodeRemoteHistory, fitsRemoteHistoryCache } from '../../shared/remoteHistoryCache';
 import { createPluginSecretPresentation, createPluginConnectionPresentation } from '../../shared/pluginOauth';
-import { parsePluginConnectionInput, type InputHandoffSnapshot } from '@cindy/device-link';
+import { parsePluginConnectionInput, type InputHandoffSnapshot } from '@umeda/device-link';
 /**
  * makerChatStore — Module-level store for Maker chat (Claude / Codex), sharded by sessionId.
  * ---------------------------------------------------------------------------
@@ -47,13 +47,13 @@ import { parsePluginConnectionInput, type InputHandoffSnapshot } from '@cindy/de
  * - User-initiated stopSession (NOT called on session switch anymore)
  */
 
-import { HISTORY_WORK_PATCH_CHANNEL, HistoryViewController, isHistoryViewUnavailable, mapHistoryViewMessages, historyViewLeaves, historyWorkSummaries, historyPrefetchVersion, historySnapshotCovers, historySnapshotForCache, selectHistoryPrefetchSessions, type HistoryViewPage, type HistoryDetailPage, type HistoryWorkPatch } from '@cindy/maker-shared/message-window';
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
-import { nextHistoryCacheReceipt, isHistoryCacheReceipt, historyCacheReceiptFollows, mergeHistoryPrefetchRequest, readContinuousHistoryPage, type HistoryCacheReceipt, type HistoryPrefetchRequest } from '@cindy/maker-shared/message-window';
-import { isHistoryDetailTool, hasVisibleHistoryResult, historyViewEndMs } from '@cindy/maker-shared/message-window';
-import { SESSION_SYNC_CHANNEL } from '@cindy/device-link';
-import { isRemoteTextDelta, readRemoteTextSnapshot, reconcileRemoteText, consumeRemoteSessionSync } from '@cindy/maker-shared/message-window';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
+import { HISTORY_WORK_PATCH_CHANNEL, HistoryViewController, isHistoryViewUnavailable, mapHistoryViewMessages, historyViewLeaves, historyWorkSummaries, historyPrefetchVersion, historySnapshotCovers, historySnapshotForCache, selectHistoryPrefetchSessions, type HistoryViewPage, type HistoryDetailPage, type HistoryWorkPatch } from '@umeda/maker-shared/message-window';
+import type { CindyRegion } from '@umeda/maker-shared/brand-identity';
+import { nextHistoryCacheReceipt, isHistoryCacheReceipt, historyCacheReceiptFollows, mergeHistoryPrefetchRequest, readContinuousHistoryPage, type HistoryCacheReceipt, type HistoryPrefetchRequest } from '@umeda/maker-shared/message-window';
+import { isHistoryDetailTool, hasVisibleHistoryResult, historyViewEndMs } from '@umeda/maker-shared/message-window';
+import { SESSION_SYNC_CHANNEL } from '@umeda/device-link';
+import { isRemoteTextDelta, readRemoteTextSnapshot, reconcileRemoteText, consumeRemoteSessionSync } from '@umeda/maker-shared/message-window';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
 import {
   getDataOwnerGeneration,
   isDataOwnerGenerationCurrent,
@@ -68,35 +68,35 @@ import {
   isGatewayProxyTokenInvalidError,
   redactSensitiveText,
   parseAgentErrorCode,
-} from '@cindy/maker-shared/error-redaction';
+} from '@umeda/maker-shared/error-redaction';
 import {
   formatRemoteError,
   isDeviceUnresponsiveRemoteError,
   isTransientRemoteError,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 import {
   applyCodexPlanSnapshotOnDone,
   getLatestMessageTodoState,
   isAgentPlanToolName,
   isSubagentParentToolUseId,
   markCodexPlanTurnFailed,
-} from '@cindy/maker-shared/message-render';
+} from '@umeda/maker-shared/message-render';
 import {
   normalizeAgentTaskTerminalStatus,
   normalizeWorkflowProgressEntries,
   type AgentTaskTerminalStatus,
   type WorkflowProgressEntry,
-} from '@cindy/maker-shared/agent-task';
+} from '@umeda/maker-shared/agent-task';
 import {
   isProductTurnDoneEvent,
   isTurnContinuationBoundaryEvent,
-} from '@cindy/maker-shared/turn-continuation';
-import { normalizeAutoTitle } from '@cindy/maker-shared/session-title';
-import { parseToolLoopErrorDetails } from '@cindy/maker-shared/tool-loop-error';
-import type { ToolLoopErrorDetails } from '@cindy/maker-core';
+} from '@umeda/maker-shared/turn-continuation';
+import { normalizeAutoTitle } from '@umeda/maker-shared/session-title';
+import { parseToolLoopErrorDetails } from '@umeda/maker-shared/tool-loop-error';
+import type { ToolLoopErrorDetails } from '@umeda/maker-core';
 import type { AgentMeta, MessageRole, Message, MessageAutomationOrigin } from '@/lib/ccAgent.types';
 import { toMessageAutomationOrigin } from '@/lib/messageAutomationOrigin';
-import { cancelPendingGhostCardTaskAutoArchive } from '@/cindy-brain/ghostCardTaskArchive';
+import { cancelPendingGhostCardTaskAutoArchive } from '@/umeda-brain/ghostCardTaskArchive';
 import {
   readMessageSourceDevice,
   readMessageSourceGroup,
@@ -104,7 +104,7 @@ import {
   type MessageSourceDevice,
   type MessageSourceGroup,
   type MessageSourcePlugin,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 import {
   type AttachedFile,
   type MentionedResource,
@@ -143,7 +143,7 @@ import type {
   GhostSetupStepPhase,
 } from '../../shared/ghost';
 import * as messageService from '@/lib/messageService';
-import { parseMcpAppHistory, parseMcpAppRecord } from '@cindy/maker-shared/mcp-apps';
+import { parseMcpAppHistory, parseMcpAppRecord } from '@umeda/maker-shared/mcp-apps';
 import * as sessionService from '@/lib/sessionService';
 // device-link 透明传输:远程(被控设备)会话的操作/读取走隧道,本地会话零变化。
 import {
@@ -450,7 +450,7 @@ export interface AskUserQuestionItem {
   header?: string;
   options?: Array<{ label: string; description?: string }>;
   multiSelect?: boolean;
-  answerConstraints?: import('@cindy/maker-shared').AskAnswerConstraints;
+  answerConstraints?: import('@umeda/maker-shared').AskAnswerConstraints;
 }
 
 export interface ChatMessage {
@@ -462,8 +462,8 @@ export interface ChatMessage {
   replyToClientId?: string;
   /** Companion-chat quote reply carried by this user message. */
   replyQuote?: import('../../shared/chatReplyQuote').ChatReplyQuote;
-  botLearning?: import('@cindy/maker-shared/bot-learning').BotLearningReceipt[];
-  botTaskResults?: import('@cindy/maker-shared/botCollaboration').BotCollaborationMeta[];
+  botLearning?: import('@umeda/maker-shared/bot-learning').BotLearningReceipt[];
+  botTaskResults?: import('@umeda/maker-shared/botCollaboration').BotCollaborationMeta[];
   clientId: string;
   /** Server message id when this row came from history; used as a pagination cursor. */
   id?: string;
@@ -789,7 +789,7 @@ export interface AgentTaskUpdate {
   /**
    * workflow 逐 agent 进度树(taskType=local_workflow 时由 task_progress 事件携带)。
    * CLI 对纯心跳帧节流省略本字段,merge 必须沿用上一帧,绝不能清空。
-   * 与 `@cindy/maker-shared/agent-task` 的 AgentTaskUpdate 保持 lockstep。
+   * 与 `@umeda/maker-shared/agent-task` 的 AgentTaskUpdate 保持 lockstep。
    */
   workflowProgress?: WorkflowProgressEntry[];
   createdAt?: string;
@@ -2593,7 +2593,7 @@ export interface SessionChatState {
    */
   agentSwitchIntentRev: number;
   /**
-   * Remote codex target (P2): SSH host alias from `@cindy/maker-remote-ssh`
+   * Remote codex target (P2): SSH host alias from `@umeda/maker-remote-ssh`
    * pool。null/undefined = 本地 session。ensureInitialMessages 从 DB
    * sessions.remote_host_id 灌进, lazy-create 时透传给 maker.send.createOpts,
    * agent 据此选 transport (stdio vs SSH-bridged daemon)。
@@ -12045,7 +12045,7 @@ function createRemoteHistoryView(sessionId: string) {
       : channel === 'local-db:messages:view'
         ? await window.electronAPI.localDb.messages.historyView(sessionId, args[1] as { before?: string; lazyDetails?: boolean })
         : channel === 'local-db:messages:work-details'
-          ? await window.electronAPI.localDb.messages.workDetails(sessionId, args[1] as import('@cindy/maker-shared/message-window').HistoryWorkReference, args[2] as { after?: string })
+          ? await window.electronAPI.localDb.messages.workDetails(sessionId, args[1] as import('@umeda/maker-shared/message-window').HistoryWorkReference, args[2] as { after?: string })
           : undefined;
     if (!isCurrent()) throw new Error('History source changed');
     return value as T;
@@ -17497,7 +17497,7 @@ function respondToPluginSetup(
     if (isRemoteSession(sessionId) && (!pending.remoteOauth || selectedAction.kind !== 'oauth_connect')) return;
   } else if (action === 'submit_form') {
     if (selectedAction?.kind === 'manage_connection' && isRemoteSession(sessionId) && pending.remoteConnection) {
-      let value: import('@cindy/device-link').PluginConnectionInput;
+      let value: import('@umeda/device-link').PluginConnectionInput;
       try { value = parsePluginConnectionInput({ host: values?.host, token: values?.value }); }
       catch { return; }
       const step = pending.steps.find(s => s.action?.id === selectedAction.id)!;
@@ -18172,7 +18172,7 @@ import {
   syntheticTriggerKind,
   UI_ACTION_TRIGGER_PREFIX,
 } from '../../shared/interruptedTurn.js';
-import { isContinuationMessage, parseInputHandoffEndRecord } from '@cindy/maker-shared/synthetic-trigger';
+import { isContinuationMessage, parseInputHandoffEndRecord } from '@umeda/maker-shared/synthetic-trigger';
 export { UI_ACTION_TRIGGER_PREFIX };
 
 /**

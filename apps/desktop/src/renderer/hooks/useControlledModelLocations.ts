@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { isSharedTaskPeer, readProviderMetadataContinuity } from '@cindy/device-link';
-import { withTransientRemoteRetry } from '@cindy/maker-shared/device-link-contract';
+import { isSharedTaskPeer, readProviderMetadataContinuity } from '@umeda/device-link';
+import { withTransientRemoteRetry } from '@umeda/maker-shared/device-link-contract';
 import { CONTROLLED_MODEL_CATALOG_CHANNEL, CONTROLLED_MODEL_CATALOG_CHANGED, modelCatalogKey, readControlledFavoriteSource, type ControlledModelLocation } from '../../shared/controlledModelCatalog';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { extractIpcError } from '@/utils/ipcError';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { REMOTE_RESOURCE_LIST_CHANNEL } from '@cindy/device-link';
+import { REMOTE_RESOURCE_LIST_CHANNEL } from '@umeda/device-link';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
 import { readTeammateTasks } from '@/session/readTeammateTasks';
 import { normalizeTaskTeammateSelection, taskTeammateKey, taskTeammateOptions } from '@/session/teammateTaskSource';

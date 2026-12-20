@@ -26,13 +26,13 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => mocks.navigate,
   useParams: () => ({ ghostId: mocks.ghostId }),
 }));
-vi.mock('@/cindy-brain/ghostMainViews', () => ({
+vi.mock('@/umeda-brain/ghostMainViews', () => ({
   useGhostMainViews: () => ({ declared: [], routeCapable: mocks.routeCapable, sidebarVisible: [] }),
 }));
-vi.mock('@/cindy-brain/runtimeStates', () => ({
+vi.mock('@/umeda-brain/runtimeStates', () => ({
   useGhostRuntimeState: () => mocks.runtimeState,
 }));
-vi.mock('@/cindy-brain/ghostPanelBody', () => ({
+vi.mock('@/umeda-brain/ghostPanelBody', () => ({
   GhostWebviewBody: ({ html, ghost }: { html?: string; ghost: InstalledGhost }) => (
     <div data-testid="webview" data-dir={ghost.dir}>{html}</div>
   ),

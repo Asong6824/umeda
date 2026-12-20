@@ -3,7 +3,7 @@ import {
   LEGACY_MANAGED_REFINE_REQUEST_LIMIT,
   resolveManagedRefineRequestLimit,
   type RefineRequestBudget,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import * as authManager from '../authManager.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';

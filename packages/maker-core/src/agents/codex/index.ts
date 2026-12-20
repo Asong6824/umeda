@@ -250,7 +250,7 @@ import { CodexHistoryRecoveryRequiredError, isCodexHistoryRecoveryRequired } fro
 import { CodexForkError, type CodexForkStage } from './fork-error.js';
 import { resolveForkTurnAnchor } from './fork-turn-anchor.js';
 import { parseReconnectAttemptMessage } from '../shared/network-error.js';
-import { extractNonSecretErrorSignals } from '@cindy/maker-shared/error-redaction';
+import { extractNonSecretErrorSignals } from '@umeda/maker-shared/error-redaction';
 import { AppServerHost, CodexNativeInitializationStoppedError, type ThreadEventHandlers, type ThreadSubscription } from './app-server/host.js';
 import { AppServerRequestTimeoutError, type RequestProgressDeadline } from './app-server/client.js';
 import { useCodexHistoryHome, type CodexExternalAuth } from './app-server/external-auth.js';
@@ -3671,7 +3671,7 @@ assertRouteCurrent();
     // A memory override is only meaningful when this host actually bridged the
     // cindy_memory server; a bare entry makes Codex reject the thread.
     const memoryBridgeAvailable = (this.deps.mcpProviders ?? [])
-      .some((provider) => provider.name === 'cindy_memory');
+      .some((provider) => provider.name === 'umeda_memory');
     // SSH remote 的 workingDir 是远端路径 — store 定位统一经 scope key;
     // 本地会话额外做 git worktree 归一化 (#2379)。已注入的 makerMemoryScopeKey
     // (含 bot:) 原样透传。Maker Memory 关闭时跳过 git 探测 (Codex #2399 P1):
@@ -5604,10 +5604,10 @@ assertRouteCurrent();
         }
         botMcpConfig = buildCodexBotMcpConfigOverrides(opts.botRuntimeProfile.mcpPolicy, transports);
         // Remote daemons keep this shared transport disabled for ordinary tasks.
-        if (opts.remoteHostId && transports.has('cindy_helper')) {
+        if (opts.remoteHostId && transports.has('umeda_helper')) {
           botMcpConfig['mcp_servers.cindy_helper.enabled'] = true;
         }
-        if (!makerMemoryEnabled && transports.has('cindy_memory')) {
+        if (!makerMemoryEnabled && transports.has('umeda_memory')) {
           botMcpConfig['mcp_servers.cindy_memory.enabled'] = false;
         }
       } catch (error) {
@@ -6622,7 +6622,7 @@ assertRouteCurrent();
         // reject the whole thread ("invalid transport in mcp_servers.cindy_memory").
         // Hosts without the memory bridge (for example cindy-host) must omit it.
         ...(!reviewMode && !opts[LOCAL_AGENT_CLIENT] && !makerMemoryEnabled && !opts.botRuntimeProfile
-          && (hostedLocalMcpNames.includes('cindy_memory') || memoryBridgeAvailable)
+          && (hostedLocalMcpNames.includes('umeda_memory') || memoryBridgeAvailable)
           ? { 'mcp_servers.cindy_memory.enabled': false }
           : {}),
         // Local custom-context hosts carry per-model budgets in their catalog.
@@ -7775,7 +7775,7 @@ assertRouteCurrent();
               { cursor, limit: 100, detail: 'toolsAndAuthOnly', threadId },
               { timeoutMs: remainingMs },
             );
-            const scheduler = status.data.find((server) => server.name === 'cindy_scheduler');
+            const scheduler = status.data.find((server) => server.name === 'umeda_scheduler');
             if (scheduler && Object.hasOwn(scheduler.tools, 'list_tools') &&
               Object.hasOwn(scheduler.tools, 'call_tool')) return true;
             cursor = status.nextCursor;

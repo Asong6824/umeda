@@ -2,7 +2,7 @@ import {
   buildClientDeviceNote,
   type MessageSourceDevice,
   type MessageSourceHostDevice,
-} from '@cindy/maker-shared/message-source';
+} from '@umeda/maker-shared/message-source';
 
 /**
  * 远程设备来源 —— 盖章、透传、以及逐轮追加到**发给 agent 的 wire 消息**上的 `[客户端说明]`。

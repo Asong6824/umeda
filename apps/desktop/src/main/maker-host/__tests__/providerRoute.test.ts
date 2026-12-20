@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { discoverLocalCliProviders, createLocalCliProviderRegistry } from '../../model-access/localCliProviders.js';
-import { createAnthropicCompatProxy } from '@cindy/anthropic-compat-proxy';
-import { loadCatalogWithSource, type ModelRegistry } from '@cindy/model-providers';
+import { createAnthropicCompatProxy } from '@umeda/anthropic-compat-proxy';
+import { loadCatalogWithSource, type ModelRegistry } from '@umeda/model-providers';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,7 +24,7 @@ import {
   buildUserProvider,
   type AgentKind,
   type RoutingDescriptor,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import {
   beginProviderRouteMutation,

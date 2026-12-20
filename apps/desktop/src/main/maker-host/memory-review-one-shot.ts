@@ -15,7 +15,7 @@
  * readModelDisableOverrides); 这里只做 maker 就绪判断与失败降级, 不重复造守卫。
  */
 
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 
 import type { UtilityTextResult } from '../../shared/utilityTextResult.js';
 import { requestUtilityText } from '../utility-model/oneShotCandidates.js';

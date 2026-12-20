@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   logs: [] as Array<{ level: string; scope: string; warning?: unknown }>,
 }));
 vi.mock('electron', () => ({ app: { getPath: () => '', getAppPath: () => '', isPackaged: true }, safeStorage: {} }));
-vi.mock('@cindy/maker-core', () => ({}));
+vi.mock('@umeda/maker-core', () => ({}));
 vi.mock('../../appCapabilities.js', () => ({ getAppCapabilities: () => ({ canUseCindyGateway: false }) }));
 vi.mock('../../appSessionState.js', async (original) => ({
   ...await original<typeof import('../../appSessionState.js')>(),

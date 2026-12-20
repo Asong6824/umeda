@@ -34,10 +34,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { app } from 'electron';
-import { materializeTaskImageTextResult } from '../cindy-media/taskImageDelivery';
-import { rewriteTaskImageReferences } from '../cindy-media/taskImageMarkdown';
-import { stripInternalWebCitations } from '@cindy/maker-shared/internal-citation';
-import { MAIN_OWNED_SEND_CONTEXT } from '@cindy/maker-core';
+import { materializeTaskImageTextResult } from '../umeda-media/taskImageDelivery';
+import { rewriteTaskImageReferences } from '../umeda-media/taskImageMarkdown';
+import { stripInternalWebCitations } from '@umeda/maker-shared/internal-citation';
+import { MAIN_OWNED_SEND_CONTEXT } from '@umeda/maker-core';
 
 import type {
   AgentKind,
@@ -45,13 +45,13 @@ import type {
   TurnPermissionOrigin,
   UserContentBlock,
   UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import {
   effectiveSourceIdForModel,
   providerOffersModel,
   type ProviderView,
   visibleModelUnion,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { emitSessionCreated } from '../localDb/ipc/sessionCreatedBroadcast.js';
 import { getMaker } from '../maker-host/index.js';
@@ -102,8 +102,8 @@ import {
 } from '../maker-host/session-provider-store.js';
 
 import { resolveSafe as resolveXdtImage } from '../imageCacheStore.js';
-import { resolveSafe as resolveCindyMediaUrl } from '../cindy-media/blobStore.js';
-import { ingestMedia, supportedMime as isCindyMediaMime } from '../cindy-media/ingest.js';
+import { resolveSafe as resolveCindyMediaUrl } from '../umeda-media/blobStore.js';
+import { ingestMedia, supportedMime as isCindyMediaMime } from '../umeda-media/ingest.js';
 import { worktreeStore, WorktreeManager } from '../worktree/index.js';
 import { readImDefaultSettings } from '../im/defaultSettingsStore.js';
 import { isImDefaultPermissionMode } from '../../shared/imDefaultSettings.js';

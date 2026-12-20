@@ -16,7 +16,7 @@ import {
   parseOrcaPermissionMode,
   type OrcaWorkerAgentKind,
   type OrcaWorkerPermissionMode,
-} from '@cindy/maker-shared/orca-team';
+} from '@umeda/maker-shared/orca-team';
 
 const STORAGE_KEY_PREFIX = 'cindy:orcaWorkerCreationPrefs:v1';
 const AGENTS: readonly OrcaWorkerAgentKind[] = ['codex', 'claude-code', 'pi'];

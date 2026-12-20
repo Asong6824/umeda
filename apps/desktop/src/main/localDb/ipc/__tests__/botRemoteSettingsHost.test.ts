@@ -9,7 +9,7 @@
  * - tier:unit(进程内 fake 服务,无 DB)。
  */
 import { expect, it, vi } from 'vitest';
-import type { RemoteActionInvokeRequest } from '@cindy/device-link';
+import type { RemoteActionInvokeRequest } from '@umeda/device-link';
 import { BOT_MEMORY_CHANGED } from '../../../../shared/botMemory.js';
 import { BOT_SETTINGS_ACTION_ID, type BotSettingsResult } from '../../../../shared/botRemoteSettings.js';
 import { createIpcError } from '../../../../shared/ipc-errors.js';

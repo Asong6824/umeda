@@ -1,5 +1,5 @@
-import type { AgentEvent } from '@cindy/maker-core';
-import { GATEWAY_PROXY_TOKEN_INVALID_REASON } from '@cindy/maker-shared/error-redaction';
+import type { AgentEvent } from '@umeda/maker-core';
+import { GATEWAY_PROXY_TOKEN_INVALID_REASON } from '@umeda/maker-shared/error-redaction';
 import { describe, expect, it } from 'vitest';
 
 import { isGatewayProxyTokenRecoveryErrorEventForProvider } from '../gatewayProxyTokenRecovery.js';

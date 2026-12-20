@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Sharing from 'expo-sharing';
-import type { VaultFile } from '@cindy/device-link';
+import type { VaultFile } from '@umeda/device-link';
 import { Text, TextInput } from '@/components/AppText';
 import { SimpleStackHeader } from '@/platform/chrome/SimpleStackHeader';
 import { useSelfHostedRelayRouteGeneration } from '@/device-link/selfHostedRelay';

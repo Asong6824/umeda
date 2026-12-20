@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { RoutineFileStore } from '../store.js';
-import type { RoutineState } from '@cindy/maker-scheduler';
+import type { RoutineState } from '@umeda/maker-scheduler';
 
 describe('Routine durable storage', () => {
   it('persists receipts and queued events across restart without crossing owner roots', async () => {

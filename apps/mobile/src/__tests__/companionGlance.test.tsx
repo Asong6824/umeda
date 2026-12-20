@@ -13,7 +13,7 @@
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { todoDateLabel, todoDueSoon, todoLocalDate, type TeammateTodo } from '@cindy/maker-shared/teammate-todo';
+import { todoDateLabel, todoDueSoon, todoLocalDate, type TeammateTodo } from '@umeda/maker-shared/teammate-todo';
 
 const h = vi.hoisted(() => ({ items: [] as unknown[], reads: [] as Array<Record<string, unknown>>,
   pageGate: null as Promise<void> | null, dailyCheck: false, liveQuery: false, sessions: [] as any[], queried: [] as any[], delegations: [] as any[], prs: new Map(), activity: new Map(), closed: null as (() => void) | null, openURL: vi.fn(),
@@ -306,7 +306,7 @@ it('refreshes tasks in an open sheet and stops querying after closing it', async
 // The production demo must contain a due row so its existing actions remain reachable.
 it('keeps the demo todo visible and preserves its empty and restore states', async () => {
   const { teammateVisualFixture } = await import('@/debug/teammateVisualFixture');
-  const { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_INVOKE_CHANNEL } = await import('@cindy/device-link');
+  const { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_INVOKE_CHANNEL } = await import('@umeda/device-link');
   const read = (view = 'open') => teammateVisualFixture(REMOTE_RESOURCE_GET_CHANNEL, [{ ref: { id: 'todos:cindy-default' }, query: JSON.stringify({ view }) }]) as any;
   const data = () => read().blocks[0].data;
   expect(data().items).toHaveLength(1);

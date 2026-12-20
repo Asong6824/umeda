@@ -2,7 +2,7 @@
  * 群聊界面的纯展示逻辑：排序、成员名单、错误文案 key、轮次标记与分工（安排、下一步、
  * 交接文件）的判定。与组件分开，便于不挂 DOM 做单测。
  *
- * 判定本身与手机共用，正本在 `@cindy/maker-shared/botGroupPresentation`；这里只补
+ * 判定本身与手机共用，正本在 `@umeda/maker-shared/botGroupPresentation`；这里只补
  * Desktop 自己的路由参数与 `bots.groupChat.*` 文案 key。
  */
 import {
@@ -11,7 +11,7 @@ import {
   type BotGroupErrorCode,
   type BotGroupNoticeCode,
 } from '../../../shared/botGroupChat';
-import { botGroupErrorVariant, botGroupNoticeVariant } from '@cindy/maker-shared/botGroupPresentation';
+import { botGroupErrorVariant, botGroupNoticeVariant } from '@umeda/maker-shared/botGroupPresentation';
 
 export {
   botGroupComposerPlanState,
@@ -35,7 +35,7 @@ export {
   type BotGroupComposerPlanState,
   type BotGroupPlanFollowUp,
   type BotGroupSidebarPlanPreview,
-} from '@cindy/maker-shared/botGroupPresentation';
+} from '@umeda/maker-shared/botGroupPresentation';
 
 export { BOT_GROUP_MAX_MEMBERS, BOT_GROUP_MIN_MEMBERS };
 

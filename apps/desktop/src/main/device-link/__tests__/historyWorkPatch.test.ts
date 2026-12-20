@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { HistoryMessageSource, HistoryViewPage } from '@cindy/maker-shared/message-window';
+import type { HistoryMessageSource, HistoryViewPage } from '@umeda/maker-shared/message-window';
 import { createHistoryViewReader, type HistoryPageShape } from '../../localDb/ipc/historyViewReader';
 import {
   buildHistoryWorkPatch,

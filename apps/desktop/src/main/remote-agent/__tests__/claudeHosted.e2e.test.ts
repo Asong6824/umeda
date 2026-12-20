@@ -10,9 +10,9 @@ import { createServer, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import { createAnthropicCompatProxy, type ProxyHandle } from '@cindy/anthropic-compat-proxy';
-import { ClaudeCodeAgent, type AgentDeps, type AgentEvent, type InteractionDecision, type InteractionRequest, type Logger } from '@cindy/maker-core';
-import { buildUserProvider } from '@cindy/model-providers';
+import { createAnthropicCompatProxy, type ProxyHandle } from '@umeda/anthropic-compat-proxy';
+import { ClaudeCodeAgent, type AgentDeps, type AgentEvent, type InteractionDecision, type InteractionRequest, type Logger } from '@umeda/maker-core';
+import { buildUserProvider } from '@umeda/model-providers';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { remoteAgentEventMapper } from '../controller/eventMap';

@@ -17,7 +17,7 @@ import {
   type UsageCardWindow,
 } from './usageCardModel';
 import { QuotaBar, quotaSeverity, type QuotaSeverity } from './QuotaBar';
-import { quotaLevelFromSeverity, strongerQuotaLevel } from '@cindy/maker-shared/quota-level';
+import { quotaLevelFromSeverity, strongerQuotaLevel } from '@umeda/maker-shared/quota-level';
 
 export interface QuotaHoverCardTurnUsage {
   costText?: string | null;
@@ -86,7 +86,7 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, value));
 }
 
-/** 本地阈值与上游 severity 取较重者（共用 `@cindy/maker-shared/quota-level`）。 */
+/** 本地阈值与上游 severity 取较重者（共用 `@umeda/maker-shared/quota-level`）。 */
 function effectiveQuotaSeverity(window: UsageCardWindow['window']): QuotaSeverity {
   return strongerQuotaLevel(
     quotaSeverity(window.utilization),

@@ -4,7 +4,7 @@ import {
   mcpAppSandboxDocument,
   HOST_APP_SDK_PATH,
   type McpAppDocument,
-} from "@cindy/maker-shared/mcp-apps";
+} from "@umeda/maker-shared/mcp-apps";
 import native from "../../modules/cindy-html-preview/src/CindyHtmlPreviewModule";
 
 export interface McpAppNativeDocument {
@@ -101,7 +101,7 @@ export async function prepareMcpAppNativeDocument(
       document.csp,
       entries,
     );
-    const html = (await import("@cindy/maker-shared/mcp-app-sdk")).withHostAppSdk(
+    const html = (await import("@umeda/maker-shared/mcp-app-sdk")).withHostAppSdk(
       document.html, new URL(HOST_APP_SDK_PATH, resourceUrl).href,
     );
     resource.writeSync(html);

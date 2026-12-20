@@ -1,5 +1,5 @@
-import { DeviceLinkError, type InvokeResultPayload } from '@cindy/device-link';
-import type { ArchiveSessionsDeps, SessionStatusChangeItem } from '@cindy/mcps';
+import { DeviceLinkError, type InvokeResultPayload } from '@umeda/device-link';
+import type { ArchiveSessionsDeps, SessionStatusChangeItem } from '@umeda/mcps';
 import { assertTaskActionCurrent, captureTaskActionSyncGuard } from '../maker-ipc/taskActionAuthorization.js';
 
 type Failure = { errorCode: string; message: string };

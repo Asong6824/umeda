@@ -2,8 +2,8 @@ import { EventEmitter } from 'node:events';
 import { zstdCompress, zstdDecompress, zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createAnthropicCompatProxy } from '@cindy/anthropic-compat-proxy';
-import type { NativeSubscriptionAccount } from '@cindy/maker-core';
+import { createAnthropicCompatProxy } from '@umeda/anthropic-compat-proxy';
+import type { NativeSubscriptionAccount } from '@umeda/maker-core';
 
 const { ownerState } = vi.hoisted(() => ({
   ownerState: {
@@ -66,7 +66,7 @@ import {
   invalidateChatgptBridgeAuth,
   type PiNativeSubscriptionHandlerDeps,
 } from '../anthropic-responses-bridge-host.js';
-import { buildUserProvider } from '@cindy/model-providers';
+import { buildUserProvider } from '@umeda/model-providers';
 import { setCustomProviders, setXaiDiscoveredModels } from '../active-catalog.js';
 import { registerUsagePricing, clearUsagePricing } from '../model-usage-pricing.js';
 import { registerGuestProviderRoute } from '../guest-provider-route-store.js';

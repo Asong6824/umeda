@@ -18,7 +18,7 @@ import deCommon from '../renderer/i18n/locales/de/common.json';
 import ptPTCommon from '../renderer/i18n/locales/pt-PT/common.json';
 import ptBRCommon from '../renderer/i18n/locales/pt-BR/common.json';
 import { app } from 'electron';
-import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayText } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME as BRAND_NAME, appDisplayText } from '@umeda/maker-shared/branding';
 
 import {
   DEFAULT_LOCALE,

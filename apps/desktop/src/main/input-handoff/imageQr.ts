@@ -7,7 +7,7 @@ import type {
   InputHandoffSnapshot,
   InputHandoffSource,
   InputHandoffSubmission,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { classifyOrigin } from './originPolicy.js';
 import type { HandoffEndReason, HandoffResult } from './session.js';
 

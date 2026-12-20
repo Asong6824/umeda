@@ -2,7 +2,7 @@ import {
   isCindyAutoModelId,
   MODEL_ACCESS_CATALOG_V5_SCHEMA_VERSION,
   parseListModelsResponse,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type {
   ModelAccessAccountTier,
   ModelAccessGatewayModel,

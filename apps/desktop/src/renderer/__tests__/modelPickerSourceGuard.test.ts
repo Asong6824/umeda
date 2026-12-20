@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '..');
 
 const LOCAL_ONLY_ENTRIES: Record<string, string[]> = {
-  'cindy-brain/OneshotModelPinPicker.tsx': ['one-shot-local-request'],
-  'cindy-brain/PluginTaskPrefs.tsx': ['plugin-task-local-route', 'one-shot-local-request'],
+  'umeda-brain/OneshotModelPinPicker.tsx': ['one-shot-local-request'],
+  'umeda-brain/PluginTaskPrefs.tsx': ['plugin-task-local-route', 'one-shot-local-request'],
   'components/settings/SubagentModelSection.tsx': ['subagent-in-parent-task'],
   'components/settings/VisionBridgeSection.tsx': ['vision-bridge-local-proxy'],
 };

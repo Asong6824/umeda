@@ -3,8 +3,8 @@
  * flat query 过滤。纯逻辑,node env。
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { MobileModelOption } from '@cindy/maker-shared/agent-capabilities';
-import type { ProviderView } from '@cindy/model-providers/registry';
+import type { MobileModelOption } from '@umeda/maker-shared/agent-capabilities';
+import type { ProviderView } from '@umeda/model-providers/registry';
 
 import { i18n } from '@/i18n';
 import type { ProviderModelRow } from '@/session/providerModelSections';

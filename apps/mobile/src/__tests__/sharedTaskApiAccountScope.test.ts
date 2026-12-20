@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetchRaw, registerAccountUnavailableHandler, type ApiFetchOptions } from '@/api/client';
 import { setMobileAuthOwner } from '@/auth/authOwnerGeneration';
-import { SharedTaskScopeChangedError } from '@cindy/device-link';
+import { SharedTaskScopeChangedError } from '@umeda/device-link';
 import { useSharedTaskApi } from '@/device-link/useSharedTaskApi';
 import {
   __testing as relayRoutingTesting,

@@ -1,5 +1,5 @@
-import type { SessionSendOptions, SessionSendResult, UserMessage } from '@cindy/maker-core';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION, appendAutoReviewUserIntent, AUTO_REVIEW_USER_INTENT } from '@cindy/maker-core';
+import type { SessionSendOptions, SessionSendResult, UserMessage } from '@umeda/maker-core';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION, appendAutoReviewUserIntent, AUTO_REVIEW_USER_INTENT } from '@umeda/maker-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';

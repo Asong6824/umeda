@@ -1,4 +1,4 @@
-import { DL_HISTORY_QUERY_CHANNEL } from '@cindy/device-link';
+import { DL_HISTORY_QUERY_CHANNEL } from '@umeda/device-link';
 import { currentDbRpcAdmissionClass, type DbRpcAdmissionClass } from '../localDb/client/rpcAdmission.js';
 
 /**

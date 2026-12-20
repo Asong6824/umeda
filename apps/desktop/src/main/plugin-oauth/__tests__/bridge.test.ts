@@ -4,13 +4,13 @@ import {
   parsePluginOauthRequest,
   type PluginOauthOffer,
   type PluginOauthRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { OauthBox } from '../box.js';
 import { OauthTransactions } from '../transactions.js';
 import { getRemoteOauthContext, type RemoteOauthContext } from '../context.js';
 import { assistPluginOauth, listenForOauthCallback, parseOauthOffer } from '../controller.js';
-import { GhostOauthAccountManager } from '../../cindy-brain/ghostOauthAccounts.js';
-import { cancelActiveGhostOauthFlow } from '../../cindy-brain/ghostOauthFlow.js';
+import { GhostOauthAccountManager } from '../../umeda-brain/ghostOauthAccounts.js';
+import { cancelActiveGhostOauthFlow } from '../../umeda-brain/ghostOauthFlow.js';
 import { ephemeralCallbackPorts } from './ephemeralCallbackPorts.js';
 
 const action = {

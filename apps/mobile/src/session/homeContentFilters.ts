@@ -1,4 +1,4 @@
-import { groupAutomationListItems } from '@cindy/maker-shared/session-list';
+import { groupAutomationListItems } from '@umeda/maker-shared/session-list';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 import {
   activeContentFilterCount,

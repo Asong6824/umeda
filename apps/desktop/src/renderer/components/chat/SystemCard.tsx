@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { summarizeContextTextEstimate } from '@cindy/maker-shared/session-controls';
+import { summarizeContextTextEstimate } from '@umeda/maker-shared/session-controls';
 import { useNavigate } from 'react-router-dom';
 
 import {

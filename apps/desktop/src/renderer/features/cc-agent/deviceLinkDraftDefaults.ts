@@ -19,7 +19,7 @@ import {
   effectiveSourceIdForModel,
   getModel,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type { AgentCapabilities, AgentKind } from '@/hooks/useAgentCapabilities';
 import type { Effort, PermissionMode } from '@/lib/userPreferences.types';
 

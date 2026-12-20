@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { isVaultId, VAULT_FILE_MAX_BYTES } from '@cindy/device-link';
+import { isVaultId, VAULT_FILE_MAX_BYTES } from '@umeda/device-link';
 import { parseAllowedOrigin, ZLIBRARY_DEFAULT_ORIGIN, ZLIBRARY_MIRRORS } from './domains';
 import { createZlibraryClient, probeOrigin, ZlibraryError, type ZlibraryBook, type ZlibraryCredentials, type ZlibraryFetch, type ZlibraryProbe } from './client';
 import { createZlibrarySessionStore, ZlibrarySessionError } from './session';

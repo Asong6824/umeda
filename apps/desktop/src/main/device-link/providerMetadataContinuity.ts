@@ -1,7 +1,7 @@
 /** Read-only, owner-scoped directory continuity. Never used for execution grants or mutations. */
 import { createHash } from 'node:crypto';
 import { MetadataContinuityReader, PROVIDER_GROUP_REMOTE_CHANNEL, readProviderMetadataContinuity, isProviderAccessDeniedError,
-  type Envelope, type InvokeResultPayload, type MetadataContinuityScope } from '@cindy/device-link';
+  type Envelope, type InvokeResultPayload, type MetadataContinuityScope } from '@umeda/device-link';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
 import { MODEL_CATALOG_READ_CHANNELS } from '../../shared/controlledModelCatalog.js';

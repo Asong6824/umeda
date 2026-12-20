@@ -22,7 +22,7 @@ import {
   type AgentKind,
   type CatalogModel,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import {
   hasAvailableServerMarkedGroupAuto,
   resolveNewMakerDefaultTuple,

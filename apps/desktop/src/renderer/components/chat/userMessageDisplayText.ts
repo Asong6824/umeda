@@ -1,4 +1,4 @@
-import { forwardedRequestDisplayText } from '@cindy/maker-shared/message-source';
+import { forwardedRequestDisplayText } from '@umeda/maker-shared/message-source';
 import { captureImContext, type ImMessageSource } from '../../../shared/imMessageSource';
 /**
  * userMessageDisplayText

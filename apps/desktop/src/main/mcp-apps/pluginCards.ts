@@ -1,4 +1,4 @@
-import { getPluginToolUi } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
 import { randomUUID } from 'node:crypto';
 import { CallToolResultSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { pluginAppTool } from './pluginServer.js';
@@ -58,7 +58,7 @@ export async function publishPluginAppResult(
     'cindy/plugin': { name: config.plugin.title, trust: config.plugin.trust },
   };
   if (attachmentHashes.length || handoffFiles.length) {
-    const { getBlobInfo, ghostCanRead } = await import('../cindy-media/ledger.js');
+    const { getBlobInfo, ghostCanRead } = await import('../umeda-media/ledger.js');
     const attachments = [];
     for (const hash of attachmentHashes) {
       if (!/^[a-f0-9]{64}$/.test(hash) || !await ghostCanRead(hash, config.plugin.instance)) continue;

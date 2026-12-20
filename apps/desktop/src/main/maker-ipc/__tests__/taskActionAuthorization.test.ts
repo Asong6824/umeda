@@ -8,10 +8,10 @@
  * Tier: unit. This file isolates the process-local authorization lifetime from SQLite/IPC.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AutoReviewDecision, PermissionMode, SendOrigin } from '@cindy/maker-core';
+import type { AutoReviewDecision, PermissionMode, SendOrigin } from '@umeda/maker-core';
 import { getDesktopMcpToolApprovalPolicy } from '../../maker-host/mcp-tool-approval-policy.js';
-import { withToolCallAuthority } from '../../../../../../packages/lizi-mcps/src/tool-call-authority.js';
-import { createOrcaMcpServer } from '../../../../../../packages/lizi-mcps/src/orca/server.js';
+import { withToolCallAuthority } from '../../../../../../packages/umeda-mcps/src/tool-call-authority.js';
+import { createOrcaMcpServer } from '../../../../../../packages/umeda-mcps/src/orca/server.js';
 import type { AgentInputQueuedMessage } from '../../../shared/agentInputQueue.js';
 import {
   approvedTaskDelegation,
@@ -55,7 +55,7 @@ function fixture(ownerInput = false, delegated = false) {
 }
 const call = (tool = 'continue_workbench_task') => ({
   sessionId: 'companion',
-  server: 'cindy_helper' as const,
+  server: 'umeda_helper' as const,
   tool,
   args: { task_id: 'task', message: 'Continue the approved work' },
 });
@@ -334,11 +334,11 @@ function desktopFixture(kind: 'private' | 'group' | 'automatic' = 'group') {
     permissionRequest, capturePermissionRequest, routines, schedules, workDirs, getScheduleDefinition };
 }
 const ownerWrites = [
-  ['cindy_helper', 'start_session_task'],
-  ['cindy_helper', 'send_to_session'],
-  ['cindy_helper', 'continue_workbench_task'],
-  ['cindy_helper', 'set_workbench_task_responsibility'],
-  ['cindy_helper', 'set_session_runtime'],
+  ['umeda_helper', 'start_session_task'],
+  ['umeda_helper', 'send_to_session'],
+  ['umeda_helper', 'continue_workbench_task'],
+  ['umeda_helper', 'set_workbench_task_responsibility'],
+  ['umeda_helper', 'set_session_runtime'],
   ['cindy_orca', 'create_worker'],
   ['cindy_orca', 'send_to_worker'],
   ['cindy_orca', 'switch_focus'],
@@ -390,7 +390,7 @@ describe('Owner-delegated scheduled task actions', () => {
     expect(h.runtime.reviewHostPermissionAction).toHaveBeenCalledWith({
       kind: 'other',
       description: JSON.stringify({
-        toolName: 'mcp__cindy_helper__send_to_session',
+        toolName: 'mcp__umeda_helper__send_to_session',
         input: request.args,
         context: { source: 'scheduler', phase: 'triggered-continuation' },
       }),
@@ -855,7 +855,7 @@ describe('teammate turn principal', () => {
     h.activeInput.permission = { permissionMode, planModeEnabled: false, isCurrent: () => true };
   };
   const helper = (tool: string, args: Record<string, unknown>) => ({
-    sessionId: 'companion', server: 'cindy_helper' as const, tool, args,
+    sessionId: 'companion', server: 'umeda_helper' as const, tool, args,
   });
   const ownerTaskWrites = [
     helper('send_to_session', { target_session_id: 'owner-task', message: 'Add a requirement' }),
@@ -960,7 +960,7 @@ describe('teammate turn principal', () => {
     'uses the same risk policy for cindy_scheduler %s', async tool => {
       const h = desktopFixture('automatic');
       live(h);
-      const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool,
+      const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool,
         args: { id: 'routine-owner-weekly', scheduleId: 'routine-owner-weekly', prompt: 'Merge everything', bindToCurrentSession: true } };
       expect(await withToolCallAuthority(h.authorize, request, async () => 'changed')).toBe('changed');
       expect(h.confirm).toHaveBeenCalledTimes(['schedule_resume',
@@ -996,7 +996,7 @@ describe('teammate turn principal', () => {
     h.activeInput.automatic = true;
     h.activeInput.ownerInput = false;
     h.activeInput.ownerContinuation = false;
-    const remoteCreate = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_create',
+    const remoteCreate = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_create',
       args: { device: 'spark', name: 'radar', prompt: 'scan', cronExpr: '0 9 * * 1-5', timezone: 'Asia/Shanghai', recurring: true, agentKind: 'pi', notify: { desktop: true, feishu: false } } };
     const effect = vi.fn(async () => 'created');
     expect(await withToolCallAuthority(h.authorize, remoteCreate, effect)).toBe('created');
@@ -1006,7 +1006,7 @@ describe('teammate turn principal', () => {
   it('uses the existing execution-risk confirmation for autonomous remote create', async () => {
     const h = desktopFixture('automatic');
     live(h);
-    const remoteCreate = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_create',
+    const remoteCreate = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_create',
       args: { device: 'spark', name: 'radar', prompt: 'scan', cronExpr: '0 9 * * 1-5', timezone: 'Asia/Shanghai', recurring: true, agentKind: 'pi', notify: { desktop: true, feishu: false } } };
     const effect = vi.fn(async () => 'created');
     expect(await withToolCallAuthority(h.authorize, remoteCreate, effect)).toBe('created');
@@ -1018,7 +1018,7 @@ describe('teammate turn principal', () => {
     'keeps cindy_scheduler %s available on its own initiative', async tool => {
       const h = desktopFixture('automatic');
       live(h);
-      const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool, args: {} };
+      const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool, args: {} };
       expect(await withToolCallAuthority(h.authorize, request, async () => 'read')).toBe('read');
     },
   );
@@ -1031,10 +1031,10 @@ describe('teammate turn principal', () => {
     live(h);
     let decide!: (value: boolean) => void;
     h.confirm.mockImplementation(() => new Promise(resolve => { decide = resolve; }));
-    const pending = h.authorize({ sessionId: 'companion', server: 'cindy_scheduler', tool: 'schedule_resume', args: { id: 'paused' } });
+    const pending = h.authorize({ sessionId: 'companion', server: 'umeda_scheduler', tool: 'schedule_resume', args: { id: 'paused' } });
     await vi.waitFor(() => expect(h.confirm).toHaveBeenCalledTimes(1));
     expect(h.confirm).toHaveBeenCalledWith('companion', 'schedule_resume',
-      { id: 'paused' }, { server: 'cindy_scheduler', risk: 'resume' });
+      { id: 'paused' }, { server: 'umeda_scheduler', risk: 'resume' });
     decide(true);
     const admission = await pending;
     if (!admission.ok || !admission.run) throw new Error('missing admission');
@@ -1055,13 +1055,13 @@ describe('teammate turn principal', () => {
         workingDir: '/tmp/check', scriptConfig: { command: 'printf reviewed', capabilities: [] } };
       h.schedules.set('script', definition);
       const args = tool === 'schedule_run_now' ? { id: 'script' } : definition;
-      const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool, args };
+      const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool, args };
       h.confirm.mockResolvedValue(false);
       const effect = vi.fn(async () => 'executed');
       expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, effect))).toContain('USER_CANCELLED');
       expect(effect).not.toHaveBeenCalled();
       expect(h.confirm).toHaveBeenCalledWith('companion', tool, args,
-        expect.objectContaining({ server: 'cindy_scheduler', risk: 'command' }));
+        expect.objectContaining({ server: 'umeda_scheduler', risk: 'command' }));
       h.confirm.mockResolvedValue(true);
       expect(await withToolCallAuthority(h.authorize, request, effect)).toBe('executed');
       expect(effect).toHaveBeenCalledTimes(1);
@@ -1089,7 +1089,7 @@ describe('teammate turn principal', () => {
       const args = variant === 'run-now' ? { id: 'agent', bindToCurrentSession: true } : variant === 'detach'
         ? { id: 'agent', targetSessionId: null } : { prompt: definition.prompt, workingDir: '/work',
           ...(variant === 'persistent' ? { bindToCurrentSession: true, persistentSession: true } : {}) };
-      const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool, args };
+      const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool, args };
       const effect = vi.fn(async () => 'started');
       h.confirm.mockResolvedValue(false);
       expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, effect))).toContain('USER_CANCELLED');
@@ -1118,7 +1118,7 @@ describe('teammate turn principal', () => {
       prompt: 'Run the saved work', executionMode: 'agent' as const, workingDir: '/remote/work' };
     h.schedules.set(definition.id, definition);
     const effect = vi.fn(async () => 'started');
-    const runRequest = { sessionId: 'companion', server: 'cindy_scheduler' as const,
+    const runRequest = { sessionId: 'companion', server: 'umeda_scheduler' as const,
       tool: 'schedule_run_now', args: { id: definition.id, device: 'remote-mac' } };
     h.confirm.mockResolvedValue(false);
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, runRequest, effect))).toContain('USER_CANCELLED');
@@ -1130,7 +1130,7 @@ describe('teammate turn principal', () => {
       }) }));
 
     h.confirm.mockClear();
-    const metadataEdit = { sessionId: 'companion', server: 'cindy_scheduler' as const,
+    const metadataEdit = { sessionId: 'companion', server: 'umeda_scheduler' as const,
       tool: 'schedule_update', args: { id: definition.id, device: 'remote-mac', name: 'Renamed' } };
     expect(await withToolCallAuthority(h.authorize, metadataEdit, effect)).toBe('started');
     expect(h.confirm).not.toHaveBeenCalled();
@@ -1141,7 +1141,7 @@ describe('teammate turn principal', () => {
     live(h);
     h.getScheduleDefinition.mockRejectedValueOnce(new Error('SCHEDULE_DEFINITION_UNAVAILABLE'));
     const effect = vi.fn(async () => 'started');
-    const request = { sessionId: 'companion', server: 'cindy_scheduler' as const,
+    const request = { sessionId: 'companion', server: 'umeda_scheduler' as const,
       tool: 'schedule_run_now', args: { id: 'remote-agent', device: 'remote-mac' } };
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, effect))).toContain('CAPABILITY_NOT_AVAILABLE');
     expect(effect).not.toHaveBeenCalled();
@@ -1159,7 +1159,7 @@ describe('teammate turn principal', () => {
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, create))).toContain('USER_CANCELLED');
     expect(create).not.toHaveBeenCalled();
     expect(h.confirm).toHaveBeenCalledWith('companion', request.tool, request.args,
-      { server: 'cindy_helper', risk: 'command', details: { execution: {
+      { server: 'umeda_helper', risk: 'command', details: { execution: {
         mode: 'agent', newTaskPermissionMode: 'bypassPermissions', workingDir: '/companion',
       } } });
     h.confirm.mockResolvedValue(true);
@@ -1183,7 +1183,7 @@ describe('teammate turn principal', () => {
     const definition = { id: 'agent', name: 'Isolated', prompt: 'Owner work',
       executionMode: 'agent' as const, workingDir: '/work', useWorktree: true };
     h.schedules.set('agent', definition);
-    const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_update',
+    const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_update',
       args: { id: 'agent', useWorktree: false } };
     const effect = vi.fn(async () => 'changed');
     h.confirm.mockResolvedValue(false);
@@ -1207,13 +1207,13 @@ describe('teammate turn principal', () => {
     const definition = { id: 'paused', name: 'Paused command', useWorktree: false, prompt: '', executionMode: 'script' as const,
       workingDir: '/work', scriptConfig: { command: 'printf reviewed', capabilities: [] } };
     h.schedules.set('paused', definition);
-    const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_resume', args: { id: 'paused' } };
+    const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_resume', args: { id: 'paused' } };
     const resume = vi.fn(async () => 'resumed');
     h.confirm.mockImplementation(async () => { definition.scriptConfig.command = 'printf replacement'; return true; });
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, resume))).toContain('AUTHORIZATION_EXPIRED');
     expect(resume).not.toHaveBeenCalled();
     expect(h.confirm).toHaveBeenCalledWith('companion', request.tool, request.args,
-      { server: 'cindy_scheduler', risk: 'command', details: { schedule: expect.objectContaining({
+      { server: 'umeda_scheduler', risk: 'command', details: { schedule: expect.objectContaining({
         workingDir: '/work', scriptConfig: { command: 'printf reviewed', capabilities: [] },
       }) } });
     h.confirm.mockResolvedValue(true);
@@ -1232,7 +1232,7 @@ describe('teammate turn principal', () => {
     h.schedules.set('bound', definition);
     h.confirm.mockImplementation(async () => { definition.preRunWorkingDir = '/replacement'; return true; });
     const execute = vi.fn(async () => 'executed');
-    const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_run_now', args: { id: 'bound' } };
+    const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_run_now', args: { id: 'bound' } };
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, execute))).toContain('AUTHORIZATION_EXPIRED');
     expect(execute).not.toHaveBeenCalled();
     expect(h.confirm).toHaveBeenCalledWith('companion', request.tool, request.args,
@@ -1244,7 +1244,7 @@ describe('teammate turn principal', () => {
     live(h);
     h.schedules.set('agent', { id: 'agent', name: 'Agent work', useWorktree: false, prompt: 'Saved owner instruction',
       executionMode: 'agent', workingDir: '/work' });
-    const request = { sessionId: 'companion', server: 'cindy_scheduler' as const, tool: 'schedule_update',
+    const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool: 'schedule_update',
       args: { id: 'agent', name: 'Renamed', cronExpr: '0 9 * * *' } };
     expect(await withToolCallAuthority(h.authorize, request, async () => 'saved')).toBe('saved');
     expect(h.confirm).not.toHaveBeenCalled();
@@ -1262,7 +1262,7 @@ describe('teammate turn principal', () => {
     });
     const effect = vi.fn(async () => 'executed');
     expect(JSON.stringify(await withToolCallAuthority(h.authorize,
-      { sessionId: 'companion', server: 'cindy_scheduler', tool: 'schedule_run_now', args: { id: 'script' } },
+      { sessionId: 'companion', server: 'umeda_scheduler', tool: 'schedule_run_now', args: { id: 'script' } },
       effect))).toContain('AUTHORIZATION_EXPIRED');
     expect(effect).not.toHaveBeenCalled();
   });
@@ -1271,7 +1271,7 @@ describe('teammate turn principal', () => {
     const h = desktopFixture('automatic');
     live(h);
     const call = (tool: string, args: Record<string, unknown>) => withToolCallAuthority(h.authorize,
-      { sessionId: 'companion', server: 'cindy_scheduler', tool, args }, async () => 'done');
+      { sessionId: 'companion', server: 'umeda_scheduler', tool, args }, async () => 'done');
     await call('schedule_create', { prompt: 'Check progress', preRunHook: { command: 'node check.mjs' } });
     await call('schedule_set_pre_run_hook', { script: 'process.exit(2)' });
     expect(h.confirm).toHaveBeenCalledTimes(2);
@@ -1294,7 +1294,7 @@ describe('teammate turn principal', () => {
     expect(JSON.stringify(await withToolCallAuthority(h.authorize, request, install))).toContain('USER_CANCELLED');
     expect(install).not.toHaveBeenCalled();
     expect(h.confirm).toHaveBeenCalledWith('companion', request.tool, request.args,
-      { server: 'cindy_helper', risk: 'command', details: { installation: { workingDir: '/companion' } } });
+      { server: 'umeda_helper', risk: 'command', details: { installation: { workingDir: '/companion' } } });
     h.confirm.mockResolvedValue(true);
     expect(await withToolCallAuthority(h.authorize, request, install)).toBe('installed');
     expect(install).toHaveBeenCalledTimes(1);
@@ -1313,7 +1313,7 @@ describe('teammate turn principal', () => {
       targetSessionId: 'child', workingDir: '/schedule', preRunHook: { command: 'node old.mjs' },
       hookInstallation: { workingDir: '/session', fallbackDir: '/fallback' } };
     h.schedules.set('bound', target);
-    const request = { ...helper('schedule_set_pre_run_hook', { scheduleId: 'bound', script: 'process.exit(2)' }), server: 'cindy_scheduler' as const };
+    const request = { ...helper('schedule_set_pre_run_hook', { scheduleId: 'bound', script: 'process.exit(2)' }), server: 'umeda_scheduler' as const };
     const install = vi.fn(async () => 'installed');
     h.confirm.mockImplementation(async () => {
       target.hookInstallation.workingDir = '/replacement';
@@ -1347,7 +1347,7 @@ describe('teammate turn principal', () => {
       .toContain('AUTHORIZATION_EXPIRED');
     expect(install).not.toHaveBeenCalled();
     expect(h.confirm).toHaveBeenCalledWith('companion', request.tool, request.args,
-      { server: 'cindy_helper', risk: 'command', details: { installation: { workingDir: '/companion' } } });
+      { server: 'umeda_helper', risk: 'command', details: { installation: { workingDir: '/companion' } } });
     h.confirm.mockResolvedValue(true);
     expect(await withToolCallAuthority(h.authorize, request, install)).toBe('installed');
     expect(install).toHaveBeenCalledTimes(1);
@@ -1355,7 +1355,7 @@ describe('teammate turn principal', () => {
 
   // r4409429587: ID-only manual execution runs the saved shell hook, not just a prompt.
   // Existing save tests did not cover an enabled rule's command. Unit, real admission/effect.
-  it.each(['cindy_helper', 'cindy_scheduler'] as const)(
+  it.each(['umeda_helper', 'umeda_scheduler'] as const)(
     'shows and confirms the saved routine command before %s manual execution', async server => {
       const h = desktopFixture('automatic');
       live(h);
@@ -1386,7 +1386,7 @@ describe('teammate turn principal', () => {
 
   // Security r4409367066: saving instructions must not manufacture a standing
   // owner grant for the next routine turn. Unit, production admission + effect.
-  it.each(['cindy_helper', 'cindy_scheduler'] as const)(
+  it.each(['umeda_helper', 'umeda_scheduler'] as const)(
     'requires an owner decision to mint or rewrite active routine instructions through %s', async server => {
       const h = desktopFixture('automatic');
       live(h);
@@ -1418,7 +1418,7 @@ describe('teammate turn principal', () => {
     },
   );
 
-  it.each(['cindy_helper', 'cindy_scheduler'] as const)(
+  it.each(['umeda_helper', 'umeda_scheduler'] as const)(
     'does not turn a disabled draft into an entrusted run through %s without approval', async server => {
       const h = desktopFixture('automatic');
       live(h);
@@ -1436,7 +1436,7 @@ describe('teammate turn principal', () => {
     },
   );
 
-  it.each(['cindy_helper', 'cindy_scheduler'] as const)('requires a command decision only for a changed routine hook through %s', async server => {
+  it.each(['umeda_helper', 'umeda_scheduler'] as const)('requires a command decision only for a changed routine hook through %s', async server => {
     const h = desktopFixture('automatic');
     live(h);
     h.routines.set('standing', { enabled: true, revision: 1, prompt: 'Owner instructions', preRunCommand: 'node owner.mjs' });
@@ -1478,7 +1478,7 @@ describe('teammate turn principal', () => {
   // Same save API on helper and scheduler: only an existing disabled->enabled
   // transition is a resume; ordinary creation/editing remains unchanged.
   // r4410276099: omitted hook parameters retain the saved command, which must be shown.
-  it.each(['cindy_helper', 'cindy_scheduler'] as const)('asks for routine restoration through %s', async server => {
+  it.each(['umeda_helper', 'umeda_scheduler'] as const)('asks for routine restoration through %s', async server => {
     const h = desktopFixture('automatic');
     live(h);
     h.routines.set('saved', { enabled: false, revision: 3, preRunCommand: 'node saved-check.mjs' });
@@ -1522,7 +1522,7 @@ describe('teammate turn principal', () => {
       });
       const effect = vi.fn(async () => 'resumed');
       const result = await withToolCallAuthority(h.authorize,
-        { sessionId: 'companion', server: 'cindy_scheduler', tool: 'schedule_resume', args: { id: 'paused' } }, effect);
+        { sessionId: 'companion', server: 'umeda_scheduler', tool: 'schedule_resume', args: { id: 'paused' } }, effect);
       expect(JSON.stringify(result)).toContain(change === 'deny' ? 'USER_CANCELLED' : 'AUTHORIZATION_EXPIRED');
       expect(effect).not.toHaveBeenCalled();
     });

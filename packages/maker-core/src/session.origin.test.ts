@@ -293,7 +293,7 @@ describe('Session interaction fallback', () => {
     await expect(resolveInteraction({
       kind: 'permission',
       requestId: 'perm-1',
-      toolName: 'mcp__cindy_memory__call_tool',
+      toolName: 'mcp__umeda_memory__call_tool',
       input: {},
     })).resolves.toEqual({
       kind: 'permission',

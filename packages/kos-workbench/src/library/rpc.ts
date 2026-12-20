@@ -1,4 +1,4 @@
-import { isVaultId, isVaultPath, type VaultPurgeRequest, type VaultSummary } from '@cindy/device-link';
+import { isVaultId, isVaultPath, type VaultPurgeRequest, type VaultSummary } from '@umeda/device-link';
 import type { LibraryService } from './service';
 import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';

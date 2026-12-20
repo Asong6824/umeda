@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { resolveRemoteText } from '@cindy/device-link';
+import { resolveRemoteText } from '@umeda/device-link';
 import {
   BOT_GROUP_MAX_MEMBERS,
   BOT_GROUP_NAME_MAX_CHARS,
   BOT_GROUP_REMOTE_COLLECTION_ID,
-} from '@cindy/maker-shared/botGroupChat';
+} from '@umeda/maker-shared/botGroupChat';
 import { useAuth } from '@/auth/AuthContext';
 import { Text, TextInput } from '@/components/AppText';
 import { mobileInteractionStyles } from '@/components/mobileInteractionStyles';

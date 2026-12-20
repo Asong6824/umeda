@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryError } from '@cindy/maker-core';
+import { MemoryError } from '@umeda/maker-core';
 
 const h = vi.hoisted(() => ({
   root: '',

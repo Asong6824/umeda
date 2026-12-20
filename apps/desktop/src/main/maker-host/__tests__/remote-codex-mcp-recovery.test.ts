@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import type { RemoteHost } from '@umeda/maker-remote-ssh';
 
 vi.mock('../../remote-ssh/codex-remote-mcp.js', () => ({
   ensureRemoteCodexMcpBridge: vi.fn(async () => ({ ok: true, daemonRebootstrapped: true })),

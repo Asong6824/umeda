@@ -1,7 +1,7 @@
 import { isReplacedCindyGatewayKey } from '../model-access/gatewayKeyRejection.js';
-import { refreshInstalledPluginApps } from '../cindy-brain/index.js';
+import { refreshInstalledPluginApps } from '../umeda-brain/index.js';
 import { configureSessionModelInterfaceStorage, sessionModelInterface } from './session-model-interface.js';
-import { readGeneratedImageEpoch } from '../cindy-media/generatedImageStorage';
+import { readGeneratedImageEpoch } from '../umeda-media/generatedImageStorage';
 import { resolveHelperSurface } from '../mcp-integrations/helperSurface.js';
 import { readAgentCapabilityCatalog, RUNTIME_MCP_NAMES_KEY, type AgentCapabilityQuery } from './agentCapabilityCatalog.js';
 import { listCindyManagedSkills, prepareCindyCodexSkills } from './managed-skills.js';
@@ -24,8 +24,8 @@ import { clearCodexAccountUsageSnapshot } from '../usageBroadcaster.js';
  * 这样可以确保 localDb.ensureReady(userId) 已经完成才能用 SessionStorage。
  */
 
-import { createMediaDownloadContext } from '../cindy-media/mediaDownloadApproval.js';
-import { setPluginModelPickerAgentProvider, setPluginRouteAgentStatusProvider } from '../cindy-brain/ghostModelPicker.js';
+import { createMediaDownloadContext } from '../umeda-media/mediaDownloadApproval.js';
+import { setPluginModelPickerAgentProvider, setPluginRouteAgentStatusProvider } from '../umeda-brain/ghostModelPicker.js';
 import { isCodexAccountProvider, setCodexAccountRetirement } from './codex-account-auth.js';
 import { withSubscriptionAccounts } from '../subscription-accounts/agent.js';
 import { ownerCodexThreadLocations, readCodexThreadStorageReadOnly } from './codex-thread-storage.js';
@@ -58,8 +58,8 @@ import {
   type InteractionRequest,
   type AutoReviewDelegate,
   type McpProvider,
-} from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
+} from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
 import {
   getActiveCatalog,
   getActiveCatalogRevision,
@@ -73,8 +73,8 @@ import {
   createCodexModelBackfillCoordinator,
   type CodexModelBackfillCoordinator,
 } from './codex-model-backfill.js';
-import { createOrcaWorkerBridgeMcpProvider, type OrcaBridgeMcpDeps } from '@cindy/orca-workflow';
-import { LspServerPool } from '@cindy/mcps';
+import { createOrcaWorkerBridgeMcpProvider, type OrcaBridgeMcpDeps } from '@umeda/orca-workflow';
+import { LspServerPool } from '@umeda/mcps';
 import { effectiveXdGatewayBaseUrl } from '../model-access/effectiveEndpoint.js';
 import { listCustomMcpRuntimeGenerations } from './custom-mcp-store.js';
 
@@ -140,7 +140,7 @@ import { handleListDevices, defaultDeps as deviceDirectoryDeps } from '../device
 const parseProviderShareAgentDeviceId = (..._a: unknown[]): any => null;
 const isProviderShareCredentialConsentSkipped = (..._a: unknown[]): boolean => false;
 import { t } from '../i18n.js';
-import { MACHINE_STATUS_CHANNEL } from '@cindy/device-link';
+import { MACHINE_STATUS_CHANNEL } from '@umeda/device-link';
 import { invokeDeviceValue } from '../maker-ipc/orcaRemoteWorkers.js';
 import { createHistoryRemoteDeps } from '../mcp-integrations/historyDevices.js';
 import { WorktreePool } from '../worktree/index.js';
@@ -169,7 +169,7 @@ import {
   setVisionBridgeController,
 } from '../vision-bridge/vision-bridge-controller.js';
 import { createToolResultImageDescriptor } from '../vision-bridge/tool-result-image-descriptor.js';
-import * as blobStore from '../cindy-media/blobStore.js';
+import * as blobStore from '../umeda-media/blobStore.js';
 import { buildPiVisionBridgeEnv } from '../vision-bridge/pi-vision-bridge-env.js';
 import { captureCodexLocalAuthPolicy, requiresCodexSingleAgentThread, resolveVisionBackendRoute, setVisionGatewayKeyReader } from './provider-route.js';
 import { resolveSessionCcDebugFile, trackSessionCcDebugFile } from '../logger.js';
@@ -938,7 +938,7 @@ export function getPluginRegistry() {
  * 获取 Maker 单例。第一次调用时构造（要求 localDb 已 ensureReady, 且 splash
  * 阶段已完成 claude/codex binary provisioning —— 否则 binaryPath 拿不到, 直接抛错）。
  *
- * MCP 由 @cindy/mcps 包提供 server/tool 定义，desktop main 在这里注入 token、
+ * MCP 由 @umeda/mcps 包提供 server/tool 定义，desktop main 在这里注入 token、
  * OAuth、缓存、bot 发送等宿主能力，再交给 maker-core 的 ClaudeCodeAgent。
  */
 
@@ -1060,7 +1060,7 @@ export function getMaker(): Maker {
     const pluginRegistry = createPluginRegistry();
 
     const makerMemoryProviderDeps = {
-      runtimeCapabilities: async (context: import('@cindy/mcps').LiziMcpSessionContext, query: AgentCapabilityQuery) => {
+      runtimeCapabilities: async (context: import('@umeda/mcps').LiziMcpSessionContext, query: AgentCapabilityQuery) => {
         const session = context.sessionId ? _maker?.getSession(context.sessionId) : undefined;
         if (!session || (context.sessionInstanceId && session.instanceId !== context.sessionInstanceId))
           return { ok: false, errorCode: 'CALLER_UNAVAILABLE' };
@@ -1142,8 +1142,8 @@ export function getMaker(): Maker {
           && session.getStatus() === 'active' && !isAppSessionBoundaryPending());
       },
       askUserQuestionAsync: (
-        context: import('@cindy/mcps').LiziMcpSessionContext,
-        questions: Parameters<import('@cindy/maker-core').Session['askUserQuestionAsync']>[0],
+        context: import('@umeda/mcps').LiziMcpSessionContext,
+        questions: Parameters<import('@umeda/maker-core').Session['askUserQuestionAsync']>[0],
       ) => {
         const session = context.sessionId ? _maker?.getSession(context.sessionId) : undefined;
         if (!session || session.instanceId !== context.sessionInstanceId || isAppSessionBoundaryPending()) {

@@ -2,7 +2,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { mountPage, subscription, forbid } from '../../ui-page/harness';
 import { BotRoutines } from '../../../src/renderer/features/bots/BotRoutines';
 import { BotAutonomySettings } from '../../../src/renderer/features/bots/BotAutonomySettings';
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 
 const base = { botId: 'fixture', prompt: 'Fixture only', revision: 1, createdAt: 1, updatedAt: 1 };
 const cron = (expression: string) => [{ id: 'time', kind: 'cron' as const, expression, timezone: 'Asia/Shanghai' }];

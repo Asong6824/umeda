@@ -19,7 +19,7 @@ import {
   PROTOCOL_VERSION,
   type InvokeResultPayload,
   SessionMessageReuse,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { versionMessageBody } from '../sessionMessageReuse';
 
 vi.mock('electron', () => ({
@@ -50,7 +50,7 @@ import { __testing as registry } from '../invoke-registry';
 import { setRemoteBotSessionLookup } from '../remoteBotSessionBoundary';
 import { currentDbRpcAdmissionClass } from '../../localDb/client/rpcAdmission';
 import { getDeviceLinkInvokeContext } from '../invoke-context';
-import { HistoryViewController, type HistoryViewPage, type HistoryMessageSource } from '@cindy/maker-shared/message-window';
+import { HistoryViewController, type HistoryViewPage, type HistoryMessageSource } from '@umeda/maker-shared/message-window';
 import * as subscriptions from '../subscriptions';
 import { setHistoryWorkPageReader } from '../historyViewPush';
 

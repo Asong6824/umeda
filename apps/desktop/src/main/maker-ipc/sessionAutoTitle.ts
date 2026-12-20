@@ -22,8 +22,8 @@
  * 线上出现过。这类占位记进归属表,等用户真正打字时再替换成他写的内容。
  */
 
-import type { AgentKind } from '@cindy/maker-core';
-import { normalizeAutoTitle } from '@cindy/maker-shared/session-title';
+import type { AgentKind } from '@umeda/maker-core';
+import { normalizeAutoTitle } from '@umeda/maker-shared/session-title';
 
 import {
   getOverwritableAutoTitle,

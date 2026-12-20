@@ -50,7 +50,7 @@ vi.mock('../managed-skills.js', () => ({
   listCindyManagedSkills: async () => [],
   cindyManagedSkillRoots: async () => [],
 }));
-vi.mock('@cindy/maker-core', () => ({}));
+vi.mock('@umeda/maker-core', () => ({}));
 
 vi.mock('../../agent-binaries/index.js', () => ({
   getCachedBinaryStatus: () => ({ binaryReady: false, binaryPath: null }),

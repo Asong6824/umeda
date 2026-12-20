@@ -40,7 +40,7 @@ import {
 import {
   __ingestGhostBadgeForTest,
   __resetGhostUnreadForTest,
-} from '@/cindy-brain/ghostUnreadStore';
+} from '@/umeda-brain/ghostUnreadStore';
 import type { GhostPluginListItem } from '../lib/ghostPluginViewModel';
 import type { PluginMarketItem } from '../../../../shared/pluginMarket';
 

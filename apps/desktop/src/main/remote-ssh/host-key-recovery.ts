@@ -1,4 +1,4 @@
-import type { FileHostKeyStore, HostSnapshot } from '@cindy/maker-remote-ssh';
+import type { FileHostKeyStore, HostSnapshot } from '@umeda/maker-remote-ssh';
 
 type Mismatch = NonNullable<HostSnapshot['hostKeyMismatch']>;
 interface RecoveryHost {

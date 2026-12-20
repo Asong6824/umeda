@@ -1,4 +1,4 @@
-import { projectDraftSessionTitle } from '@cindy/maker-shared/session-title';
+import { projectDraftSessionTitle } from '@umeda/maker-shared/session-title';
 
 import type { SessionSource } from './sessionSource';
 

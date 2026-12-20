@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { recoverRenamedSessionModelBeforeSend } from '../renamedSessionModelRecovery';
 
 const route = {

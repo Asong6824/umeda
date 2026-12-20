@@ -24,9 +24,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { RemoteAgentKind } from '@cindy/device-link';
+import type { RemoteAgentKind } from '@umeda/device-link';
 
-import { isSkillDisabled } from '@cindy/maker-core';
+import { isSkillDisabled } from '@umeda/maker-core';
 
 import { isShareCredentialPath } from '../credentials';
 import { listManagedSkillFiles, managedSkillDigest } from '../managedSkillDigest';

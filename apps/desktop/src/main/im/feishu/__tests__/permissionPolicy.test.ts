@@ -10,7 +10,7 @@ describe('feishu group turn permission policy', () => {
     expect(policy.forceConfirmToolCall('Grep', { pattern: 'foo' })).toBe(false);
     expect(policy.forceConfirmToolCall('Glob', { pattern: 'src/**' })).toBe(false);
     expect(policy.forceConfirmToolCall('LS', { path: '.' })).toBe(false);
-    expect(policy.forceConfirmToolCall('mcp__cindy_feishu_bot__list_tools', {})).toBe(false);
+    expect(policy.forceConfirmToolCall('mcp__umeda_feishu_bot__list_tools', {})).toBe(false);
   });
 
   it('写文件 / 跑命令 / 发本地文件必须确认(即使不含删除词)', () => {
@@ -23,7 +23,7 @@ describe('feishu group turn permission policy', () => {
       true,
     );
     expect(
-      policy.forceConfirmToolCall('mcp__cindy_feishu_bot__send_file_to_user', {
+      policy.forceConfirmToolCall('mcp__umeda_feishu_bot__send_file_to_user', {
         absPath: '/tmp/secret',
       }),
     ).toBe(true);

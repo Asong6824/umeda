@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Logger } from '@cindy/maker-core';
-import { SHELL_DESKTOP_INPUT_DENIAL_REASON } from '@cindy/maker-core';
+import type { Logger } from '@umeda/maker-core';
+import { SHELL_DESKTOP_INPUT_DENIAL_REASON } from '@umeda/maker-core';
 
 import {
   createDesktopInputShellGuardHooks,

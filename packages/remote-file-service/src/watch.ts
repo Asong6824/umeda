@@ -38,7 +38,7 @@ import {
   WATCH_ALWAYS_IGNORE,
   XDT_TMP_SUFFIX,
   type Matcher,
-} from '@cindy/file-browser-core';
+} from '@umeda/file-browser-core';
 
 const log = scopedLogger('file-service/watch');
 

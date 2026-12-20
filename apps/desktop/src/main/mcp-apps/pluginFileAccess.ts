@@ -1,8 +1,8 @@
 import fs, { type FileHandle } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { resolveSafe, openBlobFile } from '../cindy-media/blobStore.js';
-import { ghostCanRead } from '../cindy-media/ledger.js';
-import { buildRangedFileResponse } from '../cindy-media/rangeResponse.js';
+import { resolveSafe, openBlobFile } from '../umeda-media/blobStore.js';
+import { ghostCanRead } from '../umeda-media/ledger.js';
+import { buildRangedFileResponse } from '../umeda-media/rangeResponse.js';
 import type { PluginFileAccess } from './pluginFiles.js';
 
 /** Reuse the panel's Library resolver and media ownership ledger, never page paths. */

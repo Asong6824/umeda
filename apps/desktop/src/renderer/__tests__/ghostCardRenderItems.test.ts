@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { buildRenderItems, buildCachedRenderItems, type RenderItem } from '../components/chat/MessageStream';
 import type { ChatMessage } from '@/lib/makerChatStore';
 import { makerChatStore } from '@/lib/makerChatStore';
-import type { GhostCardSnapshot, GhostCardEntry, GhostLiveCard } from '@/cindy-brain/ghostCardStore';
+import type { GhostCardSnapshot, GhostCardEntry, GhostLiveCard } from '@/umeda-brain/ghostCardStore';
 import type { TurnChangeSetSummary } from '../../shared/turnChangeSet';
 
 const GHOST_TOOL = 'mcp__cindy__ghost_call';

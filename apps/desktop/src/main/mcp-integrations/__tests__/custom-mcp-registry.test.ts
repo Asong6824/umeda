@@ -9,7 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { McpProvider } from '@cindy/maker-core';
+import type { McpProvider } from '@umeda/maker-core';
 import type { CustomMcpConfig } from '../../../shared/customMcp.js';
 import { detectMcpDuplicates, resolveMcpDuplicateChoices } from '../../maker-host/mcp-duplicate-detection.js';
 import type { McpDuplicateChoice } from '../../../shared/customMcp.js';
@@ -140,7 +140,7 @@ describe('refreshCustomMcpProviders', () => {
   });
 
   it('skips a custom MCP whose id collides with a builtin server name', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('cindy_helper')];
+    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('umeda_helper')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([
       config('cindy_browser'),
@@ -150,7 +150,7 @@ describe('refreshCustomMcpProviders', () => {
     await refreshCustomMcpProviders();
 
     // 撞名那个整个不装；不撞名的照常注入。
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'cindy_helper', 'safe_one']);
+    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'umeda_helper', 'safe_one']);
     expect(arr[0]?.toClaudeSdkConfig?.({ agentKind: 'claude-code', workingDir: '/tmp' })).toEqual({
       type: 'sdk',
     });
@@ -228,12 +228,12 @@ describe('refreshCustomMcpProviders', () => {
 
 describe('getBuiltinMcpServerNames', () => {
   it('reports builtin names only, so reserved ids track provider changes automatically', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('cindy_ssh')];
+    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('umeda_ssh')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([config('mytools')]);
     await refreshCustomMcpProviders();
 
-    expect(getBuiltinMcpServerNames().sort()).toEqual(['cindy_browser', 'cindy_ssh']);
+    expect(getBuiltinMcpServerNames().sort()).toEqual(['cindy_browser', 'umeda_ssh']);
   });
 
   it('returns nothing when no provider array is registered', () => {

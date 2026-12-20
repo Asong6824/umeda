@@ -20,12 +20,12 @@ import {
   type MigrationFiles,
   type TaskMigrationRequest,
   type TaskMigrationView,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { getDbClient, tryGetDbClient } from '../localDb/client/current';
 import { dialogueWorkspaceDayKey } from '../localDb/dialogueWorkspace';
 import { upsertRecentWorkdir } from '../localDb/ipc/recentWorkdirs';
 import { readDialogueWorkspaceSettings } from '../dialogue-workspace-settings';
-import { collapseWorktreeDirForGrouping, sessionProjectDirectory } from '@cindy/maker-shared/worktree-paths';
+import { collapseWorktreeDirForGrouping, sessionProjectDirectory } from '@umeda/maker-shared/worktree-paths';
 import { emitSessionCreated } from '../localDb/ipc/sessionCreatedBroadcast';
 import { withSessionRouteLocks } from '../localDb/sessionRouteLock';
 import { getActiveTeamByLead } from '../localDb/orcaTeamStore';
@@ -43,7 +43,7 @@ import { createLogger } from '../logger';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
 import { throwIpcError } from '../utils/ipcValidate';
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile';
-import { captureMediaRefCompensationScope } from '../cindy-media/refCompensationJournal';
+import { captureMediaRefCompensationScope } from '../umeda-media/refCompensationJournal';
 import { exportSessionShare } from '../task-archive/sessionShareExport';
 import {
   commitShareImport,

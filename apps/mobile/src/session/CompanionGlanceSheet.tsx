@@ -5,17 +5,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Pressable, ScrollView, StyleSheet, Linking, View } from 'react-native';
 import { Check, ChevronDown, ChevronUp, Monitor, ScanSearch, MessageCircle, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import type { BotDelegationListResult } from '@cindy/maker-shared/botDelegation';
+import type { BotDelegationListResult } from '@umeda/maker-shared/botDelegation';
 import {
   todoDateLabel,
   todoDue,
   todoDueSoon,
   type TeammateTodo,
-} from '@cindy/maker-shared/teammate-todo';
-import { prNumberLabel, prStatusKey, sessionPrUrl } from '@cindy/maker-shared';
-import { isAccessRevokedRemoteError } from '@cindy/maker-shared/device-link-contract';
-import { getSessionListActivityAt } from '@cindy/maker-shared/session-activity';
-import type { RemoteResource } from '@cindy/device-link';
+} from '@umeda/maker-shared/teammate-todo';
+import { prNumberLabel, prStatusKey, sessionPrUrl } from '@umeda/maker-shared';
+import { isAccessRevokedRemoteError } from '@umeda/maker-shared/device-link-contract';
+import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
+import type { RemoteResource } from '@umeda/device-link';
 import { useAuth } from '@/auth/AuthContext';
 import { Text } from '@/components/AppText';
 import { FileTypeIcon } from '@/components/FileTypeIcon';

@@ -60,7 +60,7 @@ vi.mock('node:child_process', () => ({
   ),
 }));
 
-import { allUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import { allUserDataDirNames } from '@umeda/maker-shared/brand-identity';
 
 import {
   __testing,

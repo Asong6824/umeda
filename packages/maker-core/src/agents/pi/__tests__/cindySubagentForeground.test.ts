@@ -8,12 +8,12 @@ import { createHmac } from 'node:crypto';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../cindy-subagent-runner-source.js';
+import { CINDY_SUBAGENT_RUNNER_SOURCE } from '../umeda-subagent-runner-source.js';
 import { recordPiSubagentRunnerFailure } from '../pi-subagent-runs.js';
 import {
   CINDY_SUBAGENT_ENV,
   CINDY_SUBAGENT_EXTENSION_SOURCE,
-} from '../cindy-subagent-source.js';
+} from '../umeda-subagent-source.js';
 
 const roots: string[] = [];
 const children = new Set<ChildProcess>();

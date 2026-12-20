@@ -6,7 +6,7 @@ import {
   type InputHandoffControl,
   type InputHandoffDeviceCode,
   type InputHandoffSource,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type { ControlBinding, NativeAxNode, NativeAxSnapshot, ScreenControl } from './types.js';
 import { classifyOrigin, isBrowserBundle } from './originPolicy.js';
 import { findDeviceCode } from './deviceCode.js';

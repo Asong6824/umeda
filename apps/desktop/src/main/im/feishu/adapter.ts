@@ -8,7 +8,7 @@ import { captureImContext } from '../../../shared/imMessageSource';
  *   - vendorOptions: { feishuChatId, source:'feishu' } → 注入 cindy_feishu_bot
  *     MCP (send_file_to_user)
  *   - ack emoji: REACTION_PROCESSING
- *   - 群 lane(senderId = `g/{chatId}[/{threadId}]`, @cindy/im feishu/codec.ts):
+ *   - 群 lane(senderId = `g/{chatId}[/{threadId}]`, @umeda/im feishu/codec.ts):
  *     群主流提问留在群 lane, 话题内提问留在原话题 lane, 不自动开新话题;
  *     接管绑定按完整 lane 区分, 群主流不会改道进入某个话题的接管会话;
  *     群里新建的会话一律用渠道设置「群聊新建任务权限档」(sessions.permissionModeFor,
@@ -24,7 +24,7 @@ import { resolveFeishuNotificationReply } from './notificationOrigin';
 import path from 'node:path';
 import fs from 'node:fs';
 import { app } from 'electron';
-import { decodeFeishuLaneUserId, type FeishuIM, type FeishuLane, type IMAttachment } from '@cindy/im';
+import { decodeFeishuLaneUserId, type FeishuIM, type FeishuLane, type IMAttachment } from '@umeda/im';
 
 import { imChannelNoteDirectSourceFromEvent } from '../shared/channelNote';
 import { receivedHistoryScope } from '../shared/receivedImageHistory';

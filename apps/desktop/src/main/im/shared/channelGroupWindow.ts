@@ -40,7 +40,7 @@ export interface ChannelGroupWindowEntry {
   author: { name: string; isBot?: boolean };
   text: string;
   fileNames?: string[];
-  imageRefs?: import('@cindy/im').TelegramHistoryImageRef[];
+  imageRefs?: import('@umeda/im').TelegramHistoryImageRef[];
   sentAt: number;
 }
 

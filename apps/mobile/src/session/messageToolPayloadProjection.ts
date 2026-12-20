@@ -1,8 +1,8 @@
-import { isAgentTaskToolName } from '@cindy/maker-shared/agent-task';
+import { isAgentTaskToolName } from '@umeda/maker-shared/agent-task';
 import {
   isAgentPlanToolName,
-} from '@cindy/maker-shared/message-render';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
+} from '@umeda/maker-shared/message-render';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
 import {
   buildPayloadToolDiff,
   formatPayloadToolUseSummary,

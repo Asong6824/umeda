@@ -8,7 +8,7 @@ import { themeService } from '../theme-service';
 import '../colors';
 import { cindyLight } from '../builtin/cindy-light';
 import { cindyDark } from '../builtin/cindy-dark';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 describe('ThemeService native control color scheme', () => {
   afterEach(() => {

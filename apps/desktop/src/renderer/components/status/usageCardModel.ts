@@ -1,12 +1,12 @@
 /** Provider snapshots are adapted here; the card renders only this common presentation model. */
 import { kimiUsageWindowMinutes, type KimiCodingUsageSnapshot } from '../../../shared/kimiCodingUsage';
 import type { TFunction } from 'i18next';
-import type { CodexRateLimitResetSummary } from '@cindy/maker-shared/session-controls';
+import type { CodexRateLimitResetSummary } from '@umeda/maker-shared/session-controls';
 import type { RateLimitSnapshot } from '@/hooks/useAccountUsage';
 import type { XaiRateLimitSnapshot } from '@/hooks/useXaiRateLimit';
 import type { ClaudeSubscriptionUsageSnapshot } from '../../../shared/claudeSubscriptionUsage';
 import type { SubscriptionAccountUsage } from '../../../shared/subscriptionAccounts';
-import { matchCodexBucketForModel } from '@cindy/maker-shared/codex-usage-buckets';
+import { matchCodexBucketForModel } from '@umeda/maker-shared/codex-usage-buckets';
 import type {
   DeepSeekAccountUsageSnapshot,
   ZhipuCodingPlanQuotaSnapshot,

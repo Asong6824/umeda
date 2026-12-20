@@ -7,8 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const feature = vi.hoisted(() => ({ enabled: true }));
-vi.mock('@cindy/maker-shared/cindy-make-feature', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@cindy/maker-shared/cindy-make-feature')>(),
+vi.mock('@umeda/maker-shared/cindy-make-feature', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@umeda/maker-shared/cindy-make-feature')>(),
   get CINDY_MAKE_ENABLED() { return feature.enabled; },
 }));
 beforeEach(() => { feature.enabled = true; });

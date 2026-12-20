@@ -1,5 +1,5 @@
-import { splitWorkDescription, type WorkItemStatus, type WorkItemSummary, type WorkProgressRecord } from '@cindy/maker-shared/work-management';
-import type { WorkSyncStatus } from '@cindy/maker-shared/work-replication';
+import { splitWorkDescription, type WorkItemStatus, type WorkItemSummary, type WorkProgressRecord } from '@umeda/maker-shared/work-management';
+import type { WorkSyncStatus } from '@umeda/maker-shared/work-replication';
 import type { ThemeColors } from '@/theme';
 
 export type WorkStatusFilter = 'all' | 'doing' | 'blocked' | 'todo' | 'done';

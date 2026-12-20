@@ -23,7 +23,7 @@ import {
   type AgentSessionHandle,
   type SendOptions,
   type UserMessage,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { managedSkillDigest } from '../managedSkillDigest';

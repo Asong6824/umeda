@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 
 import { baselinePalettes, type ThemeColors } from '@/theme/tokens';
 import { applyAppearanceColors } from '@/theme/appearance';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 // Freeze the original scheme through the same production resolver used for other
 // schemes. Selecting a Umeda preset must not redefine Cindy's independent baseline.

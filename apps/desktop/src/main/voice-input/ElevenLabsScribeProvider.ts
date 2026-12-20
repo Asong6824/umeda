@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import type { ClientRequest, IncomingMessage } from 'node:http';
-import type { AsrEvent, AsrProvider, AudioTrace } from '@cindy/voice-input-core';
+import type { AsrEvent, AsrProvider, AudioTrace } from '@umeda/voice-input-core';
 import { createLogger } from '../logger.js';
 import { createOutboundHttpAgent } from '../maker-host/outbound-fetch.js';
 import { elevenLabsLanguageCode } from './language.js';
@@ -79,9 +79,9 @@ export class ElevenLabsScribeProvider implements AsrProvider {
   // without timing/reason evidence still uses the controller's quiet fallback.
   readonly endpointing = 'acoustic' as const;
 
-  private segmentCallback?: (segment: import('@cindy/voice-input-core').AsrSegment) => void;
+  private segmentCallback?: (segment: import('@umeda/voice-input-core').AsrSegment) => void;
 
-  onSegment(callback: (segment: import('@cindy/voice-input-core').AsrSegment) => void): void {
+  onSegment(callback: (segment: import('@umeda/voice-input-core').AsrSegment) => void): void {
     this.segmentCallback = callback;
   }
 

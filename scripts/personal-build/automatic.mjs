@@ -62,7 +62,7 @@ export function releaseDescriptor(directory) {
   let monitorProtocol = 0;
   try { git(directory, 'cat-file', '-e', 'HEAD:apps/desktop/src/main/personalBuildMonitor.ts'); monitorProtocol = 1; } catch { /* Older bootstrap needs an observed first upgrade. */ }
   if (localPlugins) {
-    try { git(directory, 'cat-file', '-e', 'HEAD:apps/desktop/src/main/cindy-brain/personalPluginUpdates.ts'); }
+    try { git(directory, 'cat-file', '-e', 'HEAD:apps/desktop/src/main/umeda-brain/personalPluginUpdates.ts'); }
     catch { throw new Error('This candidate cannot apply local plugin bundles; include the personal plugin update implementation first'); }
   }
   const native = nativeIdentity(directory);

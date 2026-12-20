@@ -1,7 +1,7 @@
 import type {
   AgentCredentialMode,
   ClaudeSubagentModelAccessResult,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import { readClaudeApiKey } from './auth-adapters.js';
 import {

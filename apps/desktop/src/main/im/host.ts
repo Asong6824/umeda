@@ -5,7 +5,7 @@
  * (secrets / ipc / paths) and instantiate one FeishuIM. Other channels would
  * be added to the `createIM([...])` array.
  *
- * @cindy/im is electron-free; this file is the *only* place that translates
+ * @umeda/im is electron-free; this file is the *only* place that translates
  * between Electron APIs (safeStorage / ipcMain / BrowserWindow / app.getPath)
  * and the IMHost contract.
  */
@@ -29,20 +29,20 @@ import {
   type TelegramBehaviorConfig,
   type TelegramIM,
   type WecomIM,
-} from '@cindy/im';
-import { TencentIlinkTransport } from '@cindy/wechat-ilink';
+} from '@umeda/im';
+import { TencentIlinkTransport } from '@umeda/wechat-ilink';
 
 import { inboundFileStaging } from './shared/inboundFileStaging';
 import { verifiedInboundMediaMime } from './shared/inboundMediaVerify';
 import { createLogger } from '../logger';
 import { resolveSafe as resolveXdtImageUrl } from '../imageCacheStore';
-import { resolveSafe as resolveCindyMediaUrl } from '../cindy-media/blobStore';
+import { resolveSafe as resolveCindyMediaUrl } from '../umeda-media/blobStore';
 import {
   integrationCacheGet,
   integrationCacheKey,
   integrationCachePut,
-} from '../cindy-media/integrationCache';
-import { pinBlob } from '../cindy-media/ledger';
+} from '../umeda-media/integrationCache';
+import { pinBlob } from '../umeda-media/ledger';
 import { t } from '../i18n';
 import { discordUiText } from './discord/uiText';
 import { telegramUiText } from './telegram/uiText';

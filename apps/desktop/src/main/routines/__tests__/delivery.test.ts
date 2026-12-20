@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { Routine } from '@cindy/maker-scheduler';
+import type { Routine } from '@umeda/maker-scheduler';
 
 const h = vi.hoisted(() => ({
   createMessage: vi.fn(async () => {}), send: vi.fn(async () => ({ messageId: 'sent' })),

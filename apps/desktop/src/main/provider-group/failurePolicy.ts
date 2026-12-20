@@ -16,7 +16,7 @@
  * 走到运行中这一步的已是终态错误：偶发的网络 / 过载抖动先由中断自愈在同一台重试，重试用尽才会到这里，
  * 对应「同一台连续失败才算」。
  */
-import { SESSION_CLOSED_MID_TURN_MESSAGE } from '@cindy/maker-core';
+import { SESSION_CLOSED_MID_TURN_MESSAGE } from '@umeda/maker-core';
 
 import type { AutoResumeAgentSwitchCause } from '../../shared/agentInputQueue.js';
 import type { ProviderGroupUsageLimit } from '../../shared/providerGroup.js';

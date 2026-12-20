@@ -9,7 +9,7 @@ import { setActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { canUseUmedaOutbox, createUmedaOutboxDelivery } from '@/session/umedaOutbox';
 import { createDurableOutbox, isDurableOutboxHandedOff, isDurableOutboxUnsent, type DurableOutboxRecord } from '@/session/durableOutbox';
 import type { RemoteSession } from '@/session/types';
-import { UMEDA_COMMAND_FEATURE, type UmedaCommandReceipt } from '@cindy/device-link';
+import { UMEDA_COMMAND_FEATURE, type UmedaCommandReceipt } from '@umeda/device-link';
 
 const route = { baseUrl: 'https://relay.invalid', relayId: 'relay', name: 'test', authMode: 'none' as const,
   deviceId: 'phone', credential: null, signing: null };

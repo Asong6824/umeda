@@ -7,9 +7,9 @@ import Database from 'better-sqlite3';
 import * as orm from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as core from '@cindy/maker-core';
-import type { InvokeResultPayload } from '@cindy/device-link';
-import * as inputProjection from '@cindy/maker-shared/agent-input-projection';
+import * as core from '@umeda/maker-core';
+import type { InvokeResultPayload } from '@umeda/device-link';
+import * as inputProjection from '@umeda/maker-shared/agent-input-projection';
 import * as handoff from '../agentHandoff.js';
 import * as extraDirs from '../extraDirsValidator.js';
 import * as intent from '../autoReviewUserIntent.js';
@@ -84,7 +84,7 @@ function oldHost() {
   }).registerBotRemoteResourceProvider();
   const mobile = released('mobileClientPromptNote');
   const outcome = released('send-outcome', {
-    '@cindy/maker-core': core,
+    '@umeda/maker-core': core,
     '../logger.js': { createLogger: () => ({ warn: vi.fn() }) },
   });
   const engine = { id: 'old-chat', agentKind: 'codex', workDir: '/virtual/old-host', remoteHostId: null,
@@ -104,7 +104,7 @@ function oldHost() {
     isSessionRunningError: () => false, log: { info: vi.fn(), warn: vi.fn() },
   };
   const transaction = released('makerSendTransaction', {
-    '@cindy/maker-core': core, '@cindy/maker-shared/agent-input-projection': inputProjection,
+    '@umeda/maker-core': core, '@umeda/maker-shared/agent-input-projection': inputProjection,
     '../maker-host/send-outcome.js': outcome,
     '../maker-host/codex-credential-switch.js': { isCredentialModeSwitchBusyError: () => false },
     '../utils/ipcValidate.js': validation, './agentHandoff.js': handoff, './mobileClientPromptNote.js': mobile,

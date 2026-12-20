@@ -63,11 +63,11 @@ const base = `http://127.0.0.1:${port}`;
 const { createBrowserControlRuntime } =
   await import("../packages/browser-control-runtime/src/runtime.ts");
 const { BrowserToolRegistry } =
-  await import("../packages/lizi-mcps/src/browser/tool-registry.ts");
+  await import("../packages/umeda-mcps/src/browser/tool-registry.ts");
 const { registerBrowserTools } =
-  await import("../packages/lizi-mcps/src/browser/tools.ts");
+  await import("../packages/umeda-mcps/src/browser/tools.ts");
 const { runRecipe } =
-  await import("../packages/lizi-mcps/src/browser/recipe-runner.ts");
+  await import("../packages/umeda-mcps/src/browser/recipe-runner.ts");
 const { LOGIN_WALL_FN } =
   await import("../packages/browser-control-runtime/src/dom-read.ts");
 const { getPageForTargetId, respondToObservedDialogOnPage } =

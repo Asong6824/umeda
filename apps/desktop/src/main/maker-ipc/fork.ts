@@ -12,7 +12,7 @@
  * fork 点支持 user / assistant 消息 (语义区别见 forkSessionAtMessage doc)。
  */
 
-import { remoteAgentErrorCode } from '@cindy/device-link';
+import { remoteAgentErrorCode } from '@umeda/device-link';
 import { ipcMain } from 'electron';
 
 import { createLogger } from '../logger.js';

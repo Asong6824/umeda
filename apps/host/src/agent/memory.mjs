@@ -9,8 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { attachAgentsToMakerMemory, createMakerMemoryManagerForHost } from '@cindy/maker-core';
-import { createLiziMcpProviders } from '../../../../packages/lizi-mcps/src/index.ts';
+import { attachAgentsToMakerMemory, createMakerMemoryManagerForHost } from '@umeda/maker-core';
+import { createLiziMcpProviders } from '../../../../packages/umeda-mcps/src/index.ts';
 
 import { dataOwnerStorageKey } from '../../../desktop/src/main/dataOwnerPath.ts';
 import { createBetterSqliteDatabase } from '../../../desktop/src/main/localDb/betterSqliteFactory.ts';
@@ -67,7 +67,7 @@ export function createHostMemoryManager({ userDataDir, ownerId }) {
 /** The cindy_memory MCP server for Claude turns; Codex needs the desktop bridge (TODO). */
 export function createHostMemoryMcpProviders(manager) {
   return createLiziMcpProviders({
-    enabled: ['cindy_memory'],
+    enabled: ['umeda_memory'],
     memory: {
       getManager: () => manager,
       logger: LOGGER.child('mcp/cindy_memory'),

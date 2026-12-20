@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import type { NativeNotificationsApi } from './nativeNotifications.types';
 
 // FCM and the independent background connection share the native message-ID store.

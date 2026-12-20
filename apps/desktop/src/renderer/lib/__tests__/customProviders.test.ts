@@ -1,4 +1,4 @@
-import { buildUserProvider, BUNDLED_CATALOG } from '@cindy/model-providers';
+import { buildUserProvider, BUNDLED_CATALOG } from '@umeda/model-providers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { customProviderSecretStorageKey } from '@/../shared/providerSecrets';
@@ -19,7 +19,7 @@ import type {
   CatalogModel,
   ProviderRuntimeModelConfig,
   ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { fetchProviderModels, buildModelsFetchRequest } from '../../../main/maker-host/provider-model-fetch';
 import { acceptsModelSourceSnapshot, modelSourceRequestSignature } from '../../../main/maker-host/model-source-snapshots';
 afterEach(() => {

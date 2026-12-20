@@ -9,7 +9,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { isVaultPath } from '@cindy/device-link';
+import { isVaultPath } from '@umeda/device-link';
 
 export const ZLIBRARY_SHELF_FOLDER = '书籍';
 export class ZlibraryImportError extends Error {}

@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
-import type { OnnxTensor, SpeakerOnnxRunner } from '@cindy/voice-input-core';
+import type { OnnxTensor, SpeakerOnnxRunner } from '@umeda/voice-input-core';
 
 type NativeOutput = { dims: number[]; base64: string };
 

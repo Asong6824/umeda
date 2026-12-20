@@ -24,7 +24,7 @@
 import { gzip as gzipCb } from 'node:zlib';
 import { promisify } from 'node:util';
 import { ipcMain } from 'electron';
-import { GIT_REVIEW_REMOTE_OP_CHANNEL } from '@cindy/device-link';
+import { GIT_REVIEW_REMOTE_OP_CHANNEL } from '@umeda/device-link';
 
 import { createLogger } from '../logger.js';
 import {

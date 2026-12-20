@@ -8,7 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 
 import { createLogger } from '../logger.js';
 import {

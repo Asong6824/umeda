@@ -1,7 +1,7 @@
 /**
  * 自建中转服务的桌面端运行时(docs/self-hosted-relay-plan.md)。
  *
- * - 在这台电脑上开启中转(方式 B):Cindy 主进程内运行 `@cindy/device-link-relay`,本机作为主人设备
+ * - 在这台电脑上开启中转(方式 B):Cindy 主进程内运行 `@umeda/device-link-relay`,本机作为主人设备
  *   连 `http://127.0.0.1:<端口>`;别的设备怎么访问到这台电脑由用户保证,Cindy 只列出本机地址。
  * - 部署到自己的服务器(方式 C):经已配置的 SSH 主机安装同一个中转内核,自动申请证书;本机是主人,
  *   远程生成加入链接、审批设备、升级与卸载(selfHostedRelayDeploy.ts)。可以部署到多台服务器(一台一个);
@@ -30,15 +30,15 @@ import {
   verifyRelayPairProof,
   waitForRelayApproval,
   type RelayFetch,
-} from '@cindy/device-link';
-import { nodeRelayAuthCrypto as crypto } from '@cindy/device-link/node-relay-crypto';
+} from '@umeda/device-link';
+import { nodeRelayAuthCrypto as crypto } from '@umeda/device-link/node-relay-crypto';
 import {
   createDeviceCredential,
   hashSecret,
   initializeRelay,
   startRelayServer,
   type RelayServerHandle,
-} from '@cindy/device-link-relay';
+} from '@umeda/device-link-relay';
 import * as authManager from '../authManager.js';
 import { createLogger } from '../logger.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';

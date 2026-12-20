@@ -37,7 +37,7 @@ vi.mock('@/session/remoteHistoryDiskCache', () => ({
   writeConversationDisk: async (authority: { key: string }, value: unknown) => { h.disk.set(authority.key, value); return true; },
   clearHistoryDisk: async () => { h.disk.clear(); },
 }));
-vi.mock('@/device-link/remoteStatus', async () => ({ formatRemoteError: (await import('@cindy/maker-shared/device-link-contract')).formatRemoteError }));
+vi.mock('@/device-link/remoteStatus', async () => ({ formatRemoteError: (await import('@umeda/maker-shared/device-link-contract')).formatRemoteError }));
 
 import { useBotGroupChat } from '@/session/useBotGroupChat';
 import { readConversationDisk } from '@/session/remoteHistoryDiskCache';

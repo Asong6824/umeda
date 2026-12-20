@@ -28,9 +28,9 @@ import {
   type CreationWork,
   type CreationWorkDetail,
   type CreationWorkWithPublications,
-} from '@cindy/maker-shared/creation-studio';
-import type { WorkKnowledgeLink } from '@cindy/maker-shared/work-management';
-import type { LibrarySqlService } from '../cindy-brain/librarySqlService';
+} from '@umeda/maker-shared/creation-studio';
+import type { WorkKnowledgeLink } from '@umeda/maker-shared/work-management';
+import type { LibrarySqlService } from '../umeda-brain/librarySqlService';
 import { currentDeviceHint, readBoundImagePreview, statLocalEntity } from './localFiles';
 
 export class CreationStudioError extends Error {

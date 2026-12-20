@@ -1,5 +1,5 @@
 {
-  "name": "@cindy/maker-core",
+  "name": "@umeda/maker-core",
   "version": "0.0.0",
   "private": true,
   "description": "Cindy core: agent abstractions, session orchestration, zero Electron deps",
@@ -47,8 +47,8 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.292",
     "@anthropic-ai/sdk": "^0.93.0",
-    "@cindy/maker-shared": "workspace:*",
-    "@cindy/model-providers": "workspace:*",
+    "@umeda/maker-shared": "workspace:*",
+    "@umeda/model-providers": "workspace:*",
     "diff": "^8.0.4",
     "gray-matter": "^4.0.3"
   },

@@ -1,4 +1,4 @@
-import type { Envelope, LinkClosePayload } from '@cindy/device-link';
+import type { Envelope, LinkClosePayload } from '@umeda/device-link';
 
 type DeviceScopedState = Pick<Map<string, unknown>, 'delete'>;
 type DeviceTopicAckState = Pick<Map<string, Set<string>>, 'delete' | 'get'>;

@@ -1,10 +1,10 @@
 import http from 'node:http';
-import { APP_DISPLAY_NAME } from '@cindy/maker-shared/branding';
+import { APP_DISPLAY_NAME } from '@umeda/maker-shared/branding';
 import {
   parsePluginOauthCallback,
   type PluginOauthOffer,
   type PluginOauthCallback,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { ghostNetworkHostMatches } from '../../shared/ghost.js';
 import {
   getGhostOAuthResultCopy,

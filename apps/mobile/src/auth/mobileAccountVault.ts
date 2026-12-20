@@ -10,7 +10,7 @@ import {
   type AuthSessionRecord,
   type AuthTokenPair,
   type StoredAccountMetadata,
-} from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
 
 import { deleteSecureItem, getSecureItem, setSecureItem } from './secureStorage';
 

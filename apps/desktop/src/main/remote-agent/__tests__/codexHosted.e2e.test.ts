@@ -10,7 +10,7 @@ import { createServer, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import { CodexAgent, type AgentDeps, type AgentEvent, type InteractionRequest, type Logger } from '@cindy/maker-core';
+import { CodexAgent, type AgentDeps, type AgentEvent, type InteractionRequest, type Logger } from '@umeda/maker-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { startRemoteAgentSession } from '../controller/startRemote';

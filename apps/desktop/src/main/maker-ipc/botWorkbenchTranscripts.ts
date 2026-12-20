@@ -6,7 +6,7 @@
  * 指令块。不写库、不导入。
  */
 import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
-import { isSyntheticTriggerText } from '@cindy/maker-shared/synthetic-trigger';
+import { isSyntheticTriggerText } from '@umeda/maker-shared/synthetic-trigger';
 
 import { getDbClient } from '../localDb/client/current.js';
 import { messages, sessions } from '../localDb/schema.js';

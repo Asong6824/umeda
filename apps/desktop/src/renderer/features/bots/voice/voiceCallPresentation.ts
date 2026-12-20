@@ -1,4 +1,4 @@
-import type { VoiceCallRecord } from '@cindy/maker-core';
+import type { VoiceCallRecord } from '@umeda/maker-core';
 import { readVoiceCallRecord } from '@/../shared/voiceConversation';
 import type { ChatMessage } from '@/lib/makerChatStore';
 

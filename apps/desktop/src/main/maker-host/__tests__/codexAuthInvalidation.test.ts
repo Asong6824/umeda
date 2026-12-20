@@ -66,7 +66,7 @@ vi.mock('electron', () => ({
   safeStorage: { isEncryptionAvailable: () => false },
 }));
 
-vi.mock('@cindy/maker-core', () => ({}));
+vi.mock('@umeda/maker-core', () => ({}));
 
 vi.mock('../../appSessionState.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../appSessionState.js')>();
@@ -2884,7 +2884,7 @@ describe('deferred Codex OAuth dispatch proof', () => {
     h.userDataDir = path.join(root, 'data');
     h.dataOwnerId = 'reader-owner';
     vi.spyOn(os, 'homedir').mockReturnValue(path.join(root, 'home'));
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const catalog = await import('../active-catalog.js');
     catalog.setCustomProviders([buildUserProvider({
       id: 'openai-child', name: 'Synthetic child account', auth: { method: 'oauth', native: 'codex' },
@@ -2976,7 +2976,7 @@ describe('deferred Codex OAuth dispatch proof', () => {
     expect(b.accessToken).toBe(token('account-b'));
     expect(b.canDispatch()).toBe(true);
     const { desktopCodexAuthAdapter } = await import('../auth-adapters.js');
-    const { createAnthropicCompatProxy, createEncryptedContentRecoveryRule } = await import('@cindy/anthropic-compat-proxy');
+    const { createAnthropicCompatProxy, createEncryptedContentRecoveryRule } = await import('@umeda/anthropic-compat-proxy');
     let childRequests = 0;
     const upstream = createServer(async (req, res) => {
       let body = '';

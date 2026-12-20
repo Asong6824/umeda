@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CreationRequest, CreationResponse } from '@cindy/maker-shared/creation-studio';
+import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 
 export function useCreationAvailability(): boolean | null {
   const [available, setAvailable] = useState<boolean | null>(null);

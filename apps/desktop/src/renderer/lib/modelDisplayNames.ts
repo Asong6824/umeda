@@ -1,6 +1,6 @@
 import { localizedModelDescription } from './modelDescriptions';
-import { isCindyAutoModelId, type CatalogModel } from '@cindy/model-providers';
-import type { ProviderLogoKind } from '@cindy/model-providers/branding';
+import { isCindyAutoModelId, type CatalogModel } from '@umeda/model-providers';
+import type { ProviderLogoKind } from '@umeda/model-providers/branding';
 import type { TFunction } from 'i18next';
 import { getCrossLocaleString } from '@/i18n/crossLocale';
 

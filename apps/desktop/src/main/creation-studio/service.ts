@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { app, BrowserWindow, dialog, shell } from 'electron';
-import type { CreationRequest, CreationResponse } from '@cindy/maker-shared/creation-studio';
+import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
-import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../cindy-brain/librarySqlService';
+import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../umeda-brain/librarySqlService';
 import { resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from '../localDb/betterSqliteFactory';
 import { createLogger } from '../logger';
 import { describePickedLocalPath } from './localFiles';

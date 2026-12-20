@@ -1,14 +1,14 @@
 import {
   UMEDA_COMMAND_FEATURE, UMEDA_COMMAND_MAX_BYTES, UMEDA_COMMAND_PATH,
   type UmedaCommandInput, type UmedaCommandReceipt,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { apiFetchRaw } from '@/api/client';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import type { DurableOutboxRecord } from './durableOutbox';
 import type { QueuedRemoteMessage, RemoteSession, RemoteSerializedAttachment } from './types';
 import { buildQueuedTextMessage } from './inputProjection';
 import { outboxItemAttachments } from './sessionOutbox';
-import { readChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
+import { readChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 
 /** Only existing, cached tasks can be handed off without consulting a sleeping host. */
 export function canUseUmedaOutbox(record: DurableOutboxRecord, sessions: readonly RemoteSession[]) {

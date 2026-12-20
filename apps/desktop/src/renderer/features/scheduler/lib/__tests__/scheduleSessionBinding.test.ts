@@ -12,7 +12,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { Schedule } from '@cindy/maker-scheduler';
+import type { Schedule } from '@umeda/maker-scheduler';
 
 import {
   buildBindingMap,

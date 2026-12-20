@@ -1,4 +1,4 @@
-import { createDirectRtcRuntime, createDirectRuntimeHost } from '@cindy/device-link';
+import { createDirectRtcRuntime, createDirectRuntimeHost } from '@umeda/device-link';
 import type { DirectLinkHostApi } from '../shared/directLink';
 
 /** No UI, media capture, filesystem or credentials in this data-only process. */

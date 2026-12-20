@@ -54,7 +54,7 @@ import {
   withStableOwnerBoundaryMutation,
 } from '../authBoundaryQuarantine.js';
 
-import { removeGhostSkillLinksForRoots } from '../cindy-brain/skillSlot.js';
+import { removeGhostSkillLinksForRoots } from '../umeda-brain/skillSlot.js';
 
 function readPersistedState(): unknown {
   return JSON.parse(

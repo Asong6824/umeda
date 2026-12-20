@@ -1,6 +1,6 @@
 import { getRandomBytes } from 'expo-crypto';
-import { McpAppController, McpAppHeightGuard, mcpAppFailureKey, type AppRpc } from '@cindy/maker-shared/mcp-app-controller';
-import { MCP_APPS_INVOKE, type McpAppDocument } from '@cindy/maker-shared/mcp-apps';
+import { McpAppController, McpAppHeightGuard, mcpAppFailureKey, type AppRpc } from '@umeda/maker-shared/mcp-app-controller';
+import { MCP_APPS_INVOKE, type McpAppDocument } from '@umeda/maker-shared/mcp-apps';
 import { prepareMcpAppNativeDocument, type McpAppNativeDocument } from './mcpAppNativeDocument';
 
 export interface McpAppViewState {

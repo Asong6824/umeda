@@ -12,7 +12,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CustomProviderConfig, ModelRegistry, ProviderView } from '@cindy/model-providers';
+import type { CustomProviderConfig, ModelRegistry, ProviderView } from '@umeda/model-providers';
 import { createIpcError } from '../../shared/ipc-errors';
 import { toast } from '@/lib/toast';
 
@@ -202,7 +202,7 @@ vi.mock('@/components/settings/AddProviderWizard', () => ({
 
 import { setModelVisibilities } from '@/state/modelVisibilityPrefs';
 import { readCustomProviderKey, updateCustomProvider } from '@/lib/customProviders';
-import { BUNDLED_CATALOG, buildUserProvider, providerPresetOAuth } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, providerPresetOAuth } from '@umeda/model-providers';
 
 import { ProvidersSection } from '@/components/settings/ProvidersSection';
 

@@ -1,4 +1,4 @@
-import type { UpdateChannel } from '@cindy/maker-shared/update-channel';
+import type { UpdateChannel } from '@umeda/maker-shared/update-channel';
 import type { OtaRequestClient, OtaRequestTimeouts } from './otaRequestCoordinator';
 
 export interface NativeOtaBridge {

@@ -16,8 +16,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../cindy-brain/libraryDbCore';
-import { LibrarySqlService } from '../../cindy-brain/librarySqlService';
+import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../umeda-brain/libraryDbCore';
+import { LibrarySqlService } from '../../umeda-brain/librarySqlService';
 import { CreationStudioStore } from '../store';
 
 describe('CreationStudioStore (entity file bindings & portable assets)', () => {

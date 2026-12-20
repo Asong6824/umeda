@@ -8,7 +8,7 @@ import { assertBotTaskCoordination, classifySessionMessagePurpose, coordinationI
 import { buildMakerUserMessage, sanitizeQueuedMessageForPersistence, type AgentInputQueuedMessage } from '../../../shared/agentInputQueue';
 import { redactMessageOriginForSharedGuest, redactQueueItemForSharedGuest } from '../../device-link/sharedTaskMessageOrigin';
 import { rebuildSessionQueueItem } from '../sessionControlService';
-import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@cindy/maker-core';
+import { AUTO_REVIEW_DELEGATED_CONTINUATION } from '@umeda/maker-core';
 import { stripMainOnlySendOpts } from '../mobileClientPromptNote';
 import { captureAgentRequest, formatForwardedRequest } from '../forwardedRequest';
 

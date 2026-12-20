@@ -1,7 +1,7 @@
 /**
  * main/im/shared/cardBuilders.ts
  * ---------------------------------------------------------------------------
- * Pure functions: InteractionRequest → @cindy/im InteractiveCardSpec。按钮的
+ * Pure functions: InteractionRequest → @umeda/im InteractiveCardSpec。按钮的
  * payload 带 `requestId` 与 kind 专属数据, cardActionHandler 据此构造
  * InteractionDecision。
  *
@@ -21,12 +21,12 @@ import type {
   AgentKind,
   Effort,
   PermissionModeDescriptor,
-} from '@cindy/maker-core';
-import type { ProviderSection } from '@cindy/model-providers';
-import type { Schedule, ScheduleRun } from '@cindy/maker-scheduler';
-import type { InteractiveCardSpec } from '@cindy/im';
+} from '@umeda/maker-core';
+import type { ProviderSection } from '@umeda/model-providers';
+import type { Schedule, ScheduleRun } from '@umeda/maker-scheduler';
+import type { InteractiveCardSpec } from '@umeda/im';
 
-import { describePermissionAction } from '@cindy/maker-shared/interaction';
+import { describePermissionAction } from '@umeda/maker-shared/interaction';
 import { autoReviewUnavailablePromptLine, permissionPromptDescription } from './autoReviewUnavailablePrompt';
 import type { ImUiTextPack } from './types';
 import {
@@ -174,7 +174,7 @@ export function createCardBuilders(
       options.forEach((opt, oi) => {
         // 勾选前缀也占按钮文案预算; 按钮是单行, 用单行省略号截断
         // (块级截断的换行后缀会掉进按钮文案)。
-        // 飞书 v1 单 action 模块最多 5 个按钮, 由 @cindy/im 的
+        // 飞书 v1 单 action 模块最多 5 个按钮, 由 @umeda/im 的
         // buildInteractiveCardV1 按模块拆分, 这里不截断选项。
         const prefix = `${selected?.has(oi) === true ? m.selectedMark : ''}${qi + 1}·`;
         buttons.push({

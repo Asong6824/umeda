@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import { invokeModelCatalog } from '@/lib/invokeModelCatalog';
 import { parseModelCatalogKey } from '../../shared/controlledModelCatalog';
 
-import { MetadataSnapshotExpiry } from '@cindy/device-link';
+import { MetadataSnapshotExpiry } from '@umeda/device-link';
 import { createLogger } from '@/lib/logger';
 import type { Effort, PermissionMode } from '@/lib/userPreferences.types';
 

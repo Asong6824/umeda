@@ -1,6 +1,6 @@
 import { AppFrame, forbid, mountPage, subscription } from '../../ui-page/harness';
 import { BotSessionContentHeaderRegistration } from '../../../src/renderer/features/bots/BotSessionContentHeader';
-import { todoLocalDate, type TeammateTodo } from '@cindy/maker-shared/teammate-todo';
+import { todoLocalDate, type TeammateTodo } from '@umeda/maker-shared/teammate-todo';
 
 // Roster, device list and delegation hooks are replaced at build time (ui-page.mjs `stubs`); the
 // header, 近况 popover, menus, toast, theme and translations are the production implementations.

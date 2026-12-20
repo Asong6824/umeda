@@ -5,8 +5,8 @@ import {
   runtimeCustomProviderId,
   type AgentKind,
   type CustomProviderConfig,
-} from '@cindy/model-providers';
-import type { AppModelsRequest } from '@cindy/mcps';
+} from '@umeda/model-providers';
+import type { AppModelsRequest } from '@umeda/mcps';
 import type { registerProviderHandlers } from '../maker-ipc/providerHandlers.js';
 import { validateCustomProviderConfig } from '../maker-host/custom-provider-store.js';
 

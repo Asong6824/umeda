@@ -1,5 +1,5 @@
-import { serializeModelRoutes, normalizeModelRoute, type ModelRoute } from '@cindy/maker-shared/model-route';
-import { findCatalogModel } from '@cindy/model-providers';
+import { serializeModelRoutes, normalizeModelRoute, type ModelRoute } from '@umeda/maker-shared/model-route';
+import { findCatalogModel } from '@umeda/model-providers';
 import { buildMobileModelSections } from './providerModelSections';
 import { mobileProviderAccountTitle } from './mobileModelRowPresentation';
 import { iconSize, lineHeight } from '@/theme';

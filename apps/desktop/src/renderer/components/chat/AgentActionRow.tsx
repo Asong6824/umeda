@@ -1,5 +1,5 @@
-import { readFailedImageDelivery, readToolProcessMedia, readToolProcessText } from '@cindy/maker-shared/tool-process-media';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { readFailedImageDelivery, readToolProcessMedia, readToolProcessText } from '@umeda/maker-shared/tool-process-media';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { Button } from '@/components/ui/button';
 import { ChatVideoView } from './ChatVideoView';
 import { ChatImageView } from './ChatImageView';
@@ -60,7 +60,7 @@ import {
   piEditReplacements,
   type CommandIntent,
   type ToolUseDescriptor,
-} from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
 
 import { cn, basename } from '@/lib/utils';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
@@ -92,11 +92,11 @@ import {
   findInstalledGhostByInstanceId,
   resolveInstalledGhost,
 } from '../../../shared/pluginIdentity';
-import { isValidPluginNamespace } from '@cindy/plugin-protocol';
+import { isValidPluginNamespace } from '@umeda/plugin-protocol';
 import { shouldOpenTextLightboxForOrigin } from '@/lib/filePreview';
 import { toRemoteMediaOrigin } from '@/lib/sessionFileOrigin';
 import { rewriteToRemoteMediaOrigin } from '../../../shared/remoteMediaUrl';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { useChatSessionFile } from './ChatSessionFileContext';
 import {
   ACTIVITY_ROW_CHEVRON_SLOT_CLASS,
@@ -112,7 +112,7 @@ import { activateInlineLinkFromKeyboard } from './linkInteraction';
 import {
   formatToolResultCompactionBytes,
   parseToolResultCompactionMarker,
-} from '@cindy/maker-shared/tool-result-compaction';
+} from '@umeda/maker-shared/tool-result-compaction';
 
 /**
  * 点击走「文件类」交互(diff / 文稿 / 图片 lightbox)的工具:CC 大写 + pi 小写

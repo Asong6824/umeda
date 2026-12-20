@@ -29,7 +29,7 @@ import {
   parseFilePeerFile,
   type FilePeerFile,
   type FilePeerRequest,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { FILE_PEER_LOCAL, type FilePeerCommand } from '../../shared/filePeer';
 import { DesktopCaptureWindow } from '../remote-desktop/captureWindow';
 import { loadDesktopIceServers } from '../remote-desktop/iceConfig';

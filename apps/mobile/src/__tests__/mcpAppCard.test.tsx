@@ -3,8 +3,8 @@ import { act, createElement, useEffect, useImperativeHandle } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Script } from 'node:vm';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { sharedTaskHostPeer } from '@cindy/device-link';
-import { mcpAppSandboxDocument } from '@cindy/maker-shared/mcp-apps';
+import { sharedTaskHostPeer } from '@umeda/device-link';
+import { mcpAppSandboxDocument } from '@umeda/maker-shared/mcp-apps';
 const state = vi.hoisted(() => ({
   props: {} as Record<string, any>,
   inject: vi.fn(),

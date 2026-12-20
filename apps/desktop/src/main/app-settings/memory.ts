@@ -1,4 +1,4 @@
-import type { MakerMemoryManager } from '@cindy/maker-core';
+import type { MakerMemoryManager } from '@umeda/maker-core';
 import type { MemorySettings, writeMemorySetting } from '../maker-host/memory-settings-store.js';
 import type { MemoryChangeParts } from '../maker-ipc/deferredCodexRestart.js';
 

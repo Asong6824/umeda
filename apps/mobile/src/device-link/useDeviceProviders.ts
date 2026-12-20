@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import type { ProviderView } from '@cindy/model-providers/registry';
+import type { ProviderView } from '@umeda/model-providers/registry';
 
 import { connectionRecoverySyncRetryDelayMs, formatRemoteError, isAutoRecoveringRemoteError } from './remoteStatus';
 import { useDeviceLink } from './DeviceLinkContext';

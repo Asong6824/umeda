@@ -1,4 +1,4 @@
-import { parseOutputLimitDetails, isReasoningDominatedOutputLimit } from '@cindy/maker-shared';
+import { parseOutputLimitDetails, isReasoningDominatedOutputLimit } from '@umeda/maker-shared';
 /**
  * main/im/shared/turnRetryNotice.ts
  * ---------------------------------------------------------------------------
@@ -29,7 +29,7 @@ import { parseOutputLimitDetails, isReasoningDominatedOutputLimit } from '@cindy
  * (见 docs/dev-rules/engineering-conventions.md §5)。
  */
 
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 import {
   isAutoReviewConfirmUndeliveredNotice,
   isAutoReviewUnavailableNotice,
@@ -37,7 +37,7 @@ import {
   parseOverloadRetryProgress,
   parseTerminalRateLimitRetryProgress,
   parseToolLoopErrorDetails,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import { isQuotaExhaustedErrorMessage } from '../../../shared/providerErrors.js';
 

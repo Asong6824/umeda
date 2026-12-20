@@ -1,7 +1,7 @@
 import {
   mergeBotLearningReceipts,
   type BotLearningReceipt,
-} from '@cindy/maker-shared/bot-learning';
+} from '@umeda/maker-shared/bot-learning';
 
 interface Turn {
   identity: string;

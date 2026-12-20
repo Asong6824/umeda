@@ -5,7 +5,7 @@ import {
   parseSharedTaskPeer,
   SHARED_TASK_HOST_CHANNEL,
   type SharedTaskHostState,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import type { Session } from '@/lib/ccAgent.types';
 import { SharedTaskButton } from '@/features/device-link/SharedTaskButton';
 import {

@@ -6,8 +6,8 @@
  * native Swift helper.
  */
 
-import type { WorkItemSummary } from '@cindy/maker-shared/work-management';
-import type { WorkSyncStatus } from '@cindy/maker-shared/work-replication';
+import type { WorkItemSummary } from '@umeda/maker-shared/work-management';
+import type { WorkSyncStatus } from '@umeda/maker-shared/work-replication';
 
 import type {
   MenubarTask,

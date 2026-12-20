@@ -14,7 +14,7 @@ import {
   Timer,
   type LucideProps,
 } from 'lucide-react';
-import type { ScheduleTemplate, TemplateCapability } from '@cindy/maker-scheduler';
+import type { ScheduleTemplate, TemplateCapability } from '@umeda/maker-scheduler';
 
 import { cn } from '@/lib/utils';
 import { cronToHuman } from '../lib/cronToHuman';

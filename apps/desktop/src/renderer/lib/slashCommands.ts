@@ -16,8 +16,8 @@
  * 各自消费这里的纯函数, 方便单测。
  */
 
-import type { UnifiedCommand, AgentKind } from '@cindy/maker-core';
-import { leadingSlashInvocation } from '@cindy/maker-shared';
+import type { UnifiedCommand, AgentKind } from '@umeda/maker-core';
+import { leadingSlashInvocation } from '@umeda/maker-shared';
 import type { PiPackageCommandRuntimeStatus } from '@/../shared/piPackages';
 import { isCindyBuiltInSkillMetadata } from '@/../shared/cindyBuiltInSkills';
 import type { BuiltInSkillDraftIntent } from './composerDraftStore';
@@ -32,7 +32,7 @@ const log = createLogger('SlashCommands');
 const warnedCommandConflicts = new Set<string>();
 const shadowedUnavailableSkillsByCommands = new WeakMap<UnifiedCommand[], Set<string>>();
 
-export type { UnifiedCommand } from '@cindy/maker-core';
+export type { UnifiedCommand } from '@umeda/maker-core';
 
 export interface HelpCardCommand {
   name: string;

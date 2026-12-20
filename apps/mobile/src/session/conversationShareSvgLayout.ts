@@ -1,10 +1,10 @@
-import { hasRichAnswer } from "@cindy/maker-shared/rich-answer";
+import { hasRichAnswer } from "@umeda/maker-shared/rich-answer";
 import {
   conversationShareReadableBody,
   type ShareVector,
 } from "./conversationShareRichAnswer";
-import { redactSensitiveText } from "@cindy/maker-shared/error-redaction";
-import { summarizeMessageBubblePresentation } from "@cindy/maker-shared/message-presentation";
+import { redactSensitiveText } from "@umeda/maker-shared/error-redaction";
+import { summarizeMessageBubblePresentation } from "@umeda/maker-shared/message-presentation";
 
 import { i18n } from "@/i18n";
 import {

@@ -4,7 +4,7 @@
  *  - Codex、Pi 的 usage 已是本轮增量，模型取当前会话模型。
  * 纯函数，不落盘；落盘与按分享汇总在 device-link/providerShareUsageStore。
  */
-import type { AgentEvent } from '@cindy/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
 
 import { computeModelUsageDeltas, type ModelUsageCumulative } from '../../usage/modelUsageDelta';
 

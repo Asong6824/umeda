@@ -5,7 +5,7 @@ import {
   DL_UNSUBSCRIBE_CHANNEL,
   REMOTE_INVOKE_ALLOWLIST,
   type DeviceLinkErrorCode,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import {
   BREAKER_NEUTRAL_INVOKE_CHANNELS,
   buildDeviceResponsivenessProbeArgs,

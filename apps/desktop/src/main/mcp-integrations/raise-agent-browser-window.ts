@@ -1,4 +1,4 @@
-import type { BrowserControlRuntime } from '@cindy/browser-control-runtime';
+import type { BrowserControlRuntime } from '@umeda/browser-control-runtime';
 
 const FOCUS_ATTEMPTS = 10;
 const FOCUS_RETRY_MS = 150;

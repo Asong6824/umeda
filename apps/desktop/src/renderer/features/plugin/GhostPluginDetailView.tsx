@@ -1,5 +1,5 @@
-import { getPluginToolUi } from '@cindy/plugin-protocol';
-import { pluginHasToolUi } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
+import { pluginHasToolUi } from '@umeda/plugin-protocol';
 type PreparedPluginContribution = any;
 import { PluginShareButton } from './PluginShareButton';
 import { Button } from '@/components/ui/button';
@@ -44,8 +44,8 @@ import { GhostLibrarySection } from './GhostLibrarySection';
 import { GhostHandoffFilesSection } from './GhostHandoffFilesSection';
 import { PluginBackgroundTasksSection } from './PluginBackgroundTasksSection';
 import { PluginControlPointsSection } from './PluginControlPointsSection';
-import { PluginTaskPrefs } from '@/cindy-brain/PluginTaskPrefs';
-import { GhostSettingsWebview } from '@/cindy-brain/GhostSettingsWebview';
+import { PluginTaskPrefs } from '@/umeda-brain/PluginTaskPrefs';
+import { GhostSettingsWebview } from '@/umeda-brain/GhostSettingsWebview';
 import { WINDOW_NO_DRAG_STYLE } from '@/components/layout/windowDrag';
 import {
   DropdownMenu,
@@ -78,7 +78,7 @@ import {
   resetPluginPlacementAndReturn,
 } from '@/features/right-sidebar/pluginPlacement';
 import { useTabGroupAssignments } from '@/features/right-sidebar/tabGroups';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
 import { installedGhostStoragePart } from '../../../shared/pluginIdentity';
 import { ghostPluginSummary } from './lib/ghostPluginDetailModel';
 import { ghostPrimaryAction } from './lib/ghostPluginViewModel';

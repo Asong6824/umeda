@@ -11,13 +11,13 @@ import {
   resolveScheduleWebhookFormat,
   scheduleWebhookPreset,
   type ScheduleWebhookPresetId,
-} from '@cindy/maker-scheduler/webhook-formats';
+} from '@umeda/maker-scheduler/webhook-formats';
 import { PreRunPluginFields } from './PreRunPluginFields';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import * as sessionService from '@/lib/sessionService';
 import { extractIpcError } from '@/utils/ipcError';
-import { parseAgentErrorCode } from '@cindy/maker-shared/error-redaction';
+import { parseAgentErrorCode } from '@umeda/maker-shared/error-redaction';
 import { Tip } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -31,13 +31,13 @@ import {
   effectiveSourceIdForModel,
   getModel,
   sessionModelSupportsFastMode,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type { UtilityTextAttemptReason, UtilityTextFailure } from '../../../../shared/utilityTextResult';
 import { useFeishuBot } from '@/hooks/useFeishuBot';
 import { useProjectPickerOptions } from '@/hooks/useProjectPickerOptions';
 import { useWecomGroupNotificationSettings } from '@/hooks/useWecomGroupNotificationSettings';
-import type { Schedule, CreateScheduleInput, ScheduleTemplate, UpdateScheduleInput } from '@cindy/maker-scheduler';
-import { applyTemplateParams } from '@cindy/maker-scheduler/template-engine';
+import type { Schedule, CreateScheduleInput, ScheduleTemplate, UpdateScheduleInput } from '@umeda/maker-scheduler';
+import { applyTemplateParams } from '@umeda/maker-scheduler/template-engine';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScriptCapabilityMultiSelect } from './ScriptCapabilityMultiSelect';
 import { WebhookSourceFields } from './WebhookSourceFields';

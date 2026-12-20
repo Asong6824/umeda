@@ -9,8 +9,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkItem, WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@cindy/maker-shared/work-management';
-import { WORK_MANAGEMENT_AVAILABLE, WORK_MANAGEMENT_CHANNEL } from '@cindy/maker-shared/work-management';
+import type { WorkItem, WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } from '@umeda/maker-shared/work-management';
+import { WORK_MANAGEMENT_AVAILABLE, WORK_MANAGEMENT_CHANNEL } from '@umeda/maker-shared/work-management';
 
 const bridge = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>(), listeners: new Set<(owner: WorkOwnerStamp) => void>(), dropAck: false }));
 vi.mock('electron', () => ({ ipcMain: { handle: (name: string, fn: (...args: unknown[]) => unknown) => bridge.handlers.set(name, fn) }, BrowserWindow: { getAllWindows: () => [{ webContents: { send: (_channel: string, owner: WorkOwnerStamp) => { for (const fn of bridge.listeners) fn(owner); } } }] } }));
@@ -21,8 +21,8 @@ vi.mock('../../logger', () => ({ createLogger: () => ({ warn: vi.fn(), error: vi
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ dataOwnerId: 'fixture-owner', dataOwnerGeneration: 1 }) }));
 vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn() } }));
 
-import { runWorkStore } from '@cindy/maker-shared/work-store';
-import type { WorkEnvelope, WorkFeed } from '@cindy/maker-shared/work-replication';
+import { runWorkStore } from '@umeda/maker-shared/work-store';
+import type { WorkEnvelope, WorkFeed } from '@umeda/maker-shared/work-replication';
 import * as schema from '../schema';
 import { createBetterSqliteDatabase } from '../betterSqliteFactory';
 import { createDbClientForHandle } from '../client/createDbClientForHandle';

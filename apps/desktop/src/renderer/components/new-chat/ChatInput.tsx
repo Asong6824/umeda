@@ -13,14 +13,14 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isSharedTaskPeer } from '@umeda/device-link';
 import { useNavigate } from 'react-router-dom';
 import { buildLocalSkillPathRoute } from '@/features/skillhub/lib/localRoutes';
 import { Folder, MessageSquarePlus, Mic, TriangleAlert, X } from 'lucide-react';
 import { useStableTranslation as useTranslation } from '@/hooks/useStableTranslation';
-import type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
-import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
-import { requiresFullAccessConfirmation } from '@cindy/maker-shared/permission-mode';
+import type { AgentInputReference } from '@umeda/maker-shared/agent-input-projection';
+import { CINDY_MAKE_ENABLED } from '@umeda/maker-shared/cindy-make-feature';
+import { requiresFullAccessConfirmation } from '@umeda/maker-shared/permission-mode';
 import { isAnnotationBurnInError } from '@/lib/annotationBurnIn';
 import { AttachmentRejectionStrip, ThumbnailStrip } from './ComposerAttachments';
 import { ComposerCard, COMPOSER_CONTENT_CLASS } from './ComposerCard';
@@ -210,16 +210,16 @@ import {
   findGhostByCommand,
   formatGhostCommandToken,
   parseGhostCommandToken,
-} from '@/cindy-brain/ghostCommand';
+} from '@/umeda-brain/ghostCommand';
 import { findInstalledGhostByInstanceId, installedGhostStoragePart } from '../../../shared/pluginIdentity';
-import { filterGhostsForWorkdir, useWorkdirDisabledGhostIds } from '@/cindy-brain/ghostWorkdirFilter';
-import { useInstalledGhosts } from '@/cindy-brain/useInstalledGhosts';
-import { useRemoteComposerGhosts } from '@/cindy-brain/useRemoteComposerGhosts';
+import { filterGhostsForWorkdir, useWorkdirDisabledGhostIds } from '@/umeda-brain/ghostWorkdirFilter';
+import { useInstalledGhosts } from '@/umeda-brain/useInstalledGhosts';
+import { useRemoteComposerGhosts } from '@/umeda-brain/useRemoteComposerGhosts';
 import { projectGhostComposerEntries, type GhostCommandSource } from '../../../shared/ghostComposer';
 import {
   attachGhostMediaToSession,
   getGhostMediaHandoverFromDataTransfer,
-} from '@/cindy-brain/ghostMediaHandover';
+} from '@/umeda-brain/ghostMediaHandover';
 import { AtMentionPanel, type AtPanelState } from './AtMentionPanel';
 import { MentionChipNode, type MentionChipAttrs } from './MentionChipNode';
 import { ComposerQuoteNode } from './ComposerQuoteNode';
@@ -362,7 +362,7 @@ import { useProviders } from '@/hooks/useProviders';
 import { useSshCodexProviders } from '@/hooks/useSshCodexProviders';
 import { mergeSshCodexCatalog, type SshCodexCatalog } from '@/lib/sshCodexCatalog';
 import { useDeviceProviders } from '@/hooks/useDeviceProviders';
-import { chatEligibleSourcesForModel, effectiveSourceIdForModel } from '@cindy/model-providers';
+import { chatEligibleSourcesForModel, effectiveSourceIdForModel } from '@umeda/model-providers';
 import { resolveDraftEffectiveProviderId } from '@/lib/draftModelCalibration';
 import { resolveTaskModelSwitchDraftWrite } from '@/lib/taskModelSwitchDraft';
 import { isModelEnabled } from '@/state/modelVisibilityPrefs';
@@ -422,7 +422,7 @@ import { useVoiceInput } from '@/voice-input/useVoiceInput';
 import { getTextPreviewHost } from '@/components/find-in-page/findInPageOwnership';
 import { useVoiceInputSettings } from '@/hooks/useVoiceInputSettings';
 import { VoiceInputStatusNotice } from '@/voice-input/VoiceInputStatusNotice';
-import type { VoiceInputState } from '@cindy/voice-input-core';
+import type { VoiceInputState } from '@umeda/voice-input-core';
 import {
   playVoiceInputEndCue,
   playVoiceInputStartCue,
@@ -10530,7 +10530,7 @@ function VoiceInputButton({
   onReleaseToSendChange,
   className,
 }: {
-  state: import('@cindy/voice-input-core').VoiceInputState;
+  state: import('@umeda/voice-input-core').VoiceInputState;
   onHoldChange: (holding: boolean) => void;
   emptyComposer: boolean;
   disabled: boolean;

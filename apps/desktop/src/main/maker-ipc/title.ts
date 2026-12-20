@@ -18,9 +18,9 @@ import { activeOwnerScopeKey } from '../appSessionState.js';
 import { dbToMakerAgentKind } from '../../shared/agentKindConversion.js';
 import { eq } from 'drizzle-orm';
 
-import { connectedProvidersForAgent, type ProviderView } from '@cindy/model-providers';
-import type { AgentKind } from '@cindy/maker-core';
-import { AUTO_TITLE_MAX_CHARS } from '@cindy/maker-shared/session-title';
+import { connectedProvidersForAgent, type ProviderView } from '@umeda/model-providers';
+import type { AgentKind } from '@umeda/maker-core';
+import { AUTO_TITLE_MAX_CHARS } from '@umeda/maker-shared/session-title';
 
 import { getResolvedMainLocale } from '../i18n.js';
 import { getDbClient } from '../localDb/client/current.js';

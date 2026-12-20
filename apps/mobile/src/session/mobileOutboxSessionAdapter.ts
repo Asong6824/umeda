@@ -1,5 +1,5 @@
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
-import { DeviceLinkError } from '@cindy/device-link';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
+import { DeviceLinkError } from '@umeda/device-link';
 import type { RemoteInvoke } from '@/device-link/mobileMakerTransport';
 const cindyMakeOutboxPolicy = async (..._args: unknown[]): Promise<'deliver' | 'discard'> => 'deliver';
 import { isDurableOutboxHandedOff, isDurableOutboxSettled, type DurableOutboxRecord } from './durableOutbox';

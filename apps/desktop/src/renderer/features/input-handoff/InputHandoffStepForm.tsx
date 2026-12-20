@@ -16,7 +16,7 @@ import type {
   InputHandoffControl,
   InputHandoffSnapshot,
   InputHandoffValues,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { FormField } from '@/components/ui/form-field';
 import { Input, Textarea } from '@/components/ui/input';
 import {

@@ -2,7 +2,7 @@ import {
   parseSsoOrgHistory,
   rememberSsoOrgIdentifier as mergeSsoOrgIdentifier,
   serializeSsoOrgHistory,
-} from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
 
 const STORAGE_KEY = 'cindy.desktop.auth.sso-org-history.v1';
 

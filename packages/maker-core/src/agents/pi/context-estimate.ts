@@ -1,4 +1,4 @@
-import type { ContextTextEstimate } from '@cindy/maker-shared/session-controls';
+import type { ContextTextEstimate } from '@umeda/maker-shared/session-controls';
 
 export interface PiPromptSource {
   source: string;

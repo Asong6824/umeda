@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { startCloudflareRelay } from './cloudflare-runtime';
-import { runWorkStore, type WorkSqlDatabase } from '@cindy/maker-shared/work-store';
-import { runWorkReplica, WORK_DATABASE_SCHEMA } from '@cindy/maker-shared/work-replication';
-import { syncWork } from '@cindy/maker-shared/work-sync';
-import type { WorkManagementRequest, WorkItem } from '@cindy/maker-shared/work-management';
+import { runWorkStore, type WorkSqlDatabase } from '@umeda/maker-shared/work-store';
+import { runWorkReplica, WORK_DATABASE_SCHEMA } from '@umeda/maker-shared/work-replication';
+import { syncWork } from '@umeda/maker-shared/work-sync';
+import type { WorkManagementRequest, WorkItem } from '@umeda/maker-shared/work-management';
 
 const server = await startCloudflareRelay(undefined, undefined, true);
 const handles: DatabaseSync[] = [];

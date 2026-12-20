@@ -1,5 +1,5 @@
-import { createAutoReviewIntentProjection, type AutoReviewUserIntent } from '@cindy/maker-shared/auto-review-intent';
-import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
+import { createAutoReviewIntentProjection, type AutoReviewUserIntent } from '@umeda/maker-shared/auto-review-intent';
+import { redactSensitiveText } from '@umeda/maker-shared/error-redaction';
 import type { AgentKind, UserMessage } from '../../types/common.js';
 import { AUTO_REVIEW_DELEGATED_CONTINUATION, AUTO_REVIEW_SOURCE_CONTENT, AUTO_REVIEW_USER_INTENT, MAIN_OWNED_SEND_CONTEXT, type SendOptions } from '../base-agent.js';
 
@@ -605,7 +605,7 @@ export async function resolveAutoReviewDecision(
   };
 }
 
-export type { AutoReviewUserIntent, AutoReviewUserReferences } from '@cindy/maker-shared/auto-review-intent';
+export type { AutoReviewUserIntent, AutoReviewUserReferences } from '@umeda/maker-shared/auto-review-intent';
 const intentProjection = createAutoReviewIntentProjection();
 const compactCurrentUserIntent = intentProjection.compact;
 function userIntentText(content: UserMessage['content']): string {

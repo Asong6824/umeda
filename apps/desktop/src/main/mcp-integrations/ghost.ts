@@ -1,13 +1,13 @@
 const community: any = {}; const contributionOwnerKey = () => ''; const assertContributionOwner = () => {}; const getPreparedContribution = () => null; const createPluginMarketAgentTools = () => ({}); type PluginMarketService = any;
-import { getPluginToolUi } from '@cindy/plugin-protocol';
-import { pluginToolVisible, compareCindyVersions, PLUGIN_UI_MIN_CINDY_VERSION } from '@cindy/plugin-protocol';
+import { getPluginToolUi } from '@umeda/plugin-protocol';
+import { pluginToolVisible, compareCindyVersions, PLUGIN_UI_MIN_CINDY_VERSION } from '@umeda/plugin-protocol';
 import type { PluginPageCall } from '../mcp-apps/pluginPageCall.js';
 import { publishPluginAppResult, pluginModelResult } from '../mcp-apps/pluginCards.js';
-import type { GhostInstallConsentPrompt } from '../cindy-brain/ghostInstallConsent.js';
+import type { GhostInstallConsentPrompt } from '../umeda-brain/ghostInstallConsent.js';
 import {
   createTaskInstallConsentPrompt,
   type HostPermissionRequester,
-} from '../cindy-brain/ghostInstallConsentInteraction.js';
+} from '../umeda-brain/ghostInstallConsentInteraction.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { getBotAuthorizationService } from '../maker-ipc/botAuthorizationService.js';
 import { isBotAuthorizationSession } from '../maker-ipc/botAuthorizationHost.js';
@@ -24,7 +24,7 @@ import { isBotAuthorizationSession } from '../maker-ipc/botAuthorizationHost.js'
  *   - callGhostTool:透传给管子派发器(pipeDispatcher),资格审/按需拉起/
  *     配对超时/崩溃收卷全在那边,错误码两侧同构直接原样交回;
  *   - forgeGuide / forgeScaffold / forgePack / forgeInstall:意识锻造(agent 帮用户做意识)——
- *     手册、骨架与打包真身在 cindy-brain/forge.ts；pack 始终只产出文件，只有显式
+ *     手册、骨架与打包真身在 umeda-brain/forge.ts；pack 始终只产出文件，只有显式
  *     forgeInstall 才复用本地包事务安装/更新，publish intent 改签一次性发布票据。
  *
  * cindy-tools 是意识系统工具集,包内零 Electron
@@ -32,11 +32,11 @@ import { isBotAuthorizationSession } from '../maker-ipc/botAuthorizationHost.js'
  */
 
 import fs from 'node:fs';
-import { publishImage } from '../cindy-media/publishImage.js';
+import { publishImage } from '../umeda-media/publishImage.js';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
-import { buildGhostRosterPrompt } from 'cindy-tools';
+import { buildGhostRosterPrompt } from 'umeda-tools';
 import type {
   CindyForgeInstallResult,
   CindyForgePackResult,
@@ -45,15 +45,15 @@ import type {
   CindyForgeScaffoldResult,
   CindyGhostInfo,
   CindyGhostsMcpDeps,
-} from 'cindy-tools';
-import { toolAutoReviewAction, type PermissionMode, type ReviewableAction, type AutoReviewDecision } from '@cindy/maker-core';
+} from 'umeda-tools';
+import { toolAutoReviewAction, type PermissionMode, type ReviewableAction, type AutoReviewDecision } from '@umeda/maker-core';
 import {
   getLiziMcpSessionContext,
   resolveLiziMcpSessionContext,
   type LiziMcpSessionContext,
   type SessionPathAuthorization,
   type SessionPathAuthorizationRequest,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 
 import {
   GRANT_AUTHORIZATION_CHANGED_MESSAGE,
@@ -62,22 +62,22 @@ import {
   MAX_GRANT_ATTACHMENTS,
   MAX_GRANT_ONLY_ATTACHMENTS,
   type ResolvedGrantSource,
-} from '../cindy-brain/attachmentGrant.js';
+} from '../umeda-brain/attachmentGrant.js';
 import {
   collectDirFiles,
   getDirDepositVault,
   getSaveDepositVault,
   isDepositExcludedFileName,
   isPathInsideDir,
-} from '../cindy-brain/dirDeposit.js';
-import { GhostHandoffQuotaError, handoffMimeType } from '../cindy-brain/handoffStore.js';
+} from '../umeda-brain/dirDeposit.js';
+import { GhostHandoffQuotaError, handoffMimeType } from '../umeda-brain/handoffStore.js';
 import {
   getGhostGrantConfirmBridge,
   type GhostGrantFileItem,
   type GhostGrantLane,
-} from '../cindy-brain/ghostGrantConfirmBridge.js';
-import { classifyLocalAttachmentPath } from '../cindy-brain/ghostLocalPathGrant.js';
-import { toolNotFoundMessage } from '../cindy-brain/pipeDispatcher.js';
+} from '../umeda-brain/ghostGrantConfirmBridge.js';
+import { classifyLocalAttachmentPath } from '../umeda-brain/ghostLocalPathGrant.js';
+import { toolNotFoundMessage } from '../umeda-brain/pipeDispatcher.js';
 import { getSessionFsSnapshot } from '../localDb/ipc/sessions.js';
 import {
   getActiveAppSession,
@@ -108,10 +108,10 @@ import {
   pluginStoragePart,
   resolveInstalledGhost,
 } from '../../shared/pluginIdentity.js';
-import { withCardToken } from '../cindy-brain/cardService.js';
-import { fitGhostModelImages } from '../cindy-brain/ghostModelImages.js';
+import { withCardToken } from '../umeda-brain/cardService.js';
+import { fitGhostModelImages } from '../umeda-brain/ghostModelImages.js';
 import { compressInlineImage } from './inlineImageCompressor.js';
-import { drainGhostCallMedia } from '../cindy-brain/ghostMediaLedger.js';
+import { drainGhostCallMedia } from '../umeda-brain/ghostMediaLedger.js';
 import {
   getGhostCardService,
   getGhostManager,
@@ -124,31 +124,31 @@ import {
   installOrUpdateLocalGhostPackageFromForge,
   isGhostAvailableForActiveSession,
   getGhostHandoffStore,
-} from '../cindy-brain/index.js';
-import { writeForgeScaffoldWithStableParent } from '../cindy-brain/forgeScaffoldCapability.js';
-import { GhostInstallTargetRequiredError } from '../cindy-brain/ghostInstallTarget.js';
-import { getGhostSetupCoordinator } from '../cindy-brain/ghostSetupCoordinator.js';
-import { classifyGhostVisibility, classifyInstalledGhostVisibility, preferLatestLocalOrPublicGhosts } from '../cindy-brain/ghostVisibility.js';
-import { readInstalledGhostManual } from '../cindy-brain/ghostManual.js';
-import { isGhostDisabledForWorkdir } from '../cindy-brain/ghostWorkdirPrefs.js';
-import { FORGE_GUIDE, FORGE_PAGE_MANUAL, packGhostDir, scaffoldGhostDir } from '../cindy-brain/forge.js';
+} from '../umeda-brain/index.js';
+import { writeForgeScaffoldWithStableParent } from '../umeda-brain/forgeScaffoldCapability.js';
+import { GhostInstallTargetRequiredError } from '../umeda-brain/ghostInstallTarget.js';
+import { getGhostSetupCoordinator } from '../umeda-brain/ghostSetupCoordinator.js';
+import { classifyGhostVisibility, classifyInstalledGhostVisibility, preferLatestLocalOrPublicGhosts } from '../umeda-brain/ghostVisibility.js';
+import { readInstalledGhostManual } from '../umeda-brain/ghostManual.js';
+import { isGhostDisabledForWorkdir } from '../umeda-brain/ghostWorkdirPrefs.js';
+import { FORGE_GUIDE, FORGE_PAGE_MANUAL, packGhostDir, scaffoldGhostDir } from '../umeda-brain/forge.js';
 import {
   completeForgePackStaging,
   getForgePackStagingController,
   releaseForgePackStaging,
-} from '../cindy-brain/forgePackStaging.js';
-import { consumeForgePackForPublish } from '../cindy-brain/forgePackPublishConsume.js';
+} from '../umeda-brain/forgePackStaging.js';
+import { consumeForgePackForPublish } from '../umeda-brain/forgePackPublishConsume.js';
 // Removed Phase 2B: official plugin publisher removed.
 const currentPublisherIdentity = (..._a: unknown[]): any => null;
 const getPluginPublisherOrchestrator = (..._a: unknown[]): any => null;
 const startPluginPublish = (..._a: unknown[]): any => ({ ok: false, error: 'Plugin publisher removed' });
-import { workdirWriteVerdict } from '../cindy-brain/fsSlot.js';
-import * as blobStore from '../cindy-media/blobStore.js';
-import { commitMessageMediaRefs } from '../cindy-media/chatAttachments.js';
-import { callCindyMedia } from '../cindy-media/invocationService.js';
-import type { MediaDownloadContext } from '../cindy-media/mediaDownload.js';
-import * as ledger from '../cindy-media/ledger.js';
-import { chatAttachmentOrigin } from '../cindy-media/attachmentGrantGate.js';
+import { workdirWriteVerdict } from '../umeda-brain/fsSlot.js';
+import * as blobStore from '../umeda-media/blobStore.js';
+import { commitMessageMediaRefs } from '../umeda-media/chatAttachments.js';
+import { callCindyMedia } from '../umeda-media/invocationService.js';
+import type { MediaDownloadContext } from '../umeda-media/mediaDownload.js';
+import * as ledger from '../umeda-media/ledger.js';
+import { chatAttachmentOrigin } from '../umeda-media/attachmentGrantGate.js';
 import { resolveGhostAttachmentUrl } from './ghostAttachmentResolve.js';
 import { ghostSetupInteractionSessionId } from './ghostSetupInteractionSurface.js';
 import { createForgeIconConverter } from './forgeIconConversion.js';

@@ -30,7 +30,7 @@ import {
   projectKeyComparisonKey,
 } from '../../shared/projectKeys';
 import { normalizeWorkingDirForComparison, normalizeWorkingDirForGrouping } from '../../shared/workingDir';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
 
 export interface ConversationSearchDevice {
   deviceId: string;

@@ -1,4 +1,4 @@
-import type { AuthRegion, SocialProvider } from '@cindy/maker-shared/local-auth-types';
+import type { AuthRegion, SocialProvider } from '@umeda/maker-shared/local-auth-types';
 
 export type MobileSocialLoginMode = 'native' | 'browser';
 

@@ -13,7 +13,7 @@
  *   几秒内出现，被当成「没人开」落到总调度；出错只留横幅文案、丢了工具循环等稳定原因。
  * - tier：unit（全部 IO 经注入的内存 fake，时间由 now() 推进，无真实等待）。
  */
-import type { SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+import type { SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AUTONOMY_THRESHOLDS } from '../../../shared/botAutonomy.js';

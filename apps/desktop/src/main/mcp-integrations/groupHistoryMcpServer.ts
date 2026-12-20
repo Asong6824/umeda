@@ -4,8 +4,8 @@ import { captureImAccountGeneration, isImAccountGenerationCurrent } from '../im/
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
-import type { CompressInlineImageFn, LiziMcpSessionContext } from '@cindy/mcps';
-import { fitInlineImages } from '@cindy/mcps/inline-images';
+import type { CompressInlineImageFn, LiziMcpSessionContext } from '@umeda/mcps';
+import { fitInlineImages } from '@umeda/mcps/inline-images';
 import { compressInlineImage } from './inlineImageCompressor';
 import { createLogger } from '../logger.js';
 import {

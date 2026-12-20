@@ -1,21 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { groupChatIslandId, type AgentIslandGroupChatInput } from './groupChat.js';
-import { isSubagentParentToolUseId } from '@cindy/maker-shared/message-render';
+import { isSubagentParentToolUseId } from '@umeda/maker-shared/message-render';
 import {
   isCompactingWorkingStatus,
   publicToolPhase,
   publicToolResultPhase,
   readWorkingPhase,
   type WorkingPhase,
-} from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
 import {
   parseReconnectAttemptMessage,
   type AgentEvent,
   type InteractionRequest,
-} from '@cindy/maker-core';
-import { DEFAULT_TOOL_ROW_WORDING, type ToolRowWording } from '@cindy/maker-shared/message-presentation';
-import { isTurnContinuationBoundaryEvent } from '@cindy/maker-shared/turn-continuation';
-import { sessionProjectDirectory } from '@cindy/maker-shared/worktree-paths';
+} from '@umeda/maker-core';
+import { DEFAULT_TOOL_ROW_WORDING, type ToolRowWording } from '@umeda/maker-shared/message-presentation';
+import { isTurnContinuationBoundaryEvent } from '@umeda/maker-shared/turn-continuation';
+import { sessionProjectDirectory } from '@umeda/maker-shared/worktree-paths';
 
 import { dbToMakerAgentKind } from '../../shared/agentKindConversion';
 import { LIVE_TASK_PRIORITY, liveTaskPriorityRank } from '../../shared/liveTaskPriority';

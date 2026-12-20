@@ -112,7 +112,7 @@ import {
 } from '@/lib/remoteProviderGroups';
 import { providerGroupDeviceCount, type ProviderGroupConfig } from '../../../shared/providerGroup';
 import { useLocalProviderGroups } from '@/features/provider-group/useLocalProviderGroups';
-import { readProviderShareGroupSize } from '@cindy/device-link';
+import { readProviderShareGroupSize } from '@umeda/device-link';
 import { modelPriceDiscountLabelValues, modelPriceDetailRows } from '@/lib/modelPriceFormat';
 import { resolveModelPricePresentation } from '@/lib/modelPricePresentation';
 import {
@@ -156,9 +156,9 @@ import {
   unifiedModelEntries,
   visibleModelUnion,
   type ProviderView,
-} from '@cindy/model-providers';
-import { isProviderLogoKind } from '@cindy/model-providers/branding';
-import { compactEnglishEffortLabel } from '@cindy/maker-shared/agent-capabilities';
+} from '@umeda/model-providers';
+import { isProviderLogoKind } from '@umeda/model-providers/branding';
+import { compactEnglishEffortLabel } from '@umeda/maker-shared/agent-capabilities';
 import type { ModelAccessAccountTier } from '../../../shared/modelAccess';
 import { applyProviderOrder } from '../../../shared/providerOrder';
 import type { ModelPricingCatalog } from '../../../shared/regionalMoney';

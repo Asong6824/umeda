@@ -1,6 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { encodeFeishuLaneUserId, encodeTelegramLaneUserId, encodeDingTalkLaneUserId, encodeWecomGroupLane } from '@cindy/im';
-import type { RoutineDeliveryTarget } from '@cindy/maker-scheduler';
+import { encodeFeishuLaneUserId, encodeTelegramLaneUserId, encodeDingTalkLaneUserId, encodeWecomGroupLane } from '@umeda/im';
+import type { RoutineDeliveryTarget } from '@umeda/maker-scheduler';
 import { getDbClient } from '../localDb/client/current.js';
 import { sessions } from '../localDb/schema.js';
 import { createMessage } from '../localDb/ipc/messages.js';

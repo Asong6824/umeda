@@ -39,7 +39,7 @@ import {
   COMPOSER_QUOTE_NODE_TYPE,
 } from '@/lib/composerQuoteDocument';
 import type { JSONContent } from '@tiptap/core';
-import { leadingSlashInvocation } from '@cindy/maker-shared';
+import { leadingSlashInvocation } from '@umeda/maker-shared';
 import { createLogger } from '@/lib/logger';
 import { cleanupStagedChatAttachmentFiles } from './chatAttachmentStageCleanup';
 import {

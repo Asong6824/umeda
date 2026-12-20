@@ -11,7 +11,7 @@ import {
   type InputHandoffSnapshot,
   type InputHandoffSource,
   type InputHandoffSubmission,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 import { HumanDesktopInput } from '../remote-desktop/inputOwnership.js';
 import type { HandoffDriver } from './macDriver.js';
 import { qrContent } from './qrCode.js';

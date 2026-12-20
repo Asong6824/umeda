@@ -8,8 +8,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AskUserQuestionItem } from '@cindy/maker-core';
-import type { ChannelIM, IMCardActionEvent } from '@cindy/im';
+import type { AskUserQuestionItem } from '@umeda/maker-core';
+import type { ChannelIM, IMCardActionEvent } from '@umeda/im';
 import type { DesktopCcPrefs } from '../../index';
 
 const mocks = vi.hoisted(() => ({

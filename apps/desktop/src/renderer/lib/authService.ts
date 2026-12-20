@@ -1,4 +1,4 @@
-import type { AuthFlowState } from '@cindy/maker-shared/local-auth-types';
+import type { AuthFlowState } from '@umeda/maker-shared/local-auth-types';
 import type {
   DesktopAccountDeletionAvailabilityResult,
   DesktopAccountDeletionChallenge,

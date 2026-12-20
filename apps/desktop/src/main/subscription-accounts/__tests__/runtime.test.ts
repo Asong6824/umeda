@@ -12,7 +12,7 @@ import {
   type AgentSessionHandle,
   type StartSessionOptions,
   type ForkSdkSessionOptions,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 const h = vi.hoisted(() => ({
   owner: 'owner-a:1',
   pools: {} as Partial<Record<SubscriptionProvider, SubscriptionPoolConfig>>,

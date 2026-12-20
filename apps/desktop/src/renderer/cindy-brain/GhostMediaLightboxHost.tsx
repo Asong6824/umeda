@@ -7,7 +7,7 @@ import { VideoLightbox } from '@/components/chat/VideoLightbox';
  * GhostMediaLightboxHost — 意识面板「点开产物大图」的主窗口承接端。
  *
  * 链路:面板里 `<a href="cindy-ghost://<id>/preview/<指纹><后缀>">` 被
- * main 的 will-navigate 闸拦下 → 过预览闸(cindy-brain/previewGate.ts:
+ * main 的 will-navigate 闸拦下 → 过预览闸(umeda-brain/previewGate.ts:
  * 形状/焦点/限速/归属/mime)→ 推 `ghosts:preview-media` 到宿主窗口 →
  * 本组件收到主机拼装的 cindy-media:// 地址,按 kind 弹标准 lightbox:
  * 图片 ImageLightbox(缩放/标注/复制/另存),视频 VideoLightbox(播放,

@@ -15,7 +15,7 @@
 
 import { and, asc, desc, eq, gt, gte, lt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 
-import type { HistoryCompanion } from '@cindy/mcps';
+import type { HistoryCompanion } from '@umeda/mcps';
 import { historyCompanionJson, parseHistoryCompanion, teammateHistoryFilter } from './historyCompanion';
 import { getDbClient } from './client/current';
 import { historyPageWithinBudget } from './historyPageBudget';

@@ -1,4 +1,4 @@
-import { normalizeModelRoute, modelRouteLocationKey, type ModelRoute } from '@cindy/maker-shared/model-route';
+import { normalizeModelRoute, modelRouteLocationKey, type ModelRoute } from '@umeda/maker-shared/model-route';
 
 export const BOT_MODEL_CHAIN_MAX = 5;
 

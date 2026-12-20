@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createAnthropicCompatProxy, type ProxyHandle } from '@cindy/anthropic-compat-proxy';
-import { createResponsesCustomToolFunctionAdapter } from '@cindy/responses-chat-bridge';
+import { createAnthropicCompatProxy, type ProxyHandle } from '@umeda/anthropic-compat-proxy';
+import { createResponsesCustomToolFunctionAdapter } from '@umeda/responses-chat-bridge';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Logger } from '../../../../../../packages/maker-core/src/interfaces/logger.js';

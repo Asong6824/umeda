@@ -1,4 +1,4 @@
-import type { RemoteDesktopCursor, RemoteDesktopCursorFrame } from '@cindy/device-link';
+import type { RemoteDesktopCursor, RemoteDesktopCursorFrame } from '@umeda/device-link';
 import { DESKTOP_MOTION, desktopFrameChange } from '../../../shared/remoteDesktopQuality';
 /** Converts the bounded native fallback frames into the existing WebRTC video
  * transport. Serial pulls/decode keep both IPC and image memory bounded.

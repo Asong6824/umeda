@@ -1,5 +1,5 @@
-import { formatRemoteError } from '@cindy/maker-shared/device-link-contract';
-import { botGroupErrorVariant } from '@cindy/maker-shared/botGroupPresentation';
+import { formatRemoteError } from '@umeda/maker-shared/device-link-contract';
+import { botGroupErrorVariant } from '@umeda/maker-shared/botGroupPresentation';
 import { botGroupErrorCode } from './botGroupRemote';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;

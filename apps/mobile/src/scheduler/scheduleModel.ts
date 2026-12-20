@@ -1,1 +1,1 @@
-export * from '@cindy/maker-shared/schedule-model';
+export * from '@umeda/maker-shared/schedule-model';

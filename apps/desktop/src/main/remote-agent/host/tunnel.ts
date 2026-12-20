@@ -9,7 +9,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
-import type { DeviceHostedLinkActivity } from '@cindy/maker-core';
+import type { DeviceHostedLinkActivity } from '@umeda/maker-core';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 import { TunnelLinkActivity } from './linkActivity';

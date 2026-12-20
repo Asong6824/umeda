@@ -14,9 +14,9 @@
  * 持久化全代码驱动。
  */
 
-import { isTerminalAgentErrorEvent } from '@cindy/maker-core';
-import type { AgentEvent } from '@cindy/maker-core';
-import { isTurnContinuationBoundaryEvent } from '@cindy/maker-shared/turn-continuation';
+import { isTerminalAgentErrorEvent } from '@umeda/maker-core';
+import type { AgentEvent } from '@umeda/maker-core';
+import { isTurnContinuationBoundaryEvent } from '@umeda/maker-shared/turn-continuation';
 
 import { buildContinuationDirective, buildFirstTurnDirective } from './directive';
 import { agentHandoffPending } from '../maker-ipc/agentHandoffPendingSingleton';

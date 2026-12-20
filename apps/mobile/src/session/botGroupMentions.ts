@@ -1,4 +1,4 @@
-import type { BotGroupMemberView, BotGroupMention } from '@cindy/maker-shared/botGroupChat';
+import type { BotGroupMemberView, BotGroupMention } from '@umeda/maker-shared/botGroupChat';
 
 // Same display and identity rules as Desktop BotGroupMentionCard / TimelineModel.
 export function botGroupMentionDisplayName(member: BotGroupMemberView): string {

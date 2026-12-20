@@ -1,4 +1,4 @@
-import type { CustomProviderConfig } from '@cindy/model-providers';
+import type { CustomProviderConfig } from '@umeda/model-providers';
 import { isDeepStrictEqual } from 'node:util';
 import {
   LLAMACPP_DEFAULT_CONTEXT,

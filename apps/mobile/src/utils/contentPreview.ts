@@ -1,1 +1,1 @@
-export { messageContentToPreview as contentToPreview } from '@cindy/maker-shared/message-normalize';
+export { messageContentToPreview as contentToPreview } from '@umeda/maker-shared/message-normalize';

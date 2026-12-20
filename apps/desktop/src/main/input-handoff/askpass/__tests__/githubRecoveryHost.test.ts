@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstalledGhost } from '../../../../shared/ghost.js';
 import type { ActiveAppSession } from '../../../appSessionState.js';
-import { CINDY_OFFICIAL_GHOST_TRUST } from '../../../cindy-brain/GhostManager.js';
+import { CINDY_OFFICIAL_GHOST_TRUST } from '../../../umeda-brain/GhostManager.js';
 import { LOCAL_PROFILE_DATA_OWNER_ID } from '../../../profile/profileRegistryModel.js';
 import { resolveGithubAuthRecovery } from '../githubRecoveryHost.js';
 import type { AuthRecoveryRequest } from '../host.js';
@@ -18,12 +18,12 @@ vi.mock('../../../appSessionState.js', () => ({
   activeOwnerScopeKey: () => JSON.stringify([h.mode, h.dataOwnerId, h.owner]),
   isAppSessionBoundaryPending: () => h.boundary,
 }));
-vi.mock('../../../cindy-brain/index.js', () => ({
+vi.mock('../../../umeda-brain/index.js', () => ({
   getGhostManager: () => ({ list: () => h.ghost ? [h.ghost] : [] }),
   getGhostSetupAssessment: () => ({ state: 'ready' }),
   isGhostAvailableForActiveSession: () => true,
 }));
-vi.mock('../../../cindy-brain/ghostWorkdirPrefs.js', () => ({ isGhostDisabledForWorkdir: () => false }));
+vi.mock('../../../umeda-brain/ghostWorkdirPrefs.js', () => ({ isGhostDisabledForWorkdir: () => false }));
 vi.mock('../../../localDb/ipc/sessions.js', () => ({
   getSessionFsSnapshot: async () => ({ workingDir: '/project', remoteHostId: null }),
 }));

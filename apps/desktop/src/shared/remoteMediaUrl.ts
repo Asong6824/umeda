@@ -60,6 +60,7 @@ export const LOCAL_MEDIA_SCHEMES = [
   'xdt-video://',
   'xdt-file://',
   'xdt-audio://',
+  'umeda-media://',
   'cindy-media://',
 ] as const;
 

@@ -28,8 +28,8 @@ import {
   useSessionNavigationMode,
 } from '@/features/cc-agent/embeddedSessionNavigation';
 import { createLogger } from '@/lib/logger';
-import { isCodexResumeNotReadyProjectionError } from '@cindy/maker-shared/agent-input-projection';
-import { remoteAgentErrorCode } from '@cindy/device-link';
+import { isCodexResumeNotReadyProjectionError } from '@umeda/maker-shared/agent-input-projection';
+import { remoteAgentErrorCode } from '@umeda/device-link';
 
 const log = createLogger('useForkAtMessage');
 

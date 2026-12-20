@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { getDbClient } from '../localDb/client/current.js';
 import { botDelegations, botProfiles, botSessionLinks, sessions } from '../localDb/schema.js';
 import type { BotTaskCoordination, SessionMessagePurpose } from '../../shared/botTaskCoordination.js';
-import { UI_ACTION_TRIGGER_PREFIX } from '@cindy/maker-shared/synthetic-trigger';
+import { UI_ACTION_TRIGGER_PREFIX } from '@umeda/maker-shared/synthetic-trigger';
 
 /** Same-owner DB joins, not the caller's source labels, prove the delegation. */
 export async function readBotTaskCoordination(

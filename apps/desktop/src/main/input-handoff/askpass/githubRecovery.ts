@@ -3,7 +3,7 @@ import { deliveryNamespaceFields, installedGhostStoragePart } from '../../../sha
 import {
   classifyInstalledGhostVisibility,
   type GhostVisibilityDeps,
-} from '../../cindy-brain/ghostVisibility.js';
+} from '../../umeda-brain/ghostVisibility.js';
 import type { AuthRecoveryRequest } from './host.js';
 
 interface SessionContext {

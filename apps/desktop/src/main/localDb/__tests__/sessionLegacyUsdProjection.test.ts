@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { sessionToCamel, setSessionRuntimeProjector, type SessionRowWithCount } from '../mapper';
 import { setSessionInterruptionBootAtForTests } from '../sessionInterruptionBoot';
-import { projectSessionActivity } from '@cindy/maker-shared/session-activity';
+import { projectSessionActivity } from '@umeda/maker-shared/session-activity';
 
 afterEach(() => {
   setSessionRuntimeProjector(null);

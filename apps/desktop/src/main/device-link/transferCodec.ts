@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { compressGzipSync, gunzipBase64TextBounded, type CompressionStats } from '@cindy/device-link/node-compression';
-import type { DeviceLinkTransferCodec } from '@cindy/device-link';
+import { compressGzipSync, gunzipBase64TextBounded, type CompressionStats } from '@umeda/device-link/node-compression';
+import type { DeviceLinkTransferCodec } from '@umeda/device-link';
 import { createLogger } from '../logger';
 
 const log = createLogger('device-link:compression');

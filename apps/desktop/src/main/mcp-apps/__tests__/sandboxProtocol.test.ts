@@ -406,7 +406,7 @@ it('serves the executor SDK and importmap without widening CSP', async () => {
 
 // Lead R7: parse once at publication, never on each resource GET.
 it('prepares each supplied document once for repeated resource requests', async () => {
-  const sdk = await import('@cindy/maker-shared/mcp-app-sdk');
+  const sdk = await import('@umeda/maker-shared/mcp-app-sdk');
   const prepare = vi.spyOn(sdk, 'withHostAppSdk');
   let handler!: (request: Request) => Promise<Response> | Response;
   vi.spyOn(protocol, 'handle').mockImplementation((_scheme, callback) => { handler = callback; });

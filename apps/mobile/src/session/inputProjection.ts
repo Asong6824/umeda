@@ -1,20 +1,20 @@
-import { parseOutputLimitDetails } from '@cindy/maker-shared';
-import { readChatReplyQuote, type ChatReplyQuote } from '@cindy/maker-shared/chat-reply-quote';
+import { parseOutputLimitDetails } from '@umeda/maker-shared';
+import { readChatReplyQuote, type ChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 import {
   buildAttachmentPersistFileRefs,
   buildAttachmentPersistImageRefs,
 } from '@/session/attachments';
-import { stripChatQuoteMarkerLines } from '@cindy/maker-shared/chat-quotes';
+import { stripChatQuoteMarkerLines } from '@umeda/maker-shared/chat-quotes';
 import {
   readAgentInputReferences,
   type AgentInputReference,
-} from '@cindy/maker-shared/agent-input-projection';
+} from '@umeda/maker-shared/agent-input-projection';
 import type { InputProjection, QueuedRemoteMessage, RemoteImageRef, RemoteSession } from '@/session/types';
 import type { RemoteSerializedAttachment } from '@/session/types';
 import { parseMobileToolLoopErrorDetails } from '@/session/agentErrorI18n';
 import { i18n } from '@/i18n';
 import { resolveSystemLocale } from '@/i18n/locale';
-import { permissionModeOrAsk } from '@cindy/maker-shared/permission-mode';
+import { permissionModeOrAsk } from '@umeda/maker-shared/permission-mode';
 import {
   composerDocumentsEqual,
   composerDocumentFromSerializedMessage,
@@ -31,7 +31,7 @@ import {
   buildQueueRowPresentation as buildQueueRowPresentationShared,
   type QueuePanelSummary,
   type QueueRowPresentation,
-} from '@cindy/maker-shared/queue';
+} from '@umeda/maker-shared/queue';
 import { mobilePresentationLocalizer } from '@/i18n/presentationLocalizer';
 export {
   isOrcaQueueItem,
@@ -39,7 +39,7 @@ export {
   stopOptionsForProjection,
   type QueueRowActionId,
   type QueueRowActionPresentation,
-} from '@cindy/maker-shared/queue';
+} from '@umeda/maker-shared/queue';
 
 export type { QueuePanelSummary, QueueRowPresentation };
 

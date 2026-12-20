@@ -1,5 +1,5 @@
-import { materializeToolProcessMedia } from '../cindy-media/toolProcessMedia.js';
-vi.mock('../cindy-media/toolProcessMedia.js', () => ({ materializeToolProcessMedia: vi.fn(async () => [
+import { materializeToolProcessMedia } from '../umeda-media/toolProcessMedia.js';
+vi.mock('../umeda-media/toolProcessMedia.js', () => ({ materializeToolProcessMedia: vi.fn(async () => [
   { kind: 'image', url: 'cindy-media://blobs/' + 'a'.repeat(64) + '.png' },
 ]) }));
 vi.mock('../localDb/client/current.js', () => ({ getDbClient: vi.fn(() => ({ drizzle: {} })) }));

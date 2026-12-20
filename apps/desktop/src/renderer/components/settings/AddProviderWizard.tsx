@@ -1,6 +1,6 @@
 import { isBuiltinApiKeyProviderId } from '../../../shared/providerSecrets';
-import { BUNDLED_CATALOG, providerSetupLink, providerPresetOAuth, providerPresetOAuthRuntimes, buildUserProvider, isMimoTokenPlanPreset } from '@cindy/model-providers';
-import { bindProviderPresetRuntime, providerEndpointBindings, bindProviderEndpoint } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, providerSetupLink, providerPresetOAuth, providerPresetOAuthRuntimes, buildUserProvider, isMimoTokenPlanPreset } from '@umeda/model-providers';
+import { bindProviderPresetRuntime, providerEndpointBindings, bindProviderEndpoint } from '@umeda/model-providers';
 /**
  * AddProviderWizard —— 「添加供应商」三步向导(2026-07 模型供应商重构)。
  *
@@ -65,7 +65,7 @@ import {
   isProviderRequestPath,
   presetDisplayName,
   sortPresetsForRegion,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import type {
   AgentKind,
   ModelRegistry,
@@ -75,7 +75,7 @@ import type {
   ProviderRuntimeModelConfig,
   ProviderPreset,
   ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 /**
  * 外部直达入口:
@@ -400,12 +400,12 @@ export function AddProviderWizard({
         /** 列模型端点上报的上下文窗口,**按 agent 分槽**(同一 id 双端可不同,如
          *  cc=1M / codex=272K);完成创建时按所属 runtime 取值,作为供应商事实单独保存。 */
         contextWindows?: Partial<Record<AgentKind, number>>;
-        discoveredCosts?: Partial<Record<AgentKind, import("@cindy/model-providers").ModelCost>>;
-        discoveredSources?: Partial<Record<AgentKind, import('@cindy/model-providers').DiscoveredModelSource>>;
+        discoveredCosts?: Partial<Record<AgentKind, import("@umeda/model-providers").ModelCost>>;
+        discoveredSources?: Partial<Record<AgentKind, import('@umeda/model-providers').DiscoveredModelSource>>;
         discoverySnapshotIds?: Partial<Record<AgentKind, string>>;
         opaqueModelIds?: Partial<Record<AgentKind, true>>;
         discoveredMetadata?: Partial<
-          Record<AgentKind, import('@cindy/model-providers').ModelMetadata>
+          Record<AgentKind, import('@umeda/model-providers').ModelMetadata>
         >;
         /** 附加目录发现出的模型级路由；主 runtime 目录发现的模型保持缺省路由。 */
         routes?: Partial<Record<AgentKind, ProviderModelRouteConfig>>;
@@ -1104,7 +1104,7 @@ export function AddProviderWizard({
               completeInventory: false,
               route: source.route,
               ok: false,
-              models: [] as import('@cindy/model-providers').DiscoveredModel[],
+              models: [] as import('@umeda/model-providers').DiscoveredModel[],
             };
           }
         });

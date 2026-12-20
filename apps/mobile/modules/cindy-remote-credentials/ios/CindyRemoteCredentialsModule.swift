@@ -1,7 +1,7 @@
 import ExpoModulesCore
-import CindyRemoteCredentials
+import UmedaRemoteCredentials
 
-public final class CindyRemoteCredentialsModule: Module {
+public final class UmedaRemoteCredentialsModule: Module {
   @MainActor private lazy var client: MobileCredentialClient = {
     let value = MobileCredentialClient()
     value.onInvalidated = { [weak self] handle in self?.sendEvent("invalidated", ["handle": handle]) }
@@ -9,7 +9,7 @@ public final class CindyRemoteCredentialsModule: Module {
   }()
 
   public func definition() -> ModuleDefinition {
-    Name("CindyRemoteCredentials")
+    Name("UmedaRemoteCredentials")
     Events("invalidated")
     AsyncFunction("savedUnlockSettings") { (realm: String, membership: String, authDevice: String, target: String) async throws -> [String: Bool] in
       try await self.client.savedSettings(realm: realm, membership: membership, authDevice: authDevice, target: target)

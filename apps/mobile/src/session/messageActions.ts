@@ -1,8 +1,8 @@
 import type { NormalizedRemoteMessage } from '@/session/messageNormalize';
-import { stripChatQuoteMarkerLines } from '@cindy/maker-shared/chat-quotes';
-import { projectSlashCommandsInText } from '@cindy/maker-shared/composer-palette';
-import { formatCompactTokens } from '@cindy/maker-shared/usage-format';
-import { stripCodexGatewayWirePrefix } from '@cindy/model-providers';
+import { stripChatQuoteMarkerLines } from '@umeda/maker-shared/chat-quotes';
+import { projectSlashCommandsInText } from '@umeda/maker-shared/composer-palette';
+import { formatCompactTokens } from '@umeda/maker-shared/usage-format';
+import { stripCodexGatewayWirePrefix } from '@umeda/model-providers';
 import { i18n } from '@/i18n';
 import {
   remoteMoneySymbol,
@@ -155,7 +155,7 @@ export function formatMessageTurnCost(money: RemoteMoney | undefined): string {
 
 /**
  * 金额缺席时操作行显示的本轮 token 总量(桌面算不出模型报价的轮次)。
- * 紧凑口径由 @cindy/maker-shared 提供,与桌面同一个函数,同一轮两端读到同一个数。
+ * 紧凑口径由 @umeda/maker-shared 提供,与桌面同一个函数,同一轮两端读到同一个数。
  */
 export function formatMessageTurnTokens(totalTokens: number | undefined): string {
   if (typeof totalTokens !== 'number' || !Number.isFinite(totalTokens) || totalTokens <= 0) {

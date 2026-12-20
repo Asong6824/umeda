@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { runGhostSnapshotWorkerRequest } from '../../main/cindy-brain/ghostSnapshotWorkerProcess';
+import { runGhostSnapshotWorkerRequest } from '../../main/umeda-brain/ghostSnapshotWorkerProcess';
 
 const noop = () => undefined;
 const asyncNoop = async () => undefined;

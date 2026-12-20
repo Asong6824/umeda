@@ -8,7 +8,7 @@
  *
  * 只用远端目录里已有的去敏字段(id / name / auth)，不新增协议字段。
  */
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 type ProviderIdentity = Pick<ProviderView, 'id' | 'name'> & {
   auth?: { method?: string; native?: string; oauth?: unknown } | null;

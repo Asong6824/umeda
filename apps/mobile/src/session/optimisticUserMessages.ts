@@ -1,5 +1,5 @@
 import type { QueuedRemoteMessage, RemoteMessage } from './types';
-import { historyViewLeaves, isHistoryViewUnavailable, type HistoryViewSnapshot } from '@cindy/maker-shared/message-window';
+import { historyViewLeaves, isHistoryViewUnavailable, type HistoryViewSnapshot } from '@umeda/maker-shared/message-window';
 import { pendingSendBubbleText } from './pendingSendItems';
 
 function authoritativeHistoryMessages(

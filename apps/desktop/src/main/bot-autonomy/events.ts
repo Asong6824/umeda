@@ -6,7 +6,7 @@
  * 引擎另有 24h 回执去重）；防打转：同一任务同一类事件 24h 内最多
  * `AUTONOMY_THRESHOLDS.maxEventsPerSessionPerDay` 次，超出只记日志。
  */
-import type { RoutineEvent, RoutineSource } from '@cindy/maker-scheduler';
+import type { RoutineEvent, RoutineSource } from '@umeda/maker-scheduler';
 import {
   AUTONOMY_EVENT_TYPES,
   AUTONOMY_THRESHOLDS,

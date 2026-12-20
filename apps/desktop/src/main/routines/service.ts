@@ -1,4 +1,4 @@
-import { REMOTE_RESOURCE_CHANGED_CHANNEL } from '@cindy/device-link';
+import { REMOTE_RESOURCE_CHANGED_CHANNEL } from '@umeda/device-link';
 import { tapWindowBroadcast, getSafeDataOwnerPushStamp } from '../device-link/broadcast-tap.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,7 +15,7 @@ import {
   type Schedule,
   type ScheduleStorage,
   type Scheduler,
-} from '@cindy/maker-scheduler';
+} from '@umeda/maker-scheduler';
 import {
   activeOwnerScopeKey,
   getActiveAppSession,

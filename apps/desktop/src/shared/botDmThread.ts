@@ -35,4 +35,4 @@ export function parseBotDmThreadRouteKey(
   return { rootSessionId, rootClientId };
 }
 
-export type { BotDmThreadSummary } from '@cindy/maker-shared';
+export type { BotDmThreadSummary } from '@umeda/maker-shared';

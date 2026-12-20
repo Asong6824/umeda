@@ -18,7 +18,7 @@
 
 import { createHash } from 'node:crypto';
 
-import type { AgentKind, Provider } from '@cindy/model-providers';
+import type { AgentKind, Provider } from '@umeda/model-providers';
 
 import {
   PROVIDER_ACCOUNT_USAGE_AGENTS,

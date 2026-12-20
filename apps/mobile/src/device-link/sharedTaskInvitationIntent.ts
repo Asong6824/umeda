@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { parseSharedTaskInvitationIntent, type SharedTaskInvitationIntent } from '@cindy/device-link';
+import { parseSharedTaskInvitationIntent, type SharedTaskInvitationIntent } from '@umeda/device-link';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
 
 let pending: (SharedTaskInvitationIntent & { expiresAt: number }) | null = null;

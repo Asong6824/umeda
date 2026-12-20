@@ -68,7 +68,7 @@ import {
   type ProviderBehaviorStatePayload,
   type TelegramEmojiReactions,
   type QuerySessionEntry,
-} from '@cindy/slack-hook-protocol';
+} from '@umeda/slack-hook-protocol';
 
 import {
   HOOK_BIND_REASON_NOT_INSTALLED,

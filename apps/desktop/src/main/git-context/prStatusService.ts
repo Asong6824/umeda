@@ -24,10 +24,10 @@ import {
   prStatusKey,
   type PrIdentity,
   type PrStatusResult,
-} from '@cindy/maker-shared';
-import type { PrChecksSummary } from '@cindy/maker-shared';
+} from '@umeda/maker-shared';
+import type { PrChecksSummary } from '@umeda/maker-shared';
 import type { GlabTokenResult } from './glabCliTokenSource';
-export type { PrStatusResult, PrStatusFailureReason } from '@cindy/maker-shared';
+export type { PrStatusResult, PrStatusFailureReason } from '@umeda/maker-shared';
 
 const log = createLogger('git-context/pr-status');
 

@@ -1,12 +1,12 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 import { getDbClient } from './client/current.js';
 import { botProfiles, botSessionLinks, messages, sessions } from './schema.js';
 import { isTopLevelTitleAssistant } from './latestMessageText.logic.js';
 import { extractText } from '../sessionTaskSummary.logic.js';
 import { selectNotificationReply } from './sessionNotificationPreview.logic.js';
 import { notificationAvatar } from '../notificationAvatar.js';
-import type { NotifySender } from '@cindy/device-link';
+import type { NotifySender } from '@umeda/device-link';
 
 export interface SessionNotificationPreview {
   teammateName?: string;

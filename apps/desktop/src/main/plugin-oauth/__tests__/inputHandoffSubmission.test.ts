@@ -5,8 +5,8 @@ import {
   INPUT_HANDOFF_GHOST_ID,
   inputHandoffPresentation,
   type InputHandoffSnapshot,
-} from '@cindy/device-link';
-import { GhostSetupInteractionBridge } from '../../cindy-brain/ghostSetupInteractionBridge.js';
+} from '@umeda/device-link';
+import { GhostSetupInteractionBridge } from '../../umeda-brain/ghostSetupInteractionBridge.js';
 import { InputHandoffService } from '../../input-handoff/service.js';
 import { fakeDesktop } from '../../input-handoff/__tests__/fakeDesktop.js';
 import { initializePluginOauthCards } from '../cards.js';

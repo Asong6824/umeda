@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
-import { mountRemoteDesktopViewer } from '@cindy/maker-shared/remote-desktop-viewer';
-import { DESKTOP_KEY_CODES, REMOTE_DESKTOP_NETWORK } from '@cindy/device-link';
+import { mountRemoteDesktopViewer } from '@umeda/maker-shared/remote-desktop-viewer';
+import { DESKTOP_KEY_CODES, REMOTE_DESKTOP_NETWORK } from '@umeda/device-link';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

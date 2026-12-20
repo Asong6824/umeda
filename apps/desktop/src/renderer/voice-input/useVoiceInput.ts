@@ -9,7 +9,7 @@ import type {
   VoiceInputErrorCode,
   VoiceInputRendererEvent,
   VoiceInputState,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { createLogger } from '@/lib/logger';
 import { toast } from '@/lib/toast';

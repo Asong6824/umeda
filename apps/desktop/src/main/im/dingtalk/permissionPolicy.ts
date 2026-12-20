@@ -1,4 +1,4 @@
-import type { TurnPermissionPolicy } from '@cindy/maker-core';
+import type { TurnPermissionPolicy } from '@umeda/maker-core';
 
 import { channelForceConfirmToolCall } from '../shared/channelToolPolicy';
 

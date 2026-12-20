@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { posix, win32 } from 'node:path';
 
-import { DEFAULT_DRAFT_SESSION_TITLE } from '@cindy/maker-shared/session-title';
+import { DEFAULT_DRAFT_SESSION_TITLE } from '@umeda/maker-shared/session-title';
 
 import type { Session } from '@/lib/ccAgent.types';
 

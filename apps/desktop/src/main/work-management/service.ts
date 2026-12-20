@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { WorkManagementActor, WorkManagementRequest } from '@cindy/maker-shared/work-management';
+import type { WorkManagementActor, WorkManagementRequest } from '@umeda/maker-shared/work-management';
 import { activeOwnerScopeKey, getActiveDataOwnerPushStamp, isAppSessionBoundaryPending } from '../appSessionState';
 import type { DataOwnerPushStamp } from '../../shared/dataOwnerPush';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';

@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { AppWindow, Globe, Lock, QrCode, SquareTerminal } from "lucide-react-native";
-import type { InputHandoffSnapshot } from "@cindy/device-link";
+import type { InputHandoffSnapshot } from "@umeda/device-link";
 import { Text } from "@/components/AppText";
 import { MainWindowActionButton } from "@/components/MobilePrimitives";
 import { iconSize, iconStroke, spacing, useTheme, useThemedStyles } from "@/theme";

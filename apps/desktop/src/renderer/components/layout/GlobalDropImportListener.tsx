@@ -13,7 +13,7 @@
  *     标记(lib/globalDropIntercept.ts)后清理自己的拖拽 UI 状态再 return,
  *     避免"悬停识别不到 → 内层遮罩已亮 → drop 被吞 → 计数不归零遮罩卡死"。
  *   - 路由:.cindy → inspect 验明正身 → 装入 + 停靠,与设置页
- *     「注入意识…」同一编排(renderer/cindy-brain/installFlow.ts);
+ *     「注入意识…」同一编排(renderer/umeda-brain/installFlow.ts);
  *     .cshare(含旧 .xdtshare)→ 经 main 的 classify-path 验明后打开会话导入向导。
  *
  * 冒泡层(兜底,仅"落在空白处"且 capture 未接管的 drop 会到达——内层 drop 区
@@ -33,7 +33,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-import { installGhostFromFile } from '@/cindy-brain/installFlow';
+import { installGhostFromFile } from '@/umeda-brain/installFlow';
 import {
   classifyGlobalDropPath,
   markGlobalDropIntercepted,

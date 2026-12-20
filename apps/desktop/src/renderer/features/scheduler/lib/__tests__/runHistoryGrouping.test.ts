@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ScheduleRun } from '@cindy/maker-scheduler';
+import type { ScheduleRun } from '@umeda/maker-scheduler';
 
 import { groupRunsForHistory } from '../runHistoryGrouping';
 

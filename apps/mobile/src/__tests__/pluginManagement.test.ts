@@ -1,4 +1,4 @@
-import { sharedTaskHostPeer, providerShareHostPeer } from '@cindy/device-link';
+import { sharedTaskHostPeer, providerShareHostPeer } from '@umeda/device-link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMobileAuthOwner, setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { createPluginManagementClient, type PluginManagementInvoke } from '@/plugins/pluginManagementClient';

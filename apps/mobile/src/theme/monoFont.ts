@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { resolveAppearanceScheme } from '@cindy/maker-shared/appearance-scheme';
+import { resolveAppearanceScheme } from '@umeda/maker-shared/appearance-scheme';
 
 /**
  * 统一的等宽字体 —— JetBrains Mono(OFL 开源,随包分发,license 见 assets/fonts/JetBrainsMono-OFL.txt)。

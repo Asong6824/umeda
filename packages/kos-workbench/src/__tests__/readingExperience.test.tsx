@@ -9,7 +9,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel, WorkbenchSnapshot } from '../library/model';
 import type { ReaderAdapterHandle, ReaderAdapterMount } from '../reader/model';
 import { summaryFromText } from '../documents';

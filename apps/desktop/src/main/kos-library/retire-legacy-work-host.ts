@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { app } from 'electron';
-import type { WorkManagementRequest } from '@cindy/maker-shared/work-management';
-import type { WorkRetirementItem } from '@cindy/kos-workbench/library/workRetirement';
+import type { WorkManagementRequest } from '@umeda/maker-shared/work-management';
+import type { WorkRetirementItem } from '@umeda/kos-workbench/library/workRetirement';
 import { executeWorkManagementRequest, isWorkManagementAvailable } from '../work-management/service';
 import { createLogger } from '../logger';
 import type { KosLibrary } from './host';

@@ -1,6 +1,6 @@
-import { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_PROTOCOL_VERSION } from '@cindy/device-link';
-import { parseMailMessage, parseMailReaderChoices, parseMailDraftCallId } from '@cindy/maker-shared/mail-message';
-import { pendingGhostCardFormDelivery } from '@cindy/maker-shared/ghost-card-form';
+import { REMOTE_RESOURCE_GET_CHANNEL, REMOTE_RESOURCE_PROTOCOL_VERSION } from '@umeda/device-link';
+import { parseMailMessage, parseMailReaderChoices, parseMailDraftCallId } from '@umeda/maker-shared/mail-message';
+import { pendingGhostCardFormDelivery } from '@umeda/maker-shared/ghost-card-form';
 import { getSessionDeviceId } from '@/features/device-link/remoteProjectsStore';
 import { addOrFocusSingletonTab, ensureHydrated, patchTabState } from '../store';
 import { routeSidebarCommand } from './detachedSidebarRouting';

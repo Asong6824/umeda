@@ -4,7 +4,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isModelVisible, type ProviderView } from '@cindy/model-providers';
+import { isModelVisible, type ProviderView } from '@umeda/model-providers';
 
 import {
   __resetModelVisibilityMirrorForTest,

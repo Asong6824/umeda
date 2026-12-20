@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 import { defaultBotModelChain } from '../botDefaultModelChain';
 
 const providers = [{ id: 'openai', source: 'builtin', connected: true, agents: ['codex'],

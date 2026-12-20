@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { VaultPurgeResult } from '@cindy/device-link';
+import type { VaultPurgeResult } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { dashboardCopy, dashboardDateLocale } from '../dashboard/copy';
 import { t } from '../messages';

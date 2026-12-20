@@ -1,5 +1,5 @@
 /** Resolve an application's initial group route without creating a Cindy task. */
-import type { AgentKind } from '@cindy/maker-core';
+import type { AgentKind } from '@umeda/maker-core';
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import type { ProviderGroupRemoteClient } from '../provider-group/remoteClient.js';
 import type { ProviderGroupBinding } from '../provider-group/bindings.js';

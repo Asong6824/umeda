@@ -1,5 +1,5 @@
-import { buildSessionMessagePreviewIndex } from '@cindy/maker-shared/session-list';
-import { historyWorkSummaries, type HistoryViewSnapshot } from '@cindy/maker-shared/message-window';
+import { buildSessionMessagePreviewIndex } from '@umeda/maker-shared/session-list';
+import { historyWorkSummaries, type HistoryViewSnapshot } from '@umeda/maker-shared/message-window';
 import type { RemoteMessage } from './types';
 
 const inline = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();

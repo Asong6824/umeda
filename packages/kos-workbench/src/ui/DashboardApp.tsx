@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { VaultSummary, VaultUsage } from '@cindy/device-link';
+import type { VaultSummary, VaultUsage } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { displayTitle, localDay } from '../documents';
 import { dashboardActivityWeeks, dashboardKnowledge, dashboardWorkRows, WORK_KINDS, type DashboardWorkActivity, type DashboardWorkItem, type DashboardWorkKind } from '../dashboard/model';

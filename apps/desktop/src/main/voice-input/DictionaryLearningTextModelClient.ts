@@ -1,4 +1,4 @@
-import type { TextModelClient } from '@cindy/voice-input-core';
+import type { TextModelClient } from '@umeda/voice-input-core';
 
 import type { UtilityTextResult } from '../../shared/utilityTextResult.js';
 import type { UtilityTextRequestOptions } from '../utility-model/oneShotCandidates.js';

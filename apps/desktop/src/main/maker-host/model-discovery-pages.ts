@@ -1,4 +1,4 @@
-import { isOpenRouterModelsUrl, mergeModelMetadata, parseModelsListResponse, type DiscoveredModel } from '@cindy/model-providers';
+import { isOpenRouterModelsUrl, mergeModelMetadata, parseModelsListResponse, type DiscoveredModel } from '@umeda/model-providers';
 
 /** Follow catalog cursors only on the original endpoint. Never forward credentials to a next-link host. */
 export async function collectModelDiscoveryPages(

@@ -15,8 +15,8 @@ import { kimiSource } from './collect.js';
  * while, marked with when it was seen, instead of disappearing: `retainRemoteSubscriptions`.
  */
 
-import type { ProviderView } from '@cindy/model-providers';
-import type { ClaudeSubscriptionUsageSnapshot, XaiSubscriptionUsageSnapshot } from '@cindy/maker-shared/subscription-usage';
+import type { ProviderView } from '@umeda/model-providers';
+import type { ClaudeSubscriptionUsageSnapshot, XaiSubscriptionUsageSnapshot } from '@umeda/maker-shared/subscription-usage';
 import { parseOpenCodeGoAccountUsageResult } from '../../shared/providerAccountUsage.js';
 
 import type { DeviceLinkDeviceView } from '../../shared/deviceLinkIpc.js';

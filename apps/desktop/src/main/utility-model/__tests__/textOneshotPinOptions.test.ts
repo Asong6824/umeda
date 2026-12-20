@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Catalog, CatalogModel, Provider } from '@cindy/model-providers';
+import type { Catalog, CatalogModel, Provider } from '@umeda/model-providers';
 
 import {
   buildTextOneshotPinOptions,

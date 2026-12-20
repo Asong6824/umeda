@@ -6,7 +6,7 @@ import {
   buildUserProvider,
   type CustomProviderConfig,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import {
   AddProviderWizard,
   type WizardEntry,

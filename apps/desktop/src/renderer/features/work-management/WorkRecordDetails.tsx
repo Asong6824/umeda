@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WorkItemSummary, WorkProgressRecord } from '@cindy/maker-shared/work-management';
+import type { WorkItemSummary, WorkProgressRecord } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { requestWork, useWorkOwner } from './client';

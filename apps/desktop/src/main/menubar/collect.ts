@@ -9,15 +9,15 @@ import { opencodeGoUsageWindowMinutes } from '../../shared/opencodeGoUsage.js';
  * that fails only drops its own source; the rest of the panel still renders.
  */
 
-import { actualSourceIdForModel, type ProviderView } from '@cindy/model-providers';
-import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
-import { matchCodexBucketForModel } from '@cindy/maker-shared/codex-usage-buckets';
+import { actualSourceIdForModel, type ProviderView } from '@umeda/model-providers';
+import { CINDY_MAKE_ENABLED, isCindyMakeSource } from '@umeda/maker-shared/cindy-make-feature';
+import { matchCodexBucketForModel } from '@umeda/maker-shared/codex-usage-buckets';
 import type {
   ClaudeSubscriptionUsageSnapshot,
   XaiSubscriptionUsageSnapshot,
-} from '@cindy/maker-shared/subscription-usage';
-import { isXaiWeeklyUsageCurrent } from '@cindy/maker-shared/subscription-usage';
-import { isSessionActivityRunning, type SessionActivitySnapshot } from '@cindy/maker-shared/session-activity';
+} from '@umeda/maker-shared/subscription-usage';
+import { isXaiWeeklyUsageCurrent } from '@umeda/maker-shared/subscription-usage';
+import { isSessionActivityRunning, type SessionActivitySnapshot } from '@umeda/maker-shared/session-activity';
 
 import type { MenubarModelUsage, MenubarUsageScope, MenubarUsageScopeData } from '../../shared/menubarQuota.js';
 import { dbToMakerAgentKind } from '../../shared/agentKindConversion.js';

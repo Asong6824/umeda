@@ -14,9 +14,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
-import { parseVaultUsage, type VaultUsage } from '@cindy/device-link';
+import { parseVaultUsage, type VaultUsage } from '@umeda/device-link';
 
-import { formatBytes } from '@cindy/kos-workbench/ui/formatBytes';
+import { formatBytes } from '@umeda/kos-workbench/ui/formatBytes';
 import { Button } from '@/components/ui/button';
 import { SettingsCard, SettingsRow, SettingsSection } from '@/components/ui/settings-rows';
 

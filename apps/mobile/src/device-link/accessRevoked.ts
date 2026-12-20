@@ -1,4 +1,4 @@
-import type { Envelope, LinkClosePayload } from '@cindy/device-link';
+import type { Envelope, LinkClosePayload } from '@umeda/device-link';
 import { remoteSessionStore } from '@/session/remoteSessionStore';
 import { evictDeviceProviders } from '@/device-link/deviceProvidersCache';
 const evictProviderShareCatalogs = (..._a: unknown[]): any => null;
@@ -11,7 +11,7 @@ import { remoteScheduleEventStore } from '@/scheduler/remoteScheduleEvents';
 import { invalidateScheduleIndexForDevice } from '@/session/scheduleIndex';
 import {
   isAccessRevokedRemoteError,
-} from '@cindy/maker-shared/device-link-contract';
+} from '@umeda/maker-shared/device-link-contract';
 
 export function markDeviceAccessRevoked(deviceId: string): void {
   revokedDevicesStore.markRevoked(deviceId);

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { RoutineState } from '@cindy/maker-scheduler';
+import type { RoutineState } from '@umeda/maker-scheduler';
 
 /** Account root is captured by the caller, never resolved again during an asynchronous write. */
 export class RoutineFileStore {

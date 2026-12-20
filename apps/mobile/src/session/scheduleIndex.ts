@@ -1,5 +1,5 @@
-import { isDeviceUnresponsiveRemoteError } from '@cindy/maker-shared/device-link-contract';
-import { isHistoryViewUnavailable } from '@cindy/maker-shared/message-window';
+import { isDeviceUnresponsiveRemoteError } from '@umeda/maker-shared/device-link-contract';
+import { isHistoryViewUnavailable } from '@umeda/maker-shared/message-window';
 import { createMobileMakerTransport, type MobileMakerTransport, type RemoteInvoke } from '@/device-link/mobileMakerTransport';
 import { unresponsiveDevicesStore } from '@/device-link/unresponsiveDevicesStore';
 import { isTransientRemoteError, withTransientRemoteRetry } from '@/device-link/remoteRetry';

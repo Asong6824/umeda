@@ -219,7 +219,7 @@ export {
   findBootstrapHostOutsideTrustedDomains,
   findUntrustedCachedEndpoint,
   type CachedEndpointOriginPolicy,
-} from '@cindy/maker-shared/client-endpoints';
+} from '@umeda/maker-shared/client-endpoints';
 
 /** 缓存时间戳 → 弹框里给用户看的本地时间;解析不了就原样回显。 */
 export function formatCacheSavedAt(savedAt: string, locale: SupportedLocale): string {

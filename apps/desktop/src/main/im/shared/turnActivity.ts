@@ -8,9 +8,9 @@
  * of flooding the card with raw stream events.
  */
 
-import { summarizeToolUseText } from '@cindy/maker-shared/message-presentation';
-import { tokenizeThinkingText } from '@cindy/maker-shared/thinking-text';
-import { readTokenSpeedSnapshot } from '@cindy/maker-shared/usage-format';
+import { summarizeToolUseText } from '@umeda/maker-shared/message-presentation';
+import { tokenizeThinkingText } from '@umeda/maker-shared/thinking-text';
+import { readTokenSpeedSnapshot } from '@umeda/maker-shared/usage-format';
 
 /** Keep parity with the desktop/mobile running work preview. */
 export const MAX_VISIBLE_STEPS = 5;

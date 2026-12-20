@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import type { ProviderView } from "@cindy/model-providers/registry";
-import { isCodexBucketStale } from "@cindy/maker-shared/codex-usage-buckets";
-import type { MobileCodexRateLimitsResult } from "@cindy/maker-shared/device-link-contract";
+import type { ProviderView } from "@umeda/model-providers/registry";
+import { isCodexBucketStale } from "@umeda/maker-shared/codex-usage-buckets";
+import type { MobileCodexRateLimitsResult } from "@umeda/maker-shared/device-link-contract";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import {
   mobileQuotaSource,

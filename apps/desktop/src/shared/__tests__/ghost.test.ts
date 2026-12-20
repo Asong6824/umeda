@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateGhostManifest as validateProtocolManifest } from '@cindy/plugin-protocol';
+import { validateGhostManifest as validateProtocolManifest } from '@umeda/plugin-protocol';
 
 import {
   GHOST_CARD_ACTION_ID_RE,

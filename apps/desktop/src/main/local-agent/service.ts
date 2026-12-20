@@ -2,7 +2,7 @@ import { app, BrowserWindow } from 'electron';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import type { Maker } from '@cindy/maker-core';
+import type { Maker } from '@umeda/maker-core';
 import {
   activeOwnerScopeKey,
   getActiveAppSession,

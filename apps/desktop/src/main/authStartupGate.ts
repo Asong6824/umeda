@@ -1,4 +1,4 @@
-import { AuthApiError } from '@cindy/maker-shared/local-auth-types';
+import { AuthApiError } from '@umeda/maker-shared/local-auth-types';
 
 import { LOGIN_PREPARING_UNLOCK_TIMEOUT_MS, loginPreparingErrorState } from '../shared/authIpc';
 

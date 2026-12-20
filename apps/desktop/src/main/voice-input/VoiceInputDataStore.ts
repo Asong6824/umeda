@@ -16,7 +16,7 @@ import {
   termKeyFromMaterializedId,
   type DictationDictionaryLearningAction,
   type MaterializedDictionary,
-} from '@cindy/voice-input-core';
+} from '@umeda/voice-input-core';
 
 import { createLogger } from '../logger.js';
 import { ownerScopedUserDataPath, getActiveAppSession } from '../appSessionState.js';

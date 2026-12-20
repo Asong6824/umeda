@@ -9,12 +9,12 @@ import {
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { PluginNativeIntent } from "@cindy/device-link";
+import type { PluginNativeIntent } from "@umeda/device-link";
 import {
   createMobileScheduleDraft,
   buildMobileScheduleInput,
   validateMobileScheduleDraft,
-} from "@cindy/maker-shared/schedule-form";
+} from "@umeda/maker-shared/schedule-form";
 import { Text, TextInput } from "@/components/AppText";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import { useDeviceProviders } from "@/device-link/useDeviceProviders";

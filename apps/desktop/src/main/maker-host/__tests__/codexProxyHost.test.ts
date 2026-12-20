@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { translateResponsesRequest } from '@cindy/responses-chat-bridge';
+import { translateResponsesRequest } from '@umeda/responses-chat-bridge';
 import { TEST_XD_GATEWAY_BASE_URL as XD_GATEWAY_BASE_URL } from '../../../test/vitest/clientEndpointsFixture';
 
 type Registry = {
@@ -102,8 +102,8 @@ vi.mock('../../model-access/effectiveEndpoint.js', async () => {
   return { effectiveXdGatewayBaseUrl: () => mockState.gatewayBaseUrl || TEST_XD_GATEWAY_BASE_URL };
 });
 
-vi.mock('@cindy/anthropic-compat-proxy', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cindy/anthropic-compat-proxy')>();
+vi.mock('@umeda/anthropic-compat-proxy', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@umeda/anthropic-compat-proxy')>();
   return {
     ...actual,
     createAnthropicCompatProxy: mockState.createAnthropicCompatProxy,
@@ -161,19 +161,19 @@ vi.mock('@cindy/anthropic-compat-proxy', async (importOriginal) => {
 // Media-store persistence is covered by oversized-attachment-recovery.test.ts; keep the
 // real request rewrite and replace only where the preserved file is published.
 vi.mock('../oversized-attachment-recovery.js', async () => {
-  const { recoverInlineAttachments } = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+  const { recoverInlineAttachments } = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
   return {
     createAttachmentRecovery: () => () => (body: Parameters<typeof recoverInlineAttachments>[0], target: number) =>
       recoverInlineAttachments(body, target, { prepare: async () => '/tmp/preserved.png', commit: async () => {} }),
   };
 });
 
-vi.mock('@cindy/responses-chat-bridge', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@cindy/responses-chat-bridge')>(),
+vi.mock('@umeda/responses-chat-bridge', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@umeda/responses-chat-bridge')>(),
   createResponsesChatHandler: mockState.createResponsesChatHandler,
 }));
 
-vi.mock('@cindy/responses-anthropic-bridge', () => ({
+vi.mock('@umeda/responses-anthropic-bridge', () => ({
   createResponsesAnthropicHandler: mockState.createResponsesAnthropicHandler,
 }));
 
@@ -237,7 +237,7 @@ describe('inherited Codex CLI Responses routing', () => {
   // progress or a new user message must still reach the same provider.
   it('stops the root-only polling loop without rejecting progress or a new turn', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -365,7 +365,7 @@ describe('withCodexUpstreamRecording', () => {
     // 查不到映射、静默退回通用猜测清单。
     const host = await freshCodexProxyHost();
     host.resetCodexThreadUpstreamForTest();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } =
@@ -404,7 +404,7 @@ describe('withCodexUpstreamRecording', () => {
   it('records the Anthropic bridge upstream even though it routes through a localHandler', async () => {
     const host = await freshCodexProxyHost();
     host.resetCodexThreadUpstreamForTest();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -846,7 +846,7 @@ describe('decideCodexRoute', () => {
 describe('chatBridgeCapabilitiesForRoute', () => {
   it('fails closed before a pending target reaches the old custom local bridge', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const {
       setCustomProviderKeyReader,
@@ -928,7 +928,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
   // #7906: first 400 repairs the persisted history pair, then only that thread is pre-cleaned.
   it('recovers duplicate Responses call IDs and keeps later turns from repeating the 400', async () => {
     const host = await freshCodexProxyHost(true);
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     const requests: Array<Record<string, unknown>> = [];
     const upstream = createServer(async (req, res) => {
       const chunks: Buffer[] = [];
@@ -1091,7 +1091,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
     ['https://api.kimi.com/coding/v1', 'kimi-for-coding'],
   ])('translates image input for Kimi on its official route: %s / %s', async (upstream, model) => {
     const { chatBridgeCapabilitiesForRoute } = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const imageUrl = 'data:image/png;base64,eA==';
     try {
@@ -1113,7 +1113,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it.each(['empty', 'retired'] as const)('honors %s V6 declarations instead of restoring bundled image support', async (state) => {
     const { chatBridgeCapabilitiesForRoute } = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const catalog = structuredClone(BUNDLED_CATALOG);
     const registry = catalog.modelRegistry!;
@@ -1166,7 +1166,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('passes image support into the handler for a preset-derived custom Kimi route', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -1246,7 +1246,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('strips agent message ciphertext before a cross-provider Chat bridge request', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -1345,7 +1345,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('strips parent-to-child ciphertext when a versioned GPT model uses the Chat bridge', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -1415,7 +1415,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('routes a custom Codex Anthropic Messages runtime to the local bridge with provider-owned auth', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -1470,7 +1470,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setOAuthTokenReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
-    const { buildUserProvider, providerPresetOAuth, PROVIDER_MODEL_CATALOG, providerModelAdapterId } = await import('@cindy/model-providers');
+    const { buildUserProvider, providerPresetOAuth, PROVIDER_MODEL_CATALOG, providerModelAdapterId } = await import('@umeda/model-providers');
     const row = PROVIDER_MODEL_CATALOG.providers['github-copilot'].find(model => model.execution.pi.api === api)!;
     const token = `fixture-token;proxy-ep=proxy.${account}.githubcopilot.com;`;
     setCustomProviders([buildUserProvider({ id: 'copilot-account', name: 'Copilot',
@@ -1551,7 +1551,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('refreshes non-Anthropic provider OAuth without applying Claude.ai credentials or policy', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setProviderOAuthTokenReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -1758,7 +1758,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('routes the first collab_spawn request through its parent custom Responses provider', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -2418,7 +2418,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
 
   it('keeps an already-owned collab_spawn child on its existing session route', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -2723,7 +2723,7 @@ describe('chatBridgeCapabilitiesForRoute', () => {
       setProviderViewsReader,
     } = await import('../provider-route.js');
     const { clearSessionProvider } = await import('../session-provider-store.js');
-    const model: import('@cindy/model-providers').CatalogModel = {
+    const model: import('@umeda/model-providers').CatalogModel = {
       id: 'claude-connected-anthropic',
       name: 'Connected Anthropic',
       group: 'anthropic',
@@ -3035,7 +3035,7 @@ describe('codex proxy host', () => {
     const proxyOpts = mockState.createAnthropicCompatProxy.mock.calls[0][0] as {
       webSocketTransforms: (ctx: { url: string; headers: Readonly<Record<string, string>> }) => { outbound: Transform };
     };
-    const { createWebSocketMessageTransform } = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const { createWebSocketMessageTransform } = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     const send = async (input: unknown[]): Promise<Buffer> => {
       const payload = Buffer.from(JSON.stringify({ type: 'response.create', model: 'gpt-5.4', input }));
       const header = Buffer.alloc(14);
@@ -3214,7 +3214,7 @@ describe('codex proxy host', () => {
     }));
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const upstreamUrl = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     mockState.createAnthropicCompatProxy.mockImplementation((opts: Parameters<typeof actual.createAnthropicCompatProxy>[0]) =>
       actual.createAnthropicCompatProxy({
         ...opts,
@@ -3339,7 +3339,7 @@ describe('codex proxy host', () => {
     }));
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const upstreamUrl = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     mockState.createAnthropicCompatProxy.mockImplementation((opts: Parameters<typeof actual.createAnthropicCompatProxy>[0]) =>
       actual.createAnthropicCompatProxy({
         ...opts, upstream: upstreamUrl, resolveOutboundProxy: () => null,
@@ -3432,7 +3432,7 @@ describe('codex proxy host', () => {
   it('preserves Guardian reasoning after switching its routed model back', async () => {
     const host = await freshCodexProxyHost(true);
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     const errorMessage = "Invalid 'input[0].content': array too long. Expected an array with maximum length 0, but got an array with length 1 instead.";
     const history = {
       model: 'codex-auto-review',
@@ -3524,7 +3524,7 @@ describe('codex proxy host', () => {
     });
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const upstreamUrl = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     mockState.createAnthropicCompatProxy.mockImplementation((opts: Parameters<typeof actual.createAnthropicCompatProxy>[0]) =>
       actual.createAnthropicCompatProxy({
         ...opts,
@@ -3893,7 +3893,7 @@ describe('codex proxy host', () => {
 
   it('keeps Sub2API-discovered Grok effort in the outgoing Responses body', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider, parseModelsListResponse, mergeDiscoveredRuntimeModels } = await import('@cindy/model-providers');
+    const { buildUserProvider, parseModelsListResponse, mergeDiscoveredRuntimeModels } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     const models = parseModelsListResponse({ data: [{ id: 'grok-4.7',
@@ -3929,7 +3929,7 @@ describe('codex proxy host', () => {
 
   it('reconciles a saved Responses effort on every catalog refresh without borrowing another route', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     const provider = (id: string, efforts: readonly ('high' | 'max')[]) => buildUserProvider({
@@ -3973,7 +3973,7 @@ describe('codex proxy host', () => {
     ['env-key', null, 'oauth-fixture'],
   ] as const)('uses effective capabilities for %s / session %s / destination %s', async (auth, selected, destination) => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     const catalog = structuredClone(BUNDLED_CATALOG);
@@ -4145,7 +4145,7 @@ describe('codex proxy host', () => {
 
   it('keeps custom-context Host generations isolated when the superseded proxy retires', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } =
@@ -4235,7 +4235,7 @@ describe('codex proxy host', () => {
   // one restricted member must not deny an unrestricted member or lend its identity.
   it('binds headerless custom requests to the scoped guest and checks live model grants', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders, getActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -4395,7 +4395,7 @@ describe('codex proxy host', () => {
 
   it('passes the parent session model into a Guardian request handled by the Chat bridge', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -4473,7 +4473,7 @@ describe('codex proxy host', () => {
 
   it('drops Responses-native search tools before forwarding an ordinary Chat bridge turn', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -4526,7 +4526,7 @@ describe('codex proxy host', () => {
 
   it('resets a removed search tool choice for Gemini Chat bridge turns', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -4582,7 +4582,7 @@ describe('codex proxy host', () => {
 
   it('passes the parent session model into a Guardian request handled by the Anthropic bridge', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -4800,7 +4800,7 @@ describe('codex proxy host', () => {
 
   it('keeps the codex/ budget prefix on the wire for an explicit Gateway session (no silent tier rewrite)', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     mockState.createAnthropicCompatProxy.mockResolvedValueOnce({
@@ -5181,7 +5181,7 @@ describe('codex proxy host', () => {
       const { registerUsagePricing, clearUsagePricing } = await import('../model-usage-pricing.js');
       const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
       const { setProviderOAuthTokenReader } = await import('../provider-route.js');
-      const real = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+      const real = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
       setXaiDiscoveredModels(['grok-4.7', ...(available ? ['grok-4.7-build-fast'] : [])]
         .map(id => ({ id: `xai/${id}`, contextWindow: 500000, nativeApi: 'openai-responses' })));
       mockState.createAnthropicCompatProxy.mockResolvedValueOnce({ url: 'http://127.0.0.1:43210', dispose: vi.fn() });
@@ -5245,7 +5245,7 @@ describe('codex proxy host', () => {
 
     it('独立 xAI 账号(auth.native=xai、id 非 xai)的会话同样走 xAI 兼容改写:tool-less compact 不会带着 tool_choice 裸发(#4888)', async () => {
       const host = await freshCodexProxyHost();
-      const { buildUserProvider } = await import('@cindy/model-providers');
+      const { buildUserProvider } = await import('@umeda/model-providers');
       const { setCustomProviders } = await import('../active-catalog.js');
       // 目录里独立账号 provider 的 id 不是字面量 'xai',仅 auth.native 标记为 xAI 系。
       setCustomProviders([buildUserProvider({
@@ -5906,7 +5906,7 @@ describe('codex proxy host', () => {
 
   it('round-trips exec for a custom Responses Provider that lacks native custom tools', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     setCustomProviders([buildUserProvider({
@@ -6581,7 +6581,7 @@ describe('codex proxy host', () => {
     // The implicit default/env-key route still lands on the xd gateway, so the
     // namespace tools must be stripped.
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders, setXdGatewayModels } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     setXdGatewayModels([{ id: 'x-ai/grok-4.5', agents: ['codex'] }]);
@@ -6733,7 +6733,7 @@ describe('codex proxy host', () => {
 
   it('normalizes custom Volcengine Ark Responses routes regardless of the model alias', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     setCustomProviders([
@@ -6803,7 +6803,7 @@ describe('codex proxy host', () => {
 
   it('does not apply the Seed fallback to non-Ark Volces Responses routes', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     setCustomProviders([
@@ -7072,7 +7072,7 @@ describe('codex proxy host', () => {
     'https://api.minimax.io/v1/',
   ])('clamps MiniMax Responses xhigh effort to high for %s', async (baseUrl) => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     setCustomProviders([
@@ -7137,7 +7137,7 @@ describe('codex proxy host', () => {
 
   it('keeps xhigh effort for non-MiniMax custom Responses providers', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
     setCustomProviders([
@@ -7270,7 +7270,7 @@ describe('codex proxy host', () => {
 
   it('normalizes implicit-source xAI Codex requests before forwarding', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { setActiveCatalog, setXaiDiscoveredModels } = await import('../active-catalog.js');
     const { clearSessionProvider } = await import('../session-provider-store.js');
     setActiveCatalog(BUNDLED_CATALOG);
@@ -7633,7 +7633,7 @@ describe('codex proxy host', () => {
 describe('createModelRoutingTransform —— Anthropic 桥的额度回调安装门', () => {
   it('does not install it for a custom anthropic-compatible provider on an API key', async () => {
     const host = await freshCodexProxyHost();
-    const { buildUserProvider } = await import('@cindy/model-providers');
+    const { buildUserProvider } = await import('@umeda/model-providers');
     const { setCustomProviders } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setSessionProvider, clearSessionProvider } = await import('../session-provider-store.js');
@@ -7684,7 +7684,7 @@ describe('createModelRoutingTransform —— Anthropic 桥的额度回调安装�
 describe('createModelRoutingTransform —— custom Provider native imagegen prefix', () => {
   it('routes generate/edit to the selected custom Provider and strips internal actor auth', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -7782,7 +7782,7 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
 
   it('keeps auth-none, generic OAuth, and Provider-owned actor headers isolated on the prefix', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const {
       setCustomProviderHeaderReader,
@@ -7947,7 +7947,7 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
 
   it('gates image endpoints by the frozen capability while keeping generic Responses routing', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -8012,7 +8012,7 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
 
   it('keeps the running Host snapshot during capability/model changes and fails closed after deletion', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -8109,7 +8109,7 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
 
   it('never combines an old Host image route with a newer credential generation', async () => {
     const host = await freshCodexProxyHost();
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { beginProviderRouteMutation, setCustomProviderKeyReader } =
       await import('../provider-route.js');
@@ -8227,13 +8227,13 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
     const upstreamUrl = `http://private-user:private-password@127.0.0.1:${(upstream.address() as AddressInfo).port}/v1?private-query=value#private-fragment`;
     const expectedLoggedUpstream = `${upstreamOrigin}/v1`;
     const host = await freshCodexProxyHost();
-    const actualProxy = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>(
-      '@cindy/anthropic-compat-proxy',
+    const actualProxy = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>(
+      '@umeda/anthropic-compat-proxy',
     );
     mockState.createAnthropicCompatProxy.mockImplementationOnce(
       actualProxy.createAnthropicCompatProxy,
     );
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderHeaderReader, setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -8628,11 +8628,11 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
     });
     await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
     const host = await freshCodexProxyHost();
-    const actualProxy = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>(
-      '@cindy/anthropic-compat-proxy',
+    const actualProxy = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>(
+      '@umeda/anthropic-compat-proxy',
     );
     mockState.createAnthropicCompatProxy.mockImplementation(actualProxy.createAnthropicCompatProxy);
-    const { BUNDLED_CATALOG } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG } = await import('@umeda/model-providers');
     const { buildByokProvider } = await import('../../model-access/byokProvider.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { setActiveCatalog } = await import('../active-catalog.js');
@@ -8817,11 +8817,11 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
     });
     await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
     const host = await freshCodexProxyHost();
-    const actualProxy = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>(
-      '@cindy/anthropic-compat-proxy',
+    const actualProxy = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>(
+      '@umeda/anthropic-compat-proxy',
     );
     mockState.createAnthropicCompatProxy.mockImplementationOnce(actualProxy.createAnthropicCompatProxy);
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const { setCustomProviderKeyReader } = await import('../provider-route.js');
     const { deriveCodexCustomProviderRoutes } = await import('../codex-custom-provider-route.js');
@@ -8904,9 +8904,9 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
     });
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const host = await freshCodexProxyHost();
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     mockState.createAnthropicCompatProxy.mockImplementationOnce(actual.createAnthropicCompatProxy);
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const { setActiveCatalog } = await import('../active-catalog.js');
     const routing = await import('../provider-route.js');
     const sessions = await import('../session-provider-store.js');
@@ -9017,9 +9017,9 @@ describe('createModelRoutingTransform —— custom Provider native imagegen pre
     });
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     const host = await freshCodexProxyHost();
-    const actual = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+    const actual = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
     mockState.createAnthropicCompatProxy.mockImplementationOnce(actual.createAnthropicCompatProxy);
-    const { BUNDLED_CATALOG, buildUserProvider } = await import('@cindy/model-providers');
+    const { BUNDLED_CATALOG, buildUserProvider } = await import('@umeda/model-providers');
     const catalog = await import('../active-catalog.js');
     const routing = await import('../provider-route.js');
     const sessions = await import('../session-provider-store.js');
@@ -9287,7 +9287,7 @@ describe('Codex gateway rejection observer', () => {
 // starts synchronization; the next request from the same stale process succeeds.
 it('repairs stale gateway bearer on the next HTTP request after a 401', async () => {
   const host = await freshCodexProxyHost();
-  const real = await vi.importActual<typeof import('@cindy/anthropic-compat-proxy')>('@cindy/anthropic-compat-proxy');
+  const real = await vi.importActual<typeof import('@umeda/anthropic-compat-proxy')>('@umeda/anthropic-compat-proxy');
   let currentKey = 'invalid-old';
   const replacedKeys = new Set<string>();
   const receivedCurrent: boolean[] = [];

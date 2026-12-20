@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { describeToolUse, createdPathsFromDescriptor } from '@cindy/maker-shared/tool-use-descriptor';
-import { parseMessageToolUse } from '@cindy/maker-shared/message-normalize';
-import type { HistoryMessageSource } from '@cindy/maker-shared/message-window';
+import { describeToolUse, createdPathsFromDescriptor } from '@umeda/maker-shared/tool-use-descriptor';
+import { parseMessageToolUse } from '@umeda/maker-shared/message-normalize';
+import type { HistoryMessageSource } from '@umeda/maker-shared/message-window';
 import { extractCommandOutputPathCandidates } from '../../../shared/commandOutputPaths';
 import { messages } from '../schema';
 

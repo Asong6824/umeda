@@ -1,5 +1,5 @@
 import { readWorkingPhase, type WorkingPhase } from '../../../shared/workingStatus';
-import { companionDisplayName } from '@cindy/maker-shared/branding';
+import { companionDisplayName } from '@umeda/maker-shared/branding';
 export interface RemoteBot {
   templateId?: string;
   id: string;

@@ -1,5 +1,5 @@
 import type { OpenAiAccountProvider } from './sessionControls';
-import { normalizeUsageCostRows, type UsageCostRow } from '@cindy/maker-shared/usage-cost-details';
+import { normalizeUsageCostRows, type UsageCostRow } from '@umeda/maker-shared/usage-cost-details';
 import { useCallback, useEffect, useState } from "react";
 import type { MobileMakerTransport } from "@/device-link/mobileMakerTransport";
 import { normalizeRemoteMoney, type RemoteMoney } from "@/session/remoteMoney";
@@ -12,7 +12,7 @@ import {
 import {
   isPreconditionFailedRemoteError,
   type MobileCodexRateLimitsResult,
-} from "@cindy/maker-shared/device-link-contract";
+} from "@umeda/maker-shared/device-link-contract";
 
 /**
  * Reads of the account this task's Agent consumes. With a remote Agent it is another computer

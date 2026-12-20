@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { isProviderSharePeer } from '@cindy/device-link';
+import { isProviderSharePeer } from '@umeda/device-link';
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { getActiveAppSession } from '../../appSessionState';
 import { createNativeHistoryTransfer, transferNativeHistory, type NativeHistoryEndpoint } from '../nativeHistoryTransfer';

@@ -1,5 +1,5 @@
-import { parseOutputLimitDetails } from '@cindy/maker-shared';
-import { NATIVE_SUBSCRIPTION_ACCOUNT } from '@cindy/maker-core';
+import { parseOutputLimitDetails } from '@umeda/maker-shared';
+import { NATIVE_SUBSCRIPTION_ACCOUNT } from '@umeda/maker-core';
 import { taskResultClientIdForInput } from '../../shared/botCollaboration.js';
 import { readChannelToolScope } from '../im/shared/channelToolScope.js';
 import { isQuietScheduledOutput, revealScheduledOutput } from '../scheduler-host/silent-output.js';
@@ -11,9 +11,9 @@ import type {
   InteractionRequest,
   SendOrigin,
   Session,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
-import { isTurnContinuationBoundaryEvent } from '@cindy/maker-shared/turn-continuation';
+import { isTurnContinuationBoundaryEvent } from '@umeda/maker-shared/turn-continuation';
 
 import type { AgentMeta } from '../../renderer/lib/ccAgent.types';
 import { parseAgentInputToolLoopDetails } from '../../shared/agentInputQueue.js';

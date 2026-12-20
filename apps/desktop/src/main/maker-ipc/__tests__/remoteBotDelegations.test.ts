@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { REMOTE_INVOKE_ALLOWLIST, PUSH_FORWARD_ALLOWLIST } from '@cindy/device-link';
+import { REMOTE_INVOKE_ALLOWLIST, PUSH_FORWARD_ALLOWLIST } from '@umeda/device-link';
 import type { BotDelegationListResult } from '../../../shared/botDelegation';
 import { projectRemoteBotDelegations } from '../remoteBotDelegations';
 it('exports task controls while keeping profile mutations local', () => {

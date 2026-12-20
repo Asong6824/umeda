@@ -18,14 +18,14 @@ test('lists canonical plugin instances with manifest identity', (t) => {
   const ownerId = 'owner-1';
   const ownerRoot = path.join(userDataDir, 'owners', dataOwnerStorageKey(ownerId));
   fs.mkdirSync(path.join(ownerRoot, 'ghost-install-state'), { recursive: true });
-  fs.mkdirSync(path.join(ownerRoot, 'cindy-brain/_ns/_root/demo'), { recursive: true });
-  fs.writeFileSync(path.join(ownerRoot, 'cindy-brain/_ns/_root/demo/ghost.json'),
+  fs.mkdirSync(path.join(ownerRoot, 'umeda-brain/_ns/_root/demo'), { recursive: true });
+  fs.writeFileSync(path.join(ownerRoot, 'umeda-brain/_ns/_root/demo/ghost.json'),
     JSON.stringify({ name: 'Demo plugin', version: '1.2.3' }));
   fs.writeFileSync(path.join(ownerRoot, 'ghost-install-state/plugin-instances.v2.json'), JSON.stringify({
     schemaVersion: 2,
     instances: {
       _root__demo: {
-        instanceKey: '_root__demo', contentRelId: 'cindy-brain/_ns/_root/demo',
+        instanceKey: '_root__demo', contentRelId: 'umeda-brain/_ns/_root/demo',
         ghostId: 'demo', namespace: null, source: 'market', active: true,
       },
     },

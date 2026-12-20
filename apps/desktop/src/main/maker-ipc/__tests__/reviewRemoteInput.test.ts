@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildPeerAttachmentRef } from '@cindy/device-link';
+import { buildPeerAttachmentRef } from '@umeda/device-link';
 import { prepareRemoteReviewAttachments } from '../reviewRemoteInput';
 
 describe('remote Review attachment preparation', () => {

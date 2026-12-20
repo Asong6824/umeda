@@ -5,7 +5,7 @@ import {
   isModelVisible,
   movedCindyAutoSourceId,
   type ProviderView,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 import { defaultBotModelChain } from '../../shared/botDefaultModelChain.js';
 
 import {

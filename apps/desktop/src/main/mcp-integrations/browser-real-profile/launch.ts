@@ -11,7 +11,7 @@ import type {
   BrowserControlRequest,
   BrowserControlResult,
   BrowserControlRuntime,
-} from '@cindy/browser-control-runtime';
+} from '@umeda/browser-control-runtime';
 
 import {
   FOREIGN_AGENT_BROWSER_ERROR,

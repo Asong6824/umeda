@@ -44,11 +44,11 @@ import {
   type SocialProvider,
   type SsoOrgDiscovery,
   type VerificationKind,
-} from '@cindy/maker-shared/local-auth-types';
+} from '@umeda/maker-shared/local-auth-types';
 // dev-only 登录 scenario harness(implementation-plan Step 0 WHAT4):
 // 生产构建由 metro resolveRequest 把整模块替换为空 stub(metro.config.js),
 // 运行时另有 __DEV__ guard 双保险。
-import { resolveLoginScenarioFetch } from '@cindy/maker-shared/local-auth-types';
+import { resolveLoginScenarioFetch } from '@umeda/maker-shared/local-auth-types';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 
 import { AskCardAuthContext, type AskCardAuth } from '@/session/askCardAuth';

@@ -1,5 +1,5 @@
-import { resolveRecipePath, statRecipeFileSync } from '@jackwener/opencli/cindy/host';
-import { readRecipeFileSync } from '@jackwener/opencli/cindy/host';
+import { resolveRecipePath, statRecipeFileSync } from '@jackwener/opencli/umeda/host';
+import { readRecipeFileSync } from '@jackwener/opencli/umeda/host';
 /**
  * WeChat Channels (视频号) publish — UI automation for WeChat Video Channels creator center.
  *

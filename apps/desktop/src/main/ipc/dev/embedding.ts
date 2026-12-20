@@ -11,7 +11,7 @@
  */
 
 import { app, ipcMain } from 'electron';
-import { isKnownEmbeddingModel } from '@cindy/embedding-client';
+import { isKnownEmbeddingModel } from '@umeda/embedding-client';
 
 import {
   getEmbeddingService,

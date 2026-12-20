@@ -4,14 +4,14 @@ import { createReadStream, constants } from 'node:fs';
 import { copyFile, lstat, mkdir, open, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { and, eq } from 'drizzle-orm';
-import { recoverInlineAttachments, type OversizedRequestRecovery } from '@cindy/anthropic-compat-proxy';
+import { recoverInlineAttachments, type OversizedRequestRecovery } from '@umeda/anthropic-compat-proxy';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { sessions, mediaRefs } from '../localDb/schema.js';
-import { captureMediaRefCompensationScope, withMediaRefCompensation } from '../cindy-media/refCompensationJournal.js';
-import { ingestMedia } from '../cindy-media/ingest.js';
-import { blobUrl, extForMime, resolveSafe } from '../cindy-media/blobStore.js';
-import { addRef, removeRefById } from '../cindy-media/ledger.js';
-import { sniffMediaMime } from '../cindy-media/sniffMediaMime.js';
+import { captureMediaRefCompensationScope, withMediaRefCompensation } from '../umeda-media/refCompensationJournal.js';
+import { ingestMedia } from '../umeda-media/ingest.js';
+import { blobUrl, extForMime, resolveSafe } from '../umeda-media/blobStore.js';
+import { addRef, removeRefById } from '../umeda-media/ledger.js';
+import { sniffMediaMime } from '../umeda-media/sniffMediaMime.js';
 
 async function hashFile(file: string): Promise<string> {
   const hash = createHash('sha256');

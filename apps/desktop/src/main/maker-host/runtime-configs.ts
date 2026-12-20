@@ -1,11 +1,11 @@
-import { ANSWER_DELIVERY_PROMPT } from '@cindy/maker-shared/rich-answer-guide';
+import { ANSWER_DELIVERY_PROMPT } from '@umeda/maker-shared/rich-answer-guide';
 /**
  * Desktop AgentRuntimeConfig 实现。
  * endpoint、行为开关与宿主资源路径由 desktop host 在这里统一注入,
  * maker-core 只消费抽象配置,不依赖 Electron 或部署环境。
  */
 
-import type { AgentRuntimeConfig } from '@cindy/maker-core';
+import type { AgentRuntimeConfig } from '@umeda/maker-core';
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import { codexPackagePathPrepends } from '../agent-binaries/codex-cli-launcher.j
 import {
   isModelDisabled,
   isProviderDisabled,
-} from '@cindy/model-providers';
+} from '@umeda/model-providers';
 
 import { effectiveXdGatewayBaseUrl } from '../model-access/effectiveEndpoint.js';
 import { getActiveCatalog } from './active-catalog.js';

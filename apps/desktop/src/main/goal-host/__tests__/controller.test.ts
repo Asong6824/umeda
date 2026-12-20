@@ -2,8 +2,8 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ScriptTarget, transpileModule } from 'typescript';
 
-import { TurnDispatchUnconfirmedError } from '@cindy/maker-core';
-import type { AgentEvent, SessionSendResult } from '@cindy/maker-core';
+import { TurnDispatchUnconfirmedError } from '@umeda/maker-core';
+import type { AgentEvent, SessionSendResult } from '@umeda/maker-core';
 
 import {
   GoalController,

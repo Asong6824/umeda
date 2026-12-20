@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
-import { parseVaultChange, type VaultSummary } from '@cindy/device-link';
+import { parseVaultChange, type VaultSummary } from '@umeda/device-link';
 import { attentionSummary, currentActionTasks, goalProgress, halfYearPeriod, knowledgeRows, pendingReviewRows, projectRows, sourceRows, todayScheduleEntries, sortTasks } from '../core/dashboard';
 import { activityHeatmap, knowledgeAssetTotal, pipelineFunnel } from '../core/metrics';
 import { addDays, dateRange } from '../core/snapshot';

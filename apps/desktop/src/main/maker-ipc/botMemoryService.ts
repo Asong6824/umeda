@@ -15,7 +15,7 @@ import {
   MemoryError,
   type MakerMemoryStore,
   type MemoryRecord,
-} from '@cindy/maker-core';
+} from '@umeda/maker-core';
 
 import {
   BOT_MEMORY_BODY_MAX_BYTES,

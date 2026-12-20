@@ -1,4 +1,4 @@
-import { pluginHasToolUi } from '@cindy/plugin-protocol';
+import { pluginHasToolUi } from '@umeda/plugin-protocol';
 /** Mobile projection of the existing Host management contract. Never contains saved settings. */
 export interface ManagedPluginManifest {
   [key: string]: unknown;

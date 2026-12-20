@@ -1,4 +1,4 @@
-import type { Routine, RoutineInput, RoutineRun, RoutineSource, RoutineDeliveryTarget } from '@cindy/maker-scheduler';
+import type { Routine, RoutineInput, RoutineRun, RoutineSource, RoutineDeliveryTarget } from '@umeda/maker-scheduler';
 import type { NightlyLearningFrequency, NightlyLearningView } from './botNightlyLearning';
 
 /** Fixed desktop bridge; event publishing is reserved for authenticated host sources. */

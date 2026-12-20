@@ -1,6 +1,6 @@
 import { mountPage, subscription } from '../../ui-page/harness';
 import { ModelSelector } from '../../../src/renderer/components/new-chat/ModelSelector';
-import type { ProviderView } from '@cindy/model-providers';
+import type { ProviderView } from '@umeda/model-providers';
 
 function providers(count: number): ProviderView[] {
   return ['openai', 'anthropic'].map((id, providerIndex) => {

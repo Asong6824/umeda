@@ -1,4 +1,4 @@
-import type { VaultSummary } from '@cindy/device-link';
+import type { VaultSummary } from '@umeda/device-link';
 import { cardsFromFiles, isWhiteboard, reviewPendingHint } from '../cards/model';
 import { localDay } from '../documents';
 

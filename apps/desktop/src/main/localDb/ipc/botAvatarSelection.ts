@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { app } from 'electron';
-import { writeBlob } from '../../cindy-media/blobStore.js';
-import { recordBlob, type LedgerDb } from '../../cindy-media/ledger.js';
+import { writeBlob } from '../../umeda-media/blobStore.js';
+import { recordBlob, type LedgerDb } from '../../umeda-media/ledger.js';
 import { sniffImageMime } from '../../lightboxMediaActions.js';
 import { toSdrAvatarImage } from '../../hdrAvatarToSdr.js';
 import { throwIpcError } from '../../utils/ipcValidate.js';

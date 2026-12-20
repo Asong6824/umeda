@@ -34,11 +34,11 @@ vi.mock('../../../git-context/prRefsStore', () => ({
   recomputePrRefsForSession: vi.fn(async () => undefined),
   recordPrRefsForMessage: vi.fn(async () => undefined),
 }));
-vi.mock('../../../cindy-media/chatAttachments', () => ({
+vi.mock('../../../umeda-media/chatAttachments', () => ({
   commitMessageMediaRefs: vi.fn(async () => undefined),
   collectCindyMediaHashes: vi.fn(() => []),
 }));
-vi.mock('../../../cindy-media/ledger', () => ({
+vi.mock('../../../umeda-media/ledger', () => ({
   removeRefs: vi.fn(async () => undefined),
   removeSessionAttachmentRefIfUnreferencedByLiveMessage: vi.fn(async () => undefined),
 }));
@@ -249,9 +249,9 @@ describe('message persistence clear boundary', () => {
     await expect(purgeRewoundSchedulerPrompts(2, 2_000)).resolves.toEqual({ deleted: 1, sessionIds: ['s1'], cursor: null });
   });
   it('reconciles session attachment refs for a rewound user row', async () => {
-    const { collectCindyMediaHashes } = await import('../../../cindy-media/chatAttachments');
+    const { collectCindyMediaHashes } = await import('../../../umeda-media/chatAttachments');
     const { removeSessionAttachmentRefIfUnreferencedByLiveMessage } = await import(
-      '../../../cindy-media/ledger',
+      '../../../umeda-media/ledger',
     );
     const hash = 'a'.repeat(64);
     vi.mocked(collectCindyMediaHashes).mockReturnValue([hash]);

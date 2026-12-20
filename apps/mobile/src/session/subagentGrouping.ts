@@ -12,9 +12,9 @@ import {
   buildMessageRenderItems,
   isSteerUserRow,
   type MessageRenderOptions,
-} from '@cindy/maker-shared/message-render';
-import { isSubagentResultError } from '@cindy/maker-shared/agent-task';
-import { isContinuationMessage } from '@cindy/maker-shared/synthetic-trigger';
+} from '@umeda/maker-shared/message-render';
+import { isSubagentResultError } from '@umeda/maker-shared/agent-task';
+import { isContinuationMessage } from '@umeda/maker-shared/synthetic-trigger';
 import type { NormalizedRemoteMessage } from '@/session/messageNormalize';
 import type { RemoteMessage } from '@/session/types';
 import type { MobileMessageRenderItem, MobileSubagentGroupItem } from '@/session/messageRenderModel';

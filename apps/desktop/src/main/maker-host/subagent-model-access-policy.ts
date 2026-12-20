@@ -1,8 +1,8 @@
 import type {
   AgentCredentialMode,
   ClaudeSubagentModelAccessResult,
-} from '@cindy/maker-core';
-import type { ProviderView } from '@cindy/model-providers';
+} from '@umeda/maker-core';
+import type { ProviderView } from '@umeda/model-providers';
 
 const CLAUDE_ALIASES = ['sonnet', 'opus', 'haiku', 'fable'] as const;
 

@@ -31,8 +31,8 @@ import {
   type CreationSettings,
   type CreationStage,
   type CreationWorkDetail as CreationWorkDetailData,
-} from '@cindy/maker-shared/creation-studio';
-import type { WorkItemSummary, WorkKnowledgeLink } from '@cindy/maker-shared/work-management';
+} from '@umeda/maker-shared/creation-studio';
+import type { WorkItemSummary, WorkKnowledgeLink } from '@umeda/maker-shared/work-management';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { WorkKnowledgeLinksSection } from '@/features/work-management/WorkKnowledgeLinksSection';

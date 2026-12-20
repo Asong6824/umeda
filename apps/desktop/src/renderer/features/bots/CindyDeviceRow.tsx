@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { BotAvatar } from './BotAvatar';
 import { TeammateRowStatus, TeammateRunningPreview } from './TeammateStatusDot';
-import type { TeammateStatus } from '@cindy/maker-shared/teammate-status';
+import type { TeammateStatus } from '@umeda/maker-shared/teammate-status';
 import { CindyDevicePicker } from './CindyDevicePicker';
 import type { CindyDeviceOption } from './cindyDeviceRoster';
 

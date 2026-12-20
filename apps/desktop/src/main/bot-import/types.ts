@@ -2,8 +2,8 @@ import type {
   CompanionImportBotPlatform,
   CompanionImportEntry,
   CompanionImportSourceKind,
-} from '@cindy/maker-shared/companion-import';
-import type { RoutineInput } from '@cindy/maker-scheduler';
+} from '@umeda/maker-shared/companion-import';
+import type { RoutineInput } from '@umeda/maker-scheduler';
 
 export interface ImportSource {
   kind: CompanionImportSourceKind | 'cindy';

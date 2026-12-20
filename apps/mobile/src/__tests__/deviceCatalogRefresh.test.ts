@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderView } from '@cindy/model-providers/registry';
+import type { ProviderView } from '@umeda/model-providers/registry';
 
 beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); });
 afterEach(() => vi.useRealTimers());

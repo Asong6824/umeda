@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Logger } from '@cindy/maker-core';
-import { getLiziMcpSessionContext } from '@cindy/mcps';
+import type { Logger } from '@umeda/maker-core';
+import { getLiziMcpSessionContext } from '@umeda/mcps';
 import { registerAppServer, clearAppServerConfigs } from '../runtime.js';
 import {
   startCodexHttpBridge,
@@ -184,7 +184,7 @@ describe('MCP Apps over the existing remote bridge', () => {
   });
   it('never exposes unrelated local servers or a custom server absent from this bridge', async () => {
     const f = await fixture();
-    for (const name of ['not-mounted', 'cindy_ssh']) {
+    for (const name of ['not-mounted', 'umeda_ssh']) {
       const denied = await f.request(bridge!.url(name), list);
       expect(denied.status).toBe(403);
       await denied.text();
@@ -364,7 +364,7 @@ describe('MCP Apps over the existing remote bridge', () => {
   it('keeps injection inside both the configured and frozen custom-server sets', async () => {
     await fixture();
     const gates = { collabEnabled: false, memoryEnabled: false };
-    expect(selectRemoteInjectableServerNames(['example', 'cindy_ssh'], gates)).toEqual(['example']);
+    expect(selectRemoteInjectableServerNames(['example', 'umeda_ssh'], gates)).toEqual(['example']);
     expect(
       selectRemoteInjectableServerNames(['example'], { ...gates, appServerNames: [] }),
     ).toEqual([]);

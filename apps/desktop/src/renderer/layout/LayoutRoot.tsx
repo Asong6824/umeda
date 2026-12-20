@@ -21,8 +21,8 @@ import {
 } from '../../shared/layoutTree';
 import { SidebarPresentationContext, useSidebarPresentation } from './sidebarPresentation';
 import { sidebarExpansionWidth } from './sidebarExpansion';
-import { installGhostDevTools } from '../cindy-brain/ghostDevTools';
-import { ensureGhostPanelsRegistered, useGhostPanelsSync } from '../cindy-brain/ghostPanels';
+import { installGhostDevTools } from '../umeda-brain/ghostDevTools';
+import { ensureGhostPanelsRegistered, useGhostPanelsSync } from '../umeda-brain/ghostPanels';
 import { registerBuiltinPanels } from '../panels/builtinPanels';
 import {
   getPanelKind,

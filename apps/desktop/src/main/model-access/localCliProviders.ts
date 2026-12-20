@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { mergeDiscoveredRuntimeModels, type AgentKind, type CustomProviderConfig,
-  type DiscoveredModel, type ProviderRuntimeModelConfig } from '@cindy/model-providers';
+  type DiscoveredModel, type ProviderRuntimeModelConfig } from '@umeda/model-providers';
 import { isLocalCliProviderId } from '../../shared/localCliProvider.js';
 
 type ObjectValue = Record<string, unknown>;

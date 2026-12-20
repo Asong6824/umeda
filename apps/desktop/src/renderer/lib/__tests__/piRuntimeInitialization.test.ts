@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ProviderPreset } from '@cindy/model-providers';
+import type { ProviderPreset } from '@umeda/model-providers';
 
 import {
   configuredPresetAgents,

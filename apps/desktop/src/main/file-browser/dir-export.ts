@@ -23,7 +23,7 @@ import {
   FILE_PEER_MAX_BYTES,
   type MigrationFile,
   type MigrationFileRef,
-} from '@cindy/device-link';
+} from '@umeda/device-link';
 
 import { app } from 'electron';
 

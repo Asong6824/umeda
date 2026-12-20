@@ -35,7 +35,7 @@ import type {
   SearchChatHistoryContextMessage,
   SearchChatHistorySessionMeta,
   HistoryRole,
-} from '@cindy/mcps';
+} from '@umeda/mcps';
 
 import { historyCompanionJson, parseHistoryCompanion } from './historyCompanion';
 import { getDbClient } from './client/current';

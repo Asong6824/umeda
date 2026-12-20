@@ -6,7 +6,7 @@
  * reference later changes, the local patch wins and the UI exposes a conflict/reset state.
  */
 
-import type { AgentKind, ModelRegistry } from '@cindy/model-providers';
+import type { AgentKind, ModelRegistry } from '@umeda/model-providers';
 
 import { modelPricingKey } from '../../shared/modelPriceQuote.js';
 import { accountReferencePriceQuote as providerReferencePriceQuote } from './accountReferencePrice.js';

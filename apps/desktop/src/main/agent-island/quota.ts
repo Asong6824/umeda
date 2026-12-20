@@ -6,7 +6,7 @@
  * usage again. It holds the overview only while the island is switched on.
  */
 
-import { CINDY_MARK_PATH, CINDY_MARK_TRANSFORM } from '@cindy/model-providers/branding';
+import { CINDY_MARK_PATH, CINDY_MARK_TRANSFORM } from '@umeda/model-providers/branding';
 
 import {
   getAgentIslandQuotaChipWidth,
