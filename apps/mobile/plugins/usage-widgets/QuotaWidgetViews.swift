@@ -184,7 +184,7 @@ struct EmptyStateView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Image("logo-cindy").renderingMode(.template).resizable().scaledToFit()
+      Image("logo-umeda").renderingMode(.template).resizable().scaledToFit()
         .frame(width: 16, height: 16).foregroundStyle(WidgetPalette.ink3)
       Spacer(minLength: 0)
       Text(title).font(.system(size: 15, weight: .semibold)).tracking(-0.3).foregroundStyle(WidgetPalette.ink)

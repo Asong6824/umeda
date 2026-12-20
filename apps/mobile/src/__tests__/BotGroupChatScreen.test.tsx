@@ -1678,7 +1678,7 @@ describe('group attachments', () => {
     expect(h.local.addImages).toHaveBeenLastCalledWith('camera');
     await click('botGroup.contextSheetFileRow');
     expect(h.local.addDocument).toHaveBeenCalledOnce();
-    await act(async () => h.row.onPasteImages(['file:///cache/cindy-composer-paste-topic.png']));
+    await act(async () => h.row.onPasteImages(['file:///cache/umeda-composer-paste-topic.png']));
     expect(h.local.addPastedImages).toHaveBeenCalledOnce();
     h.chat.online = false;
     await render(data, 'ready', 'm1', '');
@@ -1696,9 +1696,9 @@ describe('group attachments', () => {
     await click('botGroup.composer.more');
     expect(byId('botGroup.contextSheet')).toBeNull();
     expect(byId('botGroup.contextSheetPhotoRow')).toBeNull();
-    await act(async () => { h.row.onPasteImages(['file:///cache/cindy-composer-paste-1.png']); });
+    await act(async () => { h.row.onPasteImages(['file:///cache/umeda-composer-paste-1.png']); });
     expect(h.local.addPastedImages).not.toHaveBeenCalled();
-    expect(h.deleted).toEqual(['file:///cache/cindy-composer-paste-1.png']);
+    expect(h.deleted).toEqual(['file:///cache/umeda-composer-paste-1.png']);
     // Offline: the + stays the old disabled menu even on a computer that takes attachments.
     h.chat = { pending: [], ...h.chat, online: false };
     await render(group({ openPlan: null, supportsAttachments: true }));

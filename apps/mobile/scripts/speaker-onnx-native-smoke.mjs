@@ -20,7 +20,7 @@ if (createHash('sha256').update(readFileSync(nupkg)).digest('hex') !== spec.sour
   throw new Error('Official SDK package checksum mismatch');
 const output = mkdtempSync(join(tmpdir(), 'cindy-onnx-native-'));
 const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
-const moduleRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../modules/cindy-speaker-onnx');
+const moduleRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../modules/umeda-speaker-onnx');
 const run = (command, args) => {
   const result = spawnSync(command, args, { stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.error?.code})`);
@@ -31,7 +31,7 @@ symlinkSync('libonnxruntime.dylib', join(output, `runtimes/osx-${arch}/native/li
 const binary = join(output, 'native-smoke');
 const compileStarted = performance.now();
 run('xcrun', ['clang++', '-std=c++17', '-fobjc-arc', '-fexceptions',
-  join(moduleRoot, 'ios/CindySpeakerOnnxRuntime.mm'), join(dirname(fileURLToPath(import.meta.url)), 'speaker-onnx-native-smoke.mm'),
+  join(moduleRoot, 'ios/UmedaSpeakerOnnxRuntime.mm'), join(dirname(fileURLToPath(import.meta.url)), 'speaker-onnx-native-smoke.mm'),
   '-I', join(moduleRoot, 'ios'), '-I', join(output, 'build/native/include'),
   '-L', join(output, `runtimes/osx-${arch}/native`), '-lonnxruntime', '-framework', 'Foundation',
   `-Wl,-rpath,${join(output, `runtimes/osx-${arch}/native`)}`, '-o', binary]);

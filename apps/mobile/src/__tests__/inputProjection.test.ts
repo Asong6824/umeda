@@ -152,14 +152,14 @@ describe('inputProjection', () => {
   it('persists the quote encoding flag for desktop and keeps it on the optimistic chat row', () => {
     const queued = buildQueuedTextMessage(
       session(),
-      '> <!-- cindy-composer-quote -->\n> selected\n\nreply',
+      '> <!-- umeda-composer-quote -->\n> selected\n\nreply',
       new Date('2026-01-01T00:00:05.000Z'),
       'q-quote',
       { quotesEncoded: true },
     );
 
     expect(JSON.parse(queued.persistedContent)).toEqual({
-      text: '> <!-- cindy-composer-quote -->\n> selected\n\nreply',
+      text: '> <!-- umeda-composer-quote -->\n> selected\n\nreply',
       images: [],
       files: [],
       quotesEncoded: true,
@@ -189,7 +189,7 @@ describe('inputProjection', () => {
   });
 
   it('hides private markers in queue edits and only preserves encoding while text is unchanged', () => {
-    const encoded = '> <!-- cindy-composer-quote -->\n> selected\n\nreply';
+    const encoded = '> <!-- umeda-composer-quote -->\n> selected\n\nreply';
     const queued = buildQueuedTextMessage(
       session(),
       encoded,
@@ -218,7 +218,7 @@ describe('inputProjection', () => {
       version: 1,
       nodes: [state.document.nodes[0], { type: 'text', text: 'edited' }],
     })).toEqual({
-      text: '> <!-- cindy-composer-quote -->\n> selected\n\nedited',
+      text: '> <!-- umeda-composer-quote -->\n> selected\n\nedited',
       quotesEncoded: true,
       agentReferences: [],
       slashCommandRanges: [],

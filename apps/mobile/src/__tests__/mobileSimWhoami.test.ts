@@ -406,13 +406,13 @@ describe('mobile:sim simulator choice', () => {
   });
 
   it('scopes simctl to the selected device set', () => {
-    expect(simctlArgs(cindy, ['launch', 'booted', 'com.xd.cindy'])).toEqual([
-      'simctl', '--set', cindy.path, 'launch', 'booted', 'com.xd.cindy',
+    expect(simctlArgs(cindy, ['launch', 'booted', 'app.umeda'])).toEqual([
+      'simctl', '--set', cindy.path, 'launch', 'booted', 'app.umeda',
     ]);
     expect(simctlArgs(system, ['list'])).toEqual(['simctl', 'list']);
     const run = vi.fn(() => '/cindy/Cindy.app');
-    getSimulatorAppContainer(run, null, 'com.xd.cindy', cindy);
-    expect(run).toHaveBeenCalledWith('xcrun', ['simctl', '--set', cindy.path, 'get_app_container', 'booted', 'com.xd.cindy', 'app']);
+    getSimulatorAppContainer(run, null, 'app.umeda', cindy);
+    expect(run).toHaveBeenCalledWith('xcrun', ['simctl', '--set', cindy.path, 'get_app_container', 'booted', 'app.umeda', 'app']);
   });
 
   it('stays on Cindy while it is idle and only leaves it for an exact UDID', () => {

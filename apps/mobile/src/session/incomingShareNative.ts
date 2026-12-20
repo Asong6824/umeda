@@ -9,7 +9,7 @@ const native = requireOptionalNativeModule<{
   clearSnapshot(expected: string): boolean;
   discardSnapshot?(expected: string): boolean;
   rejectUnreadableSnapshot?(): void;
-}>('CindyIncomingShare');
+}>('UmedaIncomingShare');
 const snapshots = new WeakMap<SharePayload[], string>();
 const shareIds = new WeakMap<SharePayload[], string>();
 

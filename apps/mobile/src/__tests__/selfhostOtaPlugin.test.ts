@@ -54,7 +54,7 @@ describe('self-host native OTA build contract', () => {
     const original = readFileSync(join(packageRoot, 'ios/EXUpdates/UpdatesModule.swift'), 'utf8');
     const destination = plugin.prepareAdapter(process.cwd(), directory);
     for (const [file, source] of patched) expect(readFileSync(join(destination, file), 'utf8')).toBe(source);
-    expect(readFileSync(join(destination, 'ios/EXUpdates/CindyOtaJournal.swift'), 'utf8')).toContain('maximumAttempts = 2');
+    expect(readFileSync(join(destination, 'ios/EXUpdates/UmedaOtaJournal.swift'), 'utf8')).toContain('maximumAttempts = 2');
     expect(readFileSync(join(packageRoot, 'ios/EXUpdates/UpdatesModule.swift'), 'utf8')).toBe(original);
     expect(plugin.prepareAdapter(process.cwd(), directory)).toBe(destination);
     expect(readFileSync(join(packageRoot, 'ios/EXUpdates/UpdatesModule.swift'), 'utf8')).toBe(original);

@@ -20,7 +20,7 @@ import { i18n } from '@/i18n';
 import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
 import { redactMobileVoiceCredentialText } from '@/session/mobileVoiceCredentialRedaction';
 import { createMobileAsrProvider } from '@/session/mobileRealtimeAsrProvider';
-import { CINDY_MANAGED_REFINER_PROVIDER } from '@/session/mobileCindyVoiceSession';
+import { CINDY_MANAGED_REFINER_PROVIDER } from '@/session/mobileUmedaVoiceSession';
 import {
   appendVoiceTranscriptDraftWithRange,
   insertVoiceTranscriptDraftWithRange,

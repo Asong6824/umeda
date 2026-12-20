@@ -115,12 +115,12 @@ describe('chatQuoteStore', () => {
     const quotes = [{ text: 'A' }, { text: 'B', sourcePath: 'docs/b.md' }];
     const orderedDraft = {
       encodedBody: [
-        '> <!-- cindy-composer-quote -->',
+        '> <!-- umeda-composer-quote -->',
         '> A',
         '',
         'reply A',
         '',
-        '> <!-- cindy-composer-quote -->',
+        '> <!-- umeda-composer-quote -->',
         '> B',
         '> — source: docs/b.md',
         '',

@@ -7,7 +7,7 @@ import {
   getMobileAuthOwner,
   isMobileAuthOwnerCurrent,
 } from "@/auth/authOwnerGeneration";
-import { remoteCredentials } from "../../modules/cindy-remote-credentials/src";
+import { remoteCredentials } from "../../modules/umeda-remote-credentials/src";
 import { credentialStep } from "./credentialDiagnostics";
 
 type Invoke = <T>(

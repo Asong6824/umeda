@@ -20,7 +20,7 @@ vi.mock("expo-crypto", () => ({
   getRandomBytes: () => new Uint8Array(24).fill(++mocks.sequence),
 }));
 vi.mock("@/session/mobileHtmlPreviewCache", () => ({ createMobileHtmlPreviewCache: mocks.cache }));
-vi.mock("../../modules/cindy-html-preview/src/CindyHtmlPreviewModule", () => ({
+vi.mock("../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule", () => ({
   default: {
     start: mocks.start, stop: mocks.stop,
     get startOnDemand() { return mocks.demand ? mocks.startOnDemand : undefined; },

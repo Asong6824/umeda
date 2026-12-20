@@ -11,7 +11,7 @@ import {
 import { getActiveMobileSessionRealm } from "@/config/env";
 import { useTheme } from "@/theme";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
-import { remoteCredentials as native } from "../../modules/cindy-remote-credentials/src";
+import { remoteCredentials as native } from "../../modules/umeda-remote-credentials/src";
 import { configureCredentialIdentity } from "./credentialIdentity";
 import { credentialStep } from "./credentialDiagnostics";
 import { supportsAutoUnlock } from "./autoUnlockSupport";

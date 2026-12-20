@@ -4,7 +4,7 @@ import {
 } from "./pluginPreviewQueries";
 import { Directory, File, Paths } from "expo-file-system";
 import { getRandomBytes } from "expo-crypto";
-import native from "../../modules/cindy-html-preview/src/CindyHtmlPreviewModule";
+import native from "../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule";
 import {
   HTML_SNAPSHOT_CSP,
   withSnapshotHtmlCsp,

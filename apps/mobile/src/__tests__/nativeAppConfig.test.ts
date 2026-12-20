@@ -193,15 +193,15 @@ describe('mobile native app config', () => {
 
     const cn = buildConfig({ config: appJson.expo });
     expect(cn.scheme).toBe('cindycn');
-    expect(cn.ios.bundleIdentifier).toBe('com.xd.cindycn');
-    expect(cn.android.package).toBe('com.xd.cindycn');
+    expect(cn.ios.bundleIdentifier).toBe('app.umeda');
+    expect(cn.android.package).toBe('app.umeda');
     expect(cn.extra.cindy.authRegion).toBe('cn');
 
     process.env.EXPO_PUBLIC_CINDY_AUTH_REGION = 'global';
     const global = buildConfig({ config: appJson.expo });
     expect(global.scheme).toBe('cindy');
-    expect(global.ios.bundleIdentifier).toBe('com.xd.cindy');
-    expect(global.android.package).toBe('com.xd.cindy');
+    expect(global.ios.bundleIdentifier).toBe('app.umeda');
+    expect(global.android.package).toBe('app.umeda');
     expect(global.extra.cindy.authRegion).toBe('global');
 
     process.env.EXPO_PUBLIC_APP_VARIANT = 'beta';
@@ -308,13 +308,13 @@ describe('mobile native app config', () => {
     const regionsPath = join(configDir, 'regions.json');
     writeFileSync(regionsPath, JSON.stringify({
       cn: {
-        iosBundleId: 'com.xd.cindycn',
-        androidPackage: 'com.xd.cindycn',
+        iosBundleId: 'app.umeda',
+        androidPackage: 'app.umeda',
         tapdb: { clientId: 'json-id', clientToken: 'json-token' },
       },
       global: {
-        iosBundleId: 'com.xd.cindy',
-        androidPackage: 'com.xd.cindy',
+        iosBundleId: 'app.umeda',
+        androidPackage: 'app.umeda',
         google: {
           webClientId: 'web.apps.googleusercontent.com',
           iosClientId: 'ios.apps.googleusercontent.com',
@@ -340,8 +340,8 @@ describe('mobile native app config', () => {
     expect(selfHosted.updates).not.toHaveProperty('requestHeaders');
     expect(JSON.stringify(selfHosted)).not.toContain('must-not-be-baked.example.com');
     // 自建 app 身份按 region 从 self-host-regions.json(.example 回落)取,而非写死。
-    expect(selfHosted.ios.bundleIdentifier).toBe('com.xd.cindycn');
-    expect(selfHosted.android.package).toBe('com.xd.cindycn');
+    expect(selfHosted.ios.bundleIdentifier).toBe('app.umeda');
+    expect(selfHosted.android.package).toBe('app.umeda');
     expect(selfHosted.android.permissions).toContain('android.permission.REQUEST_INSTALL_PACKAGES');
     expect(selfHosted.extra.cindy.tapdb).toEqual({
       clientId: 'json-id',
@@ -355,8 +355,8 @@ describe('mobile native app config', () => {
 
     process.env.EXPO_PUBLIC_CINDY_AUTH_REGION = 'global';
     const selfHostedGlobal = buildConfig({ config: appJson.expo });
-    expect(selfHostedGlobal.ios.bundleIdentifier).toBe('com.xd.cindy');
-    expect(selfHostedGlobal.android.package).toBe('com.xd.cindy');
+    expect(selfHostedGlobal.ios.bundleIdentifier).toBe('app.umeda');
+    expect(selfHostedGlobal.android.package).toBe('app.umeda');
     expect(selfHostedGlobal.android.permissions).toContain('android.permission.REQUEST_INSTALL_PACKAGES');
     expect(selfHostedGlobal.extra.cindy.tapdb.region).toBe('global');
     expect(selfHostedGlobal.extra.cindy.google).toEqual({
@@ -378,7 +378,7 @@ describe('mobile native app config', () => {
     temporaryDirs.push(directory);
     process.env.CINDY_SELF_HOST_REGIONS_FILE = join(directory, 'regions.json');
     writeFileSync(process.env.CINDY_SELF_HOST_REGIONS_FILE, JSON.stringify({ cn: {
-      iosBundleId: 'com.xd.cindycn', androidPackage: 'com.xd.cindycn',
+      iosBundleId: 'app.umeda', androidPackage: 'app.umeda',
       tapdb: { clientId: 'test-id', clientToken: 'test-token' },
     } }));
     process.env.CINDY_MOBILE_OTA_NATIVE = '1';
@@ -554,8 +554,8 @@ describe('mobile native app config', () => {
     process.env.CINDY_USE_LOCAL_REGION_CONFIG = '1';
 
     const cn = buildConfig({ config: appJson.expo });
-    expect(cn.ios.bundleIdentifier).toBe('com.xd.cindycn');
-    expect(cn.android.package).toBe('com.xd.cindycn');
+    expect(cn.ios.bundleIdentifier).toBe('app.umeda');
+    expect(cn.android.package).toBe('app.umeda');
     expect(cn.extra.cindy.regionConfigSource).toBe('self-host-regions');
     expect(cn.extra.cindy).not.toHaveProperty('tapdb');
     expect(cn.extra.cindy).not.toHaveProperty('google');

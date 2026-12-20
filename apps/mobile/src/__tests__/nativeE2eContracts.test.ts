@@ -48,7 +48,7 @@ it('clears local mobile voice credentials on logout and at auth startup', () => 
   });
 it('backs Android realtime voice with the Expo AudioStream already shipped in the app', () => {
     const expoModuleConfig = readFileSync(
-      resolve(process.cwd(), 'modules/xdt-mobile-realtime-audio/expo-module.config.json'),
+      resolve(process.cwd(), 'modules/umeda-mobile-realtime-audio/expo-module.config.json'),
       'utf8',
     );
     const realtimeAudio = readFileSync(resolve(process.cwd(), 'src/session/mobileRealtimeAudio.ts'), 'utf8');

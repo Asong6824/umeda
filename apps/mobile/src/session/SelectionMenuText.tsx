@@ -14,7 +14,7 @@ interface SelectionMenuNative {
 }
 
 const native = Platform.OS === 'android'
-  ? requireOptionalNativeModule<SelectionMenuNative>('CindySelectionMenu')
+  ? requireOptionalNativeModule<SelectionMenuNative>('UmedaSelectionMenu')
   : null;
 let nextRegistration = 0;
 

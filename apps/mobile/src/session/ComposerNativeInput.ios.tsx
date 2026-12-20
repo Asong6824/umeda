@@ -68,9 +68,9 @@ type Props = ViewProps & {
   onPasteImages(event: Event<{ images: string[] }>): void;
 };
 export const nativeComposerAvailable =
-  !!requireOptionalNativeModule("CindyComposer");
+  !!requireOptionalNativeModule("UmedaComposer");
 const NativeInput = nativeComposerAvailable
-  ? requireNativeView<Props>("CindyComposer")
+  ? requireNativeView<Props>("UmedaComposer")
   : null;
 
 export const ComposerNativeInput = forwardRef<

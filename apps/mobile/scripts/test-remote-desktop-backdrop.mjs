@@ -9,7 +9,7 @@ const directory = mkdtempSync(join(tmpdir(), "cindy-backdrop-test-"));
 try {
   const source = fileURLToPath(
     new URL(
-      "../modules/cindy-remote-presentation/ios/RemoteDesktopBackdrop.swift",
+      "../modules/umeda-remote-presentation/ios/RemoteDesktopBackdrop.swift",
       import.meta.url,
     ),
   );

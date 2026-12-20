@@ -6,13 +6,13 @@ const path = require('node:path');
 // download.onnxruntime.ai endpoint fails TLS; its CDN aliases and ObjC sources are unavailable.
 // Keep this version in step with both native module dependency declarations.
 const VERSION = '1.30.0';
-const SPEC_FILE = 'CindyOnnxRuntimeSDK.podspec.json';
+const SPEC_FILE = 'UmedaOnnxRuntimeSDK.podspec.json';
 const BEGIN = '# cindy-onnxruntime-sdk begin';
 const END = '# cindy-onnxruntime-sdk end';
 
 function createSdkSpec() {
   return {
-    name: 'CindyOnnxRuntimeSDK', version: VERSION,
+    name: 'UmedaOnnxRuntimeSDK', version: VERSION,
     summary: 'Microsoft ONNX Runtime for the Cindy Apple native bridge',
     description: 'The official Microsoft iOS XCFramework from its public NuGet distribution.',
     authors: { 'ONNX Runtime': 'onnxruntime@microsoft.com' },
@@ -38,10 +38,10 @@ function createSdkSpec() {
 function configurePodfile(contents) {
   const clean = contents.replace(new RegExp(`^[ \\t]*${BEGIN}[\\s\\S]*?${END}\\r?\\n?`, 'm'), '');
   // Preserve a developer's explicit SDK source override rather than duplicating it.
-  if (/^[ \t]*pod\s+['"]CindyOnnxRuntimeSDK['"]/m.test(clean)) return clean;
+  if (/^[ \t]*pod\s+['"]UmedaOnnxRuntimeSDK['"]/m.test(clean)) return clean;
   const target = /(^[ \t]*target\s+['"][^'"\r\n]+['"]\s+do\s*$)/m;
   if (!target.test(clean)) throw new Error('ONNX Runtime SDK: main Podfile target not found');
-  return clean.replace(target, `$1\n  ${BEGIN}\n  pod 'CindyOnnxRuntimeSDK', :podspec => File.join(__dir__, '${SPEC_FILE}')\n  ${END}`);
+  return clean.replace(target, `$1\n  ${BEGIN}\n  pod 'UmedaOnnxRuntimeSDK', :podspec => File.join(__dir__, '${SPEC_FILE}')\n  ${END}`);
 }
 
 function withOnnxruntimeSdk(config) {

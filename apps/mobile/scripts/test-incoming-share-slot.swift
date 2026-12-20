@@ -1,4 +1,4 @@
-// Compile alongside modules/cindy-incoming-share/ios/IncomingShareSlot.swift.
+// Compile alongside modules/umeda-incoming-share/ios/IncomingShareSlot.swift.
 import Foundation
 import Darwin
 

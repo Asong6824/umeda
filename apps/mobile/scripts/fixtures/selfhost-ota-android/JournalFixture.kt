@@ -12,17 +12,17 @@ fun main(args: Array<String>) {
   val context = Context(File(root, "journal-cases"))
   UpdatesController.instance.context = context
   fun config(channel: String = "release") = UpdatesConfiguration(context, null, false,
-    UpdatesConfigurationOverride(null, CindyOtaJournal.headers(channel)))
+    UpdatesConfigurationOverride(null, UmedaOtaJournal.headers(channel)))
   fun update(sequence: Int, channel: String = "release", embedded: Boolean = false): UpdateEntity = UpdateEntity(
     UUID.fromString("00000000-0000-4000-8000-" + sequence.toString().padStart(12, '0')),
     UpdatesConfiguration.fixtureRuntime, config().scopeKey,
     if (embedded) UpdateStatus.EMBEDDED else UpdateStatus.READY,
-    config().updateUrl, CindyOtaJournal.headers(if (embedded) "release" else channel), Date(sequence.toLong())
+    config().updateUrl, UmedaOtaJournal.headers(if (embedded) "release" else channel), Date(sequence.toLong())
   )
-  fun selected(vararg updates: UpdateEntity) = CindyOtaJournal.select(updates.toList(), config())?.update
+  fun selected(vararg updates: UpdateEntity) = UmedaOtaJournal.select(updates.toList(), config())?.update
   fun fetch(update: UpdateEntity, channel: String): String {
-    val token = CindyOtaJournal.begin(channel)
-    CindyOtaJournal.downloaded(update, config(channel))
+    val token = UmedaOtaJournal.begin(channel)
+    UmedaOtaJournal.downloaded(update, config(channel))
     return token
   }
   val embedded = update(1, embedded = true)
@@ -32,62 +32,62 @@ fun main(args: Array<String>) {
   val unrelated = update(5)
   var binary = embedded
   fun reboot() {
-    CindyOtaJournal.prepare(context)
-    CindyOtaJournal.observeEmbedded(binary)
+    UmedaOtaJournal.prepare(context)
+    UmedaOtaJournal.observeEmbedded(binary)
   }
-  CindyOtaJournal.validateHeaders(null)
-  check(runCatching { CindyOtaJournal.validateHeaders(mapOf("x-cindy-update-channel" to "beta")) }.isFailure)
+  UmedaOtaJournal.validateHeaders(null)
+  check(runCatching { UmedaOtaJournal.validateHeaders(mapOf("x-cindy-update-channel" to "beta")) }.isFailure)
 
   context.preferences.strings["updatesConfigOverride"] = "legacy malformed override"
   reboot()
   check(!context.preferences.strings.containsKey("updatesConfigOverride"))
   check(selected(embedded, unrelated) === embedded)
-  CindyOtaJournal.confirmed(embedded)
-  CindyOtaJournal.finish(fetch(release, "release"))
-  CindyOtaJournal.selected(release)
-  CindyOtaJournal.confirmed(release)
-  check(CindyOtaJournal.pinned(release.id) && !CindyOtaJournal.pinned(unrelated.id))
+  UmedaOtaJournal.confirmed(embedded)
+  UmedaOtaJournal.finish(fetch(release, "release"))
+  UmedaOtaJournal.selected(release)
+  UmedaOtaJournal.confirmed(release)
+  check(UmedaOtaJournal.pinned(release.id) && !UmedaOtaJournal.pinned(unrelated.id))
 
-  CindyOtaJournal.begin("beta")
+  UmedaOtaJournal.begin("beta")
   reboot()
   check(selected(embedded, release, beta) === release)
-  check(CindyOtaJournal.currentHeaders() == CindyOtaJournal.headers("release"))
+  check(UmedaOtaJournal.currentHeaders() == UmedaOtaJournal.headers("release"))
   fetch(beta, "beta")
   reboot()
   check(selected(embedded, release, beta) === beta)
-  check(CindyOtaJournal.pinned(release.id) && CindyOtaJournal.pinned(beta.id))
-  CindyOtaJournal.selected(beta)
-  CindyOtaJournal.finish(fetch(beta, "beta"))
+  check(UmedaOtaJournal.pinned(release.id) && UmedaOtaJournal.pinned(beta.id))
+  UmedaOtaJournal.selected(beta)
+  UmedaOtaJournal.finish(fetch(beta, "beta"))
   reboot()
   check(selected(embedded, release, beta) === beta)
-  CindyOtaJournal.selected(beta)
+  UmedaOtaJournal.selected(beta)
   reboot()
   check(selected(embedded, release, beta) === release)
-  check(!CindyOtaJournal.pinned(beta.id))
+  check(!UmedaOtaJournal.pinned(beta.id))
 
-  CindyOtaJournal.finish(fetch(canary, "canary"))
-  CindyOtaJournal.selected(canary)
-  check(CindyOtaJournal.failed(canary))
+  UmedaOtaJournal.finish(fetch(canary, "canary"))
+  UmedaOtaJournal.selected(canary)
+  check(UmedaOtaJournal.failed(canary))
   check(selected(embedded, release, canary) === release)
-  check(UpdatesController.instance.lastHeaders == CindyOtaJournal.headers("release"))
+  check(UpdatesController.instance.lastHeaders == UmedaOtaJournal.headers("release"))
   val nextBeta = update(6, "beta")
-  CindyOtaJournal.finish(fetch(nextBeta, "beta"))
-  CindyOtaJournal.selected(nextBeta)
-  CindyOtaJournal.confirmed(nextBeta)
-  check(!CindyOtaJournal.failed(nextBeta))
+  UmedaOtaJournal.finish(fetch(nextBeta, "beta"))
+  UmedaOtaJournal.selected(nextBeta)
+  UmedaOtaJournal.confirmed(nextBeta)
+  check(!UmedaOtaJournal.failed(nextBeta))
   reboot()
   check(selected(embedded, release, nextBeta) === nextBeta)
-  check(!CindyOtaJournal.pinned(release.id))
-  CindyOtaJournal.rolledBackToEmbedded()
+  check(!UmedaOtaJournal.pinned(release.id))
+  UmedaOtaJournal.rolledBackToEmbedded()
   check(selected(embedded, nextBeta) === embedded)
 
   // Expo reuses the DB download identity when an identical ID moves channels.
   val promoted = update(8, "beta")
-  val promoteToken = CindyOtaJournal.begin("release")
-  CindyOtaJournal.downloaded(promoted, config("release"))
-  CindyOtaJournal.finish(promoteToken)
+  val promoteToken = UmedaOtaJournal.begin("release")
+  UmedaOtaJournal.downloaded(promoted, config("release"))
+  UmedaOtaJournal.finish(promoteToken)
   check(selected(embedded, promoted) === promoted)
-  CindyOtaJournal.confirmed(promoted)
+  UmedaOtaJournal.confirmed(promoted)
   val olderBinary = update(7, embedded = true)
   binary = olderBinary
   reboot()
@@ -100,22 +100,22 @@ fun main(args: Array<String>) {
   binary = newerBinary
   reboot()
   check(selected(embedded, newerBinary, promoted) === newerBinary)
-  check(!CindyOtaJournal.pinned(promoted.id))
-  CindyOtaJournal.confirmed(newerBinary)
+  check(!UmedaOtaJournal.pinned(promoted.id))
+  UmedaOtaJournal.confirmed(newerBinary)
   // A deliberately requested older channel after installation is not pruned on
   // every boot; only an actual change to the binary identity triggers pruning.
   val explicitOlder = update(6, "release")
-  CindyOtaJournal.finish(fetch(explicitOlder, "release"))
+  UmedaOtaJournal.finish(fetch(explicitOlder, "release"))
   reboot()
   check(selected(newerBinary, explicitOlder) === explicitOlder)
-  CindyOtaJournal.confirmed(explicitOlder)
+  UmedaOtaJournal.confirmed(explicitOlder)
   val newerPending = update(12, "beta")
-  CindyOtaJournal.finish(fetch(newerPending, "beta"))
+  UmedaOtaJournal.finish(fetch(newerPending, "beta"))
   val nextBinary = update(11, embedded = true)
   binary = nextBinary
   reboot()
   check(selected(nextBinary, newerPending) === newerPending)
-  check(CindyOtaJournal.failed(newerPending))
+  check(UmedaOtaJournal.failed(newerPending))
   check(selected(newerBinary, nextBinary, newerPending) === nextBinary)
 
   UpdatesConfiguration.fixtureRuntime = "r2"
@@ -123,14 +123,14 @@ fun main(args: Array<String>) {
   binary = embedded2
   reboot()
   check(selected(embedded2, release) === embedded2)
-  check(!CindyOtaJournal.pinned(nextBeta.id))
+  check(!UmedaOtaJournal.pinned(nextBeta.id))
   val notDirectory = File(root, "not-a-directory").apply { writeText("fixture") }
   val unavailable = Context(notDirectory)
   unavailable.preferences.writable = false
-  CindyOtaJournal.prepare(unavailable)
-  CindyOtaJournal.observeEmbedded(embedded2)
-  check(CindyOtaJournal.capabilities()["available"] == false)
+  UmedaOtaJournal.prepare(unavailable)
+  UmedaOtaJournal.observeEmbedded(embedded2)
+  check(UmedaOtaJournal.capabilities()["available"] == false)
   check(selected(embedded2, update(15)) === embedded2)
-  check(runCatching { CindyOtaJournal.begin("release") }.isFailure)
+  check(runCatching { UmedaOtaJournal.begin("release") }.isFailure)
   println("PASS: Android journal migration, kill windows, pending retry, same-process rollback, pinning, runtime and I/O cases")
 }

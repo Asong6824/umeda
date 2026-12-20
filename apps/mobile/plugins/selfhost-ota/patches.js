@@ -3,25 +3,25 @@
 // Every replacement must match exactly once (or its explicit expected count).
 const android = 'android/src/main/java/expo/modules/updates/';
 const ios = 'ios/EXUpdates/';
-const journal = 'expo.modules.updates.CindyOtaJournal';
+const journal = 'expo.modules.updates.UmedaOtaJournal';
 
 function patches() {
   return [
     [android + 'UpdatesController.kt',
       '    val updatesConfiguration: UpdatesConfiguration? = overrideConfiguration ?: run {',
-      '    try { overrideConfiguration = CindyOtaJournal.prepare(context) } catch (error: Exception) {\n' +
+      '    try { overrideConfiguration = UmedaOtaJournal.prepare(context) } catch (error: Exception) {\n' +
       '      logger.warn("Invalid self-host OTA native configuration")\n' +
       '      singletonInstance = DisabledUpdatesController(context, error)\n      return\n    }\n\n' +
       '    val updatesConfiguration: UpdatesConfiguration? = overrideConfiguration ?: run {'],
     [android + 'UpdatesModule.kt', '    Name("ExpoUpdates")',
       '    Name("ExpoUpdates")\n\n' +
-      '    Function("cindySelfHostOtaCapabilities") { CindyOtaJournal.capabilities() }\n' +
-      '    Function("cindyBeginSelfHostOtaRequest") { channel: String -> CindyOtaJournal.begin(channel) }\n' +
-      '    Function("cindyFinishSelfHostOtaRequest") { token: String -> CindyOtaJournal.finish(token) }'],
+      '    Function("cindySelfHostOtaCapabilities") { UmedaOtaJournal.capabilities() }\n' +
+      '    Function("cindyBeginSelfHostOtaRequest") { channel: String -> UmedaOtaJournal.begin(channel) }\n' +
+      '    Function("cindyFinishSelfHostOtaRequest") { token: String -> UmedaOtaJournal.finish(token) }'],
     [android + 'EnabledUpdatesController.kt',
       '  override fun setUpdateRequestHeadersOverride(requestHeaders: Map<String, String>?) {',
       '  override fun setUpdateRequestHeadersOverride(requestHeaders: Map<String, String>?) {\n' +
-      '    CindyOtaJournal.validateHeaders(requestHeaders)'],
+      '    UmedaOtaJournal.validateHeaders(requestHeaders)'],
     [android + 'loader/LoaderTask.kt',
       '      val launchableUpdate = launcher.getLaunchableUpdate(database)\n      val manifestFilters = ManifestMetadata.getManifestFilters(database, configuration)\n' +
       '      if (selectionPolicy.shouldLoadNewUpdate(\n          embeddedUpdate,\n          launchableUpdate,\n          manifestFilters\n        )\n      ) {',
@@ -107,24 +107,24 @@ function patches() {
       '  public static func configWithExpoPlist(mergingOtherDictionary: [String: Any]?) throws -> UpdatesConfig {'],
     [ios + 'AppController.swift',
       '    let config = _overrideConfig != nil ? _overrideConfig : {',
-      '    do { _overrideConfig = try CindyOtaJournal.prepare() } catch {\n' +
+      '    do { _overrideConfig = try UmedaOtaJournal.prepare() } catch {\n' +
       '      UpdatesLogger().warn(message: "Invalid self-host OTA native configuration")\n' +
       '      _sharedInstance = DisabledAppController(error: UpdatesError.appControllerInitializationError(cause: error))\n      return\n    }\n\n' +
       '    let config = _overrideConfig != nil ? _overrideConfig : {'],
     [ios + 'UpdatesModule.swift', '    Name("ExpoUpdates")',
       '    Name("ExpoUpdates")\n\n' +
-      '    Function("cindySelfHostOtaCapabilities") { CindyOtaJournal.capabilities() }\n' +
-      '    Function("cindyBeginSelfHostOtaRequest") { (channel: String) throws -> String in try CindyOtaJournal.begin(channel) }\n' +
-      '    Function("cindyFinishSelfHostOtaRequest") { (token: String) throws in try CindyOtaJournal.finish(token) }'],
+      '    Function("cindySelfHostOtaCapabilities") { UmedaOtaJournal.capabilities() }\n' +
+      '    Function("cindyBeginSelfHostOtaRequest") { (channel: String) throws -> String in try UmedaOtaJournal.begin(channel) }\n' +
+      '    Function("cindyFinishSelfHostOtaRequest") { (token: String) throws in try UmedaOtaJournal.finish(token) }'],
     [ios + 'EnabledAppController.swift',
       '  public func setUpdateRequestHeadersOverride(_ requestHeaders: [String: String]?) throws {',
       '  public func setUpdateRequestHeadersOverride(_ requestHeaders: [String: String]?) throws {\n' +
-      '    try CindyOtaJournal.validateHeaders(requestHeaders)'],
+      '    try UmedaOtaJournal.validateHeaders(requestHeaders)'],
     [ios + 'AppLoader/AppLoaderTask.swift',
       '  func loadEmbeddedUpdate(withCompletion completion: @escaping () -> Void) {',
       '  func loadEmbeddedUpdate(withCompletion completion: @escaping () -> Void) {\n' +
       '    if let embedded = EmbeddedAppLoader.originalEmbeddedManifest(withConfig: config, database: database) {\n' +
-      '      CindyOtaJournal.observeEmbedded(embedded)\n    }'],
+      '      UmedaOtaJournal.observeEmbedded(embedded)\n    }'],
     [ios + 'AppLoader/AppLoaderTask.swift',
       '          if self.config.hasEmbeddedUpdate && self.selectionPolicy.shouldLoadNewUpdate(\n' +
       '            EmbeddedAppLoader.embeddedManifest(withConfig: self.config, database: self.database),\n' +
@@ -134,7 +134,7 @@ function patches() {
     [ios + 'Procedures/FetchUpdateProcedure.swift',
       '        if didRollBackToEmbedded {',
       '        if didRollBackToEmbedded {\n' +
-      '          do { try CindyOtaJournal.rolledBackToEmbedded() } catch {\n' +
+      '          do { try UmedaOtaJournal.rolledBackToEmbedded() } catch {\n' +
       '            self.successBlock(FetchUpdateResult.error(error: error))\n' +
       '            procedureContext.onComplete()\n            return\n          }'],
     [ios + 'Procedures/FetchUpdateProcedure.swift',
@@ -143,7 +143,7 @@ function patches() {
       '          do {\n' +
       '            let stored = try self.database.databaseQueue.sync { try self.database.update(withId: update.updateId, config: self.config) }\n' +
       '            guard let stored else { throw NSError(domain: "CindySelfHostOTA", code: 2) }\n' +
-      '            try CindyOtaJournal.downloaded(stored, config: self.config)\n' +
+      '            try UmedaOtaJournal.downloaded(stored, config: self.config)\n' +
       '          } catch {\n' +
       '            self.successBlock(FetchUpdateResult.error(error: error))\n' +
       '            procedureContext.processStateEvent(.downloadError(errorMessage: "Self-host OTA journal commit failed"))\n' +
@@ -152,10 +152,10 @@ function patches() {
     [ios + 'SelectionPolicy/LauncherSelectionPolicyFilterAware.swift',
       '  public func launchableUpdate(fromUpdates updates: [Update], filters: [String: Any]?) -> Update? {\n    return updates',
       '  public func launchableUpdate(fromUpdates updates: [Update], filters: [String: Any]?) -> Update? {\n' +
-      '    if let choice = CindyOtaJournal.select(updates, config: config) { return choice.update }\n    return updates'],
+      '    if let choice = UmedaOtaJournal.select(updates, config: config) { return choice.update }\n    return updates'],
     [ios + 'SelectionPolicy/ReaperSelectionPolicyFilterAware.swift',
       '    return olderUpdates.filter { !olderUpdatesToKeep.contains($0) && $0.updateId != embeddedUpdateId }\n',
-      '    return olderUpdates.filter { !olderUpdatesToKeep.contains($0) && $0.updateId != embeddedUpdateId && !CindyOtaJournal.pinned($0.updateId) }\n'],
+      '    return olderUpdates.filter { !olderUpdatesToKeep.contains($0) && $0.updateId != embeddedUpdateId && !UmedaOtaJournal.pinned($0.updateId) }\n'],
     [ios + 'Procedures/StartupProcedure.swift',
       '  private let errorRecovery: ErrorRecovery',
       '  private var errorRecovery: ErrorRecovery'],
@@ -201,16 +201,16 @@ function patches() {
     [ios + 'Procedures/StartupProcedure.swift',
       '  func markFailedLaunchForLaunchedUpdate() {\n    if emergencyLaunchException != nil {\n      return\n    }',
       '  func markFailedLaunchForLaunchedUpdate() {\n    if emergencyLaunchException != nil {\n      return\n    }\n' +
-      '    CindyOtaJournal.failed(launchedUpdate())'],
+      '    UmedaOtaJournal.failed(launchedUpdate())'],
     [ios + 'Procedures/StartupProcedure.swift',
       '  func markSuccessfulLaunchForLaunchedUpdate() {\n    if emergencyLaunchException != nil {\n      return\n    }',
       '  func markSuccessfulLaunchForLaunchedUpdate() {\n    if emergencyLaunchException != nil {\n      return\n    }\n' +
-      '    if let update = launchedUpdate() { CindyOtaJournal.confirmed(update) }'],
+      '    if let update = launchedUpdate() { UmedaOtaJournal.confirmed(update) }'],
     [ios + 'AppLauncher/AppLauncherWithDatabase.swift',
       '    self.completion = completion\n',
       '    self.completion = { [weak self] error, success in\n' +
       '      guard let self else { completion(error, success); return }\n' +
-      '      if !success && CindyOtaJournal.failed(self.launchedUpdate) {\n' +
+      '      if !success && UmedaOtaJournal.failed(self.launchedUpdate) {\n' +
       '        self.completion = nil\n        self.launchedUpdate = nil\n        self.launchAssetUrl = nil\n' +
       '        self.launchAssetError = nil\n        self.assetFilesMap = nil\n        self.completedAssets = 0\n' +
       '        self.launchedFromEmbeddedBundle = false\n' +
@@ -220,7 +220,7 @@ function patches() {
       '  private func finishLaunch() {\n    markUpdateAccessed()',
       '  private func finishLaunch() {\n' +
       '    if let update = launchedUpdate {\n' +
-      '      do { try CindyOtaJournal.selected(update) } catch {\n' +
+      '      do { try UmedaOtaJournal.selected(update) } catch {\n' +
       '        let callback = self.completion\n        self.completion = nil\n' +
       '        callback?(UpdatesError.appLauncherNoLaunchableUpdates(cause: error), false)\n        return\n      }\n    }\n' +
       '    markUpdateAccessed()'],

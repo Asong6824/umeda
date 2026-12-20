@@ -366,7 +366,7 @@ import {
   CINDY_MANAGED_REFINER_PROVIDER,
   createMobileCindyVoiceCredential,
   MobileCindyVoiceRunContext,
-} from '@/session/mobileCindyVoiceSession';
+} from '@/session/mobileUmedaVoiceSession';
 import {
   currentMobileVoiceUiLanguage,
   resolveMobileVoiceRefinementSourceLanguage,

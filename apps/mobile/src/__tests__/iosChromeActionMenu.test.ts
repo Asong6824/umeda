@@ -101,7 +101,7 @@ describe("iOS chrome presenters stay on the system menu path", () => {
       "utf8",
     );
     expect(actionMenu).toContain("showIosBottomActionSheet");
-    expect(actionMenu).toMatch(/from ['"]xdt-ios-action-sheet['"]/);
+    expect(actionMenu).toMatch(/from ['"]umeda-ios-action-sheet['"]/);
     expect(messageRenderer).toContain("<NativePullDownMenu");
     expect(sessionScreen).toContain("usesSystemActionMenu()");
     expect(settings).toContain("<NativePullDownMenu");

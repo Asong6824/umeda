@@ -68,7 +68,7 @@ function patchShareExtension(source) {
     fs.readFileSync(
       path.join(
         __dirname,
-        "../modules/cindy-incoming-share/ios/IncomingShareSlot.swift",
+        "../modules/umeda-incoming-share/ios/IncomingShareSlot.swift",
       ),
       "utf8",
     )

@@ -782,7 +782,7 @@ it.each([false, true])('preserves literal quote markers unless the follow-up enc
   const original = await saveDraftFixture();
   const first = await mobileDurableOutbox.update(original, cancelledCreationDraft(original));
   const followUp = await saveFollowUpFixture(first);
-  const text = '> <!-- cindy-composer-quote -->\n> quoted text\n\nreply';
+  const text = '> <!-- umeda-composer-quote -->\n> quoted text\n\nreply';
   await mobileDurableOutbox.update(followUp, { item: { ...followUp.item, text, quotesEncoded } });
   const restored = await mergeNewSessionEditFollowUps(first.item.sessionId, 'pc');
   expect(restored?.creation?.draft.firstMessage).toBe(first.creation!.draft.firstMessage + '\n\n'

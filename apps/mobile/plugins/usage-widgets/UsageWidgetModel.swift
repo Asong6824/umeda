@@ -225,7 +225,7 @@ struct WidgetStore: Decodable {
     Bundle.main.object(forInfoDictionaryKey: "CindyAppGroupId") as? String
   }
 
-  /// Same file name as `CindyUsageWidgetsModule` in the app.
+  /// Same file name as `UmedaUsageWidgetsModule` in the app.
   static func load() -> WidgetStore? {
     guard let group, let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
           let data = try? Data(contentsOf: container.appendingPathComponent("usage-widget-snapshot.json"))
@@ -234,7 +234,7 @@ struct WidgetStore: Decodable {
   }
 
   /// Tells the app this computer has a widget, so it asks it on each refresh
-  /// (`readPinnedDeviceIds` in `CindyUsageWidgetsModule`).
+  /// (`readPinnedDeviceIds` in `UmedaUsageWidgetsModule`).
   static func recordPin(_ id: String) {
     guard let group, let defaults = UserDefaults(suiteName: group) else { return }
     let now = Date().timeIntervalSince1970

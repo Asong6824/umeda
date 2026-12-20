@@ -17,7 +17,7 @@ it('invokes the composer attach bridge inline inside the worklet', () => {
 // guard: export spans Swift rendering, a hidden WebView, and the system share
 // extension's deferred file read. These contracts cannot run in the JS unit host.
 it('bounds native export and preserves the hidden document and system share boundaries', () => {
-  const native = readFileSync(resolve(process.cwd(), 'modules/xdt-screenshot-monitor/ios/XdtScreenshotMonitorModule.swift'), 'utf8');
+  const native = readFileSync(resolve(process.cwd(), 'modules/umeda-screenshot-monitor/ios/UmedaScreenshotMonitorModule.swift'), 'utf8');
   expect(native).toContain('captureWidth * captureHeight <= conversationShareMaxSourcePixels');
   expect(native).toContain('waitForWebContentPaint(webView)');
   expect(native).toContain('merged.hasVisibleVariation');
@@ -58,12 +58,12 @@ describe('mobile native boundary contracts', () => {
     const swift = readFileSync(
       resolve(
         process.cwd(),
-        'modules/xdt-ios-app-distribution/ios/XdtIosAppDistributionModule.swift',
+        'modules/umeda-ios-app-distribution/ios/UmedaIosAppDistributionModule.swift',
       ),
       'utf8',
     );
     const moduleConfig = readFileSync(
-      resolve(process.cwd(), 'modules/xdt-ios-app-distribution/expo-module.config.json'),
+      resolve(process.cwd(), 'modules/umeda-ios-app-distribution/expo-module.config.json'),
       'utf8',
     );
     const endpointGate = readFileSync(
@@ -101,7 +101,7 @@ describe('mobile native boundary contracts', () => {
 
   it('keeps the iOS native realtime recorder wired for interruption cleanup', () => {
     const source = readFileSync(
-      resolve(process.cwd(), 'modules/xdt-mobile-realtime-audio/ios/XdtMobileRealtimeAudioModule.swift'),
+      resolve(process.cwd(), 'modules/umeda-mobile-realtime-audio/ios/UmedaMobileRealtimeAudioModule.swift'),
       'utf8',
     );
 

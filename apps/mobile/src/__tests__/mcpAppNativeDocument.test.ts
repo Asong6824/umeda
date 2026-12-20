@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 vi.mock("expo-crypto", () => ({
   getRandomBytes: (size: number) => new Uint8Array(size).fill(++state.random),
 }));
-vi.mock("../../modules/cindy-html-preview/src/CindyHtmlPreviewModule", () => ({
+vi.mock("../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule", () => ({
   default: {
     get appHostAvailable() { return state.hostAvailable; },
     get startApp() { return state.startAvailable ? state.start : undefined; },

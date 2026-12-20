@@ -1,4 +1,4 @@
-import type { IosAppDistributionInfo } from 'xdt-ios-app-distribution';
+import type { IosAppDistributionInfo } from 'umeda-ios-app-distribution';
 
 /** Non-iOS fallback used by Android, web, Expo Go tests, and Node unit tests. */
 const UNKNOWN_INFO: IosAppDistributionInfo = {

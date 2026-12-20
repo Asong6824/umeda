@@ -12,7 +12,7 @@ vi.mock("react-native", () => ({
   ActionSheetIOS: { showActionSheetWithOptions: native.fallback },
   Alert: { alert: vi.fn() },
 }));
-vi.mock("xdt-ios-action-sheet", () => ({
+vi.mock("umeda-ios-action-sheet", () => ({
   iosBottomActionSheetAvailable: true,
   showIosBottomActionSheet: native.show,
 }));

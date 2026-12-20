@@ -278,7 +278,7 @@ vi.mock("react-i18next", () => {
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => null,
 }));
-vi.mock("../../../modules/cindy-remote-presentation/src", () => ({
+vi.mock("../../../modules/umeda-remote-presentation/src", () => ({
   remotePresentation: {
     playback: fixture.playback,
     keyFeedback: fixture.keyFeedback,

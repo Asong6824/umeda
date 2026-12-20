@@ -1,7 +1,7 @@
 import {
   getIosAppDistributionInfo,
   type IosAppDistributionInfo,
-} from 'xdt-ios-app-distribution';
+} from 'umeda-ios-app-distribution';
 
 let distributionPromise: Promise<IosAppDistributionInfo> | null = null;
 

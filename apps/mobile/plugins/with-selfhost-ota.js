@@ -45,10 +45,10 @@ function prepareAdapter(projectRoot, platformRoot) {
     },
   });
   for (const [file, source] of patched) fs.writeFileSync(path.join(destination, file), source);
-  fs.copyFileSync(path.join(__dirname, 'selfhost-ota/android/CindyOtaJournal.kt'),
-    path.join(destination, 'android/src/main/java/expo/modules/updates/CindyOtaJournal.kt'));
-  fs.copyFileSync(path.join(__dirname, 'selfhost-ota/ios/CindyOtaJournal.swift'),
-    path.join(destination, 'ios/EXUpdates/CindyOtaJournal.swift'));
+  fs.copyFileSync(path.join(__dirname, 'selfhost-ota/android/UmedaOtaJournal.kt'),
+    path.join(destination, 'android/src/main/java/expo/modules/updates/UmedaOtaJournal.kt'));
+  fs.copyFileSync(path.join(__dirname, 'selfhost-ota/ios/UmedaOtaJournal.swift'),
+    path.join(destination, 'ios/EXUpdates/UmedaOtaJournal.swift'));
   fs.writeFileSync(path.join(destination, OWNER_FILE), MARKER);
   return destination;
 }

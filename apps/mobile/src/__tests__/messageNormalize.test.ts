@@ -431,7 +431,7 @@ describe('normalizeRemoteMessages', () => {
         id: 'quoted-user',
         role: 'user',
         content: JSON.stringify({
-          text: '> <!-- cindy-composer-quote -->\n> selected\n\nreply',
+          text: '> <!-- umeda-composer-quote -->\n> selected\n\nreply',
           images: [],
           files: [],
           quotesEncoded: true,

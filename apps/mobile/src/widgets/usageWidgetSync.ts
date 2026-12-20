@@ -31,7 +31,7 @@ const native = requireOptionalNativeModule<{
   readSnapshot(): string | null;
   clearSnapshot(): void;
   readPinnedDeviceIds(): string[];
-}>('CindyUsageWidgets');
+}>('UmedaUsageWidgets');
 
 export const usageWidgetsSupported = native !== null;
 

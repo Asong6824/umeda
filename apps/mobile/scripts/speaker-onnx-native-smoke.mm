@@ -5,7 +5,7 @@
 // packed-byte rejection, failed replacement retaining old sessions, and unload/reload.
 // Runtime is measured by speaker-onnx-native-smoke.mjs; compiler/SDK setup is separate.
 // Keep the fixture outside modules/: test-only edits must not become native fingerprint inputs.
-#import "CindySpeakerOnnxRuntime.h"
+#import "UmedaSpeakerOnnxRuntime.h"
 #include <onnxruntime_c_api.h>
 #include <fstream>
 #include <iostream>
@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
       std::ofstream fixture(argv[1], std::ios::binary);
       fixture.write(reinterpret_cast<const char *>(model.data()), model.size()); fixture.close();
       NSString *path = [NSString stringWithUTF8String:argv[1]];
-      CindySpeakerOnnxRuntime *runtime = [CindySpeakerOnnxRuntime new];
+      UmedaSpeakerOnnxRuntime *runtime = [UmedaSpeakerOnnxRuntime new];
       const float values[] = {1.5f, -2.75f, 0.0f};
       NSData *packed = [NSData dataWithBytes:values length:sizeof(values)];
       NSError *error = nil;

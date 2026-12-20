@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { useTheme } from '@/theme/ThemeProvider';
-import { cindyHandheld, type HandheldDisplay } from '../../modules/cindy-handheld/src';
+import { cindyHandheld, type HandheldDisplay } from '../../modules/umeda-handheld/src';
 import {
   dispatchHandheldVoiceKey,
   hydrateHandheldSettings,

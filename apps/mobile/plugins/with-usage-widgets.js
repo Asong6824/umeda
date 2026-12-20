@@ -5,9 +5,9 @@ const { withXcodeProject } = require('@expo/config-plugins');
 
 // iOS home-screen widgets (subscription quota and daily usage). The app writes the snapshot
 // into the App Group expo-sharing already provisions (`group.<bundle id>`); the extension reads it.
-const TARGET = 'CindyHomeWidgets';
+const TARGET = 'UmedaHomeWidgets';
 const SOURCES = [
-  'CindyUsageWidgets.swift',
+  'UmedaUsageWidgets.swift',
   'UsageWidgetModel.swift',
   'WidgetPalette.swift',
   'QuotaWidgetViews.swift',

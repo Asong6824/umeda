@@ -27,7 +27,7 @@ vi.mock("./useLockOnExitPreference", () => ({
     true,
   ],
 }));
-vi.mock("../../modules/cindy-remote-presentation/src", () => ({
+vi.mock("../../modules/umeda-remote-presentation/src", () => ({
   remotePresentation: {
     clipboardVersion() {},
     readClipboard() {},

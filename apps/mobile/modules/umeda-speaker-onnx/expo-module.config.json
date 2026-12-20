@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": "./ios/UmedaSpeakerOnnx.podspec",
+    "modules": ["UmedaSpeakerOnnxModule"]
+  },
+  "android": {
+    "modules": ["com.umedamaker.speakeronnx.UmedaSpeakerOnnxModule"]
+  }
+}

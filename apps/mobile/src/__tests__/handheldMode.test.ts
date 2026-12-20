@@ -7,7 +7,7 @@ const storage = vi.hoisted(() => ({ value: null as string | null, failWrite: fal
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('expo-router', () => ({ useFocusEffect: () => undefined }));
 vi.mock('expo-modules-core', () => ({
-  requireOptionalNativeModule: (name: string) => (name === 'CindyHandheld' ? { available: true } : null),
+  requireOptionalNativeModule: (name: string) => (name === 'UmedaHandheld' ? { available: true } : null),
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {

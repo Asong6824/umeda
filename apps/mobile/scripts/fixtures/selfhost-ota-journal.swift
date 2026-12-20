@@ -14,7 +14,7 @@ struct UpdatesConfig {
   var requestHeaders: [String: String]
   init(runtime: String = "r1", channel: String = "release") {
     runtimeVersion = runtime
-    requestHeaders = try! CindyOtaJournal.headers(channel)
+    requestHeaders = try! UmedaOtaJournal.headers(channel)
   }
   static var fixture = UpdatesConfig()
   static func cindyEmbeddedConfiguration() throws -> UpdatesConfig { fixture }
@@ -47,7 +47,7 @@ final class Update {
     commitTime = Date(timeIntervalSince1970: Double(time ?? sequence))
     status = embedded ? .StatusEmbedded : .StatusReady
     url = UpdatesConfig.fixture.updateUrl
-    requestHeaders = try! CindyOtaJournal.headers(embedded ? "release" : channel)
+    requestHeaders = try! UmedaOtaJournal.headers(embedded ? "release" : channel)
   }
 }
 final class FixtureController {
@@ -73,20 +73,20 @@ struct JournalTests {
     let canary = Update(4, channel: "canary")
     let unrelated = Update(5)
     let defaults = UpdatesConfig.fixture
-    try CindyOtaJournal.validateHeaders(nil)
+    try UmedaOtaJournal.validateHeaders(nil)
     do {
-      try CindyOtaJournal.validateHeaders(["x-cindy-update-channel": "beta"])
+      try UmedaOtaJournal.validateHeaders(["x-cindy-update-channel": "beta"])
       fatalError("FAILED: missing shared ID was accepted")
     } catch {}
     var binary = embedded
     func reboot() throws {
-      try CindyOtaJournal.prepare(storageDirectoryForTesting: directory)
-      CindyOtaJournal.observeEmbedded(binary)
+      try UmedaOtaJournal.prepare(storageDirectoryForTesting: directory)
+      UmedaOtaJournal.observeEmbedded(binary)
     }
-    func selected(_ list: [Update]) -> Update? { CindyOtaJournal.select(list, config: defaults)?.update }
+    func selected(_ list: [Update]) -> Update? { UmedaOtaJournal.select(list, config: defaults)?.update }
     func fetch(_ update: Update, channel: String) throws -> String {
-      let token = try CindyOtaJournal.begin(channel)
-      try CindyOtaJournal.downloaded(update, config: UpdatesConfig(channel: channel))
+      let token = try UmedaOtaJournal.begin(channel)
+      try UmedaOtaJournal.downloaded(update, config: UpdatesConfig(channel: channel))
       return token
     }
 
@@ -95,62 +95,62 @@ struct JournalTests {
     try reboot()
     expect(UpdatesConfigOverride.saved == nil, "old complete override removed")
     expect(selected([embedded, unrelated]) === embedded, "unrecorded cached OTA is not adopted")
-    CindyOtaJournal.confirmed(embedded)
+    UmedaOtaJournal.confirmed(embedded)
     let releaseToken = try fetch(release, channel: "release")
-    try CindyOtaJournal.finish(releaseToken)
-    try CindyOtaJournal.selected(release)
-    CindyOtaJournal.confirmed(release)
-    expect(CindyOtaJournal.pinned(release.updateId), "successful release resources are pinned")
-    expect(!CindyOtaJournal.pinned(unrelated.updateId), "pin is an explicit allowlist")
+    try UmedaOtaJournal.finish(releaseToken)
+    try UmedaOtaJournal.selected(release)
+    UmedaOtaJournal.confirmed(release)
+    expect(UmedaOtaJournal.pinned(release.updateId), "successful release resources are pinned")
+    expect(!UmedaOtaJournal.pinned(unrelated.updateId), "pin is an explicit allowlist")
 
     // Process death after changing headers but before a completed download.
-    _ = try CindyOtaJournal.begin("beta")
+    _ = try UmedaOtaJournal.begin("beta")
     try reboot()
     expect(selected([embedded, release, beta]) === release, "interrupted request restores release")
-    expect(try CindyOtaJournal.currentHeaders() == CindyOtaJournal.headers("release"), "restored canonical release headers")
+    expect(try UmedaOtaJournal.currentHeaders() == UmedaOtaJournal.headers("release"), "restored canonical release headers")
 
     // Native download commit survives destruction before the JS callback/finally.
     _ = try fetch(beta, channel: "beta")
     try reboot()
     expect(selected([embedded, release, beta]) === beta, "downloaded candidate survives killed JS")
-    expect(CindyOtaJournal.pinned(release.updateId) && CindyOtaJournal.pinned(beta.updateId), "old and pending assets survive reaping")
-    try CindyOtaJournal.selected(beta)
+    expect(UmedaOtaJournal.pinned(release.updateId) && UmedaOtaJournal.pinned(beta.updateId), "old and pending assets survive reaping")
+    try UmedaOtaJournal.selected(beta)
     // Refetching a cached ID must not reset its launch attempts.
     let betaToken = try fetch(beta, channel: "beta")
-    try CindyOtaJournal.finish(betaToken)
+    try UmedaOtaJournal.finish(betaToken)
     try reboot()
     expect(selected([embedded, release, beta]) === beta, "one bounded retry remains")
-    try CindyOtaJournal.selected(beta)
+    try UmedaOtaJournal.selected(beta)
     try reboot()
     expect(selected([embedded, release, beta]) === release, "two unconfirmed launches restore known-good")
-    expect(!CindyOtaJournal.pinned(beta.updateId), "rejected candidate is unpinned")
+    expect(!UmedaOtaJournal.pinned(beta.updateId), "rejected candidate is unpinned")
 
     // An in-process pre-content error must repair state/config before relaunch.
     let canaryToken = try fetch(canary, channel: "canary")
-    try CindyOtaJournal.finish(canaryToken)
-    try CindyOtaJournal.selected(canary)
-    expect(CindyOtaJournal.failed(canary), "pending native failure is handled")
+    try UmedaOtaJournal.finish(canaryToken)
+    try UmedaOtaJournal.selected(canary)
+    expect(UmedaOtaJournal.failed(canary), "pending native failure is handled")
     expect(selected([embedded, release, canary]) === release, "same-process rollback chooses release")
-    expect(AppController.sharedInstance.lastHeaders == (try CindyOtaJournal.headers("release")), "same-process config repaired")
+    expect(AppController.sharedInstance.lastHeaders == (try UmedaOtaJournal.headers("release")), "same-process config repaired")
 
     let nextBeta = Update(6, channel: "beta")
     let nextToken = try fetch(nextBeta, channel: "beta")
-    try CindyOtaJournal.finish(nextToken)
-    try CindyOtaJournal.selected(nextBeta)
-    CindyOtaJournal.confirmed(nextBeta)
-    expect(!CindyOtaJournal.failed(nextBeta), "never auto-rollback after content appeared")
+    try UmedaOtaJournal.finish(nextToken)
+    try UmedaOtaJournal.selected(nextBeta)
+    UmedaOtaJournal.confirmed(nextBeta)
+    expect(!UmedaOtaJournal.failed(nextBeta), "never auto-rollback after content appeared")
     try reboot()
     expect(selected([embedded, release, nextBeta]) === nextBeta, "successful candidate is the next baseline")
-    expect(!CindyOtaJournal.pinned(release.updateId), "superseded good is not pinned forever")
-    try CindyOtaJournal.rolledBackToEmbedded()
+    expect(!UmedaOtaJournal.pinned(release.updateId), "superseded good is not pinned forever")
+    try UmedaOtaJournal.rolledBackToEmbedded()
     expect(selected([embedded, nextBeta]) === embedded, "accepted Expo rollback directive wins over journal")
 
     let promoted = Update(8, channel: "beta")
-    let promoteToken = try CindyOtaJournal.begin("release")
-    try CindyOtaJournal.downloaded(promoted, config: UpdatesConfig(channel: "release"))
-    try CindyOtaJournal.finish(promoteToken)
+    let promoteToken = try UmedaOtaJournal.begin("release")
+    try UmedaOtaJournal.downloaded(promoted, config: UpdatesConfig(channel: "release"))
+    try UmedaOtaJournal.finish(promoteToken)
     expect(selected([embedded, promoted]) === promoted, "cached ID uses the DB identity, not the new response headers")
-    CindyOtaJournal.confirmed(promoted)
+    UmedaOtaJournal.confirmed(promoted)
     let olderBinary = Update(7, embedded: true)
     binary = olderBinary
     try reboot()
@@ -163,20 +163,20 @@ struct JournalTests {
     binary = newerBinary
     try reboot()
     expect(selected([embedded, newerBinary, promoted]) === newerBinary, "newer binary is not hidden by old good OTA")
-    expect(!CindyOtaJournal.pinned(promoted.updateId), "older OTA no longer pins after binary replacement")
-    CindyOtaJournal.confirmed(newerBinary)
+    expect(!UmedaOtaJournal.pinned(promoted.updateId), "older OTA no longer pins after binary replacement")
+    UmedaOtaJournal.confirmed(newerBinary)
     let explicitOlder = Update(6)
-    try CindyOtaJournal.finish(fetch(explicitOlder, channel: "release"))
+    try UmedaOtaJournal.finish(fetch(explicitOlder, channel: "release"))
     try reboot()
     expect(selected([newerBinary, explicitOlder]) === explicitOlder, "normal boot does not impose a new embedded floor")
-    CindyOtaJournal.confirmed(explicitOlder)
+    UmedaOtaJournal.confirmed(explicitOlder)
     let newerPending = Update(12, channel: "beta")
-    try CindyOtaJournal.finish(fetch(newerPending, channel: "beta"))
+    try UmedaOtaJournal.finish(fetch(newerPending, channel: "beta"))
     let nextBinary = Update(11, embedded: true)
     binary = nextBinary
     try reboot()
     expect(selected([nextBinary, newerPending]) === newerPending, "newer pending is retained across binary replacement")
-    expect(CindyOtaJournal.failed(newerPending), "retained candidate can fail")
+    expect(UmedaOtaJournal.failed(newerPending), "retained candidate can fail")
     expect(selected([newerBinary, nextBinary, newerPending]) === nextBinary, "failed retained OTA falls back to this binary only")
 
     // Native runtime change invalidates receipts; it does not try to run an old OTA.
@@ -184,20 +184,20 @@ struct JournalTests {
     let embedded2 = Update(7, embedded: true, runtime: "r2")
     binary = embedded2
     try reboot()
-    expect(CindyOtaJournal.select([embedded2, release], config: UpdatesConfig.fixture)?.update === embedded2,
+    expect(UmedaOtaJournal.select([embedded2, release], config: UpdatesConfig.fixture)?.update === embedded2,
       "new runtime starts its new embedded bundle")
-    expect(!CindyOtaJournal.pinned(nextBeta.updateId), "old runtime pin removed")
+    expect(!UmedaOtaJournal.pinned(nextBeta.updateId), "old runtime pin removed")
 
     // An unavailable auxiliary store disables OTA, not the app or user data.
     let notDirectory = root.appendingPathComponent("not-a-directory")
     try Data("fixture".utf8).write(to: notDirectory)
-    try CindyOtaJournal.prepare(storageDirectoryForTesting: notDirectory)
-    CindyOtaJournal.observeEmbedded(embedded2)
-    expect(CindyOtaJournal.capabilities()["available"] as? Bool == false, "I/O failure disables the adapter")
-    expect(CindyOtaJournal.select([embedded2, Update(15, runtime: "r2")], config: UpdatesConfig.fixture)?.update === embedded2,
+    try UmedaOtaJournal.prepare(storageDirectoryForTesting: notDirectory)
+    UmedaOtaJournal.observeEmbedded(embedded2)
+    expect(UmedaOtaJournal.capabilities()["available"] as? Bool == false, "I/O failure disables the adapter")
+    expect(UmedaOtaJournal.select([embedded2, Update(15, runtime: "r2")], config: UpdatesConfig.fixture)?.update === embedded2,
       "unavailable journal cannot adopt unrecorded release cache")
     do {
-      _ = try CindyOtaJournal.begin("release")
+      _ = try UmedaOtaJournal.begin("release")
       fatalError("FAILED: unavailable journal admitted a request")
     } catch {}
     print("PASS: native journal migration, kill windows, pending retry, same-process rollback, pinning, runtime and I/O cases")

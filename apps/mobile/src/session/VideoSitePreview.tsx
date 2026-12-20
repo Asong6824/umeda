@@ -27,7 +27,7 @@ function YoutubePreview({ video, title }: { video: NonNullable<ReturnType<typeof
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {active ? <WebView
       key={video.embed}
-      source={{ uri: video.embed, headers: { Referer: `https://${Application.applicationId ?? 'com.xd.cindy'}/` } }}
+      source={{ uri: video.embed, headers: { Referer: `https://${Application.applicationId ?? 'app.umeda'}/` } }}
       style={{ width: '100%', height: Math.max(200, width * 9 / 16), backgroundColor: colors.surface }}
       allowsInlineMediaPlayback
       allowsFullscreenVideo

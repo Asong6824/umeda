@@ -43,11 +43,11 @@ module.exports = {
   ],
   // These images are compiled into the native catalog, not delivered by Metro.
   extraSources: [
-    "cindy-message-square-plus",
-    "cindy-link-2",
-    "cindy-undo-2",
-    "cindy-trash-2",
-    "cindy-pencil",
+    "umeda-message-square-plus",
+    "umeda-link-2",
+    "umeda-undo-2",
+    "umeda-trash-2",
+    "umeda-pencil",
   ]
     .map((name) => ({
       type: "dir",

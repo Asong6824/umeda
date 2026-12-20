@@ -8,7 +8,7 @@ import {
   CINDY_MANAGED_REFINER_PROVIDER,
   createMobileCindyVoiceCredential,
   MobileCindyVoiceRunContext,
-} from '@/session/mobileCindyVoiceSession';
+} from '@/session/mobileUmedaVoiceSession';
 
 export type PrewarmedMobileVoiceAsr = {
   credential: StoredMobileVoiceCredential;

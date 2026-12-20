@@ -92,7 +92,7 @@ import {
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
 } from 'expo-audio';
-import { renderConversationShareHtmlToPng } from 'xdt-screenshot-monitor';
+import { renderConversationShareHtmlToPng } from 'umeda-screenshot-monitor';
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useTaskLiveScreens } from '@/remote-desktop/useTaskLiveScreens';
 import { liveScreenParam } from '@/remote-desktop/liveScreen';
@@ -593,7 +593,7 @@ import {
   CINDY_MANAGED_REFINER_PROVIDER,
   createMobileCindyVoiceCredential,
   MobileCindyVoiceRunContext,
-} from '@/session/mobileCindyVoiceSession';
+} from '@/session/mobileUmedaVoiceSession';
 import {
   currentMobileVoiceUiLanguage,
   resolveMobileVoiceRefinementSourceLanguage,

@@ -265,12 +265,12 @@ describe('buildOutboxItem', () => {
 describe('recoverOutboxItemsToComposerDraft', () => {
   it('restores marked quotes separately while keeping the composer text marker-free', () => {
     const encoded = [
-      '> <!-- cindy-composer-quote -->',
+      '> <!-- umeda-composer-quote -->',
       '> selected',
       '',
       'reply',
       '',
-      '> <!-- cindy-composer-quote -->',
+      '> <!-- umeda-composer-quote -->',
       '> second',
       '',
       'more',
@@ -292,13 +292,13 @@ describe('recoverOutboxItemsToComposerDraft', () => {
 
   it('keeps existing quoted draft metadata aligned after outbox recovery', () => {
     const recoveredEncoded = [
-      '> <!-- cindy-composer-quote -->',
+      '> <!-- umeda-composer-quote -->',
       '> recovered quote',
       '',
       'recovered reply',
     ].join('\n');
     const existingEncoded = [
-      '> <!-- cindy-composer-quote -->',
+      '> <!-- umeda-composer-quote -->',
       '> existing quote',
       '',
       'existing reply',

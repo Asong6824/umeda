@@ -4,7 +4,7 @@ import { buildSpeakerEnrollment, SPEAKER_MODEL_ASSETS, SpeakerGate, speakerModel
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { deleteSecureItem, getSecureItem, setSecureItem } from '@/auth/secureStorage';
-import { loadSpeakerModels, nativeSpeakerOnnxRunner } from '../../modules/cindy-speaker-onnx/src';
+import { loadSpeakerModels, nativeSpeakerOnnxRunner } from '../../modules/umeda-speaker-onnx/src';
 
 vi.mock('@umeda/voice-input-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@umeda/voice-input-core')>();
@@ -60,7 +60,7 @@ vi.mock('expo-file-system/legacy', () => ({
     cancelAsync: async () => undefined,
   })),
 }));
-vi.mock('../../modules/cindy-speaker-onnx/src', () => ({
+vi.mock('../../modules/umeda-speaker-onnx/src', () => ({
   isSpeakerOnnxAvailable: () => true,
   loadSpeakerModels: vi.fn(async () => undefined),
   sha256File: vi.fn(async (path: string) => {

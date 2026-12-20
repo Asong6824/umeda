@@ -2,7 +2,7 @@ import {
   transferClipboardContent as transfer,
   type RemoteDesktopRequest,
 } from "@umeda/device-link";
-import { remotePresentation } from "../../modules/cindy-remote-presentation/src";
+import { remotePresentation } from "../../modules/umeda-remote-presentation/src";
 export async function transferClipboardContent(
   action: "copy" | "paste",
   lease: string,

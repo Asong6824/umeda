@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Cindy",
-    "slug": "xdt-maker-mobile",
-    "scheme": "cindycn",
+    "name": "Umeda",
+    "slug": "umeda-mobile",
+    "scheme": "umeda",
     "version": "0.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -23,7 +23,7 @@
       "policy": "fingerprint"
     },
     "ios": {
-      "bundleIdentifier": "com.xd.cindycn",
+      "bundleIdentifier": "app.umeda",
       "usesAppleSignIn": true,
       "buildNumber": "2026072301",
       "entitlements": {
@@ -48,14 +48,16 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.xd.cindycn",
+      "package": "app.umeda",
       "adaptiveIcon": {
         "backgroundColor": "#F70121",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.MODIFY_AUDIO_SETTINGS"],
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -96,11 +98,11 @@
           },
           "android": {
             "backgroundColor": "#DF0C27",
-            "image": "./assets/login/login-hero@2x.png",
+            "image": "./assets/umeda/login-hero-dark.png",
             "imageWidth": 128,
             "dark": {
               "backgroundColor": "#DF0C27",
-              "image": "./assets/login/login-hero@2x.png"
+              "image": "./assets/umeda/login-hero-dark.png"
             }
           }
         }

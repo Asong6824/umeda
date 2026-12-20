@@ -3,7 +3,7 @@ import { releasePeerMedia } from '@/device-link/peerFileRegistry';
 import { Directory, File, Paths } from 'expo-file-system';
 import { createDownloadResumable } from 'expo-file-system/legacy';
 import { getRandomBytes } from 'expo-crypto';
-import native from '../../modules/cindy-html-preview/src/CindyHtmlPreviewModule';
+import native from '../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule';
 import { errorText } from '@/debug/fileDiagnostics';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import type { MobileMakerTransport } from '@/device-link/mobileMakerTransport';

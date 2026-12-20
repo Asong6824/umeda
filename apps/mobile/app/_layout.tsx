@@ -426,7 +426,7 @@ function MobileBusinessRoot() {
         <WorkRuntimeBridge />
         <RemoteHistoryPrefetchBridge />
         <UsageWidgetBridge />
-        {/* 掌机模式:手柄语音键 / 焦点导航 / 副屏(仅含 cindy-handheld 的 Android 原生包,不渲染 UI) */}
+        {/* 掌机模式:手柄语音键 / 焦点导航 / 副屏(仅含 umeda-handheld 的 Android 原生包,不渲染 UI) */}
         <HandheldModeBridge />
         <NavigationGate />
       </DeviceLinkProvider>

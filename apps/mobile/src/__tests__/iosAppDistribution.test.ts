@@ -24,7 +24,7 @@ describe('iOS app distribution Expo module', () => {
       source: 'storekit2',
       verification: 'verified',
     });
-    const distribution = await import('../../modules/xdt-ios-app-distribution/src/index');
+    const distribution = await import('../../modules/umeda-ios-app-distribution/src/index');
 
     await expect(distribution.getIosAppDistributionInfo()).resolves.toEqual({
       environment: 'sandbox',
@@ -37,7 +37,7 @@ describe('iOS app distribution Expo module', () => {
 
   it('fails closed to unknown when native code is absent or returns a malformed payload', async () => {
     native.available = false;
-    let distribution = await import('../../modules/xdt-ios-app-distribution/src/index');
+    let distribution = await import('../../modules/umeda-ios-app-distribution/src/index');
     await expect(distribution.getIosAppDistributionInfo()).resolves.toEqual({
       environment: 'unknown',
       isTestFlight: false,
@@ -53,7 +53,7 @@ describe('iOS app distribution Expo module', () => {
       source: 'unexpected',
       verification: 'verified',
     });
-    distribution = await import('../../modules/xdt-ios-app-distribution/src/index');
+    distribution = await import('../../modules/umeda-ios-app-distribution/src/index');
     await expect(distribution.isIosTestFlightBuild()).resolves.toBe(false);
   });
 });

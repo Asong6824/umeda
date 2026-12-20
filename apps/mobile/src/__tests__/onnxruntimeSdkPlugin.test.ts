@@ -15,20 +15,20 @@ describe('ONNX native SDK Podfile configuration', () => {
   it('configures the main target and retains existing dependencies', () => {
     const source = "platform :ios, '16.4'\ntarget 'Umeda' do\n  use_expo_modules!\n  pod 'ExistingSdk'\nend\n";
     const configured = configurePodfile(source);
-    expect(configured.indexOf("pod 'CindyOnnxRuntimeSDK'")).toBeGreaterThan(configured.indexOf("target 'Umeda' do"));
-    expect(configured).toContain("File.join(__dir__, 'CindyOnnxRuntimeSDK.podspec.json')");
+    expect(configured.indexOf("pod 'UmedaOnnxRuntimeSDK'")).toBeGreaterThan(configured.indexOf("target 'Umeda' do"));
+    expect(configured).toContain("File.join(__dir__, 'UmedaOnnxRuntimeSDK.podspec.json')");
     expect(configured).toContain("  pod 'ExistingSdk'\nend\n");
     expect(configurePodfile(configured)).toBe(configured);
   });
 
   it('preserves an explicit SDK source override', () => {
-    const source = "target 'Cindy' do\n  pod 'CindyOnnxRuntimeSDK', :path => '../local-sdk'\nend\n";
+    const source = "target 'Cindy' do\n  pod 'UmedaOnnxRuntimeSDK', :path => '../local-sdk'\nend\n";
     expect(configurePodfile(source)).toBe(source);
   });
 
   it('does not mistake a commented SDK declaration for an active override', () => {
-    const source = "target 'Cindy' do\n  # pod 'CindyOnnxRuntimeSDK', :path => '../local-sdk'\nend\n";
-    expect(configurePodfile(source)).toContain("pod 'CindyOnnxRuntimeSDK', :podspec =>");
+    const source = "target 'Cindy' do\n  # pod 'UmedaOnnxRuntimeSDK', :path => '../local-sdk'\nend\n";
+    expect(configurePodfile(source)).toContain("pod 'UmedaOnnxRuntimeSDK', :podspec =>");
   });
 
   it('rejects a project without a main target instead of silently producing an unusable build', () => {

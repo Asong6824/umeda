@@ -3,12 +3,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { cindyHandheld, type HandheldVoiceKeyPhase } from '../../modules/cindy-handheld/src';
+import { cindyHandheld, type HandheldVoiceKeyPhase } from '../../modules/umeda-handheld/src';
 
 /*
  * 掌机模式(Android 游戏掌机 / 寨机):本机偏好 + 手柄语音键的页面分发。
  *
- * 偏好属于这台设备而不是账号,存一份 AsyncStorage;原生侧(cindy-handheld)负责按键拦截、
+ * 偏好属于这台设备而不是账号,存一份 AsyncStorage;原生侧(umeda-handheld)负责按键拦截、
  * 焦点框、摇杆滚动与换屏,这里只决定开关、语音键和是否放到副屏,并把语音键的
  * start / end 分发给当前聚焦的页面。
  */

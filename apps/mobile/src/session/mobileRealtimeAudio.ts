@@ -397,7 +397,7 @@ export const __testing = {
 function getNativeBinding(): RealtimeAudioNativeBinding | null {
   if (nativeBinding !== undefined) return nativeBinding;
   try {
-    const module = requireNativeModule<NativeRealtimeAudioBinding>('XdtMobileRealtimeAudio');
+    const module = requireNativeModule<NativeRealtimeAudioBinding>('UmedaMobileRealtimeAudio');
     nativeBinding = {
       module,
     };

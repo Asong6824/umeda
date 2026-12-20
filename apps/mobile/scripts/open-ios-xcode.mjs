@@ -71,9 +71,9 @@ async function main() {
   if (nextEnv !== previousEnv) writeFileSync(envPath, nextEnv);
 
   const builtInBundleId = {
-    cn: 'com.xd.cindycn',
-    global: 'com.xd.cindy',
-    dev: 'com.xd.cindydev',
+    cn: 'app.umeda',
+    global: 'app.umeda',
+    dev: 'app.umeda',
   }[args.region];
   const editionLabel = {
     cn: '中国大陆版',

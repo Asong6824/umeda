@@ -16,7 +16,7 @@ const disk = vi.hoisted(() => ({
   files: new Map<string, string | Uint8Array>(),
   removed: [] as string[],
 }));
-vi.mock("../../modules/cindy-html-preview/src/CindyHtmlPreviewModule", () => ({
+vi.mock("../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule", () => ({
   default: native,
 }));
 vi.mock("expo-crypto", () => ({

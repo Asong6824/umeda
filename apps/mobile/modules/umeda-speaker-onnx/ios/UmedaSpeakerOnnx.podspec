@@ -1,0 +1,33 @@
+require 'json'
+
+package = JSON.parse(File.read(File.join(__dir__, '..', 'package.json')))
+
+Pod::Spec.new do |s|
+  s.name           = 'UmedaSpeakerOnnx'
+  s.version        = package['version']
+  s.summary        = 'On-device ONNX inference for the Cindy voice input speaker filter.'
+  s.description    = 'Expo module that runs the speaker filter VAD and voiceprint models with ONNX Runtime.'
+  s.license        = { :type => 'Apache-2.0', :file => '../../../../../LICENSE' }
+  s.author         = 'Cindy'
+  s.homepage       = 'https://github.com/makecindy/cindy'
+  s.platforms      = {
+    :ios => '16.4'
+  }
+  s.swift_version  = '5.0'
+  s.source         = { git: 'https://github.com/makecindy/cindy.git' }
+  s.static_framework = true
+
+  s.dependency 'ExpoModulesCore'
+  # Official Microsoft build; keep in step with onnxruntime-android in ../android/build.gradle.
+  s.dependency 'UmedaOnnxRuntimeSDK', '1.30.0'
+
+  s.pod_target_xcconfig = {
+    'DEFINES_MODULE' => 'YES',
+    'SWIFT_COMPILATION_MODE' => 'wholemodule',
+    'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17',
+    'GCC_ENABLE_CPP_EXCEPTIONS' => 'YES',
+    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_ROOT}/UmedaOnnxRuntimeSDK/Headers"'
+  }
+
+  s.source_files = '**/*.{h,m,mm,swift}'
+end

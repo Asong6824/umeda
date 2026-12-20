@@ -1,0 +1,14 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": [
+      "./ios/UmedaRemoteCredentialsModule.podspec",
+      "../../../../packages/remote-credentials-native/UmedaRemoteCredentials.podspec"
+    ],
+    "swiftModuleName": "UmedaRemoteCredentialsModule",
+    "modules": ["UmedaRemoteCredentialsModule"]
+  },
+  "android": {
+    "modules": ["app.umeda.credentials.UmedaRemoteCredentialsModule"]
+  }
+}

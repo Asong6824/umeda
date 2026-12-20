@@ -2,7 +2,7 @@ import { ActionSheetIOS, Alert, Platform } from "react-native";
 import {
   iosBottomActionSheetAvailable,
   showIosBottomActionSheet,
-} from "xdt-ios-action-sheet";
+} from "umeda-ios-action-sheet";
 import {
   buildIosActionSheetSpec,
   resolveIosActionSheetResult,

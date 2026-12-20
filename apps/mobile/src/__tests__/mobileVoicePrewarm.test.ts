@@ -12,7 +12,7 @@ vi.mock('@/session/mobileRealtimeAsrProvider', () => ({
   createMobileAsrProvider: (...args: unknown[]) => createProvider(...args),
 }));
 const createCindyCredential = vi.fn();
-vi.mock('@/session/mobileCindyVoiceSession', () => ({
+vi.mock('@/session/mobileUmedaVoiceSession', () => ({
   CINDY_MANAGED_REFINER_PROVIDER: 'auto',
   createMobileCindyVoiceCredential: (...args: unknown[]) => createCindyCredential(...args),
   MobileCindyVoiceRunContext: class {

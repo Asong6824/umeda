@@ -134,7 +134,7 @@ export class MobileOauthBox {
         sha256,
         shared,
         oauthUtf8Bytes(id),
-        oauthUtf8Bytes(`cindy-plugin-oauth-v1:${direction}`),
+        oauthUtf8Bytes(`umeda-plugin-oauth-v1:${direction}`),
         32,
       );
     } finally {
@@ -157,7 +157,7 @@ export class MobileOauthBox {
           key,
           this.crypto.random(12),
           body,
-          oauthUtf8Bytes(`cindy-plugin-oauth-v1:${id}:${direction}`),
+          oauthUtf8Bytes(`umeda-plugin-oauth-v1:${id}:${direction}`),
         ),
       );
     } finally {
@@ -178,7 +178,7 @@ export class MobileOauthBox {
       body = await this.crypto.decrypt(
         key,
         decodeOauthBytes(box),
-        oauthUtf8Bytes(`cindy-plugin-oauth-v1:${id}:${direction}`),
+        oauthUtf8Bytes(`umeda-plugin-oauth-v1:${id}:${direction}`),
       );
       if (body.length > PLUGIN_OAUTH_SEALED_MAX_BYTES[direction]) throw 0;
       return JSON.parse(oauthUtf8Text(body));

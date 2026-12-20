@@ -5,7 +5,7 @@ import {
   HOST_APP_SDK_PATH,
   type McpAppDocument,
 } from "@umeda/maker-shared/mcp-apps";
-import native from "../../modules/cindy-html-preview/src/CindyHtmlPreviewModule";
+import native from "../../modules/umeda-html-preview/src/UmedaHtmlPreviewModule";
 
 export interface McpAppNativeDocument {
   source: { uri: string };

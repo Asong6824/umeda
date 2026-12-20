@@ -10,7 +10,7 @@
 import { extractRemoteFileExt } from '@/session/attachments';
 import { convertMobileImageToJpegNative } from '@/session/mobileImageAttachment';
 
-export const COMPOSER_PASTED_IMAGE_FILE_PREFIX = 'cindy-composer-paste-';
+export const COMPOSER_PASTED_IMAGE_FILE_PREFIX = 'umeda-composer-paste-';
 
 const WHITELISTED_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp'] as const;
 

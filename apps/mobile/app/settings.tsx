@@ -574,7 +574,7 @@ export default function SettingsScreen() {
     push('/settings/voice-speaker-filter');
   }, [push]);
 
-  // 掌机模式:只有带 cindy-handheld 原生模块的 Android 包显示入口。
+  // 掌机模式:只有带 umeda-handheld 原生模块的 Android 包显示入口。
   const handheldSupported = isHandheldModeSupported();
   const handheld = useHandheldSettings();
   const openHandheldSettings = useCallback(() => {

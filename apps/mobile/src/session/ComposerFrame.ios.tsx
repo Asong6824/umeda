@@ -6,9 +6,9 @@ import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { StyleSheet } from 'react-native';
 import { composerGeometry } from './composerGeometry';
 
-const MorphTarget = requireOptionalNativeModule('CindyComposerMorph') ? requireNativeView<{
+const MorphTarget = requireOptionalNativeModule('UmedaComposerMorph') ? requireNativeView<{
   transitionId: string; expandToken: string; cornerRadius: number; onComplete(): void; style: object; pointerEvents: 'none';
-}>('CindyComposerMorph', 'CindyComposerMorphTarget') : null;
+}>('UmedaComposerMorph', 'UmedaComposerMorphTarget') : null;
 
 export const nativeComposerFrameAvailable = isLiquidGlassAvailable();
 

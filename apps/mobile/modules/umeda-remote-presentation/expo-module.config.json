@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": "./ios/UmedaRemotePresentation.podspec",
+    "modules": ["UmedaRemotePresentationModule"]
+  },
+  "android": {
+    "modules": ["com.umeda.remotepresentation.UmedaRemotePresentationModule"]
+  }
+}

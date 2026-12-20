@@ -131,7 +131,7 @@ import {
   useThemedStyles,
   type ThemeColors,
 } from "@/theme";
-import { remotePresentation } from "../../modules/cindy-remote-presentation/src";
+import { remotePresentation } from "../../modules/umeda-remote-presentation/src";
 import { remoteDesktopViewerHtml } from "./viewerHtml";
 import {
   NativeRemoteDesktopView,

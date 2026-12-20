@@ -26,7 +26,7 @@ function project() {
 }
 
 describe('communication notification extension', () => {
-  it.each(['com.xd.cindy', 'com.xd.cindycn', 'org.example.selfhost'])('embeds one extension with the actual %s identity', async (bundleIdentifier) => {
+  it.each(['app.umeda', 'app.umeda', 'org.example.selfhost'])('embeds one extension with the actual %s identity', async (bundleIdentifier) => {
     const root = mkdtempSync(path.join(tmpdir(), 'cindy-notification-plugin-'));
     roots.push(root);
     const pbx = project();

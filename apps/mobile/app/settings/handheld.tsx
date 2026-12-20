@@ -21,7 +21,7 @@ import { ActionInfoRow, InfoRow, SettingsGroup, useSettingsRowStyles } from '@/s
 import { useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { iconSize, iconStroke, spacing } from '@/theme/tokens';
 import { goBackGuarded } from '@/utils/backGuard';
-import { cindyHandheld } from '../../modules/cindy-handheld/src';
+import { cindyHandheld } from '../../modules/umeda-handheld/src';
 
 const CAPTURE_TIMEOUT_MS = 10_000;
 

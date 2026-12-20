@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Native from '../../modules/cindy-chat-notifications/src';
+import Native from '../../modules/umeda-chat-notifications/src';
 const KEY = 'cindy.push.background';
 const listeners = new Set<() => void>();
 export function isChatBackgroundSupported() { return Native !== null; }

@@ -106,7 +106,7 @@ describe('messageActions', () => {
       body: '/skill:git is just prose here',
     }))).toBe('/skill:git is just prose here');
     const quoted = [
-      '> <!-- cindy-composer-quote -->',
+      '> <!-- umeda-composer-quote -->',
       '> quoted',
       '',
       '/skill:git follow-up review',
@@ -140,12 +140,12 @@ describe('messageActions', () => {
   it('keeps copied quote Markdown readable without exposing private marker lines', () => {
     expect(buildMobileMessageCopyText(normalizedMessage({
       body: [
-        '> <!-- cindy-composer-quote -->',
+        '> <!-- umeda-composer-quote -->',
         '> first quote',
         '',
         'first reply',
         '',
-        '> <!-- cindy-composer-quote -->',
+        '> <!-- umeda-composer-quote -->',
         '> second quote',
         '',
         'second reply',
@@ -161,7 +161,7 @@ describe('messageActions', () => {
       'second reply',
     ].join('\n'));
 
-    const handwritten = '> <!-- cindy-composer-quote -->\n> handwritten';
+    const handwritten = '> <!-- umeda-composer-quote -->\n> handwritten';
     expect(buildMobileMessageCopyText(normalizedMessage({
       body: handwritten,
       quotesEncoded: false,
