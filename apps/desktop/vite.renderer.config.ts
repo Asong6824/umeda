@@ -379,8 +379,6 @@ export default defineConfig(({ command }) => {
       ...rendererConfig.resolve,
       alias: {
         ...rendererConfig.resolve.alias,
-          __dirname,
-        ),
       },
     },
   };

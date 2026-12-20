@@ -7,9 +7,7 @@ import { cindyRuntimeSourcePlugin } from './cindy-runtime-source';
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 // 登录 scenario fixtures 的生产空 stub(implementation-plan Step 0 WHAT4 生产排除
 // 双保险之 build-time 层;check-login-production-guard.mjs 以 sentinel 双断言校验)。
-const loginFixturesStub = path.resolve(
-  configDir,
-);
+// (Removed loginFixturesStub — @umeda/auth-client was removed.)
 
 // Git operations can deliver a burst of file events. Waiting briefly before a
 // development rebuild lets Rollup invalidate that burst as one graph update,
@@ -36,9 +34,7 @@ export default defineConfig(({ mode }) => {
     plugins: [cindyRuntimeSourcePlugin(path.resolve(configDir, '../..'), mode === 'development')],
     resolve: {
       // 仅 fixtures 生产排除条件(v6.17 允许范围):production 构建把
-      alias:
-        mode === 'production'
-          : [],
+      alias: [],
     },
     define: {
       'import.meta.env.VITE_CINDY_AUTH_REGION': JSON.stringify(
