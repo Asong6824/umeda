@@ -52,7 +52,7 @@ export function readLocalWorktreeReferences(
   if (fs.existsSync(path.join(root, 'profiles')) && fs.readdirSync(path.join(root, 'profiles')).length) {
     throw new Error('profile database catalog requires a compatible reader');
   }
-  const names = fs.readdirSync(root).filter((name) => /^(?:cindy|xdt)-.+\.db$/.test(name));
+  const names = fs.readdirSync(root).filter((name) => /^(?:umeda|cindy|xdt)-.+\.db$/.test(name));
   if (!names.includes(path.basename(currentPath))) throw new Error('unknown task database layout');
   const rows: LocalWorktreeReference[] = [];
   for (const name of names) {
@@ -71,7 +71,7 @@ export function readLocalWorktreeReferences(
     }
   }
   // A source created during the scan has not been checked yet.
-  const after = fs.readdirSync(root).filter((name) => /^(?:cindy|xdt)-.+\.db$/.test(name));
+  const after = fs.readdirSync(root).filter((name) => /^(?:umeda|cindy|xdt)-.+\.db$/.test(name));
   if (after.length !== names.length || after.some((name) => !names.includes(name))) {
     throw new Error('task database catalog changed during scan');
   }

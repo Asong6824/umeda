@@ -68,7 +68,28 @@ import { remoteAgentPollerFor } from '../controller/service';
 import { RemoteAgentRunClient, type RemoteAgentInvoke } from '../controller/runClient.js';
 type ProviderShareDirectReceiptRoute = any;
 const getProviderShareUsageStore = (): any => ({ listPendingMemberCleanup: () => [], rememberMemberCleanupScopes: () => {}, clearMemberCleanup: () => {}, record: () => {}, flush: async () => {}, summary: () => null, dispose: () => {} });
-const installProviderShareUsageStore = (..._a: unknown[]): any => ({ listPendingMemberCleanup: () => [] as any[], rememberMemberCleanupScopes: () => {}, clearMemberCleanup: () => {}, record: () => {}, flush: async () => {}, summary: () => null, dispose: () => {}, clearMemberCleanupScopes: () => {}, markMemberCleanupDone: () => {} });
+const installProviderShareUsageStore = (..._a: unknown[]): any => ({
+  listPendingMemberCleanup: () => [] as any[],
+  rememberMemberCleanupScopes: () => {},
+  clearMemberCleanup: () => {},
+  record: () => {},
+  flush: async () => {},
+  summary: () => null,
+  dispose: () => {},
+  clearMemberCleanupScopes: () => {},
+  markMemberCleanupDone: () => {},
+  acknowledgeDirectCleanup: () => {},
+  acknowledgeMemberCleanup: () => {},
+  commitDirectReceiptRoute: () => {},
+  findDirectTaskLocation: () => null,
+  listActiveDirectReceiptRoutes: () => [] as any[],
+  markDirectReceiptRouteRevoked: () => {},
+  markDirectTaskRelayed: () => {},
+  memberGenerationReady: () => false,
+  pendingDirectCleanupFor: () => [] as any[],
+  recordDirectReceipt: () => {},
+  registerDirectReceiptRoute: () => {},
+});
 import { currentProviderPartyUsageStore, flushProviderPartyUsage } from '../../usage/providerPartyUsageStore.js';
 import { onDeviceLinkSettingChanged, readDeviceLinkSettings } from '../../device-link/settings-store.js';
 import { readTurnUsageResetAt } from '../../goal-host/usageLimit.js';
