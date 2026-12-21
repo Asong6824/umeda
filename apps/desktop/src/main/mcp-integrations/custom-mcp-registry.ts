@@ -57,7 +57,7 @@ export function getBuiltinMcpServerNames(): string[] {
   const names = new Set<string>();
   for (const arr of registeredArrays) {
     for (const provider of arr) {
-      if (provider instanceof CustomMcpProvider) continue;
+      if (!provider || provider instanceof CustomMcpProvider) continue;
       names.add(provider.name);
     }
   }

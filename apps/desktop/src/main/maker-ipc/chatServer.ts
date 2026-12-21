@@ -376,9 +376,9 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
   const scope = deps.captureOwnerScope?.();
   let disposed = false;
   // Demotion persisted for this owner applies before the server has answered.
-  if (deps.companionCloud?.shadows) deps.companionCloud.homes.setPersistedShadows(deps.companionCloud.shadows.read());
+  if (deps.companionCloud?.shadows) deps.companionCloud.homes?.setPersistedShadows?.(deps.companionCloud.shadows.read());
   // What is on disk: a failed write is retried on the next publish, not taken as saved.
-  let savedShadows = JSON.stringify(deps.companionCloud?.homes.persistedShadows() ?? []);
+  let savedShadows = JSON.stringify(deps.companionCloud?.homes?.persistedShadows?.() ?? []);
   let connected = false;
   const current = () => !disposed && (!scope || !deps.isOwnerScopeCurrent || deps.isOwnerScopeCurrent(scope));
   const displayHistory = chatLocalHistory(config.baseUrl, current);
@@ -1132,7 +1132,7 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
     if (key !== savedShadows) {
       try { host.shadows?.write(shadows); savedShadows = key; } catch (error) { deps.log?.warn('Companion shadow list not saved', chatErrorDiagnostic(error)); }
     }
-    if (key !== JSON.stringify(host.homes.persistedShadows())) host.homes.setPersistedShadows(shadows);
+    if (key !== JSON.stringify(host.homes?.persistedShadows?.() ?? [])) host.homes?.setPersistedShadows?.(shadows);
     host.homes.update(companionSnapshot({ enabled: true, selfDeviceId, humanActorId: selfId, actors, demotedBotIds: shadows }));
   }
   /** Publish name and avatar now (before handing `botId` over); unlike refreshHomes, its failure surfaces. */
@@ -4017,7 +4017,7 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
       capabilityNoticeRetries.clear();
       threads.dispose(); clearInterval(timer); clearInterval(heartbeat); clearTimeout(reconnect); workPolling.dispose(); socket?.close();
       textProgress.clear();
-      companion?.dispose(); companion = undefined; deps.companionCloud?.homes.reset();
+      companion?.dispose(); companion = undefined; deps.companionCloud?.homes?.reset?.();
       for (const refresh of attachmentRefreshes.values()) clearTimeout(refresh);
       attachmentRefreshes.clear();
       for (const pending of pendingChanges.values()) clearTimeout(pending);

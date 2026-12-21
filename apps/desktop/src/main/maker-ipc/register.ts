@@ -684,7 +684,7 @@ import { settleClosedBotGroupTurn, settleUndispatchedBotGroupTurn } from './botG
 import { withChatServer } from './chatServer.js';
 import { createSqliteChatHistoryStore } from './chatHistoryStore.js';
 import { showDesktopChatMessage, getDesktopNotificationsEnabled } from '../notificationService.js';
-const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: (..._a: unknown[]) => () => {}, update: (..._a: unknown[]) => {} };
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: (..._a: unknown[]) => () => {}, update: (..._a: unknown[]) => {}, persistedShadows: () => [], setPersistedShadows: (..._a: unknown[]) => {}, reset: () => {} };
 const isCompanionShadowed = (..._a: unknown[]): boolean => false;
 const createCompanionCloudHost = (_deps?: any): any => ({ homes: companionHomes, dispose: () => {} });
 const activeCompanionCloud = (): any => null;

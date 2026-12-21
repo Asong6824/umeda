@@ -104,7 +104,7 @@ import { SessionResourceCards } from '@/features/device-link/SessionResourceCard
 import { useSessionResourceCards } from '@/features/device-link/useSessionResourceCards';
 const CindyMakeEditingActions = (_p: any) => null;
 const useCindyMakeEditing = (..._a: unknown[]): any => ({ editing: false, busy: false, state: null });
-const useCindyMakeState = (..._a: unknown[]): any => null; const getCindyMakeState = (..._a: unknown[]): any => null;
+const useCindyMakeState = (..._a: unknown[]): any => ({ tasks: {} }); const getCindyMakeState = (..._a: unknown[]): any => ({ tasks: {} });
 import { resolveLearnDesktopCommandFeedback } from '@/features/learn/desktopCommandFeedback';
 import { openSideChatTab, sideChatUnavailableKey, watchSideChatTabs } from '@/features/right-sidebar/lib/openSideChatTab';
 import { GoalIndicator } from '@/components/new-chat/GoalIndicator';
@@ -2064,7 +2064,7 @@ function CCAgentSessionContent({
         session,
         report: remoteDeviceId
           ? undefined
-          : Object.values(makeState.tasks ?? {}).find(
+          : Object.values(makeState?.tasks ?? {}).find(
               (report) => (report as any).task?.sessionId === sessionId,
             ),
         messages,

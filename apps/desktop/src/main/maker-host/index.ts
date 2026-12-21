@@ -1355,7 +1355,6 @@ export function getMaker(): Maker {
       createCompanionConnectionsProvider(),
       createCompanionImportProvider(),
       orcaWorkerBridgeProvider,
-      cindyMakeProvider,
     ];
     _mcpProviders['claude-code'] = claudeMcpProviders;
     // agent Bash 命令的全局并发闸门(跨所有本地 cc session / worker / subagent 共享)。
@@ -1679,7 +1678,6 @@ export function getMaker(): Maker {
       createCompanionConnectionsProvider(),
       createCompanionImportProvider(),
       orcaWorkerBridgeProvider,
-      cindyMakeProvider,
     ];
     _mcpProviders.codex = codexMcpProviders;
     const resolveDesiredCodexSubagentRoutingSignature = async (ctx: {
@@ -2485,7 +2483,6 @@ export function getMaker(): Maker {
       createCompanionConnectionsProvider(),
       createCompanionImportProvider(),
       orcaWorkerBridgeProvider,
-      cindyMakeProvider,
     ];
     _mcpProviders.pi = piMcpProviders;
     // 用户自定义 MCP:三个 agent 都必须注册其实际持有的数组引用，再统一做初始 refresh。

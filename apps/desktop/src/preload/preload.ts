@@ -3031,48 +3031,48 @@ contextBridge.exposeInMainWorld('electronAPI', {
     error?: 'manifest_failed' | 'download_failed';
   }> => Promise.resolve({ hasUpdate: false, action: 'none' }),
   getUpdateStatus: (): Promise<{ status: string; version?: string; errorCode?: string }> =>
-    ipcRenderer.invoke('update-get-status'),
+    Promise.resolve({ status: 'idle' }),
   getAutoUpdateSettings: (): Promise<{
     autoRelaunchOnIdle: boolean;
     isCustomized?: boolean;
     defaultAutoRelaunchOnIdle?: boolean;
-  }> => ipcRenderer.invoke('update-auto-settings-get'),
+  }> => Promise.resolve({ autoRelaunchOnIdle: false }),
   setAutoUpdateSettings: (settings: {
     autoRelaunchOnIdle: boolean;
   }): Promise<{
     autoRelaunchOnIdle: boolean;
     isCustomized?: boolean;
     defaultAutoRelaunchOnIdle?: boolean;
-  }> => ipcRenderer.invoke('update-auto-settings-set', settings),
+  }> => Promise.resolve({ autoRelaunchOnIdle: settings.autoRelaunchOnIdle }),
   resetAutoUpdateSettings: (): Promise<{
     autoRelaunchOnIdle: boolean;
     isCustomized?: boolean;
     defaultAutoRelaunchOnIdle?: boolean;
-  }> => ipcRenderer.invoke('update-auto-settings-reset'),
+  }> => Promise.resolve({ autoRelaunchOnIdle: false }),
   // beta 测试渠道(设备级)开关
   getUpdateChannelSettings: (): Promise<{
     enableBeta: boolean;
     isCustomized?: boolean;
-  }> => ipcRenderer.invoke('update-channel-settings-get'),
+  }> => Promise.resolve({ enableBeta: false }),
   setUpdateChannelSettings: (settings: {
     enableBeta: boolean;
   }): Promise<{
     enableBeta: boolean;
     isCustomized?: boolean;
-  }> => ipcRenderer.invoke('update-channel-settings-set', settings),
+  }> => Promise.resolve({ enableBeta: settings.enableBeta }),
   resetUpdateChannelSettings: (): Promise<{
     enableBeta: boolean;
     isCustomized?: boolean;
-  }> => ipcRenderer.invoke('update-channel-settings-reset'),
-  relaunchForChannelChange: (): Promise<void> => ipcRenderer.invoke('update-channel-relaunch'),
+  }> => Promise.resolve({ enableBeta: false }),
+  relaunchForChannelChange: (): Promise<void> => Promise.resolve(),
   /** Cache the confirmed target before the user chooses to interrupt work and restart. */
-  prepareHarnessUpdate: (kind: 'claude-code' | 'codex', version: string): Promise<{ ready: true }> =>
-    ipcRenderer.invoke('update-harness-prepare', kind, version),
+  prepareHarnessUpdate: (_kind: 'claude-code' | 'codex', _version: string): Promise<{ ready: true }> =>
+    Promise.resolve({ ready: true }),
   /** Prepared targets adopt cache only; omitted version keeps the legacy repair flow. */
-  relaunchForHarnessUpdate: (kind: 'claude-code' | 'codex', preparedVersion?: string): Promise<{ accepted: true }> =>
-    ipcRenderer.invoke('update-harness-relaunch', kind, preparedVersion),
+  relaunchForHarnessUpdate: (_kind: 'claude-code' | 'codex', _preparedVersion?: string): Promise<{ accepted: true }> =>
+    Promise.resolve({ accepted: true }),
   probeBetaChannel: (): Promise<{ available: boolean }> =>
-    ipcRenderer.invoke('update-channel-probe-beta'),
+    Promise.resolve({ available: false }),
   setUpdateRelaunchTheme: (theme: 'light' | 'dark'): void => {
     ipcRenderer.send('update-set-relaunch-theme', theme);
   },
@@ -4809,7 +4809,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdate: (): Promise<{
     result:
       'ready' | 'idle' | 'downloading' | 'manifest_failed' | 'download_failed' | 'manual_download';
-  }> => ipcRenderer.invoke('update-check-now'),
+  }> => Promise.resolve({ result: 'idle' }),
 
   /**
    * 现在重启会不会打断正在跑的活。聚合三个互不相干的活动来源(逻辑 turn / Claude 后台活动 /
@@ -4819,8 +4819,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
    * `silent: true` 只关掉 busy 时的「manual relaunch」INFO(横幅延后轮询用);
    * 判定本身不变。
    */
-  anyActivityBlockingRelaunch: (opts?: { silent?: boolean }): Promise<boolean> =>
-    ipcRenderer.invoke('update-relaunch:blocking-activity', opts),
+  anyActivityBlockingRelaunch: (_opts?: { silent?: boolean }): Promise<boolean> =>
+    Promise.resolve(false),
 
   /**
    * 同一条忙闲判定的脱敏摘要。busy 仍是布尔;categories 为空表示读不出具体类别,
@@ -4830,7 +4830,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     busy: boolean;
     categories: Array<'companion' | 'conversation' | 'background-command' | 'scheduled-task' | 'generation' | 'subtask'>;
     companionNames: string[];
-  }> => ipcRenderer.invoke('update-relaunch:blocking-summary'),
+  }> => Promise.resolve({ busy: false, categories: [], companionNames: [] }),
 
   /**
    * Tell the main process to apply the downloaded update and relaunch.
@@ -4844,17 +4844,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
    * unattended-relaunch policy at the actual execution boundary.
    */
   autoRelaunchToUpdate: (
-    theme: 'light' | 'dark',
+    _theme: 'light' | 'dark',
   ): Promise<{
     accepted: boolean;
     blockReason?: string;
-  }> => ipcRenderer.invoke('update-relaunch-auto', theme),
+  }> => Promise.resolve({ accepted: false, blockReason: 'updater_disabled' }),
 
   /**
    * Ask the main process to move the app into /Applications (macOS only).
    */
   moveToApplicationsFolder: (): Promise<{ moved: boolean }> =>
-    ipcRenderer.invoke('update-move-to-applications'),
+    Promise.resolve({ moved: false }),
 
   // Fullscreen state
   onFullscreenChange: fanOutFullscreenChange,
