@@ -121,7 +121,10 @@ function VideoLightboxContent({
     };
   }, []);
 
-  const canRevealInFolder = src.startsWith('xdt-video://') || src.startsWith('cindy-media://');
+  const canRevealInFolder =
+    src.startsWith('xdt-video://') ||
+    src.startsWith('umeda-media://') ||
+    src.startsWith('cindy-media://');
 
   async function handleRevealInFolder(): Promise<void> {
     const res = await window.electronAPI.showItemInFolder({ url: src });
@@ -202,7 +205,7 @@ function VideoLightboxContent({
             lastMenuCloseAt.current = performance.now();
           }}
           onSave={
-            /^(https?|cindy-remote-media|cindy-media|xdt-video|xdt-file|xdt-audio):/.test(src)
+            /^(https?|cindy-remote-media|umeda-media|cindy-media|xdt-video|xdt-file|xdt-audio):/.test(src)
               ? () => {
                   void window.electronAPI
                     .saveMediaAs({ url: src.replace('xdt-audio:', 'xdt-file:') })

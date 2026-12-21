@@ -69,7 +69,7 @@ const CLAUDE_USER_DESKTOP_DRIVER_ROUTES = CLAUDE_USER_DESKTOP_DRIVER_SERVER_IDS.
     kind: 'cindy-host',
     id: 'umeda_computer',
   },
-  reason: 'umeda_computer drives the same desktop driver with Cindy\'s session, guards and verification.',
+  reason: 'umeda_computer drives the same desktop driver with Umeda\'s session, guards and verification.',
 } as const satisfies CapabilityRouteOverride));
 
 const HARNESS_OUTPUT_UNAVAILABLE_REASON =

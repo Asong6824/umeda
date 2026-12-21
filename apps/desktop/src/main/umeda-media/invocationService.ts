@@ -669,7 +669,7 @@ async function localMediaDataUrl(
 ): Promise<string | null> {
   let buffer: Buffer;
   let mimeType: string;
-  if (ref.startsWith('cindy-media://')) {
+  if (ref.startsWith('umeda-media://') || ref.startsWith('cindy-media://')) {
     const loaded = await blobStore.readFile(ref);
     buffer = loaded.buffer;
     mimeType = loaded.mimeType;
@@ -756,7 +756,7 @@ async function localImagePath(
 ): Promise<string> {
   let resolved: { absPath: string; mimeType: string };
   try {
-    if (ref.startsWith('cindy-media://')) resolved = blobStore.resolveSafe(ref);
+    if (ref.startsWith('umeda-media://') || ref.startsWith('cindy-media://')) resolved = blobStore.resolveSafe(ref);
     else if (ref.startsWith('xdt-image://')) resolved = imageCacheStore.resolveSafe(ref);
     else throw new Error('unsupported local media reference');
   } catch {
@@ -1888,7 +1888,7 @@ export async function callCindyMedia(
     if (request.action === 'resolve_local_path') {
       let resolved: { absPath: string; mimeType: string };
       try {
-        if (request.url.startsWith('cindy-media://')) {
+        if (request.url.startsWith('umeda-media://') || request.url.startsWith('cindy-media://')) {
           if (!blobStore.parseBlobUrl(request.url)) throw new Error('invalid cindy-media url');
           resolved = blobStore.resolveSafe(request.url);
         } else if (request.url.startsWith('xdt-image://')) {

@@ -340,7 +340,7 @@ export function createLiziMcpProviders(
         type: 'sdk',
         name: 'umeda_scheduler',
         instance: createSchedulerMcpServer(opts.scheduler!, {
-          agentKind: ctx.agentKind === 'codex' ? 'codex' : ctx.agentKind === 'pi' ? 'pi' : 'claude-code',
+          agentKind: ctx.agentKind === 'codex' || ctx.agentKind === 'pi' || ctx.agentKind === 'antigravity' ? ctx.agentKind : 'claude-code',
           workingDir: ctx.workingDir,
           ...(ctx.getSessionContext ? { getSessionContext: ctx.getSessionContext } : {}),
           sessionId: ctx.sessionId,
@@ -382,7 +382,7 @@ export function createLiziMcpProviders(
         instance: createXdtHelperMcpServer({ ...opts.xdtHelper!,
           ...(opts.xdtHelper!.botRoutines ? { botRoutines: { ...opts.xdtHelper!.botRoutines, scheduler: opts.scheduler } } : {}),
         }, {
-          agentKind: ctx.agentKind === 'codex' ? 'codex' : ctx.agentKind === 'pi' ? 'pi' : 'claude-code',
+          agentKind: ctx.agentKind === 'codex' || ctx.agentKind === 'pi' || ctx.agentKind === 'antigravity' ? ctx.agentKind : 'claude-code',
           workingDir: ctx.workingDir,
           ...(ctx.getSessionContext ? { getSessionContext: ctx.getSessionContext } : {}),
           sessionId: ctx.sessionId,
@@ -404,7 +404,7 @@ export function createLiziMcpProviders(
         type: 'sdk',
         name: 'umeda_docs',
         instance: createCindyDocsMcpServer(opts.docs!, {
-          agentKind: ctx.agentKind === 'codex' ? 'codex' : ctx.agentKind === 'pi' ? 'pi' : 'claude-code',
+          agentKind: ctx.agentKind === 'codex' || ctx.agentKind === 'pi' || ctx.agentKind === 'antigravity' ? ctx.agentKind : 'claude-code',
           workingDir: ctx.workingDir,
           ...(ctx.getSessionContext ? { getSessionContext: ctx.getSessionContext } : {}),
           sessionId: ctx.sessionId,
@@ -427,7 +427,7 @@ export function createLiziMcpProviders(
         type: 'sdk',
         name: 'umeda_orca',
         instance: createOrcaMcpServer(opts.orca!, {
-          agentKind: ctx.agentKind === 'codex' ? 'codex' : ctx.agentKind === 'pi' ? 'pi' : 'claude-code',
+          agentKind: ctx.agentKind === 'codex' || ctx.agentKind === 'pi' || ctx.agentKind === 'antigravity' ? ctx.agentKind : 'claude-code',
           workingDir: ctx.workingDir,
           ...(ctx.getSessionContext ? { getSessionContext: ctx.getSessionContext } : {}),
           sessionId: ctx.sessionId,

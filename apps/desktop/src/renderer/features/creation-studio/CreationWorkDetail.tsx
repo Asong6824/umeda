@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
+  Cloud,
+  CloudDownload,
+  CloudUpload,
   ExternalLink,
   FilePlus2,
   Film,
@@ -37,7 +40,9 @@ import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { WorkKnowledgeLinksSection } from '@/features/work-management/WorkKnowledgeLinksSection';
 import { toast } from '@/lib/toast';
+import { extractIpcError } from '@/utils/ipcError';
 import { cn } from '@/lib/utils';
+import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
 import { CreationMetricChart } from './CreationMetricChart';
 
@@ -74,6 +79,9 @@ export function CreationWorkDetail({
   const workArtifacts = work.artifacts ?? [];
   const workProductionMeta = work.production_meta ?? {};
   const workTags = work.tags ?? [];
+  const { status: cloudStatus } = useCloudStorageStatus();
+  const cloudConnected = cloudStatus?.connected === true;
+  const [transferringArtifactId, setTransferringArtifactId] = useState<string | null>(null);
 
   const [editingMeta, setEditingMeta] = useState(false);
   const [titleDraft, setTitleDraft] = useState(work.title);
@@ -273,6 +281,70 @@ export function CreationWorkDetail({
       await requestCreation({ operation: 'open_artifact', work_id: work.id, artifact_id: art.id, reveal });
     } catch {
       toast.error(t('umedaCreation.errors.openLocalFailed'));
+    }
+  };
+
+  const handleUploadArtifactToCloud = async (art: CreationLocalArtifact) => {
+    if (!art.path || art.role === 'project_dir') return;
+    setTransferringArtifactId(art.id);
+    try {
+      const safeName = (art.path.split('/').pop() || art.label || art.id).replace(/[^a-zA-Z0-9._\-\u4e00-\u9fff]/g, '_');
+      const segment = work.series_id
+        ? `${work.kind}/${work.series_id}/${work.slug || work.id}`
+        : `${work.kind}/${work.id}`;
+      const remotePath = `creation/${segment}/${safeName}`;
+      const uploadRes = await requestCloudStorage({
+        operation: 'upload_file',
+        local_path: art.path,
+        remote_path: remotePath,
+        overwrite: true,
+        skip_if_unchanged: true,
+      });
+      if (!uploadRes.upload?.ref) return;
+      const nextArtifacts = workArtifacts.map((item) => {
+        const { exists: _ignored, ...rest } = item;
+        return item.id === art.id ? { ...rest, cloud_ref: uploadRes.upload!.ref } : rest;
+      });
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
+      await onUpdated();
+      toast.success(
+        uploadRes.upload.skipped
+          ? t('umedaCloudStorage.uploadSkipped')
+          : t('umedaCloudStorage.uploadDone'),
+      );
+    } catch (error) {
+      toast.error(extractIpcError(error)?.message || t('umedaCloudStorage.errors.transferFailed'));
+    } finally {
+      setTransferringArtifactId(null);
+    }
+  };
+
+  const handlePullArtifactFromCloud = async (art: CreationLocalArtifact) => {
+    if (!art.cloud_ref) return;
+    setTransferringArtifactId(art.id);
+    try {
+      const pickedRes = await requestCreation({ operation: 'pick_local_file', mode: 'directory' });
+      if (!pickedRes.picked) return;
+      const fileName = art.cloud_ref.remote_path.split('/').pop() || art.label || `${art.id}.bin`;
+      const destPath = `${pickedRes.picked.path.replace(/\/+$/, '')}/${fileName}`;
+      await requestCloudStorage({
+        operation: 'download_file',
+        ...(art.cloud_ref.object_id ? { object_id: art.cloud_ref.object_id } : {}),
+        remote_path: art.cloud_ref.remote_path,
+        local_path: destPath,
+        skip_if_unchanged: true,
+      });
+      const nextArtifacts = workArtifacts.map((item) => {
+        const { exists: _ignored, ...rest } = item;
+        return item.id === art.id ? { ...rest, path: destPath } : rest;
+      });
+      await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
+      await onUpdated();
+      toast.success(t('umedaCloudStorage.downloadDone'));
+    } catch (error) {
+      toast.error(extractIpcError(error)?.message || t('umedaCloudStorage.errors.transferFailed'));
+    } finally {
+      setTransferringArtifactId(null);
     }
   };
 
@@ -619,6 +691,12 @@ export function CreationWorkDetail({
                     {art.size_bytes != null && (
                       <span className="text-11 text-[var(--text-tertiary)]">{formatBytes(art.size_bytes)}</span>
                     )}
+                    {art.cloud_ref && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 font-medium text-[var(--accent-emphasis)]">
+                        <Cloud size={10} aria-hidden="true" />
+                        Google Drive
+                      </span>
+                    )}
                     {art.exists === false && (
                       <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 text-[var(--text-tertiary)]">
                         {art.device_hint
@@ -627,10 +705,26 @@ export function CreationWorkDetail({
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 truncate text-11 text-[var(--text-tertiary)]">{art.path}</div>
+                  {art.path && <div className="mt-0.5 truncate text-11 text-[var(--text-tertiary)]">{art.path}</div>}
+                  {art.cloud_ref && (
+                    <div className="mt-0.5 flex items-center gap-1.5 text-11 text-[var(--text-tertiary)]">
+                      <span className="truncate">{art.cloud_ref.remote_path}</span>
+                      {art.cloud_ref.web_url && (
+                        <a
+                          href={art.cloud_ref.web_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-0.5 text-[var(--accent-emphasis)] hover:underline"
+                        >
+                          <ExternalLink size={10} aria-hidden="true" />
+                          {t('umedaCloudStorage.openInDrive')}
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {art.exists !== false && (
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
+                  {art.exists !== false && art.path && (
                     <>
                       <Button size="xs" variant="secondary" onClick={() => { void handleOpenArtifact(art, true); }}>
                         <FolderOpen size={11} aria-hidden="true" />
@@ -639,7 +733,29 @@ export function CreationWorkDetail({
                       <Button size="xs" variant="secondary" onClick={() => { void handleOpenArtifact(art, false); }}>
                         {t('umedaCreation.artifacts.open')}
                       </Button>
+                      {cloudConnected && art.role !== 'project_dir' && (
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          disabled={transferringArtifactId === art.id}
+                          onClick={() => { void handleUploadArtifactToCloud(art); }}
+                        >
+                          <CloudUpload size={11} aria-hidden="true" />
+                          {art.cloud_ref ? t('umedaCloudStorage.reupload') : t('umedaCloudStorage.upload')}
+                        </Button>
+                      )}
                     </>
+                  )}
+                  {art.exists === false && art.cloud_ref && cloudConnected && (
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      disabled={transferringArtifactId === art.id}
+                      onClick={() => { void handlePullArtifactFromCloud(art); }}
+                    >
+                      <CloudDownload size={11} aria-hidden="true" />
+                      {t('umedaCloudStorage.pullLocal')}
+                    </Button>
                   )}
                   <Button
                     size="xs"

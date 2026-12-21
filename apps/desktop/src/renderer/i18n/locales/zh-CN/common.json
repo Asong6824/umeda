@@ -16532,7 +16532,7 @@
   },
   "issueAgent": {
     "command": {
-      "instruction": "我想给 {{appName}} 提交一条反馈。请协助我整理成一个高质量的 GitHub issue：先弄清这是缺陷还是建议，缺什么问什么，不要套固定问卷。普通建议不必按缺陷清单追问，和环境无关不必追问 Harness、模型或推理强度。整理时默认概括或泛化用户提供的原话和示例，不要直接复制可识别个人、对话或业务的信息。对话里的图不会传到 GitHub，不要写「已提供截图」，用文字描述图上内容即可；用户同意后再纳入脱敏诊断摘要，禁止提交密码、令牌、邮箱、个人路径或无关文件内容。功能建议写用户能看见的场景和诉求，不要写仓库路径、实现方案或验收清单。信息足够后用 umeda_helper 的 call_tool 调用 submit_github_issue 工具提交(category=feedback，可先 list_tools 查看参数要求；提交前系统会弹确认卡片给我看)。这不需要安装或配置 GitHub 插件：默认由 Umeda 官方 Bot 提交；若当前有可用的 GitHub 账号，确认卡会额外提供本人账号选项。创建成功后告诉我 issue 编号和链接，并说明 Umeda 是开源软件，询问我是否希望通过源码一起复现、修复 Bug、开发功能或准备 PR。如果提交失败，如实告诉我原因。{{details}}",
+      "instruction": "我想给 {{appName}} 提交一条反馈。请协助我整理成一个高质量的 GitHub issue：先弄清这是缺陷还是建议，缺什么问什么，不要套固定问卷。普通建议不必按缺陷清单追问，和环境无关不必追问 Harness、模型或推理强度。整理时默认概括或泛化用户提供的原话和示例，不要直接复制可识别个人、对话或业务的信息。对话里的图不会传到 GitHub，不要写「已提供截图」，用文字描述图上内容即可；用户同意后再纳入脱敏诊断摘要，禁止提交密码、令牌、邮箱、个人路径或无关文件内容。功能建议写用户能看见的场景和诉求，不要写仓库路径、实现方案或验收清单。信息足够后用 cindy_helper 的 call_tool 调用 submit_github_issue 工具提交(category=feedback，可先 list_tools 查看参数要求；提交前系统会弹确认卡片给我看)。这不需要安装或配置 GitHub 插件：默认由 Umeda 官方 Bot 提交；若当前有可用的 GitHub 账号，确认卡会额外提供本人账号选项。创建成功后告诉我 issue 编号和链接，并说明 Umeda 是开源软件，询问我是否希望通过源码一起复现、修复 Bug、开发功能或准备 PR。如果提交失败，如实告诉我原因。{{details}}",
       "detailsPrefix": "\n我的初始描述：{{details}}"
     },
     "confirm": {
@@ -20226,6 +20226,41 @@
       "loadFailed": "加载创作数据失败。",
       "saveFailed": "保存失败，请检查输入后重试。",
       "openLocalFailed": "无法打开该本地路径。"
+    }
+  },
+  "umedaCloudStorage": {
+    "title": "云端大文件存储（Google Drive）",
+    "subtitle": "Umeda 原生内置 Google Drive 断点续传与目录同步能力（无外置 rclone），供创作、大文件资产及 Agent 共用；凭据经系统 safeStorage 加密保存。",
+    "importClientJson": "导入 OAuth JSON",
+    "replaceClientJson": "更换 OAuth JSON",
+    "clientImported": "已导入 Google OAuth 客户端配置",
+    "connect": "连接 Google Drive",
+    "cancelAuth": "取消授权",
+    "disconnect": "断开连接",
+    "connectedToast": "Google Drive 已连接",
+    "disconnectedToast": "已断开 Google Drive 连接",
+    "rootFolder": "Drive 根目录",
+    "rootSaved": "根目录配置已保存",
+    "account": "已连接账号",
+    "quota": "已用空间",
+    "encryptionUnavailable": "当前系统安全加密不可用，无法保存凭据。",
+    "upload": "上传云端",
+    "reupload": "同步云端",
+    "pullLocal": "拉取到本地",
+    "openInDrive": "Drive 查看",
+    "uploadDone": "已上传到 Google Drive",
+    "uploadSkipped": "云端已有相同文件，已跳过重复上传",
+    "downloadDone": "已从 Google Drive 拉取到本地",
+    "status": {
+      "connected": "已连接",
+      "configured": "待授权",
+      "notConfigured": "未配置"
+    },
+    "errors": {
+      "importFailed": "导入 OAuth JSON 失败。",
+      "authFailed": "Google Drive 授权失败。",
+      "saveFailed": "保存云存储配置失败。",
+      "transferFailed": "云存储传输失败，请检查网络或授权状态。"
     }
   }
 }

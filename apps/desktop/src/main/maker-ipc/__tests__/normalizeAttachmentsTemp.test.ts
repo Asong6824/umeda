@@ -118,6 +118,35 @@ describe('inline attachment temporary files', () => {
     });
   });
 
+  it('resolves umeda-media blob URLs and preserves them as managedUrl', async () => {
+    const hash = 'b'.repeat(64);
+    const imageUrl = `umeda-media://blobs/${hash}.png`;
+    const absPath = path.join(tempRoot.value, `${hash}.png`);
+    vi.mocked(cindyMediaBlobStore.resolveSafe).mockReturnValue({
+      absPath,
+      mimeType: 'image/png',
+      hash,
+      ext: '.png',
+    });
+
+    const normalized = await normalizeUserMessage('managed-umeda-reference', {
+      type: 'user',
+      content: [{ type: 'image', path: imageUrl }],
+    });
+
+    expect(cindyMediaBlobStore.resolveSafe).toHaveBeenCalledWith(imageUrl);
+    expect(normalized).toEqual({
+      type: 'user',
+      content: [{
+        type: 'image',
+        path: absPath,
+        managedUrl: imageUrl,
+        mimeType: 'image/png',
+        pathOrigin: 'desktop-host',
+      }],
+    });
+  });
+
   it('keeps a resolved cindy-media URL as the Host-managed image identity', async () => {
     const hash = '9'.repeat(64);
     const mediaUrl = `cindy-media://blobs/${hash}.png`;

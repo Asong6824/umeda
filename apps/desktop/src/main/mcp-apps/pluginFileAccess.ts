@@ -16,7 +16,7 @@ export function createPluginFileAccess(deps: {
     let path: string | null = null,
       mimeType: string;
     if (uri.startsWith('handoff:')) return (await deps.openHandoff?.(instance, uri)) ?? null;
-    if (uri.startsWith('cindy-media:')) {
+    if (uri.startsWith('umeda-media:') || uri.startsWith('cindy-media:')) {
       const media = resolveSafe(uri);
       if (!(await ghostCanRead(media.hash, instance))) return null;
       const opened = await openBlobFile(uri);

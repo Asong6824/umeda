@@ -288,9 +288,17 @@ export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): Antigrav
       logger: opts.logger.child('antigravity'),
     },
     {
-      resolveMcpServers: async ({ sessionId, workingDir }) => {
-        if (!opts.mcpProviders || opts.mcpProviders.length === 0) return [];
+      resolveMcpServers: async ({
+        sessionId,
+        sessionInstanceId,
+        workingDir,
+        vendorOptions,
+        memoryScopeKey,
+        botMcpPolicy,
+      }) => {
+        if (!opts.mcpProviders || opts.mcpProviders.length === 0) return { servers: [] };
         // Reuse Desktop's streamable-HTTP MCP bridge so Antigravity can access Umeda/KOS host tools.
+        let disposeSessionCtx: (() => void) | undefined;
         try {
           const extra = await getPiExtraSpawnConfig(
             opts.mcpProviders,
@@ -298,10 +306,18 @@ export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): Antigrav
             {
               agentKind: 'antigravity',
               sessionId,
+              ...(sessionInstanceId ? { sessionInstanceId } : {}),
               workingDir,
+              ...(vendorOptions ? { vendorOptions } : {}),
+              ...(memoryScopeKey ? { memoryScopeKey } : {}),
+              ...(botMcpPolicy ? { botMcpPolicy } : {}),
             },
           );
-          if (!extra?.mcpBridge?.servers?.length) return [];
+          disposeSessionCtx = extra?.disposeSessionCtx;
+          if (!extra?.mcpBridge?.servers?.length) {
+            disposeSessionCtx?.();
+            return { servers: [] };
+          }
           const token = extra.mcpBridge.token;
           const servers: AcpMcpServer[] = [];
           for (const srv of extra.mcpBridge.servers) {
@@ -316,12 +332,24 @@ export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): Antigrav
               ...(token ? { headers: [{ name: 'Authorization', value: `Bearer ${token}` }] } : {}),
             });
           }
-          return servers;
+          if (servers.length === 0) {
+            disposeSessionCtx?.();
+            return { servers: [] };
+          }
+          return {
+            servers,
+            ...(disposeSessionCtx ? { dispose: disposeSessionCtx } : {}),
+          };
         } catch (err) {
+          try {
+            disposeSessionCtx?.();
+          } catch {
+            /* best-effort cleanup */
+          }
           log.warn('Failed to resolve host MCP bridge for Antigravity session', {
             error: err instanceof Error ? err.message : String(err),
           });
-          return [];
+          return { servers: [] };
         }
       },
       onModelsDiscovered: (catalog: AntigravityDiscoveredCatalog) => {

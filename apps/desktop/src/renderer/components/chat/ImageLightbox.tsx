@@ -278,7 +278,10 @@ const DIRECT_CACHEABLE_DATA_RE = /^data:image\/(png|jpeg|gif|webp);base64,/i;
  *   http 图换成"在浏览器打开原链接"。
  */
 function mediaActionCapabilities(src: string, hasSession: boolean) {
-  const isImageCache = src.startsWith('xdt-image://') || src.startsWith('cindy-media://');
+  const isImageCache =
+    src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
+    src.startsWith('cindy-media://');
   const localFilePath = xdtFileUrlToPath(src);
   const isLocalMedia = isImageCache || localFilePath !== null;
   const isHttp = /^https?:\/\//.test(src);
@@ -303,6 +306,7 @@ function mediaActionCapabilities(src: string, hasSession: boolean) {
 function isDirectCacheable(src: string): boolean {
   if (
     src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
     src.startsWith('cindy-media://') ||
     src.startsWith('cindy-remote-media://')
   )
@@ -1273,7 +1277,9 @@ function ImageLightboxContent({
       let attached: AttachedFile;
       if (
         strokes.length > 0 &&
-        (currentSrc.startsWith('xdt-image://') || currentSrc.startsWith('cindy-media://'))
+        (currentSrc.startsWith('xdt-image://') ||
+          currentSrc.startsWith('umeda-media://') ||
+          currentSrc.startsWith('cindy-media://'))
       ) {
         // 带笔迹 + 会话缓存源(本会话历史图):零复制——直接**引用共享**原图,
         // 矢量笔迹随附件;烧录在发送消息时统一物化。cacheUrlShared 保证从

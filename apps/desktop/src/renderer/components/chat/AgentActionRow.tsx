@@ -238,7 +238,7 @@ function parseModelFiles(raw: unknown): ToolMediaModelFile[] {
       // model-viewer 仅原生支持 glTF 系,且总仓扩展名白名单当前只收 .glb
       // (.gltf 不在白名单,协议取件必失败,放行只会产出坏查看器)。
       const url = typeof mo.url === 'string' ? mo.url : null;
-      if (!url?.startsWith('cindy-media://')) continue;
+      if (!url || (!url.startsWith('umeda-media://') && !url.startsWith('cindy-media://'))) continue;
       if (!url.toLowerCase().endsWith('.glb')) continue;
       const format = typeof mo.format === 'string' && mo.format ? mo.format : 'GLB';
       out.push({ provider: 'cindy', url, format });
@@ -263,7 +263,9 @@ function parseAudioTracks(raw: unknown): ToolAudioTrack[] {
     if (!audioUrl || !isToolAudioUrl(audioUrl)) continue;
     const coverUrl =
       typeof obj.cover_url === 'string' &&
-      (obj.cover_url.startsWith('xdt-image://') || obj.cover_url.startsWith('cindy-media://'))
+      (obj.cover_url.startsWith('xdt-image://') ||
+        obj.cover_url.startsWith('umeda-media://') ||
+        obj.cover_url.startsWith('cindy-media://'))
         ? obj.cover_url
         : undefined;
     // kind 字段是新增 — 老版本 server / 历史 message 没带,默认按 'music' 渲染保
@@ -289,12 +291,20 @@ function parseAudioTracks(raw: unknown): ToolAudioTrack[] {
  * cindy-media 是图还是视频由落盘后缀定,放进 xdt_image_urls 字段即当图渲染。
  */
 function isToolImageUrl(url: string): boolean {
-  return url.startsWith('xdt-image://') || url.startsWith('cindy-media://');
+  return (
+    url.startsWith('xdt-image://') ||
+    url.startsWith('umeda-media://') ||
+    url.startsWith('cindy-media://')
+  );
 }
 
 /** 视频卡接受的取件协议(与图卡同款双世界;cindy-media 后缀即视频的才会被塞进 xdt_video_urls)。 */
 function isToolVideoUrl(url: string): boolean {
-  return url.startsWith('xdt-video://') || url.startsWith('cindy-media://');
+  return (
+    url.startsWith('xdt-video://') ||
+    url.startsWith('umeda-media://') ||
+    url.startsWith('cindy-media://')
+  );
 }
 
 /**
@@ -302,7 +312,11 @@ function isToolVideoUrl(url: string): boolean {
  * 只读)+ 媒体总仓 cindy-media://(意识 xd-mivo 等当前链路的产物)。
  */
 function isToolAudioUrl(url: string): boolean {
-  return url.startsWith('xdt-audio://') || url.startsWith('cindy-media://');
+  return (
+    url.startsWith('xdt-audio://') ||
+    url.startsWith('umeda-media://') ||
+    url.startsWith('cindy-media://')
+  );
 }
 
 /**

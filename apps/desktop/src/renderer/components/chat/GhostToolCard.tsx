@@ -150,7 +150,7 @@ function buildCardSrcDoc(sanitizedHtml: string, themeVars: string): string {
   return [
     '<!doctype html><html><head>',
     '<meta charset="utf-8">',
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src cindy-media:; style-src \'unsafe-inline\'">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src umeda-media: cindy-media:; style-src \'unsafe-inline\'">',
     // 主题变量块放在基线 reset 之前:意识正文的净化后内联样式仍可覆盖,
     // var(--xxx) 供其按需取用;themeVars 为空(极端:store 未就绪)时不注空标签
     // ——正常路径下它恒含 color-scheme 声明,不会为空。
@@ -595,7 +595,7 @@ function GhostCardCanvas({
     }
     fillPrStatus(doc);
     fillGhostCardIcons(doc);
-    const imgs = doc.querySelectorAll<HTMLImageElement>('img[src^="cindy-media://"]');
+    const imgs = doc.querySelectorAll<HTMLImageElement>('img[src^="umeda-media://"], img[src^="cindy-media://"]');
     let galleryImageIndex = 0;
     imgs.forEach((img) => {
       // 量高写回会让 height prop 变化 → effect 重跑,对同一份未重载的文档
@@ -656,7 +656,7 @@ function GhostCardCanvas({
     audioSlots.forEach((slot) => {
       const url = slot.dataset.ghostAudio ?? '';
       // sanitizer 已白名单校验;此处再验协议一次作纵深(桥只吃 cindy-media)。
-      if (!url.startsWith('cindy-media://')) return;
+      if (!url.startsWith('umeda-media://') && !url.startsWith('cindy-media://')) return;
       presentAudioUrls.add(url);
       if (slot.dataset.xdtAudioBridged === '1') return;
       slot.dataset.xdtAudioBridged = '1';

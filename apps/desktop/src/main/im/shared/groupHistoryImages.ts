@@ -24,7 +24,7 @@ export async function readGroupHistoryImage(args: {
       throw new Error('HISTORY_SCOPE_EXPIRED');
   };
   assertCurrent();
-  if (args.ref.fileId.startsWith('cindy-media://')) {
+  if (args.ref.fileId.startsWith('umeda-media://') || args.ref.fileId.startsWith('cindy-media://')) {
     const resolved = resolveSafe(args.ref.fileId);
     // Physical blobs are shared; only the captured account's ledger authorizes access.
     const info = await getBlobInfo(resolved.hash, snapshot.client.drizzle);

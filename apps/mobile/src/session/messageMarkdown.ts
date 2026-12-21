@@ -1280,7 +1280,7 @@ function findNextInlineToken(
       input,
       from,
       new RegExp(
-        `\\[([^\\]]+)\\]\\(((?:https?://|(?:${DEEP_LINK_SCHEME_GROUP})://(?:session|project)/)[^)\\s]+|cindy-media://blobs/[0-9a-f]{64}\\.(?:mp4|webm|mov))\\)`,
+        `\\[([^\\]]+)\\]\\(((?:https?://|(?:${DEEP_LINK_SCHEME_GROUP})://(?:session|project)/)[^)\\s]+|(?:umeda-media|cindy-media)://blobs/[0-9a-f]{64}\\.(?:mp4|webm|mov))\\)`,
         'g',
       ),
       (match) => {
@@ -1289,7 +1289,9 @@ function findNextInlineToken(
           type: 'link' as const,
           text: match[1],
           url,
-          ...(url.startsWith('cindy-media://') ? { managedMediaKind: 'video' as const } : {}),
+          ...(url.startsWith('umeda-media://') || url.startsWith('cindy-media://')
+            ? { managedMediaKind: 'video' as const }
+            : {}),
         };
       },
       undefined,
@@ -1493,7 +1495,7 @@ const SAFE_IMAGE_DIMENSION_RE = /^\d{1,4}$/;
 // (媒体总仓迁移后生成图的新地址形态,同走 resolver)。⚠️ 不含桌面端的
 // cindy-remote-media://:它不在手机 resolver 门(isPayloadDesktopLocalMediaUrl)内,点开必失败,
 // 收进来只会产出死图(review 实捉),留作字面文本更诚实。
-const SAFE_IMAGE_SRC_RE = /^(?:https?|xdt-image|xdt-file|cindy-media):\/\//i;
+const SAFE_IMAGE_SRC_RE = /^(?:https?|xdt-image|xdt-file|umeda-media|cindy-media):\/\//i;
 
 // 图片 URL 是否可直连预览(WebView/RN Image 直接加载):http(s) 可以;xdt 系 scheme 需要经
 // device-link resolver 换成可下载地址,渲染层按占位 chip 展示、点开后由查看器完成解析。
@@ -1652,13 +1654,13 @@ function parseHtmlImgTag(tag: string): MobileMarkdownImageInline | null {
 // 协议归一为小写(RFC 3986 scheme 大小写不敏感):下游 bridge 校验、图集匹配、
 // 共享的 previewable 判断(isPayloadDirectPreviewableUrl 大小写敏感 startsWith)都按小写协议工作。
 function normalizeImageUrlScheme(url: string): string {
-  return url.replace(/^(https?|xdt-image|xdt-file|cindy-media):\/\//i, (matched) => matched.toLowerCase());
+  return url.replace(/^(https?|xdt-image|xdt-file|umeda-media|cindy-media):\/\//i, (matched) => matched.toLowerCase());
 }
 
 // Markdown 图片 ![alt](url):协议白名单与 HTML <img> 同一口径(SAFE_IMAGE_SRC_RE),大小写不敏感。
 // URL 由 ")" 定界,支持一层平衡括号(![x](https://e.com/shot(1).png),CommonMark 语义);
 // 不做尾部标点裁剪——那是裸 URL 场景的规则,这里边界已由定界符明确。
-const MARKDOWN_IMAGE_RE = /!\[([^\]]*)\]\(((?:https?|xdt-image|xdt-file|cindy-media):\/\/(?:[^()\s]|\([^()\s]*\))+)\)/gi;
+const MARKDOWN_IMAGE_RE = /!\[([^\]]*)\]\(((?:https?|xdt-image|xdt-file|umeda-media|cindy-media):\/\/(?:[^()\s]|\([^()\s]*\))+)\)/gi;
 // 本地图片目标允许空格(模型常直接输出 `![图](docs/a b.png)`),但只在路径
 // classifier 通过时接纳,不会把 javascript/mailto 等任意 scheme 变成图片。
 // 尖括号是 CommonMark 对含空格 destination 的无歧义写法,产出的 url 去掉括号。

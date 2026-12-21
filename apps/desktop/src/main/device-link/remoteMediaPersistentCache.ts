@@ -50,7 +50,7 @@ export function captureRemoteMediaCacheValidity(): () => void {
 /** Managed attachment identities are immutable. File-system URLs must be revalidated. */
 export function isImmutableRemoteMedia(url: string): boolean {
   return (
-    /^cindy-media:\/\/blobs\/[a-f0-9]{64}\.[a-z0-9]+$/.test(url) ||
+    /^(?:umeda-media|cindy-media):\/\/blobs\/[a-f0-9]{64}\.[a-z0-9]+$/.test(url) ||
     /^xdt-image:\/\/[^/?#]+\/[^/?#]+$/.test(url)
   );
 }
@@ -95,8 +95,12 @@ export function createSentImageRetainer(device: string) {
  * Capture the database and owner before downloading so late work cannot enter a new account. */
 export function remoteMediaPersistentCache(device: string, url: string) {
   if (!isImmutableRemoteMedia(url)) return null;
-  return persistentImageCache([device, url], url.startsWith('cindy-media://')
-    ? url.split('/').pop()!.split('.')[0] : undefined);
+  return persistentImageCache(
+    [device, url],
+    url.startsWith('umeda-media://') || url.startsWith('cindy-media://')
+      ? url.split('/').pop()!.split('.')[0]
+      : undefined,
+  );
 }
 
 /** Chat Server media IDs are immutable, but their signed download URLs expire.

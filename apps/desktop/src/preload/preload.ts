@@ -1164,6 +1164,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => { ipcRenderer.removeListener('umeda-creation:changed', receive); };
     },
   },
+  cloudStorage: {
+    available: (): Promise<boolean> => ipcRenderer.invoke('umeda-cloud-storage:available'),
+    execute: (request: import('@umeda/maker-shared/cloud-storage').CloudStorageRequest): Promise<import('@umeda/maker-shared/cloud-storage').CloudStorageResponse> => ipcRenderer.invoke('umeda-cloud-storage:execute', request),
+    onChanged: (listener: () => void): (() => void) => {
+      const receive = () => { listener(); };
+      ipcRenderer.on('umeda-cloud-storage:changed', receive);
+      return () => { ipcRenderer.removeListener('umeda-cloud-storage:changed', receive); };
+    },
+  },
   zlibrary: {
     call: (request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; hint: string }> => ipcRenderer.invoke('zlibrary:request', request),
   },

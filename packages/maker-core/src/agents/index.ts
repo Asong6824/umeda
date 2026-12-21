@@ -34,6 +34,7 @@ export {
   createAcpStdioTransport,
   type AntigravityAgentOptions,
   type AntigravityDiscoveredCatalog,
+  type AntigravityMcpServersResolution,
   type AcpTransport,
   type AcpStdioTransportOptions,
   type AcpTransportCloseInfo,

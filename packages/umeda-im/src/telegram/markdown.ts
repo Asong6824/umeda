@@ -177,6 +177,7 @@ function extractImageTokens(
     let schemeLen = 0;
     if (line.charCodeAt(altEnd + 1) === 0x28 /* ( */) {
       if (line.startsWith('xdt-image://', urlStart)) schemeLen = 'xdt-image://'.length;
+      else if (line.startsWith('umeda-media://', urlStart)) schemeLen = 'umeda-media://'.length;
       else if (line.startsWith('cindy-media://', urlStart)) schemeLen = 'cindy-media://'.length;
     }
     if (schemeLen === 0) {

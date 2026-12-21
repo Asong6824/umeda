@@ -1,4 +1,5 @@
 import type { WorkKnowledgeLink } from './workManagement.js';
+import type { CloudObjectRef } from './cloudStorage.js';
 
 /**
  * Extensible, device-independent personal Umeda Creation Studio contract.
@@ -146,7 +147,7 @@ export const CREATION_ASSET_KINDS: readonly CreationKnownAssetKind[] = [
   'guideline',
 ];
 
-/** Optional local file/directory binding attached to a work at creation or edit time. */
+/** Optional local file/directory and/or cloud object binding attached to a work. */
 export interface CreationLocalArtifact {
   id: string;
   role: CreationArtifactRole;
@@ -156,6 +157,8 @@ export interface CreationLocalArtifact {
   device_hint?: string | null;
   size_bytes?: number | null;
   duration_sec?: number | null;
+  /** Optional portable cloud object pointer (e.g. Google Drive / future R2/S3). */
+  cloud_ref?: CloudObjectRef | null;
   /** Runtime observation on the current device (not persisted as truth across devices). */
   exists?: boolean;
 }
@@ -164,11 +167,12 @@ export interface CreationLocalArtifactInput {
   id?: string;
   role: CreationArtifactRole;
   label?: string;
-  path: string;
+  path?: string;
   variant?: string | null;
   device_hint?: string | null;
   size_bytes?: number | null;
   duration_sec?: number | null;
+  cloud_ref?: CloudObjectRef | null;
 }
 
 export type CreationProductionMeta = Record<string, string | number | boolean | null>;
@@ -258,6 +262,7 @@ export interface CreationAsset {
   local_path: string | null;
   device_hint: string | null;
   local_exists?: boolean;
+  cloud_ref?: CloudObjectRef | null;
   knowledge_links: WorkKnowledgeLink[];
   meta: CreationProductionMeta;
   created_at: number;
@@ -273,6 +278,7 @@ export interface CreationUpsertAssetInput {
   url?: string | null;
   local_path?: string | null;
   device_hint?: string | null;
+  cloud_ref?: CloudObjectRef | null;
   knowledge_links?: WorkKnowledgeLink[];
   meta?: CreationProductionMeta;
 }

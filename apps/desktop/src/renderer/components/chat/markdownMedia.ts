@@ -1,6 +1,6 @@
 import { parseRemoteMediaUrl } from '../../../shared/remoteMediaUrl';
 
-const MANAGED_MEDIA_SCHEME_RE = /^(?:cindy-media|xdt-video|cindy-remote-media):\/\//i;
+const MANAGED_MEDIA_SCHEME_RE = /^(?:umeda-media|cindy-media|xdt-video|cindy-remote-media):\/\//i;
 const VIDEO_EXTENSION_RE = /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i;
 
 /**

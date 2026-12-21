@@ -260,8 +260,11 @@ export function hasOutboundRefs(text: string): boolean {
   // 双协议:老 xdt-image + 媒体总仓 cindy-media(与 @umeda/im 解析器同口径)——
   // 漏了 cindy-media 会让只含总仓图的回帖跳过附件收集,图静默丢失。
   return (
-    text.includes('xdt-image://') || text.includes('cindy-media://') || text.includes('xdt-file://')
-    || taskImageReferences(text).some((ref) => isLocalImage(ref.url))
+    text.includes('xdt-image://') ||
+    text.includes('umeda-media://') ||
+    text.includes('cindy-media://') ||
+    text.includes('xdt-file://') ||
+    taskImageReferences(text).some((ref) => isLocalImage(ref.url))
   );
 }
 
@@ -276,7 +279,7 @@ function visibleLabelText(node: PhrasingContent): string {
 
 /** Managed media links, excluding code examples; never interpret them as file paths. */
 function managedMediaLinks(text: string): Array<{ url: string; start: number; end: number; label: string }> {
-  if (!text.includes('cindy-media://')) return [];
+  if (!text.includes('umeda-media://') && !text.includes('cindy-media://')) return [];
   const tree = mediaLinkParser.parse(text);
   const definitions = new Map<string, Definition>();
   visit(tree, 'definition', (node) => {
@@ -288,7 +291,12 @@ function managedMediaLinks(text: string): Array<{ url: string; start: number; en
     const target = node.type === 'link' ? node : definitions.get(node.identifier);
     const start = node.position?.start.offset;
     const end = node.position?.end.offset;
-    if (!target?.url.startsWith('cindy-media://') || start === undefined || end === undefined) return;
+    if (
+      !target ||
+      (!target.url.startsWith('umeda-media://') && !target.url.startsWith('cindy-media://')) ||
+      start === undefined ||
+      end === undefined
+    ) return;
     const label = node.children.map(visibleLabelText).join('');
     refs.push({ url: target.url, start, end, label });
   });
@@ -410,8 +418,13 @@ export async function collectOutboundAttachments(
   const imageAbsPaths: string[] = [];
   const seenImage = new Set<string>();
   const imageNameByPath = new Map<string, string>();
-  const imageRefs = taskImageReferences(refScanText).filter((ref) => isLocalImage(ref.url)
-    || ref.url.startsWith('xdt-image://') || ref.url.startsWith('cindy-media://'));
+  const imageRefs = taskImageReferences(refScanText).filter(
+    (ref) =>
+      isLocalImage(ref.url) ||
+      ref.url.startsWith('xdt-image://') ||
+      ref.url.startsWith('umeda-media://') ||
+      ref.url.startsWith('cindy-media://'),
+  );
   const visitedImageUrls = new Set<string>();
   for (const ref of imageRefs) {
     if (visitedImageUrls.has(ref.url)) continue;
@@ -523,7 +536,9 @@ export async function collectOutboundAttachments(
     // Links have become captions; remove their now-unused private definitions too.
     const definitions: Definition[] = [];
     visit(mediaLinkParser.parse(captionText), 'definition', (node) => {
-      if (node.url.startsWith('cindy-media://')) definitions.push(node);
+      if (node.url.startsWith('umeda-media://') || node.url.startsWith('cindy-media://')) {
+        definitions.push(node);
+      }
     });
     for (const node of definitions.reverse()) {
       const start = node.position?.start.offset;

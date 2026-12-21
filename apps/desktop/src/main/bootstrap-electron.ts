@@ -8027,7 +8027,7 @@ const registerIpcHandlers = () => {
           } catch (err) {
             return { success: false, error: err instanceof Error ? err.message : String(err) };
           }
-        } else if (params?.url?.startsWith('cindy-media://')) {
+        } else if (params?.url?.startsWith('cindy-media://') || params?.url?.startsWith('umeda-media://')) {
           // 媒体总仓 blob(意识产物等):与 xdt-image 同为本机缓存,走总仓解析。
           try {
             absPath = cindyMediaBlobStore.resolveSafe(params.url).absPath;
@@ -8085,7 +8085,7 @@ const registerIpcHandlers = () => {
           } catch (err) {
             return { success: false, error: err instanceof Error ? err.message : String(err) };
           }
-        } else if (params?.url?.startsWith('cindy-media://')) {
+        } else if (params?.url?.startsWith('cindy-media://') || params?.url?.startsWith('umeda-media://')) {
           // 媒体总仓 blob:kind 按落盘 mime 定(图/视频共用同一协议)。
           try {
             const resolved = cindyMediaBlobStore.resolveSafe(params.url);
@@ -8165,7 +8165,7 @@ const registerIpcHandlers = () => {
       isPathAllowed,
       realpath: (absPath) => fs.promises.realpath(absPath),
       resolveImageCacheUrl: (url) =>
-        url.startsWith('cindy-media://')
+        url.startsWith('cindy-media://') || url.startsWith('umeda-media://')
           ? cindyMediaBlobStore.resolveSafe(url)
           : url.startsWith('xdt-video://')
             ? videoCacheStore.resolveSafe(url)
@@ -8816,7 +8816,7 @@ const registerIpcHandlers = () => {
         // cindy-media blob 是内容寻址共享字节,chip 移除不删任何东西——
         // 同内容可能被其它消息/画廊引用,删字节必误伤;未发送的无引用 blob
         // 由回收器收走。历史 xdt-image 草稿维持物理删除。
-        if (typeof url === 'string' && url.startsWith('cindy-media://')) continue;
+        if (typeof url === 'string' && (url.startsWith('cindy-media://') || url.startsWith('umeda-media://'))) continue;
         try {
           await imageCacheStore.removeFile(url);
         } catch (err) {

@@ -429,7 +429,11 @@ function broadcastSessionCreated(sessionId: string): void {
  *  art 等生成图迁移后均为此形态)。与 IM turnRunner 同判据——只认老协议会让
  *  hook Slack 拿不到任何生成图(2026-07-16 实踩)。 */
 function isRenderableImageUrl(u: string): boolean {
-  return u.startsWith('xdt-image://') || u.startsWith('cindy-media://');
+  return (
+    u.startsWith('xdt-image://') ||
+    u.startsWith('umeda-media://') ||
+    u.startsWith('cindy-media://')
+  );
 }
 
 /**
@@ -503,7 +507,9 @@ export function extractToolResultMediaUrls(toolResultText: string, provider?: st
 
 /** 按协议解出图片 absPath(与 IM turnRunner 同语义)。 */
 function resolveRenderableImageUrl(url: string): { absPath: string } {
-  return url.startsWith('cindy-media://') ? resolveCindyMediaUrl(url) : resolveXdtImage(url);
+  return url.startsWith('umeda-media://') || url.startsWith('cindy-media://')
+    ? resolveCindyMediaUrl(url)
+    : resolveXdtImage(url);
 }
 
 /**

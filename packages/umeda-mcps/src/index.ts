@@ -37,6 +37,7 @@ export type { ZlibraryRequest, ZlibraryCallback } from './umeda-helper/zlibrary.
 export type { WorkRecordRequest, WorkRecordsCallback } from './umeda-helper/work_records.js';
 export type { WorkManagementCallback } from './umeda-helper/work_management.js';
 export type { CreationStudioCallback } from './umeda-helper/creation.js';
+export type { CloudStorageCallback } from './umeda-helper/storage.js';
 export * from './umeda-helper/index.js';
 
 export { createCindyDocsMcpServer } from './umeda_docsMcpServer.js';

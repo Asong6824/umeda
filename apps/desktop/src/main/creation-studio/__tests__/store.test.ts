@@ -129,11 +129,21 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
         description: 'Gemini 3.8 Flash TTS 整章模式',
         tags: ['tts', 'naval'],
         local_path: essayFile,
+        cloud_ref: {
+          provider: 'google_drive',
+          remote_path: 'creation/assets/voice/sulafat.md',
+          object_id: 'gd_asset_1',
+          web_url: 'https://drive.google.com/file/d/gd_asset_1/view',
+        },
       },
     });
     expect(asset.ok).toBe(true);
     const assetList = await store.execute({ operation: 'list_assets', kind: 'voice' });
-    expect(assetList.assets?.[0]).toMatchObject({ title: 'Sulafat 旁白音色', local_exists: true });
+    expect(assetList.assets?.[0]).toMatchObject({
+      title: 'Sulafat 旁白音色',
+      local_exists: true,
+      cloud_ref: { provider: 'google_drive', object_id: 'gd_asset_1' },
+    });
 
     const publishTime = clock - 72 * 3_600_000;
     const douyin = await store.execute({

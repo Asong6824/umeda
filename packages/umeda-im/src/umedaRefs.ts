@@ -47,7 +47,9 @@ function refStartsAt(text: string, openBracket: number): boolean {
 
   const urlStart = altEnd + 2;
   return image
-    ? text.startsWith('xdt-image://', urlStart) || text.startsWith('cindy-media://', urlStart)
+    ? text.startsWith('xdt-image://', urlStart) ||
+      text.startsWith('umeda-media://', urlStart) ||
+      text.startsWith('cindy-media://', urlStart)
     : text.startsWith('xdt-file://', urlStart);
 }
 
@@ -101,9 +103,11 @@ function parseXdtRefs(text: string): ParsedXdtRef[] {
     const scheme = image
       ? text.startsWith('xdt-image://', urlStart)
         ? 'xdt-image://'
-        : text.startsWith('cindy-media://', urlStart)
-          ? 'cindy-media://'
-          : null
+        : text.startsWith('umeda-media://', urlStart)
+          ? 'umeda-media://'
+          : text.startsWith('cindy-media://', urlStart)
+            ? 'cindy-media://'
+            : null
       : text.startsWith('xdt-file://', urlStart)
         ? 'xdt-file://'
         : null;

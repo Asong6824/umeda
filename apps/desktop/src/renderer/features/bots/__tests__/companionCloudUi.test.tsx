@@ -354,6 +354,23 @@ describe('companionCloudStore', () => {
     expect(result.current.actors[0]!.homeDeviceId).toBe('laptop');
     unmount();
   });
+
+  // 测试价值：2026-12-21 点击侧栏伙伴开始对话触发 BotSettingsDrawer 报错
+  // TypeError: Cannot read properties of undefined (reading 'includes')。
+  // 生产入口：useCompanionCloud() 消费 getCompanionCloudState() 返回的残缺快照
+  // （如移除 companion-cloud 后主进程 stub 漏了 demotedBotIds），必须归一化为空数组。
+  it('normalizes partial companion cloud snapshots so demotedBotIds is always an array', async () => {
+    const { renderHook } = await import('@testing-library/react');
+    resetCompanionCloudStoreForTests();
+    maker.getCompanionCloudState.mockResolvedValue({ enabled: false, actors: [], homes: [] } as unknown as CompanionCloudSnapshot);
+    const { result, unmount } = renderHook(() => useCompanionCloud());
+    await waitFor(() => expect(maker.getCompanionCloudState).toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.demotedBotIds).toEqual([]);
+    expect(result.current.demotedBotIds.includes('umeda-bot')).toBe(false);
+    expect(result.current.actors).toEqual([]);
+    unmount();
+  });
 });
 
 describe('CompanionShadowBanner', () => {

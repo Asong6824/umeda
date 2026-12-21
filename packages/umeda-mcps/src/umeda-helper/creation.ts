@@ -30,15 +30,27 @@ const knowledgeLink = z.strictObject({
   document_id: z.string().trim().min(1).max(256).optional(),
   title: z.string().trim().min(1).max(300).optional(),
 });
+const cloudObjectRefSchema = z.strictObject({
+  provider: z.string().trim().min(1).max(60),
+  remote_path: z.string().trim().min(1).max(1024),
+  object_id: z.string().max(256).nullable().optional(),
+  size_bytes: z.number().nonnegative().nullable().optional(),
+  mime_type: z.string().max(200).nullable().optional(),
+  sha256: z.string().max(128).nullable().optional(),
+  md5: z.string().max(64).nullable().optional(),
+  web_url: z.string().max(1000).nullable().optional(),
+  uploaded_at: z.number().int().positive().nullable().optional(),
+});
 const localArtifactInput = z.strictObject({
   id: z.string().trim().min(1).max(120).optional(),
   role: artifactRoleEnum.describe('实体文件角色：video / cover / script / audio / project_dir / document / other。'),
   label: z.string().trim().min(1).max(160).optional(),
-  path: z.string().trim().min(1).max(2000).describe('本机实体文件或目录绝对路径，如 /Users/xxx/video/out/naval/ep01.mp4。'),
+  path: z.string().max(2000).optional().describe('本机实体文件或目录绝对路径（可省略若仅绑定 cloud_ref）。'),
   variant: z.string().max(60).nullable().optional().describe('封面或画幅变体，如 default / 3x4 / 4x3 / 1x1。'),
   device_hint: z.string().max(120).nullable().optional(),
   size_bytes: z.number().nonnegative().nullable().optional(),
   duration_sec: z.number().nonnegative().nullable().optional(),
+  cloud_ref: cloudObjectRefSchema.nullable().optional().describe('可选；由 cloud_storage_upload 返回的云端对象引用（Google Drive 等）。'),
 });
 const productionMeta = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]));
 
@@ -201,6 +213,7 @@ export function registerCreationTools(
       tags: z.array(z.string().max(80)).max(40).optional(),
       url: z.string().max(1000).nullable().optional(),
       local_path: z.string().max(2000).nullable().optional().describe('可选；绑定实体文件或目录路径。'),
+      cloud_ref: cloudObjectRefSchema.nullable().optional().describe('可选；关联的云端存储对象引用。'),
       knowledge_links: z.array(knowledgeLink).max(40).optional(),
       meta: productionMeta.optional(),
     },

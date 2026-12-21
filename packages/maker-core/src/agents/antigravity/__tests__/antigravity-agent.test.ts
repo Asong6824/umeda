@@ -10,7 +10,7 @@
  * - tier：unit（零真实子进程与磁盘等待，进程内内存 transport）。
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   AgentNotAuthenticatedError,
@@ -664,5 +664,93 @@ describe('AntigravityAgent (ACP)', () => {
     expect(observedTier?.name).toBe('Google AI Ultra');
     expect(await agent.logoutViaAcp()).toBe(true);
     expect(allSentRequests.some((r) => r.method === 'auth/logout')).toBe(true);
+  });
+
+  // 测试价值：验证 AntigravityAgent.startSession 透传 sessionInstanceId/vendorOptions/memoryScopeKey
+  // 并在正常关闭与启动失败时各精确释放一次 MCP 桥接上下文，避免旧实例绕过校验与 bridge 泄漏。
+  it('forwards session instance context to resolveMcpServers and disposes it once on close or startup failure', async () => {
+    const seenContexts: Array<{
+      sessionId?: string;
+      sessionInstanceId?: string;
+      workingDir: string;
+      vendorOptions?: Record<string, unknown>;
+      memoryScopeKey?: string;
+    }> = [];
+    const disposeOk = vi.fn();
+    const okFake = createFakeAcpTransport({
+      async onRequest(method) {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: {
+              mcpCapabilities: { http: true },
+              sessionCapabilities: { close: {} },
+            },
+          };
+        }
+        if (method === 'session/new') {
+          return { sessionId: 'agy-mcp-1' };
+        }
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const okAgent = new AntigravityAgent(createDeps(), {
+      createTransport: () => okFake.transport,
+      resolveMcpServers: (ctx) => {
+        seenContexts.push(ctx);
+        return {
+          servers: [{ type: 'http', name: 'umeda_helper', url: 'http://127.0.0.1:9999/mcp/umeda_helper' }],
+          dispose: disposeOk,
+        };
+      },
+    });
+
+    const handle = await okAgent.startSession({
+      sessionId: 'biz-sess-1',
+      sessionInstanceId: 'inst-1',
+      workingDir: '/tmp/project',
+      model: 'gemini-4-neon',
+      makerMemoryScopeKey: 'scope-1',
+      vendorOptions: { initialFlag: true },
+    });
+    expect(seenContexts).toHaveLength(1);
+    expect(seenContexts[0]).toMatchObject({
+      sessionId: 'biz-sess-1',
+      sessionInstanceId: 'inst-1',
+      workingDir: '/tmp/project',
+      memoryScopeKey: 'scope-1',
+      vendorOptions: { initialFlag: true },
+    });
+    await handle.setVendorOptions?.({ orcaRole: 'lead' });
+    expect(seenContexts[0]?.vendorOptions).toMatchObject({ initialFlag: true, orcaRole: 'lead' });
+
+    await handle.close();
+    await handle.close();
+    expect(disposeOk).toHaveBeenCalledTimes(1);
+
+    const disposeFailed = vi.fn();
+    const failFake = createFakeAcpTransport({
+      async onRequest() {
+        throw new Error('ACP handshake failed');
+      },
+    });
+    const failAgent = new AntigravityAgent(createDeps(), {
+      createTransport: () => failFake.transport,
+      resolveMcpServers: () => ({
+        servers: [{ type: 'http', name: 'umeda_helper', url: 'http://127.0.0.1:9999/mcp/umeda_helper' }],
+        dispose: disposeFailed,
+      }),
+    });
+
+    await expect(
+      failAgent.startSession({
+        sessionId: 'biz-sess-2',
+        sessionInstanceId: 'inst-2',
+        workingDir: '/tmp/project',
+        model: 'gemini-4-neon',
+      }),
+    ).rejects.toBeInstanceOf(AgentStartupStoppedError);
+    expect(disposeFailed).toHaveBeenCalledTimes(1);
   });
 });

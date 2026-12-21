@@ -684,12 +684,20 @@ import { settleClosedBotGroupTurn, settleUndispatchedBotGroupTurn } from './botG
 import { withChatServer } from './chatServer.js';
 import { createSqliteChatHistoryStore } from './chatHistoryStore.js';
 import { showDesktopChatMessage, getDesktopNotificationsEnabled } from '../notificationService.js';
-const companionHomes: any = { isHomeHere: () => true, snapshot: () => ({ enabled: false, actors: [] }), onChange: (..._a: unknown[]) => () => {}, update: (..._a: unknown[]) => {}, persistedShadows: () => [], setPersistedShadows: (..._a: unknown[]) => {}, reset: () => {} };
+import {
+  EMPTY_COMPANION_CLOUD_SNAPSHOT,
+  type CompanionCloudActionResult,
+  type CompanionCloudFailureCode,
+  type CompanionCloudSnapshot,
+  type CompanionHomeChoices,
+  type CompanionMergeResult,
+  type CompanionSwitchOptions,
+} from '../../shared/companionCloud.js';
+const companionHomes: any = { isHomeHere: () => true, snapshot: () => EMPTY_COMPANION_CLOUD_SNAPSHOT, onChange: (..._a: unknown[]) => () => {}, update: (..._a: unknown[]) => {}, persistedShadows: () => [], setPersistedShadows: (..._a: unknown[]) => {}, reset: () => {} };
 const isCompanionShadowed = (..._a: unknown[]): boolean => false;
 const createCompanionCloudHost = (_deps?: any): any => ({ homes: companionHomes, dispose: () => {} });
 const activeCompanionCloud = (): any => null;
-const companionCloudView = (..._a: unknown[]): any => ({ enabled: false, actors: [], homes: [] });
-import type { CompanionCloudActionResult, CompanionCloudFailureCode, CompanionHomeChoices, CompanionMergeResult, CompanionSwitchOptions } from '../../shared/companionCloud.js';
+const companionCloudView = async (..._a: unknown[]): Promise<CompanionCloudSnapshot> => EMPTY_COMPANION_CLOUD_SNAPSHOT;
 import { createBotGroupPlanDecider } from './botGroupPlanDecider.js';
 import { botGroupMembersVisibleRemotely, registerBotGroupRemoteResourceProvider } from './botGroupRemoteResourceProvider.js';
 import { broadcastBotGroupRemoteResourceChanged } from './botGroupRemoteResourceInvalidation.js';
@@ -26699,8 +26707,12 @@ const generatedImageDelivery = createGeneratedImageDelivery({
       if (!result.ok) throw new Error('REMOTE_SOURCE_REQUIRED');
       return readGeneratedImageFile(result.cachePath);
     }
-    const managed = image.url?.startsWith('cindy-media://') ? resolveCindyMediaUrl(image.url)
-      : image.url?.startsWith('xdt-image://') ? imageCacheStore.resolveSafe(image.url) : undefined;
+    const managed =
+      image.url?.startsWith('umeda-media://') || image.url?.startsWith('cindy-media://')
+        ? resolveCindyMediaUrl(image.url)
+        : image.url?.startsWith('xdt-image://')
+          ? imageCacheStore.resolveSafe(image.url)
+          : undefined;
     if (managed) {
       try { return await readGeneratedImageFile(managed.absPath); }
       catch (error) { if (!image.path) throw error; }

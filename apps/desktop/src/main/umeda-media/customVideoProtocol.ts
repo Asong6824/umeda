@@ -71,6 +71,6 @@ export function validateCustomVideoBody(body: Record<string, unknown>, image: bo
     const ref = body.image as Record<string, unknown> | undefined;
     if (!ref || Array.isArray(ref) || Object.keys(ref).length !== 1 || typeof ref.url !== 'string' || !ref.url) throw new Error('图生视频必须提供一张图片: image: {url}');
     // Local managed refs are expanded after this check, through the media store.
-    if (!/^(cindy-media:\/\/blobs\/|xdt-image:\/\/|data:image\/(png|jpeg|webp);base64,|https:\/\/)/.test(ref.url)) throw new Error('图生视频需要有效的图片引用');
+    if (!/^((?:umeda-media|cindy-media):\/\/blobs\/|xdt-image:\/\/|data:image\/(png|jpeg|webp);base64,|https:\/\/)/.test(ref.url)) throw new Error('图生视频需要有效的图片引用');
   }
 }

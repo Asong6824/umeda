@@ -35,7 +35,7 @@ export class PluginAppFiles {
       if (
         object.type === 'resource_link' &&
         typeof object.uri === 'string' &&
-        /^(?:cindy-media:|library:|handoff:)/.test(object.uri)
+        /^(?:umeda-media:|cindy-media:|library:|handoff:)/.test(object.uri)
       ) {
         const info = await this.access.describe(this.instance, object.uri);
         await this.assertCurrent();

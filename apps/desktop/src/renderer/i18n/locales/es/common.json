@@ -16752,7 +16752,7 @@
   },
   "issueAgent": {
     "command": {
-      "instruction": "Quiero enviar comentarios sobre {{appName}}. Ayúdame a convertirlos en un reporte claro en GitHub: determina si se trata de un error o una sugerencia y pregunta solo por la información que realmente falte; no sigas un cuestionario fijo. Las sugerencias comunes no necesitan una lista de verificación de errores; omite las preguntas sobre Harness, modelo e intensidad de razonamiento cuando no sean pertinentes. De forma predeterminada, resume o generaliza las citas y los ejemplos proporcionados por el usuario en lugar de copiar información que pueda identificar a una persona, una conversación o un contexto empresarial. Las capturas de pantalla de este chat no se suben a GitHub: nunca escribas que se adjuntaron capturas; describe lo que mostraban. Con mi consentimiento, incluye resúmenes de diagnóstico con los datos sensibles ocultos; nunca incluyas contraseñas, tokens, direcciones de correo electrónico, rutas personales ni archivos no relacionados. Para las solicitudes de funciones, describe el caso de uso visible y la solicitud; no incluyas rutas del repositorio, planes de implementación ni listas de criterios de aceptación a menos que te lo pida. Una vez que la información sea suficiente, envíala con la herramienta submit_github_issue mediante umeda_helper call_tool (category=feedback; puedes ejecutar list_tools primero para consultar los parámetros; se me mostrará una tarjeta de confirmación antes del envío). No se requiere ningún complemento de GitHub ni configurar una cuenta: el bot oficial de Umeda es la opción predeterminada, y una cuenta de GitHub operativa aparece solo como identidad opcional en la tarjeta de confirmación. Después de crear el reporte, dime su número y enlace, explica que Umeda es de código abierto y ofrécete a ayudarme a reproducirlo, corregirlo, probarlo o ampliarlo desde el código fuente. Si el envío falla, dime el motivo con honestidad.{{details}}",
+      "instruction": "Quiero enviar comentarios sobre {{appName}}. Ayúdame a convertirlos en un reporte claro en GitHub: determina si se trata de un error o una sugerencia y pregunta solo por la información que realmente falte; no sigas un cuestionario fijo. Las sugerencias comunes no necesitan una lista de verificación de errores; omite las preguntas sobre Harness, modelo e intensidad de razonamiento cuando no sean pertinentes. De forma predeterminada, resume o generaliza las citas y los ejemplos proporcionados por el usuario en lugar de copiar información que pueda identificar a una persona, una conversación o un contexto empresarial. Las capturas de pantalla de este chat no se suben a GitHub: nunca escribas que se adjuntaron capturas; describe lo que mostraban. Con mi consentimiento, incluye resúmenes de diagnóstico con los datos sensibles ocultos; nunca incluyas contraseñas, tokens, direcciones de correo electrónico, rutas personales ni archivos no relacionados. Para las solicitudes de funciones, describe el caso de uso visible y la solicitud; no incluyas rutas del repositorio, planes de implementación ni listas de criterios de aceptación a menos que te lo pida. Una vez que la información sea suficiente, envíala con la herramienta submit_github_issue mediante cindy_helper call_tool (category=feedback; puedes ejecutar list_tools primero para consultar los parámetros; se me mostrará una tarjeta de confirmación antes del envío). No se requiere ningún complemento de GitHub ni configurar una cuenta: el bot oficial de Umeda es la opción predeterminada, y una cuenta de GitHub operativa aparece solo como identidad opcional en la tarjeta de confirmación. Después de crear el reporte, dime su número y enlace, explica que Umeda es de código abierto y ofrécete a ayudarme a reproducirlo, corregirlo, probarlo o ampliarlo desde el código fuente. Si el envío falla, dime el motivo con honestidad.{{details}}",
       "detailsPrefix": "\nMi descripción inicial: {{details}}"
     },
     "confirm": {
@@ -20491,6 +20491,41 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    }
+  },
+  "umedaCloudStorage": {
+    "title": "Cloud storage (Google Drive)",
+    "subtitle": "Native resumable Google Drive upload and directory sync built into Umeda (no external rclone CLI), shared across Creation, large assets, and Agent tools. Credentials are encrypted with safeStorage.",
+    "importClientJson": "Import OAuth JSON",
+    "replaceClientJson": "Replace OAuth JSON",
+    "clientImported": "Google OAuth client configuration imported",
+    "connect": "Connect Google Drive",
+    "cancelAuth": "Cancel",
+    "disconnect": "Disconnect",
+    "connectedToast": "Google Drive connected",
+    "disconnectedToast": "Google Drive disconnected",
+    "rootFolder": "Drive root folder",
+    "rootSaved": "Root folder updated",
+    "account": "Connected account",
+    "quota": "Storage usage",
+    "encryptionUnavailable": "System secure encryption (safeStorage) is unavailable; credentials cannot be saved.",
+    "upload": "Upload",
+    "reupload": "Sync cloud",
+    "pullLocal": "Pull to local",
+    "openInDrive": "Open in Drive",
+    "uploadDone": "Uploaded to Google Drive",
+    "uploadSkipped": "Identical file already exists on Google Drive",
+    "downloadDone": "Downloaded from Google Drive",
+    "status": {
+      "connected": "Connected",
+      "configured": "Ready to connect",
+      "notConfigured": "Not configured"
+    },
+    "errors": {
+      "importFailed": "Failed to import OAuth JSON.",
+      "authFailed": "Google Drive authorization failed.",
+      "saveFailed": "Failed to save cloud storage settings.",
+      "transferFailed": "Cloud transfer failed. Check network or authorization."
     }
   }
 }

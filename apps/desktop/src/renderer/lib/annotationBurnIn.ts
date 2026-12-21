@@ -133,7 +133,11 @@ export function xdtFileUrlToPath(url: string): string | null {
 export async function loadImageSourceBase64(
   src: string,
 ): Promise<{ base64: string; mimeType: string }> {
-  if (src.startsWith('xdt-image://') || src.startsWith('cindy-media://')) {
+  if (
+    src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
+    src.startsWith('cindy-media://')
+  ) {
     return window.electronAPI.readCachedImageAsBase64({ url: src });
   }
   const base64Match = /^data:(image\/[a-z0-9+.-]+);base64,(.+)$/i.exec(src);
@@ -167,6 +171,7 @@ export async function loadImageSourceBase64(
 export function isImageBytesReachable(src: string): boolean {
   return (
     src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
     src.startsWith('cindy-media://') ||
     xdtFileUrlToPath(src) !== null ||
     /^data:image\//i.test(src) ||

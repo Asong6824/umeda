@@ -28,6 +28,7 @@ export type MediaScheme =
   | 'xdt-model'
   | 'xdt-file'
   | 'xdt-audio'
+  | 'umeda-media'
   | 'cindy-media';
 
 export const MEDIA_SCHEMES: readonly MediaScheme[] = [
@@ -36,6 +37,7 @@ export const MEDIA_SCHEMES: readonly MediaScheme[] = [
   'xdt-model',
   'xdt-file',
   'xdt-audio',
+  'umeda-media',
   'cindy-media',
 ];
 

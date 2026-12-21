@@ -23,6 +23,7 @@ import {
   type AgentDeps,
   type AgentSessionHandle,
   type AgentSessionTeardownOptions,
+  type BotRuntimeMcpPolicy,
   type OneShotOptions,
   type RefreshLocalModelsOptions,
   type SendOptions,
@@ -129,15 +130,27 @@ export interface AntigravityDiscoveredCatalog {
   tier?: AcpAntigravityTierMeta;
 }
 
+export interface AntigravityMcpServersResolution {
+  servers: AcpMcpServer[];
+  dispose?: () => void;
+}
+
 export interface AntigravityAgentOptions {
   /** Override stdio transport creation (used in unit tests with in-memory fakes). */
   createTransport?: (opts: AcpStdioTransportOptions) => AcpTransport;
   /** Optional MCP servers resolved by the host for a concrete session. */
   resolveMcpServers?: (ctx: {
     sessionId?: string;
+    sessionInstanceId?: string;
     workingDir: string;
     agentKind: AgentKind;
-  }) => Promise<AcpMcpServer[]> | AcpMcpServer[];
+    vendorOptions?: Record<string, unknown>;
+    memoryScopeKey?: string;
+    botMcpPolicy?: BotRuntimeMcpPolicy;
+  }) =>
+    | Promise<AcpMcpServer[] | AntigravityMcpServersResolution>
+    | AcpMcpServer[]
+    | AntigravityMcpServersResolution;
   /** Callback invoked whenever live ACP discovery observes available models. */
   onModelsDiscovered?: (catalog: AntigravityDiscoveredCatalog) => void;
   /** Extra CLI args passed after `acp`. */
@@ -581,14 +594,38 @@ export class AntigravityAgent extends BaseAgent {
       throw new AgentStartupStoppedError(err);
     }
 
+    const mutableVendorOptions: Record<string, unknown> = { ...(opts.vendorOptions ?? {}) };
     let mcpServers: AcpMcpServer[] = [];
+    let disposeMcpServers: (() => void) | undefined;
+    let mcpDisposed = false;
+    const releaseMcpServers = (): void => {
+      if (mcpDisposed) return;
+      mcpDisposed = true;
+      try {
+        disposeMcpServers?.();
+      } catch {
+        /* best-effort cleanup */
+      }
+    };
     if (this.agyOptions.resolveMcpServers) {
       try {
-        mcpServers = await this.agyOptions.resolveMcpServers({
+        const resolved = await this.agyOptions.resolveMcpServers({
           sessionId: opts.sessionId,
+          ...(opts.sessionInstanceId ? { sessionInstanceId: opts.sessionInstanceId } : {}),
           workingDir: cwd,
           agentKind: this.kind,
+          vendorOptions: mutableVendorOptions,
+          ...(opts.makerMemoryScopeKey ? { memoryScopeKey: opts.makerMemoryScopeKey } : {}),
+          ...(opts.botRuntimeProfile?.mcpPolicy
+            ? { botMcpPolicy: opts.botRuntimeProfile.mcpPolicy }
+            : {}),
         });
+        if (Array.isArray(resolved)) {
+          mcpServers = resolved;
+        } else {
+          mcpServers = resolved.servers;
+          disposeMcpServers = resolved.dispose;
+        }
       } catch (err) {
         this.deps.logger.warn('antigravity resolveMcpServers failed; continuing without host MCPs', {
           error: err instanceof Error ? err.message : String(err),
@@ -714,6 +751,7 @@ export class AntigravityAgent extends BaseAgent {
       onClose: () => {
         if (!closed) {
           closed = true;
+          releaseMcpServers();
           if (turnRunning) {
             turnRunning = false;
             queue.push({
@@ -732,6 +770,7 @@ export class AntigravityAgent extends BaseAgent {
 
     const cleanupOnStartupError = async (err: unknown): Promise<never> => {
       await client.close('startup-failed').catch(() => {});
+      releaseMcpServers();
       queue.end();
       if (isAuthError(err)) {
         throw new AgentNotAuthenticatedError(
@@ -1029,11 +1068,15 @@ export class AntigravityAgent extends BaseAgent {
         if (closed) return;
         closed = true;
         turnRunning = false;
-        if (acpSessionId && initResult?.agentCapabilities?.sessionCapabilities?.close) {
-          await client.request('session/close', { sessionId: acpSessionId }, { timeoutMs: 2_000 }).catch(() => {});
+        try {
+          if (acpSessionId && initResult?.agentCapabilities?.sessionCapabilities?.close) {
+            await client.request('session/close', { sessionId: acpSessionId }, { timeoutMs: 2_000 }).catch(() => {});
+          }
+          await client.close('session-closed');
+        } finally {
+          releaseMcpServers();
+          queue.end();
         }
-        await client.close('session-closed');
-        queue.end();
       },
       events() {
         return queue;
@@ -1093,6 +1136,9 @@ export class AntigravityAgent extends BaseAgent {
       },
       getEffort() {
         return currentEffort;
+      },
+      async setVendorOptions(patch: Record<string, unknown>) {
+        Object.assign(mutableVendorOptions, patch);
       },
       isTurnRunning() {
         return turnRunning;

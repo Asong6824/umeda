@@ -19,7 +19,7 @@ export function historyOutlineContent(): SQL<string> {
   return sql<string>`CASE
     WHEN ${messages.role} = 'tool_result' AND NOT json_valid(${body})
       AND NOT (length(${body}) <= 16384
-        AND (instr(${body}, 'xdt-file://') > 0 OR instr(${body}, 'cindy-media://') > 0))
+        AND (instr(${body}, 'xdt-file://') > 0 OR instr(${body}, 'umeda-media://') > 0 OR instr(${body}, 'cindy-media://') > 0))
       THEN json_quote(CASE WHEN instr(${body}, '<tool_use_error>') > 0 THEN '<tool_use_error>' ELSE '' END)
     WHEN NOT json_valid(${body}) THEN ${body}
     WHEN ${messages.role} = 'thinking' THEN json_object('isRedacted', json(CASE
@@ -50,7 +50,7 @@ export function historyOutlineContent(): SQL<string> {
             FROM json_each(${body}, '$.input.changes')), '[]')))
         END)
     WHEN ${messages.role} = 'tool_result'
-      AND instr(${body}, 'xdt_') = 0 AND instr(${body}, 'xdt-file:') = 0 AND instr(${body}, 'cindy-media:') = 0
+      AND instr(${body}, 'xdt_') = 0 AND instr(${body}, 'xdt-file:') = 0 AND instr(${body}, 'umeda-media:') = 0 AND instr(${body}, 'cindy-media:') = 0
       THEN json_quote(CASE WHEN instr(${body}, '<tool_use_error>') > 0 OR CASE
         WHEN json_valid(json_extract(${body}, '$')) THEN
           json_extract(json_extract(${body}, '$'), '$.ok') IS 0

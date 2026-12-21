@@ -98,7 +98,7 @@ function thumbDir(): string | null {
 }
 
 function contentHash(ref: string): string | undefined {
-  return /^cindy-media:\/\/blobs\/([a-f0-9]{64})\.[a-z0-9]+$/.exec(ref)?.[1]
+  return /^(?:umeda-media|cindy-media):\/\/blobs\/([a-f0-9]{64})\.[a-z0-9]+$/.exec(ref)?.[1]
     ?? parseAttachmentOssRef(ref)?.sha256 ?? parsePeerAttachmentRef(ref)?.sha256;
 }
 

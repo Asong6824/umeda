@@ -31,7 +31,9 @@ const notAnImage = (): HandoffPictureRead => ({ ok: false, errorCode: 'NOT_AN_IM
 
 function localPath(ref: string, workingDir: string | undefined): string | null {
   try {
-    if (ref.startsWith('cindy-media://')) return blobStore.parseBlobUrl(ref) ? blobStore.resolveSafe(ref).absPath : null;
+    if (ref.startsWith('umeda-media://') || ref.startsWith('cindy-media://')) {
+      return blobStore.parseBlobUrl(ref) ? blobStore.resolveSafe(ref).absPath : null;
+    }
     if (ref.startsWith('xdt-image://')) return imageCacheStore.resolveSafe(ref).absPath;
     if (ref.startsWith('file://')) return fileURLToPath(ref);
   } catch {
@@ -61,7 +63,13 @@ export async function readHandoffPicture(
   const file = localPath(trimmed, workingDir);
   if (!file) return notFound();
   // Host-managed media of this account; resolveSafe already confined it to the store.
-  if (trimmed.startsWith('cindy-media://') || trimmed.startsWith('xdt-image://')) return readFile(file);
+  if (
+    trimmed.startsWith('umeda-media://') ||
+    trimmed.startsWith('cindy-media://') ||
+    trimmed.startsWith('xdt-image://')
+  ) {
+    return readFile(file);
+  }
   const source = classifyLocalAttachmentPath(file, workingDir ?? null, { mimeForExt: (ext) => IMAGE_MIME[ext] ?? null });
   if (source.kind === 'not-local') return notFound();
   if (source.kind === 'unsupported-type') return notAnImage();

@@ -84,8 +84,12 @@ export function remoteFileVersionCache(
       }
       const hit = await integrationCacheGet(key, db);
       assertCurrent();
-      if (!hit || (retained && url.startsWith('cindy-media://')
-        && hit.hash !== url.split('/').pop()!.split('.')[0])) return null;
+      if (
+        !hit ||
+        (retained &&
+          (url.startsWith('umeda-media://') || url.startsWith('cindy-media://')) &&
+          hit.hash !== url.split('/').pop()!.split('.')[0])
+      ) return null;
       const stat = await fs.lstat(hit.absPath).catch(() => null);
       assertCurrent();
       if (!stat?.isFile() || stat.size !== size) return null;
@@ -142,7 +146,10 @@ export function remoteFileVersionCache(
       );
       assertCurrent();
       if (retained) {
-        if (url.startsWith('cindy-media://') && written.hash !== url.split('/').pop()!.split('.')[0])
+        if (
+          (url.startsWith('umeda-media://') || url.startsWith('cindy-media://')) &&
+          written.hash !== url.split('/').pop()!.split('.')[0]
+        )
           await written.rollbackRef();
         return;
       }

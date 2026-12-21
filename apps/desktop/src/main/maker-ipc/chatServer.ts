@@ -949,7 +949,10 @@ function createChatServer(local: BotGroupChatService, deps: BotGroupChatServiceD
       found.name = profile.displayName;
       return;
     }
-    const source = profile.avatar?.startsWith('cindy-media://') ? createHash('sha256').update(profile.avatar).digest('hex') : null;
+    const source =
+      profile.avatar?.startsWith('umeda-media://') || profile.avatar?.startsWith('cindy-media://')
+        ? createHash('sha256').update(profile.avatar).digest('hex')
+        : null;
     let avatar = source && found.avatarSource === source ? found.avatar ?? null : profile.avatar || null;
     if (source && found.avatarSource !== source) {
       const media = await readMedia(profile.avatar!);

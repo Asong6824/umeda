@@ -52,6 +52,7 @@ const CUSTOM_IMG_SCHEMES = [
   'xdt-video:',
   'xdt-model:',
   'cindy-remote-media:',
+  'umeda-media:',
   'cindy-media:',
 ];
 const CUSTOM_MEDIA_SCHEMES = [
@@ -61,6 +62,7 @@ const CUSTOM_MEDIA_SCHEMES = [
   'xdt-video:',
   'xdt-image:',
   'cindy-remote-media:',
+  'umeda-media:',
   'cindy-media:',
 ];
 
@@ -145,7 +147,7 @@ export function buildContentSecurityPolicy(ctx: CspContext): string {
   // the texture failure (`.catch(() => null)`), and every textured GLB renders
   // as an untextured white model. blob: URLs can only reference objects the
   // renderer itself created, so this grants no new network egress.
-  const connectSrc = ["'self'", 'blob:', 'xdt-model:', 'cindy-media:'];
+  const connectSrc = ["'self'", 'blob:', 'xdt-model:', 'umeda-media:', 'cindy-media:'];
   if (isDev) {
     // Dev is not the attack surface (remote-debugging-port is already open in
     // dev); be permissive so HMR / dev tooling never breaks.

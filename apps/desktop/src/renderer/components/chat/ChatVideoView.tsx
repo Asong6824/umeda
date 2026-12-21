@@ -112,7 +112,9 @@ export function ChatVideoView({ src, filename, variant, sessionId }: ChatVideoVi
   }, [displaySrc, failedSrc]);
 
   const canRevealInFolder =
-    displaySrc.startsWith('xdt-video://') || displaySrc.startsWith('cindy-media://');
+    displaySrc.startsWith('xdt-video://') ||
+    displaySrc.startsWith('umeda-media://') ||
+    displaySrc.startsWith('cindy-media://');
 
   async function handleRevealInFolder(): Promise<void> {
     const res = await window.electronAPI.showItemInFolder({ url: displaySrc });

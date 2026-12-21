@@ -54,6 +54,7 @@ export type XdtHelperToolCategory =
   | 'knowledge'
   | 'work'
   | 'creation'
+  | 'storage'
   | 'settings';
 
 export type XdtHelperToolContentBlock =

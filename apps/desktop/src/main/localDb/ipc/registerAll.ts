@@ -3,6 +3,7 @@ import { registerTaskTagsIpc } from './taskTags';
 import { registerWorkManagementIpc } from '../../work-management/ipc';
 import { registerKosLibraryIpc } from '../../kos-library/ipc';
 import { registerCreationStudioIpc } from '../../creation-studio/ipc';
+import { registerCloudStorageIpc } from '../../cloud-storage/ipc';
 import { registerZlibraryIpc } from '../../zlibrary/ipc';
 import { registerRoutineRemoteResources } from '../../routines/remote.js';
 import { registerRoutinesIpc } from '../../routines/service.js';
@@ -240,6 +241,7 @@ export function registerLocalDbIpc(opts: RegisterLocalDbIpcOpts = {}): void {
   registerWorkManagementIpc();
   registerKosLibraryIpc();
   registerCreationStudioIpc();
+  registerCloudStorageIpc();
   registerZlibraryIpc();
   registerRightSidebarTabsIpc();
   // Durable Subagent projection writes share the agent event path's FIFO, so a

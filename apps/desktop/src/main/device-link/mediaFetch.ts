@@ -266,7 +266,9 @@ function resolveLocalMedia(url: string): { absPath: string; mimeType?: string } 
   if (url.startsWith('xdt-video://')) return videoCacheStore.resolveSafe(url);
   // cindy-media 内容寻址 blob(统一媒体仓):resolveSafe 自带指纹校验
   // 与仓内前缀双保险,mime 由扩展名白名单定死。
-  if (url.startsWith('cindy-media://')) return cindyMediaBlobStore.resolveSafe(url);
+  if (url.startsWith('umeda-media://') || url.startsWith('cindy-media://')) {
+    return cindyMediaBlobStore.resolveSafe(url);
+  }
   // file/audio 是 ?path= 直引本机文件,mime 交给 uploadLocalFile 按 ext 推断。
   if (url.startsWith('xdt-file://') || url.startsWith('xdt-audio://')) {
     return { absPath: parsePathQuery(url) };
@@ -513,7 +515,10 @@ export async function fetchLocalMediaToOss(arg: unknown): Promise<MediaFetchResu
   }
 
   // cindy-media 地址=内容指纹,永不变更,是最理想的上传去重键。
-  const cacheable = url.startsWith('xdt-image://') || url.startsWith('cindy-media://');
+  const cacheable =
+    url.startsWith('xdt-image://') ||
+    url.startsWith('umeda-media://') ||
+    url.startsWith('cindy-media://');
   const versioned = !cacheable && !/^(audio|video)\//.test(
     mimeType ?? mimeOf((uploadExtHint ?? path.extname(absPath)).replace(/^\./, '').toLowerCase()),
   );

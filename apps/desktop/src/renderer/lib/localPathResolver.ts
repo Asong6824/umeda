@@ -782,6 +782,7 @@ export function normalizeMarkdownImageSrc(
     src.startsWith('https://') ||
     src.startsWith('xdt-image://') ||
     src.startsWith('xdt-video://') ||
+    src.startsWith('umeda-media://') ||
     src.startsWith('cindy-media://') ||
     src.startsWith('cindy-remote-media://')
   ) {

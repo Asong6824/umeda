@@ -6,7 +6,11 @@ interface ManagedImageReference {
 }
 
 function isManagedImageUrl(value: string): boolean {
-  return value.startsWith('xdt-image://') || value.startsWith('cindy-media://blobs/');
+  return (
+    value.startsWith('xdt-image://') ||
+    value.startsWith('umeda-media://blobs/') ||
+    value.startsWith('cindy-media://blobs/')
+  );
 }
 
 /**

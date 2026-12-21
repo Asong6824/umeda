@@ -304,7 +304,7 @@ type UserMessageShape = string | { type: 'user'; content: string | RawBlock[] };
 function trustedManagedImageUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   if (value.startsWith('xdt-image://')) return value;
-  if (value.startsWith('cindy-media://blobs/')) return value;
+  if (value.startsWith('umeda-media://blobs/') || value.startsWith('cindy-media://blobs/')) return value;
   return undefined;
 }
 
@@ -341,6 +341,7 @@ export async function normalizeUserMessage(
       || Boolean(block.base64)
       || (typeof block.path === 'string' && (
         block.path.startsWith('xdt-image://')
+        || block.path.startsWith('umeda-media://')
         || block.path.startsWith('cindy-media://')
         || isRemoteAttachmentRef(block.path)
       ))
@@ -412,7 +413,7 @@ export async function normalizeUserMessage(
 
     // 2') cindy-media:// 媒体总仓 blob(统一地址,规则 25)→ 字节仓内绝对路径;
     //     mime 由扩展名白名单定死,resolveSafe 自带指纹校验与仓内前缀双保险。
-    if (typeof block.path === 'string' && block.path.startsWith('cindy-media://')) {
+    if (typeof block.path === 'string' && (block.path.startsWith('umeda-media://') || block.path.startsWith('cindy-media://'))) {
       try {
         const { absPath, mimeType } = cindyMediaBlobStore.resolveSafe(block.path);
         block.path = absPath;
@@ -499,7 +500,7 @@ function needsImageMaterialize(v: unknown): v is string {
 function isManagedImageUrl(v: unknown): v is string {
   return (
     typeof v === 'string'
-    && (v.startsWith('xdt-image://') || v.startsWith('cindy-media://'))
+    && (v.startsWith('xdt-image://') || v.startsWith('umeda-media://') || v.startsWith('cindy-media://'))
   );
 }
 

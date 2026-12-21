@@ -7106,7 +7106,7 @@ function PluginResultCard({ callId, sessionId, excludedUrls, actions }: {
           onResolveRemoteMedia={actions.onResolveRemoteMedia} variant={kind === 'image' ? 'attachment' : 'card'} />
           );
       }
-      if (block.primitive === 'file' && typeof url === 'string' && /^cindy-media:\/\/blobs\/[0-9a-f]{64}\.glb$/.test(url)) {
+      if (block.primitive === 'file' && typeof url === 'string' && /^(?:umeda-media|cindy-media):\/\/blobs\/[0-9a-f]{64}\.glb$/.test(url)) {
         const name = url.split('/').pop()!;
         return (
             <FileChip key={block.id} name={name} path={url} layout={layout}
@@ -10269,7 +10269,7 @@ function RichAnswerMedia({ node, body }: { node: RichNode; body: Parameters<type
   if (node.kind === 'video' && youtubeVideo(raw)) return (
       <VideoSitePreview src={raw} title={richString(node, 'alt', 'YouTube')} />
     );
-  const direct = /^(?:https?|xdt-audio|xdt-video|cindy-media):\/\//.test(raw);
+  const direct = /^(?:https?|xdt-audio|xdt-video|umeda-media|cindy-media):\/\//.test(raw);
   const resolveUrl = node.kind === 'video' ? mobileMarkdownImageUrlForWorkdir : mobileMarkdownManagedImagePreviewUrl;
   const url = direct ? raw : resolveUrl(raw, origin?.workdir, body.markdownImageCacheKey, origin?.remoteHostId, origin?.sessionId);
   // Images outside workdir retain explicit-open. Managed videos prepare a paused preview.

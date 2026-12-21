@@ -125,7 +125,10 @@ export function ChatSoundEffectCard({ track, sessionId }: ChatSoundEffectCardPro
   );
   // cindy-media:// 本机媒体总仓(意识产物):main 侧 showItemInFolder 认 url 形态
   // 直接解析定位(同 ChatAudioCard);device-link 远程会话 URL 已改写 → 不命中。
-  const canReveal = localAudioPath !== null || displayAudioUrl.startsWith('cindy-media://');
+  const canReveal =
+    localAudioPath !== null ||
+    displayAudioUrl.startsWith('umeda-media://') ||
+    displayAudioUrl.startsWith('cindy-media://');
   const durationLabel = useMemo(() => formatDuration(duration), [duration]);
   const currentLabel = useMemo(() => formatDuration(currentTime), [currentTime]);
 

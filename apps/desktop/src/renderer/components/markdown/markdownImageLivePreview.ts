@@ -345,6 +345,7 @@ export function resolveImageSrcToUrl(src: string, baseDir: string): string | nul
     src.startsWith('http://') ||
     src.startsWith('https://') ||
     src.startsWith('xdt-image://') ||
+    src.startsWith('umeda-media://') ||
     src.startsWith('cindy-media://') ||
     src.startsWith('xdt-file://')
   ) {

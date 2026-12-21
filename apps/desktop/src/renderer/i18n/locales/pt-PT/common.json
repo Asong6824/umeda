@@ -16752,7 +16752,7 @@
   },
   "issueAgent": {
     "command": {
-      "instruction": "Gostaria de enviar feedback sobre {{appName}}. Ajuda-me a transformá-lo numa ocorrência clara no GitHub: determina se é um erro ou uma sugestão e pergunta apenas o que realmente falta — não sigas um questionário fixo. As sugestões comuns não precisam de uma lista de verificação de erros; ignora perguntas sobre Harness, modelo e Effort quando não forem relevantes. Por predefinição, resume ou generaliza as citações e os exemplos fornecidos pelo utilizador em vez de copiar informação que possa identificar uma pessoa, conversa ou contexto empresarial. As capturas de ecrã nesta conversa não são carregadas para o GitHub — nunca escrevas que foram anexadas capturas de ecrã; descreve antes o que mostravam. Com o meu consentimento, inclui resumos de diagnóstico expurgados; nunca incluas palavras-passe, tokens, endereços de e-mail, caminhos pessoais ou ficheiros não relacionados. Para pedidos de funcionalidades, descreve o caso de utilização visível e o pedido; não escrevas caminhos do repositório, planos de implementação ou listas de critérios de aceitação, a menos que eu peça. Quando a informação for suficiente, envia-a com a ferramenta submit_github_issue através de umeda_helper call_tool (category=feedback; podes executar list_tools primeiro para verificar os parâmetros; será apresentado um cartão de confirmação antes do envio). Não é necessário configurar um plugin ou uma conta GitHub: o bot oficial do Umeda é a opção predefinida e uma conta GitHub funcional aparece apenas como identidade opcional no cartão de confirmação. Após a criação, indica-me o número e a ligação da ocorrência, explica que o Umeda é de código aberto e oferece ajuda para reproduzir, corrigir, testar ou expandir a partir do código-fonte. Se o envio falhar, indica-me o motivo com honestidade.{{details}}",
+      "instruction": "Gostaria de enviar feedback sobre {{appName}}. Ajuda-me a transformá-lo numa ocorrência clara no GitHub: determina se é um erro ou uma sugestão e pergunta apenas o que realmente falta — não sigas um questionário fixo. As sugestões comuns não precisam de uma lista de verificação de erros; ignora perguntas sobre Harness, modelo e Effort quando não forem relevantes. Por predefinição, resume ou generaliza as citações e os exemplos fornecidos pelo utilizador em vez de copiar informação que possa identificar uma pessoa, conversa ou contexto empresarial. As capturas de ecrã nesta conversa não são carregadas para o GitHub — nunca escrevas que foram anexadas capturas de ecrã; descreve antes o que mostravam. Com o meu consentimento, inclui resumos de diagnóstico expurgados; nunca incluas palavras-passe, tokens, endereços de e-mail, caminhos pessoais ou ficheiros não relacionados. Para pedidos de funcionalidades, descreve o caso de utilização visível e o pedido; não escrevas caminhos do repositório, planos de implementação ou listas de critérios de aceitação, a menos que eu peça. Quando a informação for suficiente, envia-a com a ferramenta submit_github_issue através de cindy_helper call_tool (category=feedback; podes executar list_tools primeiro para verificar os parâmetros; será apresentado um cartão de confirmação antes do envio). Não é necessário configurar um plugin ou uma conta GitHub: o bot oficial do Umeda é a opção predefinida e uma conta GitHub funcional aparece apenas como identidade opcional no cartão de confirmação. Após a criação, indica-me o número e a ligação da ocorrência, explica que o Umeda é de código aberto e oferece ajuda para reproduzir, corrigir, testar ou expandir a partir do código-fonte. Se o envio falhar, indica-me o motivo com honestidade.{{details}}",
       "detailsPrefix": "\nA minha descrição inicial: {{details}}"
     },
     "confirm": {
@@ -20491,6 +20491,41 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    }
+  },
+  "umedaCloudStorage": {
+    "title": "Cloud storage (Google Drive)",
+    "subtitle": "Native resumable Google Drive upload and directory sync built into Umeda (no external rclone CLI), shared across Creation, large assets, and Agent tools. Credentials are encrypted with safeStorage.",
+    "importClientJson": "Import OAuth JSON",
+    "replaceClientJson": "Replace OAuth JSON",
+    "clientImported": "Google OAuth client configuration imported",
+    "connect": "Connect Google Drive",
+    "cancelAuth": "Cancel",
+    "disconnect": "Disconnect",
+    "connectedToast": "Google Drive connected",
+    "disconnectedToast": "Google Drive disconnected",
+    "rootFolder": "Drive root folder",
+    "rootSaved": "Root folder updated",
+    "account": "Connected account",
+    "quota": "Storage usage",
+    "encryptionUnavailable": "System secure encryption (safeStorage) is unavailable; credentials cannot be saved.",
+    "upload": "Upload",
+    "reupload": "Sync cloud",
+    "pullLocal": "Pull to local",
+    "openInDrive": "Open in Drive",
+    "uploadDone": "Uploaded to Google Drive",
+    "uploadSkipped": "Identical file already exists on Google Drive",
+    "downloadDone": "Downloaded from Google Drive",
+    "status": {
+      "connected": "Connected",
+      "configured": "Ready to connect",
+      "notConfigured": "Not configured"
+    },
+    "errors": {
+      "importFailed": "Failed to import OAuth JSON.",
+      "authFailed": "Google Drive authorization failed.",
+      "saveFailed": "Failed to save cloud storage settings.",
+      "transferFailed": "Cloud transfer failed. Check network or authorization."
     }
   }
 }

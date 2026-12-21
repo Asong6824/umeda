@@ -102,8 +102,13 @@ export function createChatMedia(api: ChatApi, current: () => boolean, endpoint: 
             const stat = await fs.stat(attachment.path); await checkFile();
             if (!stat.isFile() || stat.size > MAX_SIZE) throw new Error('ATTACHMENT_TOO_LARGE');
           }
-          const bytes = attachment.readBytes ? await attachment.readBytes() : attachment.url?.startsWith('cindy-media://') ? (await readMedia(attachment.url)).buffer
-            : attachment.path ? await fs.readFile(attachment.path) : null;
+          const bytes = attachment.readBytes
+            ? await attachment.readBytes()
+            : attachment.url?.startsWith('umeda-media://') || attachment.url?.startsWith('cindy-media://')
+              ? (await readMedia(attachment.url)).buffer
+              : attachment.path
+                ? await fs.readFile(attachment.path)
+                : null;
           await checkFile();
           if (!bytes || !bytes.length || bytes.length > MAX_SIZE) throw new Error('ATTACHMENT_UNAVAILABLE');
           const key = createHash('sha256').update(source).update(attachment.id).update(bytes).digest('hex');

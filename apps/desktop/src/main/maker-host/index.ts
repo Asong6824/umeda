@@ -2750,6 +2750,7 @@ export function getMaker(): Maker {
     const piAgent = buildPiAgentForDesktop();
     if (piAgent) makerAgents.pi = withSubscriptionAccounts(piAgent);
 
+    _mcpProviders.antigravity = piMcpProviders;
     const antigravityAgent = buildAntigravityAgent({
       logger: desktopMakerLogger,
       mcpProviders: piMcpProviders,

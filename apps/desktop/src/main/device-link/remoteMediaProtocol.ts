@@ -369,7 +369,7 @@ async function handleRemoteMedia(
   const deviceId = parsed.origin.deviceId;
   const assertCurrent = captureRemoteMediaOwner();
   try {
-    if (parsed.origUrl.startsWith('cindy-media://')) {
+    if (parsed.origUrl.startsWith('umeda-media://') || parsed.origUrl.startsWith('cindy-media://')) {
       const local = await serveLocalCindyMediaBlob(parsed.origUrl, rangeHeader);
       assertCurrent();
       if (local) return local;
@@ -395,6 +395,7 @@ async function handleRemoteMedia(
       // 缓存——自愈 = 整个大文件白重传,保持原 502/重试语义。
       if (
         !parsed.origUrl.startsWith('xdt-image://') &&
+        !parsed.origUrl.startsWith('umeda-media://') &&
         !parsed.origUrl.startsWith('cindy-media://')
       ) {
         throw err;

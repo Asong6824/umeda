@@ -92,7 +92,7 @@ export function createBlobImageStorage(
     if (typeof ref !== 'string' || ref.length === 0) {
       throw new Error('art: empty image reference');
     }
-    if (ref.startsWith('cindy-media://')) {
+    if (ref.startsWith('umeda-media://') || ref.startsWith('cindy-media://')) {
       const { absPath } = blobStore.resolveSafe(ref);
       await assertOnDisk(absPath, ref);
       return absPath;
@@ -202,7 +202,9 @@ export async function readGeneratedImageFile(sourcePath: string): Promise<{ buff
 export function safeGeneratedImageFilename(raw: string): string {
   try {
     const parsed =
-      raw.startsWith('xdt-image://') || raw.startsWith('cindy-media://')
+      raw.startsWith('xdt-image://') ||
+      raw.startsWith('umeda-media://') ||
+      raw.startsWith('cindy-media://')
         ? new URL(raw).pathname
         : raw;
     const base = path.basename(decodeURIComponent(parsed));
@@ -231,7 +233,11 @@ export async function materializeGeneratedImage(
   if (bytes) return deps.ingestBuffer(bytes);
   // A remote path is recovery metadata, never permission to read this Host's filesystem.
   if (data.pathOrigin === 'remote-agent') throw new Error('REMOTE_SOURCE_REQUIRED');
-  if (data.url?.startsWith('xdt-image://') || data.url?.startsWith('cindy-media://')) {
+  if (
+    data.url?.startsWith('xdt-image://') ||
+    data.url?.startsWith('umeda-media://') ||
+    data.url?.startsWith('cindy-media://')
+  ) {
     try {
       await deps.verifyManagedUrl(data.url);
     } catch (error) {

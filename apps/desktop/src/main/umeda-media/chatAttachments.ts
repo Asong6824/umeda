@@ -93,7 +93,7 @@ export async function ingestChatImageFromPath(
  * JSON 转义的字符,序列化后子串原样出现,天然穿透嵌套 JSON 字符串
  * (persistedContent 等二次编码场景),比递归遍历简单且无遗漏。
  */
-const CINDY_BLOB_URL_RE = /\bcindy-media:\/\/blobs\/[0-9a-f]{64}\.[a-z0-9]+/g;
+const CINDY_BLOB_URL_RE = /\b(?:umeda-media|cindy-media):\/\/blobs\/[0-9a-f]{64}\.[a-z0-9]+/g;
 
 export function collectCindyMediaUrls(value: unknown): string[] {
   let serialized = '';

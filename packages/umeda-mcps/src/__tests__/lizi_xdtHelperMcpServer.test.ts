@@ -131,6 +131,51 @@ it('exposes creation studio tools on demand and validates metric snapshot payloa
   }
 });
 
+// Native cloud storage tools: on-demand discovery must never invoke storage backend;
+// explicit upload/sync calls route cleanly and respect restricted surface. Tier: unit.
+it('exposes native cloud storage tools on demand and enforces restricted surface', async () => {
+  let restricted = false;
+  const cloudStorage = vi.fn(async () => ({ ok: true, upload: { skipped: false, ref: { provider: 'google_drive', remote_path: 'creation/ep01.mp4', object_id: 'gd_1' } } }));
+  const deps = {
+    cloudStorage,
+    cloudStorageAvailable: () => true,
+    resolveSurface: async () => (restricted ? ('restricted' as const) : ('default' as const)),
+  };
+  const server = createXdtHelperMcpServer(deps, { sessionId: 'execution', agentKind: 'claude-code', workingDir: '/fixture' });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'cloud-storage-test', version: '1' });
+  await Promise.all([server.connect(st), client.connect(ct)]);
+  const call = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name: 'call_tool', arguments: { name, args } }).then(parsePayload);
+  try {
+    const overview = parsePayload(await client.callTool({ name: 'list_tools', arguments: {} }));
+    expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'storage' })]));
+    const listed = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'storage' } }));
+    expect((listed.tools as Array<{ name: string }>).map((t) => t.name)).toEqual(
+      expect.arrayContaining(['cloud_storage_status', 'cloud_storage_upload', 'cloud_storage_download', 'cloud_storage_list', 'cloud_storage_sync_dir']),
+    );
+    expect(cloudStorage).not.toHaveBeenCalled();
+
+    expect(await call('cloud_storage_upload', { local_path: '/tmp/ep01.mp4', remote_path: 'creation/ep01.mp4' })).toMatchObject({ ok: true });
+    expect(cloudStorage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'execution' }),
+      { operation: 'upload_file', local_path: '/tmp/ep01.mp4', remote_path: 'creation/ep01.mp4' },
+    );
+
+    expect(await call('cloud_storage_sync_dir', { direction: 'push', local_dir: '/tmp/video', remote_prefix: 'projects/video' })).toMatchObject({ ok: true });
+    expect(cloudStorage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'execution' }),
+      { operation: 'sync_dir', direction: 'push', local_dir: '/tmp/video', remote_prefix: 'projects/video' },
+    );
+
+    restricted = true;
+    expect(await call('cloud_storage_status')).toMatchObject({ errorCode: 'CAPABILITY_NOT_AVAILABLE' });
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
 // Unit through real MCP wire / Umeda work checkpoint contract. Existing resource
 // tests do not protect typed checkpoint validation, current-task binding or revision CAS.
 // Minimal invalid input: save without expected_revision, or an invented host_verified result.

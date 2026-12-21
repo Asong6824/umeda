@@ -24,6 +24,6 @@ export function resolveShellOpenPathTarget(
   // 文本)折成本机分隔符:shell.openPath 对「正斜杠 + 仅用户层文件关联」的组合
   // 解析失败,showItemInFolder 对正斜杠更是静默无反应。POSIX 上是幂等操作。
   if (pathApi.isAbsolute(target)) return pathApi.normalize(target);
-  if (target.startsWith('cindy-media://')) return cindyMediaBlobStore.resolveSafe(target).absPath;
+  if (target.startsWith('umeda-media://') || target.startsWith('cindy-media://')) return cindyMediaBlobStore.resolveSafe(target).absPath;
   return null;
 }

@@ -106,6 +106,7 @@ import { registerZlibraryTools, type ZlibraryCallback } from './umeda-helper/zli
 import { registerWorkRecordTools, type WorkRecordsCallback } from './umeda-helper/work_records.js';
 import { registerWorkManagementTools, type WorkManagementCallback } from './umeda-helper/work_management.js';
 import { registerCreationTools, type CreationStudioCallback } from './umeda-helper/creation.js';
+import { registerCloudStorageTools, type CloudStorageCallback } from './umeda-helper/storage.js';
 import type { SendToRemoteSessionCallback, SendToSessionCallback } from './umeda-helper/send_to_session.js';
 import type {
   AuthorizeSkillLearningCallback,
@@ -173,7 +174,7 @@ const CALL_TOOL_INPUT = {
 
 // list_tools 入口类目: cindy(自省) / control(会话控制面) / history(聊天历史) / feedback(官方反馈提交) / handoff(session 间 handoff)。
 // 协同 team 工具已拆到独立 umeda_orca server(插件开关 gate)。
-const CATEGORY_ENUM = ['cindy', 'auth', 'control', 'history', 'feedback', 'handoff', 'skills', 'app_update', 'bots', 'github', 'knowledge', 'work', 'creation', 'settings'] as const;
+const CATEGORY_ENUM = ['cindy', 'auth', 'control', 'history', 'feedback', 'handoff', 'skills', 'app_update', 'bots', 'github', 'knowledge', 'work', 'creation', 'storage', 'settings'] as const;
 
 /**
  * 类目概览里每个类目的一句话用途 + 作用范围(本机 / 可跨电脑)。只陈述事实:模型在概览
@@ -189,6 +190,7 @@ export const HELPER_CATEGORY_DESCRIPTIONS: Record<(typeof CATEGORY_ENUM)[number]
   knowledge: 'Umeda 资料库与书架（含 KOS）：书架可查询书籍、创建／管理内容分类 Tab、给书籍多分类；资料工具可列目录、检索、分段读取和哈希校验写入；Z-Library 可搜索、读推荐书单并把书下载进资料库（需主人先在书架的「找书」里登录，Agent 不能代填账号密码）。仅当前执行宿主的缓存目录／本机副本，非云端实时全库；现有同步负责传播，保存回执不代表其他端已收到。',
   work: 'Umeda 工作管理：主人提示后按需查找、读取和创建业务目标／项目／任务，一次更新任务状态、项目记录与有依据的目标进度；独立于执行 Session，各 Agent 共用宿主本机数据。也提供当前执行任务的检查点与引擎接续；不自动加载背景，不代表跨设备已同步。',
   creation: 'Umeda 创作台账（视频、写作等）：主人提示后按需录入/查询作品并绑定实体文件路径（成片、封面、脚本、文稿等）、登记多平台分发记录（抖音/B站/小红书/公众号等）、批量写入采集到的播放/阅读数据快照、查询复盘对比数据以及维护可复用内容资产；可关联工作管理项目/任务与 KOS 复盘卡。不绑定固定目录，不自动加载背景。',
+  storage: 'Umeda 内置云存储（Google Drive 原生直连，无外置 rclone CLI）：按需查看连接状态、分块断点续传上传大文件（视频成片、音频、封面、大附件等）、流式下载、列目录、只增不删的增量目录同步（push/pull）以及移入回收站；OAuth 凭证与授权仅在桌面 UI 完成。',
   history: '按话题查找跨渠道聊天，支持伙伴归属（teammate_id）、最近活动时间与真实来源；不要默认限制当前工作目录或创建日期。查询任务、工作目录、聊天记录、任务摘要与输入队列；任务结果附带可直接引用的 sessionUrl，已知 id 要链接用 get_task_digest。任务列表、搜索、读取聊天记录、任务摘要（get_task_digest）可跨电脑（device 参数 / deviceId::sessionId）；搜索还能查到主力电脑离线的伙伴的云端对话；其余本机。',
   feedback: `向 ${BRAND_NAME} 官方提交反馈。`,
   handoff: '给已有任务发消息或新建任务。新建可指定 title；省略 project_path 继承来源归属，传已有项目路径切换项目，传 null 创建不绑项目的任务。执行目录独立，不隐式创建项目。发给已有任务可跨电脑（deviceId::sessionId）；新建的任务与文件仍在本机，新建时可用 agent_device_id 选择 Agent 使用哪台电脑的远程或分享供应商（取 list_available_models 的 locations）。',
@@ -936,6 +938,8 @@ export interface XdtHelperMcpDeps {
   workManagementAvailable?: () => boolean;
   creationStudio?: CreationStudioCallback;
   creationStudioAvailable?: () => boolean;
+  cloudStorage?: CloudStorageCallback;
+  cloudStorageAvailable?: () => boolean;
 }
 
 /**
@@ -943,7 +947,7 @@ export interface XdtHelperMcpDeps {
  * 字段惰性创建, 工具 handler 闭包捕获这些值。
  */
 export interface XdtHelperMcpSessionCtx {
-  agentKind: 'claude-code' | 'codex' | 'pi';
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity';
   workingDir: string;
   remoteHostId?: string;
   getSessionContext?: () => import('./types.js').LiziMcpSessionContext | undefined;
@@ -1088,6 +1092,9 @@ export function createXdtHelperMcpServer(
   }
   if (deps.creationStudio && (deps.creationStudioAvailable?.() ?? true)) {
     registerCreationTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.creationStudio);
+  }
+  if (deps.cloudStorage && (deps.cloudStorageAvailable?.() ?? true)) {
+    registerCloudStorageTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.cloudStorage);
   }
 
   // History 类工具: 仅 host 注入了 history 回调时注册。

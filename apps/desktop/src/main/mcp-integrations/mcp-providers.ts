@@ -35,6 +35,7 @@ import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting.js'
 import { executeWorkRecords } from '../work-records/host.js';
 import { executeWorkManagement } from '../work-management/host.js';
 import { executeCreationStudio } from '../creation-studio/host.js';
+import { executeCloudStorage } from '../cloud-storage/host.js';
 import { listProjects, renameProject, removeProject, resolveSessionProject, readCurrentSessionProject } from './projectManagement.js';
 import { activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState.js';
 import { botProfileDir } from '../maker-ipc/botProfileFolder.js';
@@ -1064,6 +1065,11 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       creationStudioAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
       creationStudio: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
         const result = await executeCreationStudio(context, request);
+        await assertCurrent(); return result;
+      }),
+      cloudStorageAvailable: () => activeSelfHostedRelay()?.authMode === 'none',
+      cloudStorage: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {
+        const result = await executeCloudStorage(context, request);
         await assertCurrent(); return result;
       }),
       workRecords: (context, request) => withAccountDataAccess(context.sessionId, async assertCurrent => {

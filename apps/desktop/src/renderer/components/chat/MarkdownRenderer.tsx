@@ -322,6 +322,7 @@ const trustedUrlTransform: UrlTransform = (url, key) => {
   if (
     url.startsWith('xdt-image://') ||
     url.startsWith('xdt-video://') ||
+    url.startsWith('umeda-media://') ||
     url.startsWith('cindy-media://') ||
     url.startsWith('xdt-file://') ||
     url.startsWith('xdt-audio://') ||

@@ -71,6 +71,25 @@ describe('parseUserContent — string input', () => {
     });
   });
 
+  it('accepts umeda-media:// and legacy cindy-media:// managed image URLs', () => {
+    const umedaImg: ImageRef = {
+      url: `umeda-media://blobs/${ATTACHMENT_SHA256}.png`,
+      mimeType: 'image/png',
+      originalName: 'clipboard.png',
+    };
+    const legacyImg: ImageRef = {
+      url: `cindy-media://blobs/${ATTACHMENT_SHA256}.png`,
+      mimeType: 'image/png',
+      originalName: 'legacy.png',
+    };
+    const raw = stringifyUserContent('paste', [umedaImg, legacyImg]);
+    expect(parseUserContent(raw)).toEqual({
+      text: 'paste',
+      images: [umedaImg, legacyImg],
+      files: [],
+    });
+  });
+
   it('parses a stringified {text, images} with empty images', () => {
     const raw = stringifyUserContent('only text', []);
     expect(parseUserContent(raw)).toEqual({

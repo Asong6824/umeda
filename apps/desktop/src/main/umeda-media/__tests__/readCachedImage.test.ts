@@ -2,7 +2,11 @@ import { expect, it, vi } from 'vitest';
 import { extractIpcError } from '../../../shared/ipcError';
 import { readCachedImage } from '../readCachedImage';
 
-it.each(['cindy-media://blobs/image.png', 'xdt-image://images/image.png'])(
+it.each([
+  'umeda-media://blobs/image.png',
+  'cindy-media://blobs/image.png',
+  'xdt-image://images/image.png',
+])(
   'preserves the existing reader routing and bytes for %s',
   async (url) => {
     const expected = { base64: 'aW1hZ2U=', mimeType: 'image/png' };
@@ -11,7 +15,8 @@ it.each(['cindy-media://blobs/image.png', 'xdt-image://images/image.png'])(
       readLegacy: vi.fn().mockResolvedValue(expected),
     };
     await expect(readCachedImage({ url }, deps)).resolves.toEqual(expected);
-    expect(deps.readBlob).toHaveBeenCalledTimes(url.startsWith('cindy-media:') ? 1 : 0);
+    const isBlob = url.startsWith('umeda-media:') || url.startsWith('cindy-media:');
+    expect(deps.readBlob).toHaveBeenCalledTimes(isBlob ? 1 : 0);
     expect(deps.readLegacy).toHaveBeenCalledTimes(url.startsWith('xdt-image:') ? 1 : 0);
   },
 );

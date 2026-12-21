@@ -77,7 +77,7 @@ export function classifyLightboxMediaUrl(url: string, forSave = false): Lightbox
   if (url.startsWith('xdt-image://')) return { kind: 'image-cache', url };
   // cindy-media(媒体总仓 blob)与 xdt-image 同语义:本机缓存文件,可解析绝对
   // 路径;resolveImageCacheUrl 依赖按 scheme 分派到对应 store(bootstrap 接线)。
-  if (url.startsWith('cindy-media://')) return { kind: 'image-cache', url };
+  if (url.startsWith('umeda-media://') || url.startsWith('cindy-media://')) return { kind: 'image-cache', url };
   if (url.startsWith('xdt-file://')) {
     try {
       const parsed = new URL(url);

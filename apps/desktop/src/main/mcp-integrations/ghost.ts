@@ -1797,7 +1797,10 @@ export function collectCindyMediaUrls(
     }
     return;
   }
-  if (typeof value === 'string' && value.startsWith('cindy-media://')) {
+  if (
+    typeof value === 'string' &&
+    (value.startsWith('umeda-media://') || value.startsWith('cindy-media://'))
+  ) {
     sink.add(value);
   }
 }

@@ -96,16 +96,21 @@ function blobPath(hash: string, ext: string): string {
 const OLD = 100 * 60 * 60 * 1000; // 100h,超过 72h 缓冲期
 
 describe('extractBlobHashes / collectLiveHashes(活引用取证)', () => {
-  it('从任意文本抽取 cindy-media 指纹,三个来源合并', async () => {
+  it('从任意文本抽取 umeda-media / cindy-media 指纹,三个来源合并', async () => {
     const h1 = 'a'.repeat(64);
     const h2 = 'b'.repeat(64);
     const h3 = 'c'.repeat(64);
+    const h4 = 'd'.repeat(64);
     const live = await recycler.collectLiveHashes({
-      draftUrls: [`cindy-media://blobs/${h1}.png`, 'xdt-image://old/ignored.png'],
-      inMemoryQueueTexts: () => [JSON.stringify({ text: `看图 cindy-media://blobs/${h2}.jpg` })],
+      draftUrls: [
+        `umeda-media://blobs/${h1}.png`,
+        `cindy-media://blobs/${h4}.png`,
+        'xdt-image://old/ignored.png',
+      ],
+      inMemoryQueueTexts: () => [JSON.stringify({ text: `看图 umeda-media://blobs/${h2}.jpg` })],
       snapshotPayloads: async () => [`[{"images":[{"url":"cindy-media://blobs/${h3}.webp"}]}]`],
     });
-    expect(live).toEqual(new Set([h1, h2, h3]));
+    expect(live).toEqual(new Set([h1, h2, h3, h4]));
   });
 
   it('来源缺省 / 空文本不炸', async () => {

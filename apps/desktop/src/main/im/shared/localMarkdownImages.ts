@@ -35,11 +35,17 @@ const defaultDeps: LocalMarkdownImageDeps = {
   readFile: (value) => fs.readFile(value),
   materialize: materializeTaskImageText,
   resolveMediaUrl: (url) =>
-    url.startsWith('cindy-media://') ? resolveCindyMediaUrl(url) : resolveXdtImageUrl(url),
+    url.startsWith('umeda-media://') || url.startsWith('cindy-media://')
+      ? resolveCindyMediaUrl(url)
+      : resolveXdtImageUrl(url),
 };
 
 function isManagedImageTarget(value: string): boolean {
-  return value.startsWith('cindy-media://') || value.startsWith('xdt-image://');
+  return (
+    value.startsWith('umeda-media://') ||
+    value.startsWith('cindy-media://') ||
+    value.startsWith('xdt-image://')
+  );
 }
 
 function pathKey(value: string): string {

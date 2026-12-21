@@ -33,12 +33,28 @@ export function companionCloudApi(): MakerApi | null {
   return maker && typeof maker.getCompanionCloudState === 'function' ? maker : null;
 }
 
+function normalizeCompanionCloudSnapshot(
+  raw: Partial<CompanionCloudSnapshot> | null | undefined,
+): CompanionCloudSnapshot {
+  if (!raw || typeof raw !== 'object') return EMPTY_COMPANION_CLOUD_SNAPSHOT;
+  const enabled = raw.enabled === true;
+  const selfDeviceId = typeof raw.selfDeviceId === 'string' ? raw.selfDeviceId : null;
+  const humanActorId = typeof raw.humanActorId === 'string' ? raw.humanActorId : null;
+  const actors = Array.isArray(raw.actors) ? raw.actors : [];
+  const demotedBotIds = Array.isArray(raw.demotedBotIds) ? raw.demotedBotIds : [];
+  if (!enabled && selfDeviceId === null && humanActorId === null && actors.length === 0 && demotedBotIds.length === 0) {
+    return EMPTY_COMPANION_CLOUD_SNAPSHOT;
+  }
+  return { enabled, selfDeviceId, humanActorId, actors, demotedBotIds };
+}
+
 function apply(next: CompanionCloudSnapshot): void {
-  snapshot = next;
+  snapshot = normalizeCompanionCloudSnapshot(next);
   for (const listener of listeners) listener();
 }
 
-function accept(next: CompanionCloudSnapshot): void {
+function accept(rawNext: CompanionCloudSnapshot): void {
+  const next = normalizeCompanionCloudSnapshot(rawNext);
   // A process starts with an empty registry before /me and /actors return.
   // That is not an authoritative deletion of the saved companion list.
   if (!next.enabled && !next.humanActorId && snapshot.actors.length) return;

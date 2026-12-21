@@ -14932,7 +14932,7 @@ function reusableQueuedAnnotatedFiles(queued: QueuedMessage): Map<string, Attach
   for (const file of queued.files ?? []) {
     const retryFile = retryFilesById.get(file.id);
     if (!retryFile || !queuedAnnotationEditMeta(file, retryFile)) continue;
-    if (!file.url?.startsWith('cindy-media://')) continue;
+    if (!file.url || (!file.url.startsWith('umeda-media://') && !file.url.startsWith('cindy-media://'))) continue;
     reusable.set(file.id, retryFile);
   }
   return reusable;

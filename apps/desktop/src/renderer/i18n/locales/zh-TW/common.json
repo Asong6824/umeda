@@ -16532,7 +16532,7 @@
   },
   "issueAgent": {
     "command": {
-      "instruction": "我想給 {{appName}} 提交一條反饋。請協助我整理成一個高品質的 GitHub issue：先和我確認這是缺陷還是建議，缺什麼問什麼，不要套固定問卷。普通建議不必按缺陷清單追問，和環境無關不必追問 Harness、模型或推理強度。整理時預設概括或泛化使用者提供的原話與範例，不要直接複製可識別個人、對話或業務的資訊；對話裡的圖不會傳到 GitHub，不要寫「已提供截圖」，用文字描述即可；功能建議不要寫倉庫路徑、實作方案或驗收清單。資訊足夠後用 umeda_helper 的 call_tool 呼叫 submit_github_issue 工具提交(category=feedback，可先 list_tools 檢視引數要求；提交前系統會彈確認卡片給我看)。如果提交失敗，如實告訴我原因。{{details}}",
+      "instruction": "我想給 {{appName}} 提交一條反饋。請協助我整理成一個高品質的 GitHub issue：先和我確認這是缺陷還是建議，缺什麼問什麼，不要套固定問卷。普通建議不必按缺陷清單追問，和環境無關不必追問 Harness、模型或推理強度。整理時預設概括或泛化使用者提供的原話與範例，不要直接複製可識別個人、對話或業務的資訊；對話裡的圖不會傳到 GitHub，不要寫「已提供截圖」，用文字描述即可；功能建議不要寫倉庫路徑、實作方案或驗收清單。資訊足夠後用 cindy_helper 的 call_tool 呼叫 submit_github_issue 工具提交(category=feedback，可先 list_tools 檢視引數要求；提交前系統會彈確認卡片給我看)。如果提交失敗，如實告訴我原因。{{details}}",
       "detailsPrefix": "\n我的初始描述：{{details}}"
     },
     "confirm": {
@@ -20226,6 +20226,41 @@
       "loadFailed": "加载创作数据失败。",
       "saveFailed": "保存失败，请检查输入后重试。",
       "openLocalFailed": "无法打开该本地路径。"
+    }
+  },
+  "umedaCloudStorage": {
+    "title": "雲端大檔案儲存（Google Drive）",
+    "subtitle": "Umeda 原生內建 Google Drive 斷點續傳與目錄同步能力（無外置 rclone），供創作、大檔案資產及 Agent 共用；憑據經系統 safeStorage 加密儲存。",
+    "importClientJson": "匯入 OAuth JSON",
+    "replaceClientJson": "更換 OAuth JSON",
+    "clientImported": "已匯入 Google OAuth 客戶端配置",
+    "connect": "連接 Google Drive",
+    "cancelAuth": "取消授權",
+    "disconnect": "斷開連接",
+    "connectedToast": "Google Drive 已連接",
+    "disconnectedToast": "已斷開 Google Drive 連接",
+    "rootFolder": "Drive 根目錄",
+    "rootSaved": "根目錄配置已儲存",
+    "account": "已連接帳號",
+    "quota": "已用空間",
+    "encryptionUnavailable": "目前系統安全加密不可用，無法儲存憑據。",
+    "upload": "上傳雲端",
+    "reupload": "同步雲端",
+    "pullLocal": "拉取到本地",
+    "openInDrive": "Drive 查看",
+    "uploadDone": "已上傳到 Google Drive",
+    "uploadSkipped": "雲端已有相同檔案，已略過重複上傳",
+    "downloadDone": "已從 Google Drive 拉取到本地",
+    "status": {
+      "connected": "已連接",
+      "configured": "待授權",
+      "notConfigured": "未配置"
+    },
+    "errors": {
+      "importFailed": "匯入 OAuth JSON 失敗。",
+      "authFailed": "Google Drive 授權失敗。",
+      "saveFailed": "儲存雲儲存配置失敗。",
+      "transferFailed": "雲儲存傳輸失敗，請檢查網路或授權狀態。"
     }
   }
 }

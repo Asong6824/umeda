@@ -36,7 +36,7 @@ describe("declarative card forms", () => {
     expect(images.some(n => n.attrs.some(a => a.name === 'srcset'))).toBe(false);
     expect(nodes.find(n => n.tagName === 'div')?.attrs.find(a => a.name === 'style')?.value).toBe('background:none');
     const csp = nodes.find(n => n.tagName === 'meta' && n.attrs.some(a => a.name === 'http-equiv' && a.value === 'Content-Security-Policy'))!;
-    expect(csp.attrs.find(a => a.name === 'content')?.value.split(';').map(s => s.trim())).toContain('img-src data: cindy-media:');
+    expect(csp.attrs.find(a => a.name === 'content')?.value.split(';').map(s => s.trim())).toContain('img-src data: umeda-media: cindy-media:');
     expect(applyMailInlineEdits(source, {})!.html).toBe(source);
   });
   // Unit: opt-in adds only validated image requests; it must not enable scripts,
@@ -53,7 +53,7 @@ describe("declarative card forms", () => {
     ]);
     expect(images.slice(0, 3).every(n => n.attrs.some(a => a.name === 'referrerpolicy' && a.value === 'no-referrer'))).toBe(true);
     const csp = nodes.find(n => n.tagName === 'meta' && n.attrs.some(a => a.name === 'http-equiv'))!.attrs.find(a => a.name === 'content')!.value;
-    expect(csp).toContain('img-src data: cindy-media: https: http:');
+    expect(csp).toContain('img-src data: umeda-media: cindy-media: https: http:');
     expect(csp).toContain("script-src 'none'");
     expect(csp).toContain("default-src 'none'");
     expect(mailInlineDocument(source, [], true)).not.toMatch(/evil|file:|@import|url\(|unsafe-url|password/);

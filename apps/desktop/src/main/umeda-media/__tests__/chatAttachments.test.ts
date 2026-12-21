@@ -31,7 +31,8 @@ const { default: migration0071 } = (await import('../../../../drizzle/scripts/00
 
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 42]);
 const PNG_HASH = createHash('sha256').update(PNG_BYTES).digest('hex');
-const PNG_URL = `cindy-media://blobs/${PNG_HASH}.png`;
+const PNG_URL = `umeda-media://blobs/${PNG_HASH}.png`;
+const LEGACY_PNG_URL = `cindy-media://blobs/${PNG_HASH}.png`;
 
 function freshDb(): LedgerDb {
   const raw = new Database(':memory:');
@@ -105,6 +106,11 @@ describe('collectCindyMediaUrls(消息结构收集)', () => {
       persistedContent: JSON.stringify({ images: [{ url: PNG_URL }] }),
     };
     expect(chatAttachments.collectCindyMediaUrls(msg)).toEqual([PNG_URL]);
+    expect(
+      chatAttachments.collectCindyMediaUrls({
+        text: `${PNG_URL} and ${LEGACY_PNG_URL}`,
+      }),
+    ).toEqual([PNG_URL, LEGACY_PNG_URL]);
   });
 
   it('无 blob 地址 / 不可序列化输入返回空数组', () => {

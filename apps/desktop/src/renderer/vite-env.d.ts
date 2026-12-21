@@ -1162,6 +1162,7 @@ type ElectronLocalDbSessionListUsageOptions = Omit<
 interface ElectronAPI {
   workManagement: import('@umeda/maker-shared/work-management').WorkManagementApi;
   creationStudio: import('@umeda/maker-shared/creation-studio').CreationStudioApi;
+  cloudStorage: import('@umeda/maker-shared/cloud-storage').CloudStorageApi;
   kosLibrary: {
     available(): Promise<boolean>;
     call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;

@@ -12,6 +12,7 @@
     "./work-store": "./src/workStore.ts",
     "./work-management": "./src/workManagement.ts",
     "./creation-studio": "./src/creationStudio.ts",
+    "./cloud-storage": "./src/cloudStorage.ts",
     ".": "./src/index.ts",
     "./model-route": "./src/modelRoute.ts",
     "./agent-capabilities": "./src/agentCapabilities.ts",

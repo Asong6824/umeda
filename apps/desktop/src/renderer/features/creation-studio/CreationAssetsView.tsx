@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, FilePlus2, FolderOpen, FolderPlus, Plus, Trash2 } from 'lucide-react';
+import { Cloud, CloudUpload, ExternalLink, FilePlus2, FolderOpen, FolderPlus, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   CREATION_ASSET_KINDS,
@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/lib/toast';
+import { extractIpcError } from '@/utils/ipcError';
 import { cn } from '@/lib/utils';
+import { CloudStorageCard } from '@/features/cloud-storage/CloudStorageCard';
+import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
 
 interface CreationAssetsViewProps {
@@ -20,9 +23,12 @@ interface CreationAssetsViewProps {
 
 export function CreationAssetsView({ version, onChanged }: CreationAssetsViewProps) {
   const { t } = useTranslation();
+  const { status: cloudStatus } = useCloudStorageStatus();
+  const cloudConnected = cloudStatus?.connected === true;
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [assets, setAssets] = useState<CreationAsset[]>([]);
   const [loading, setLoading] = useState(false);
+  const [uploadingAssetId, setUploadingAssetId] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -129,8 +135,37 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
     }
   };
 
+  const handleUploadAssetToCloud = async (asset: CreationAsset) => {
+    if (!asset.local_path) return;
+    setUploadingAssetId(asset.id);
+    try {
+      const fileName = (asset.local_path.split('/').pop() || asset.id).replace(/[^a-zA-Z0-9._\-\u4e00-\u9fff]/g, '_');
+      const remotePath = `creation/assets/${asset.kind}/${fileName}`;
+      const uploadRes = await requestCloudStorage({
+        operation: 'upload_file',
+        local_path: asset.local_path,
+        remote_path: remotePath,
+        overwrite: true,
+        skip_if_unchanged: true,
+      });
+      if (!uploadRes.upload?.ref) return;
+      await requestCreation({
+        operation: 'upsert_asset',
+        asset: { id: asset.id, cloud_ref: uploadRes.upload.ref },
+      });
+      onChanged();
+      toast.success(uploadRes.upload.skipped ? t('umedaCloudStorage.uploadSkipped') : t('umedaCloudStorage.uploadDone'));
+    } catch (error) {
+      toast.error(extractIpcError(error)?.message || t('umedaCloudStorage.errors.transferFailed'));
+    } finally {
+      setUploadingAssetId(null);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5 px-7 pb-8 pt-5">
+      <CloudStorageCard />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-15 font-semibold text-[var(--text-primary)]">{t('umedaCreation.assets.title')}</h2>
@@ -269,7 +304,7 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
                 )}
               </div>
 
-              {(asset.url || asset.local_path) && (
+              {(asset.url || asset.local_path || asset.cloud_ref) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2.5 text-11">
                   <div className="min-w-0 flex-1 truncate text-[var(--text-tertiary)]">
                     {asset.url && (
@@ -286,6 +321,25 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
                     {asset.local_path && (
                       <div className="truncate">{asset.local_path}</div>
                     )}
+                    {asset.cloud_ref && (
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-0.5 text-[var(--accent-emphasis)]">
+                          <Cloud size={10} aria-hidden="true" />
+                          {asset.cloud_ref.remote_path}
+                        </span>
+                        {asset.cloud_ref.web_url && (
+                          <a
+                            href={asset.cloud_ref.web_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[var(--accent-emphasis)] hover:underline"
+                          >
+                            <ExternalLink size={10} aria-hidden="true" />
+                            {t('umedaCloudStorage.openInDrive')}
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {asset.local_path && (
                     asset.local_exists !== false ? (
@@ -297,6 +351,17 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
                         <Button size="xs" variant="secondary" onClick={() => { void handleOpenLocal(asset.id, false); }}>
                           {t('umedaCreation.artifacts.open')}
                         </Button>
+                        {cloudConnected && (
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            disabled={uploadingAssetId === asset.id}
+                            onClick={() => { void handleUploadAssetToCloud(asset); }}
+                          >
+                            <CloudUpload size={11} aria-hidden="true" />
+                            {asset.cloud_ref ? t('umedaCloudStorage.reupload') : t('umedaCloudStorage.upload')}
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 text-[var(--text-tertiary)]">

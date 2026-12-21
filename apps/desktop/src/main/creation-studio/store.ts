@@ -51,7 +51,7 @@ export interface CreationStudioStoreDeps {
   openLocalPath?: (absPath: string, reveal: boolean) => Promise<boolean>;
 }
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const SCHEMA = [
   {
@@ -144,6 +144,12 @@ const SCHEMA = [
       `CREATE INDEX IF NOT EXISTS idx_creation_assets_kind ON creation_assets(kind, updated_at DESC)`,
     ],
   },
+  {
+    toVersion: 3,
+    sql: [
+      `ALTER TABLE creation_assets ADD COLUMN cloud_ref_json TEXT`,
+    ],
+  },
 ];
 
 interface WorkRow {
@@ -215,6 +221,7 @@ interface AssetRow {
   url: string | null;
   local_path: string | null;
   device_hint: string | null;
+  cloud_ref_json?: string | null;
   knowledge_links_json: string;
   meta_json: string;
   created_at: number;
@@ -401,6 +408,7 @@ function mapAssetRow(row: AssetRow): CreationAsset {
     url: row.url,
     local_path: row.local_path,
     device_hint: row.device_hint,
+    cloud_ref: parseJson<CreationAsset['cloud_ref']>(row.cloud_ref_json, null),
     knowledge_links: parseJson<WorkKnowledgeLink[]>(row.knowledge_links_json, []),
     meta: parseJson<CreationProductionMeta>(row.meta_json, {}),
     created_at: row.created_at,
@@ -465,19 +473,24 @@ export class CreationStudioStore {
     const out: CreationLocalArtifact[] = [];
     const device = this.deviceHint();
     for (const item of inputs.slice(0, 30)) {
-      const targetPath = item.path?.trim();
-      if (!targetPath) continue;
+      const targetPath = item.path?.trim() ?? '';
+      const cloudRef = item.cloud_ref ?? null;
+      if (!targetPath && !cloudRef?.remote_path) continue;
       const role: CreationArtifactRole = VALID_ROLES.has(item.role) ? item.role : 'other';
-      const st = await statLocalEntity(targetPath);
+      const st = targetPath ? await statLocalEntity(targetPath) : { exists: false, isDirectory: false, sizeBytes: null };
+      const fallbackName = targetPath
+        ? path.basename(targetPath)
+        : (cloudRef?.remote_path.split('/').pop() ?? cloudRef?.remote_path ?? 'file');
       out.push({
         id: item.id?.trim() || `art_${randomUUID().slice(0, 10)}`,
         role,
-        label: (item.label?.trim() || path.basename(targetPath) || targetPath).slice(0, 160),
+        label: (item.label?.trim() || fallbackName).slice(0, 160),
         path: targetPath.slice(0, 2000),
         variant: item.variant?.trim() || null,
         device_hint: item.device_hint?.trim() || (st.exists ? device : null),
-        size_bytes: item.size_bytes ?? st.sizeBytes,
+        size_bytes: item.size_bytes ?? st.sizeBytes ?? cloudRef?.size_bytes ?? null,
         duration_sec: item.duration_sec ?? null,
+        ...(cloudRef ? { cloud_ref: cloudRef } : {}),
       });
     }
     return out;
@@ -1083,6 +1096,7 @@ export class CreationStudioStore {
       local_path: localPath,
       device_hint: deviceHint,
       local_exists: st?.exists,
+      cloud_ref: input.cloud_ref !== undefined ? input.cloud_ref : (existing?.cloud_ref ?? null),
       knowledge_links: input.knowledge_links !== undefined ? input.knowledge_links.slice(0, 40) : (existing?.knowledge_links ?? []),
       meta: input.meta !== undefined ? input.meta : (existing?.meta ?? {}),
       created_at: existing?.created_at ?? now,
@@ -1092,8 +1106,8 @@ export class CreationStudioStore {
     await this.runStatement(
       `INSERT OR REPLACE INTO creation_assets (
         id, kind, title, description, tags_json, url, local_path, device_hint,
-        knowledge_links_json, meta_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        cloud_ref_json, knowledge_links_json, meta_json, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         asset.id,
         asset.kind,
@@ -1103,6 +1117,7 @@ export class CreationStudioStore {
         asset.url,
         asset.local_path,
         asset.device_hint,
+        asset.cloud_ref ? JSON.stringify(asset.cloud_ref) : null,
         JSON.stringify(asset.knowledge_links),
         JSON.stringify(asset.meta),
         asset.created_at,

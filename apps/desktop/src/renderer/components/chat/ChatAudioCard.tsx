@@ -139,7 +139,10 @@ export function ChatAudioCard({ track, sessionId }: ChatAudioCardProps) {
   // cindy-media:// 是本机媒体总仓(意识产物,字节永远在本机),main 侧
   // showItemInFolder 认 url 形态直接解析定位(与 ChatVideoView 同款);
   // device-link 远程会话下 URL 已被改写成 cindy-remote-media:// → 自然不命中。
-  const canReveal = localAudioPath !== null || displayAudioUrl.startsWith('cindy-media://');
+  const canReveal =
+    localAudioPath !== null ||
+    displayAudioUrl.startsWith('umeda-media://') ||
+    displayAudioUrl.startsWith('cindy-media://');
   const durationLabel = useMemo(() => formatDuration(duration), [duration]);
   const currentLabel = useMemo(() => formatDuration(currentTime), [currentTime]);
 

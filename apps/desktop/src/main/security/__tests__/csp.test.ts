@@ -72,12 +72,12 @@ describe('buildContentSecurityPolicy — shared invariants', () => {
 
     it(`[${label}] allow-lists custom media protocols in img-src / media-src`, () => {
       const d = parsePolicy(buildContentSecurityPolicy(ctx));
-      for (const scheme of ['xdt-image:', 'xdt-file:', 'xdt-video:', 'xdt-model:', 'cindy-remote-media:', 'cindy-media:']) {
+      for (const scheme of ['xdt-image:', 'xdt-file:', 'xdt-video:', 'xdt-model:', 'cindy-remote-media:', 'umeda-media:', 'cindy-media:']) {
         expect(d['img-src']).toContain(scheme);
       }
       // Local MP4 answers resolve to xdt-file, not the generated-video store.
       // Missing this source blocks playback before the file handler sees a request.
-      for (const scheme of ['xdt-file:', 'xdt-audio:', 'xdt-video:', 'cindy-remote-media:', 'cindy-media:']) {
+      for (const scheme of ['xdt-file:', 'xdt-audio:', 'xdt-video:', 'cindy-remote-media:', 'umeda-media:', 'cindy-media:']) {
         expect(d['media-src']).toContain(scheme);
       }
       for (const directive of ['script-src', 'connect-src', 'frame-src']) {
@@ -108,6 +108,7 @@ describe('buildContentSecurityPolicy — shared invariants', () => {
       // <model-viewer> fetch()es models over the privileged xdt-model: scheme
       // (mivo 老缓存) and cindy-media: (媒体总仓 GLB,意识 3D 链路).
       expect(d['connect-src']).toContain('xdt-model:');
+      expect(d['connect-src']).toContain('umeda-media:');
       expect(d['connect-src']).toContain('cindy-media:');
       // three.js GLTFLoader loads GLB-embedded textures via fetch(blob:) —
       // governed by connect-src. Dropping this silently renders textured
