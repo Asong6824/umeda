@@ -2350,16 +2350,16 @@ it('re-surfaces the disclosure set once after compaction instead of editing ever
   const callTool = { name: 'call_tool', description: 'd', inputSchema: { type: 'object' } };
   const sendWorker = { name: 'send_to_worker', description: 'd', inputSchema: { type: 'object' } };
   gateway.add('umeda_memory', client, [callTool]);
-  gateway.add('cindy_orca', client, [sendWorker]);
-  gateway.disclosedSchemas.set('cindy_memory\u0000call_tool', gateway.schemaFingerprint(callTool));
-  gateway.disclosedSchemas.set('cindy_orca\u0000send_to_worker', gateway.schemaFingerprint(sendWorker));
+  gateway.add('umeda_orca', client, [sendWorker]);
+  gateway.disclosedSchemas.set('umeda_memory\u0000call_tool', gateway.schemaFingerprint(callTool));
+  gateway.disclosedSchemas.set('umeda_orca\u0000send_to_worker', gateway.schemaFingerprint(sendWorker));
   handlers.get('session_compact')!({ reason: 'threshold' });
   const note = handlers.get('before_agent_start')!({ systemPrompt: 'base' });
   expect(note?.message?.customType).toBe('cindy-mcp-disclosure-state');
   expect(note?.message?.display).toBe(false);
   const text = note?.message?.content?.[0]?.text ?? '';
-  expect(text).toContain('cindy_memory/call_tool');
-  expect(text).toContain('cindy_orca/send_to_worker');
+  expect(text).toContain('umeda_memory/call_tool');
+  expect(text).toContain('umeda_orca/send_to_worker');
   // 压缩可能模糊参数细节：提醒软化为「参数记得就直接调，模糊了按需重查」，
   // 不再绝对化禁止重查（Greptile P2：否则模型只能猜参数或违背提醒）。
   expect(text).toContain('Call them directly while you still remember their parameter shapes');
@@ -2370,13 +2370,13 @@ it('re-surfaces the disclosure set once after compaction instead of editing ever
   // A removed tool or a drifted schema must not be advertised as safe to call:
   // only keys whose tool still exists with a matching fingerprint are listed.
   gateway.disclosedSchemas.set('cindy_ghosts\u0000gone_tool', gateway.schemaFingerprint(callTool));
-  gateway.disclosedSchemas.set('cindy_memory\u0000call_tool', 'stale-fingerprint');
+  gateway.disclosedSchemas.set('umeda_memory\u0000call_tool', 'stale-fingerprint');
   handlers.get('session_compact')!({ reason: 'manual' });
   const filtered = handlers.get('before_agent_start')!({ systemPrompt: 'base' });
   const filteredText = filtered?.message?.content?.[0]?.text ?? '';
-  expect(filteredText).toContain('cindy_orca/send_to_worker');
+  expect(filteredText).toContain('umeda_orca/send_to_worker');
   expect(filteredText).not.toContain('gone_tool');
-  expect(filteredText).not.toContain('cindy_memory/call_tool');
+  expect(filteredText).not.toContain('umeda_memory/call_tool');
 
   // An empty disclosure set consumes the flag without emitting an empty note.
   gateway.disclosedSchemas.clear();
@@ -2707,7 +2707,7 @@ it('intercepts a double-wrapped envelope and an entry-tool name before they reac
   } };
   const gateway = new context.Gateway();
   gateway.add('umeda_memory', client, [
-    // 真实 cindy_memory 的两入口形态: 只向 MCP 暴露 list_tools + call_tool(token economy),
+    // 真实 umeda_memory 的两入口形态: 只向 MCP 暴露 list_tools + call_tool(token economy),
     // memory_write 藏在服务端自家 registry, 不进 tools/list。
     { name: 'list_tools', inputSchema: { type: 'object' } },
     { name: 'call_tool', inputSchema: { type: 'object', properties: { name: { type: 'string' }, args: { type: 'object' } }, required: ['name'] } },

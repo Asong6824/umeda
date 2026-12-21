@@ -45,7 +45,7 @@ export function wireIMessageOrchestrator(im: BlueBubblesIM, config: ImOrchestrat
       chatKind: im.isGroup(event.chatId) ? 'group' : 'direct',
       requesterIsOwner: event.speaker?.isOwner === true, companion: true }),
     channelNoteSourceFor: event => ({
-      toolsHint: 'iMessage via local BlueBubbles. cindy_imessage tools provide connected chat history, immediate text/file sending and connection health. Normal final replies are delivered automatically.',
+      toolsHint: 'iMessage via local BlueBubbles. umeda_imessage tools provide connected chat history, immediate text/file sending and connection health. Normal final replies are delivered automatically.',
       chatKind: im.isGroup(event.chatId) ? 'group' : 'direct', chatId: event.chatId,
       chatName: event.interactionSource?.chatName, senderId: event.speaker?.id,
       senderName: event.speaker?.name, senderIsOwner: event.speaker?.isOwner === true,

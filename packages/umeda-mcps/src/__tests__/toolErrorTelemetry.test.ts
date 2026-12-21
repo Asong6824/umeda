@@ -200,7 +200,7 @@ describe('computer call_tool errorCode telemetry', () => {
 
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith('tool call returned errorCode', {
-      server: 'cindy_computer',
+      server: 'umeda_computer',
       tool: 'get_screen_size',
       errorCode: 'COMPUTER_DRIVER_ERROR',
       sessionId: 'sess-cua',
@@ -223,7 +223,7 @@ describe('computer call_tool errorCode telemetry', () => {
     });
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith('tool call returned errorCode', {
-      server: 'cindy_computer',
+      server: 'umeda_computer',
       tool: 'get_screen_size',
       errorCode: 'INVALID_ARGS',
       sessionId: 'sess-cua',

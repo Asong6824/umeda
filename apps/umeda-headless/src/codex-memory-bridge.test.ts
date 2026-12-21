@@ -15,7 +15,7 @@ describe('Codex Maker Memory bridge', () => {
     };
     const bridge = await startCodexMemoryBridge({ provider, workingDir: process.cwd(), logger });
     try {
-      const url = `http://127.0.0.1:${bridge.port}/mcp/cindy_memory`;
+      const url = `http://127.0.0.1:${bridge.port}/mcp/umeda_memory`;
       const init = {
         jsonrpc: '2.0', id: 1, method: 'initialize',
         params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },

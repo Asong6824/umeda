@@ -223,14 +223,14 @@ describe('Claude disabled built-in surfaces', () => {
   });
 
   // A user-mcp route names the user's own registration on purpose (cua-driver →
-  // cindy_computer); it is applied only as a denied server, never narrowed.
+  // umeda_computer); it is applied only as a denied server, never narrowed.
   it('applies a user-mcp route only as a disabled server', () => {
     const userRoute = (invocation: 'disabled' | 'explicit-only' | 'auto') => ({
       overrides: [{
         capabilityId: 'computer-use',
         source: { kind: 'user-mcp' as const, harness: 'claude-code', surface: 'mcp' as const, id: 'cua-driver' },
         invocation,
-        replacement: { kind: 'cindy-host' as const, id: 'cindy_computer' },
+        replacement: { kind: 'cindy-host' as const, id: 'umeda_computer' },
       }],
     });
     expect(buildClaudeDeniedMcpServers(userRoute('disabled'))).toEqual([{ serverName: 'cua-driver' }]);
@@ -396,7 +396,7 @@ describe('buildClaudeLocalToolGuardHooks', () => {
           capabilityId: 'computer-use',
           source: { kind: 'user-mcp', harness: 'claude-code', surface: 'mcp', id: 'cua-driver' },
           invocation: 'disabled',
-          replacement: { kind: 'cindy-host', id: 'cindy_computer' },
+          replacement: { kind: 'cindy-host', id: 'umeda_computer' },
         }],
       },
       () => '',
@@ -421,7 +421,7 @@ describe('buildClaudeLocalToolGuardHooks', () => {
     ).resolves.toMatchObject({
       hookSpecificOutput: {
         permissionDecision: 'deny',
-        permissionDecisionReason: expect.stringContaining('cindy_computer'),
+        permissionDecisionReason: expect.stringContaining('umeda_computer'),
       },
     });
   });

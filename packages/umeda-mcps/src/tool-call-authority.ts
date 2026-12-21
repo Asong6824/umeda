@@ -10,7 +10,7 @@ export type ToolCallAuthorization =
 
 export type ToolCallAuthorizer = (input: {
   sessionId: string | undefined;
-  server: 'umeda_helper' | 'umeda_scheduler' | 'cindy_orca';
+  server: 'umeda_helper' | 'umeda_scheduler' | 'umeda_orca';
   tool: string;
   args: unknown;
 }) => Promise<ToolCallAuthorization>;

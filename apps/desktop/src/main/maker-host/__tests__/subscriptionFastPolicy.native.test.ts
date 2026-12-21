@@ -110,7 +110,7 @@ describe.skipIf(!binaryPath)('native Codex subscription speed enforcement', () =
         'check_for_update_on_startup=false',
         '[analytics]',
         'enabled=false',
-        '[mcp_servers.cindy_memory]',
+        '[mcp_servers.umeda_memory]',
         'command="unused-fixture-command"',
         'enabled=false',
         '[model_providers.fixture]',

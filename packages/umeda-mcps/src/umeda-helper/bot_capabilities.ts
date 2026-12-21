@@ -93,7 +93,7 @@ const FIND_BOT_CAPABILITIES_PLUGIN_SENTENCE =
 
 /**
  * Local Cindy sessions keep the plugin/`ghost_*` sentence byte-identical.
- * SSH Claude/Codex mount `cindy_helper` but not the `cindy` gateway, so that
+ * SSH Claude/Codex mount `umeda_helper` but not the `cindy` gateway, so that
  * sentence must be omitted or the model is told to call unreachable tools.
  */
 export function buildFindBotCapabilitiesDescription(cindyAvailable = true): string {

@@ -195,7 +195,7 @@ describe.skipIf(!binaryPath || process.platform !== 'win32')('Windows Codex Revi
       // A missing transport is the production regression. The configured case
       // also exercises Review's existing transport-aware isolation path.
       ...(configuredMemory ? [
-        '[mcp_servers.cindy_memory]', 'command="unused-memory-server"', 'enabled=false',
+        '[mcp_servers.umeda_memory]', 'command="unused-memory-server"', 'enabled=false',
       ] : []),
       '[model_providers.fixture]', 'name="Fixture"',
       `base_url="${endpoint}"`, 'wire_api="responses"',

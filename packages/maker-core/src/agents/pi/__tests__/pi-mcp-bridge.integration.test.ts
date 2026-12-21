@@ -245,8 +245,8 @@ function scriptedAnthropicTurn(requestBody: string): string {
   }
   if (requestBody.includes('create an Orca worktree worker')) {
     const turns = [
-      {name: 'cindy_mcp_list_tools', input: {server: 'cindy_orca', tool: 'create_worker'}},
-      {name: 'cindy_mcp_call_tool', input: {server: 'cindy_orca', tool: 'create_worker', args: {
+      {name: 'cindy_mcp_list_tools', input: {server: 'umeda_orca', tool: 'create_worker'}},
+      {name: 'cindy_mcp_call_tool', input: {server: 'umeda_orca', tool: 'create_worker', args: {
         role: 'developer', agent: 'pi', label: 'dev', working_dir: '/repo/apps/web', new_worktree: {source_branch: 'release'},
       }}},
     ];
@@ -691,7 +691,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
       const isHelper = req.url?.includes('/helper') ?? false;
       const isMemory = req.url?.includes('/memory') ?? false;
       const server = new McpServer({
-        name: isOrca ? 'cindy_orca' : isWorkspace
+        name: isOrca ? 'umeda_orca' : isWorkspace
           ? 'cindy_workspace'
           : isContacts
             ? 'cindy_contacts'
@@ -1024,7 +1024,7 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
           };
         }
         if (bridgeMode === 'orca') {
-          return {mcpBridge: {token: MCP_TOKEN, servers: [{name: 'cindy_orca', url: `${mcpUrl}/orca?session=${encodeURIComponent(ctx?.sessionId ?? '')}`}]}};
+          return {mcpBridge: {token: MCP_TOKEN, servers: [{name: 'umeda_orca', url: `${mcpUrl}/orca?session=${encodeURIComponent(ctx?.sessionId ?? '')}`}]}};
         }
         if (bridgeMode === 'local-multi') {
           const sessionQuery = ctx?.sessionId
@@ -1182,14 +1182,14 @@ describe.skipIf(!piAvailable)('PiAgent × cindy-bridge (real pi + MCP bridge + p
     const args = {role: 'developer', agent: 'pi', label: 'dev', working_dir: '/repo/apps/web', new_worktree: {source_branch: 'release'}};
     expect(orcaCalls).toEqual([args]);
     expect(permissionAsked).toBe(true);
-    expect(approvals).toContainEqual({toolName: 'mcp__cindy_orca__create_worker', input: args});
+    expect(approvals).toContainEqual({toolName: 'mcp__umeda_orca__create_worker', input: args});
     const schema = JSON.parse(latestToolResultContent(requests[1] ?? {}));
     expect(schema.tools[0].inputSchema.properties.new_worktree.properties.source_branch.type).toBe('string');
     const output = latestToolResultContent(requests[2] ?? {});
     expect(output).toContain('/new/checkout/apps/web');
     expect(output).toContain('cindy/new');
     const startupNames = (requests[0]?.tools as Array<{name: string}>).map(tool => tool.name);
-    expect(startupNames).not.toContain('mcp__cindy_orca__create_worker');
+    expect(startupNames).not.toContain('mcp__umeda_orca__create_worker');
   });
 
   // 测试价值：真实 Pi 的启动工具面与调用链均受本机伙伴权限约束；旧 MCP 测试保留原生工具。

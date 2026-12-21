@@ -3,7 +3,7 @@ import type { SchedulerDevice, SchedulerRemoteDeps, SchedulerRemoteOp } from '@u
 import { classifyRemoteHistoryError } from './remoteChatHistory.js';
 
 /**
- * cindy_scheduler 的跨电脑 adapter。复用用户在远程控制里操作定时任务的同一组
+ * umeda_scheduler 的跨电脑 adapter。复用用户在远程控制里操作定时任务的同一组
  * `maker:schedule:*` channel 与授权（同账号、对方在线且已开启远程控制），不新增 wire。
  * 建链与连接恢复沿用 remoteInvoke 的既有策略（与目标电脑没有链路时会先建链）；本层不另加
  * 重试或缓存，单次请求失败只影响这一次调用。

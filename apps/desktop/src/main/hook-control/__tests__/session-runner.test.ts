@@ -1310,7 +1310,7 @@ describe('hook session-runner 的 userSendAt 时序(未分类误判回归)', () 
     const outcome = await runner.run(baseReq({}));
     expect(outcome.status).toBe('ok');
 
-    // createSession 带渠道标记(cindy_feishu_bot 据此注入路由提示;
+    // createSession 带渠道标记(umeda_feishu_bot 据此注入路由提示;
     // 刻意不是 'slack' —— 那是已退役 organic SlackIM 渠道的历史标记)
     expect(fakeMaker.createSession).toHaveBeenCalledWith(
       expect.objectContaining({ vendorOptions: { source: 'slack-hook' } }),
@@ -1345,7 +1345,7 @@ describe('hook session-runner 的 userSendAt 时序(未分类误判回归)', () 
   it.each([
     ['telegram', 'telegram:dm:bot:user:g0', 'telegram'],
     // 官方飞书的 vendorOptions.source 刻意不是 'feishu'(个人飞书 bot 会话的值):
-    // cindy_feishu_bot 据此追加官方会话提示, 插件配置按无桌面交互面收口。
+    // umeda_feishu_bot 据此追加官方会话提示, 插件配置按无桌面交互面收口。
     ['feishu', 'feishu:dm:cli_app:ou_user:g0', 'feishu-hook'],
   ] as const)('官方 %s 新会话保留 provider 标记并把包命令留给 Desktop 确认', async (im, externalKey, vendorSource) => {
     const runner = createMakerHookSessionRunner({ log });

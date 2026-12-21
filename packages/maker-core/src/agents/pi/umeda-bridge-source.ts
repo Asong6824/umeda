@@ -13,7 +13,7 @@ import { PI_NATIVE_PROVIDER_ADAPTER_SOURCE } from './native-provider-adapter-sou
  *  2. MCP 桥:CINDY_PI_MCP_BRIDGE 指向 host 的 localhost bridge，或用户显式配置的
  *     外部 Streamable HTTP MCP。外部认证只保存 env 引用，真值留在 Pi 父进程 env；
  *     对每个 server 走 initialize → 分页 tools/list；模型侧固定注册两个通用网关工具，
- *     cindy_helper 提供伙伴能力时再额外注册稳定的伙伴消息与 Session 任务门面，
+ *     umeda_helper 提供伙伴能力时再额外注册稳定的伙伴消息与 Session 任务门面，
  *     避免模型把后台任务和同名 Bot 混为一谈。
  *     调用时再按 server/tool 路由，并把真实 mcp__<server>__<tool> 身份交给 Host 审批与审计。
  *  3. 会话树:注册 Cindy 私有 command，把 RPC prompt 桥到 ctx.navigateTree。

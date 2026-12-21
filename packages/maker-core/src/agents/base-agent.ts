@@ -112,7 +112,7 @@ export interface CodexMcpThreadContextArgs {
   /** Whether this concrete Session should receive the memory bridge server. */
   memoryEnabled?: boolean;
   /**
-   * SSH remote 会话的 host id。cindy_memory 的 store 定位键要靠它区分
+   * SSH remote 会话的 host id。umeda_memory 的 store 定位键要靠它区分
    * 「远端路径」与「本地同名路径」(buildMemoryScopeKey), 缺省 = 本地会话。
    */
   remoteHostId?: string;
@@ -351,7 +351,7 @@ export interface PiExtraSpawnConfigContext {
   /**
    * 本会话的 Maker Memory 作用域键 (startSession opts.makerMemoryScopeKey)。
    *
-   * 必须透到 bridge 注册的 session ctx 上:cindy_memory 的 withStore 优先用
+   * 必须透到 bridge 注册的 session ctx 上:umeda_memory 的 withStore 优先用
    * ctx.memoryScopeKey 定位 store, 缺失时才回落 buildMemoryScopeKey(workingDir)。
    * Cindy Bot 会话的注入索引来自 `bot:<botId>` store —— 这里丢掉就会出现
    * 「prompt 读伙伴记忆、工具写项目记忆」的两张皮。
@@ -1276,7 +1276,7 @@ export interface AgentDeps {
 
   /**
    * Pi 专用:远端会话是否跳过 MCP bridge 注入。Phase 1 远端不桥 in-process MCP
-   * (cindy_orca / orca_worker_bridge / cindy_memory 的 loopback URL 远端够不到),
+   * (umeda_orca / orca_worker_bridge / umeda_memory 的 loopback URL 远端够不到),
    * host 据此 gate 掉 preparePiExtraSpawnConfig 的 bridge 部分;外部 HTTP MCP
    * 直连不受影响。缺省 false = 本地行为不变。
    */
@@ -1330,7 +1330,7 @@ export interface AgentDeps {
   /**
    * Maker Memory 顶层单例 (host 注入). 当 runtimeConfig.makerMemoryEnabled === true 时,
    * agent.startSession 会从这里拉当前 workdir 的 MEMORY.md 索引拼进 system prompt;
-   * cindy_memory MCP server 也通过 host 端的 createDesktopMcpProviders({ memory: { getManager } })
+   * umeda_memory MCP server 也通过 host 端的 createDesktopMcpProviders({ memory: { getManager } })
    * 拿到同一个引用。
    *
    * 缺省 / undefined → 即使 runtimeConfig.makerMemoryEnabled=true 也不注入 (host 没接好 manager,
@@ -1530,7 +1530,7 @@ export interface AgentDeps {
     onSubagentModelAccessRequest?: (params: unknown) => Promise<unknown>;
     /**
      * 本 session 的 Maker Memory 注入开关 (startSession 时已按 per-session flag
-     * + manager 就绪归一)。host 据此决定是否把 cindy_memory 以 http 形态经
+     * + manager 就绪归一)。host 据此决定是否把 umeda_memory 以 http 形态经
      * bridge 注进远端 startParams.mcpServers — prompt 段 (rules + MEMORY.md
      * index) 由 maker-core 自己拼, 两侧必须同源同值, 否则模型被 rules 引导去
      * 调不存在的工具。缺省视为 false。
@@ -1539,7 +1539,7 @@ export interface AgentDeps {
     /**
      * 本 session 的 Maker Memory 作用域键 (startSession opts.makerMemoryScopeKey)。
      *
-     * host 必须把它注册到远端 bridge 的 per-session ctx 上 —— cindy_memory 的
+     * host 必须把它注册到远端 bridge 的 per-session ctx 上 —— umeda_memory 的
      * withStore 优先用 ctx.memoryScopeKey 定位 store, 缺失时回落
      * buildMemoryScopeKey(workingDir, remoteHostId)。Cindy Bot 会话的 prompt
      * 索引来自 `bot:<botId>` store, 丢掉这个键就会「读伙伴记忆、写远端项目记忆」。

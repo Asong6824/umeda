@@ -60,7 +60,7 @@ export class OrcaWorkerPermissionConfirmBridge {
     const request: Extract<InteractionRequest, { kind: 'permission' }> = {
       kind: 'permission',
       requestId,
-      toolName: copy.action?.toolName ?? 'mcp__cindy_orca__start_team',
+      toolName: copy.action?.toolName ?? 'mcp__umeda_orca__start_team',
       input: copy.action ? structuredClone(copy.action.input) : { worker_permission_mode: 'bypassPermissions' },
       title: copy.title,
       description: copy.description,

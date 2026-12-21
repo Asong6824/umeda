@@ -8,7 +8,7 @@ describe('Bot MCP policy', () => {
     configured: ['custom-a'],
     catalog: [
       { name: 'umeda_memory', source: 'builtin' as const },
-      { name: 'cindy_group_history', source: 'builtin' as const },
+      { name: 'umeda_group_history', source: 'builtin' as const },
       { name: 'custom-a', source: 'custom' as const },
       { name: 'custom-b', source: 'custom' as const },
     ],
@@ -18,7 +18,7 @@ describe('Bot MCP policy', () => {
     expect(isBotMcpServerAllowed(policy, 'umeda_memory')).toBe(true);
     expect(isBotMcpServerAllowed(policy, 'umeda_helper')).toBe(true);
     expect(isBotMcpServerAllowed(policy, 'cindy')).toBe(true);
-    expect(isBotMcpServerAllowed(policy, 'cindy_group_history')).toBe(false);
+    expect(isBotMcpServerAllowed(policy, 'umeda_group_history')).toBe(false);
   });
 
   it('enforces the custom MCP allowlist', () => {
@@ -35,7 +35,7 @@ describe('Bot MCP policy', () => {
         { name: 'umeda_docs', source: 'builtin' as const },
       ],
     };
-    // Mounting the docs toolset writes cindy_docs into the policy; without
+    // Mounting the docs toolset writes umeda_docs into the policy; without
     // that explicit mount the same server stays invisible.
     expect(isBotMcpServerAllowed(withDocs, 'umeda_docs')).toBe(true);
     expect(isBotMcpServerAllowed(policy, 'umeda_docs')).toBe(false);

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { readMemorySettings } from './memory.mjs';
 
 /**
- * The toggle decides whether cindy_memory is registered at all, so a corrupt or
+ * The toggle decides whether umeda_memory is registered at all, so a corrupt or
  * partial file must fall back to the defaults instead of disabling memory.
  */
 test('reads the owner memory settings, defaulting missing or corrupt fields', () => {

@@ -5,7 +5,7 @@
  * codexHttpBridge 并 lazy 重建 (新端口 / 新 instanceId)。remote codex
  * session 不经 local Codex restart 路径 soft-close,SSH forward 仍指旧
  * bridge 端口、daemon 仍持旧 MCP session — live SEND 路径又没有 remote
- * ensure, 协同 MCP (cindy_orca / orca_worker_bridge) 持续 404 /
+ * ensure, 协同 MCP (umeda_orca / orca_worker_bridge) 持续 404 /
  * connection-refused 直到用户手动重启 session。
  *
  * 对策:bridge 重建 (ensureCodexMcpBridgeStartedForRemote 检测到实例换代)
@@ -37,7 +37,7 @@ export interface RemoteCodexMcpRecoveryDeps {
   isCollabEnabled: () => boolean;
   /**
    * Maker Memory 全局开关。恢复路径的 ensure 同样必须透传 — 缺省 false 会
-   * 让 bridge 重建后的补刀把已注入的 cindy_memory 从远端 config 剥掉。
+   * 让 bridge 重建后的补刀把已注入的 umeda_memory 从远端 config 剥掉。
    */
   isMakerMemoryEnabled: () => boolean;
   /**

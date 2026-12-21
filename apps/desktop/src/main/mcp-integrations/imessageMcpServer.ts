@@ -7,7 +7,7 @@ import { readChannelToolScope, type IMessageToolScope } from '../im/shared/chann
 
 /** Credentials and webhook administration never enter this tool surface. */
 export function createIMessageMcpServer(deps: { getSessionContext(): LiziMcpSessionContext }): McpServer {
-  const server = new McpServer({ name: 'cindy_imessage', version: '1.0.0' });
+  const server = new McpServer({ name: 'umeda_imessage', version: '1.0.0' });
   const result = (value: unknown, isError = false) => ({
     content: [{ type: 'text' as const, text: JSON.stringify(value) }], ...(isError ? { isError: true } : {}),
   });

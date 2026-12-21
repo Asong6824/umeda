@@ -10,7 +10,7 @@
 1. 确认插件会在哪台 Cindy 电脑运行。手机或远程设置页只是控制端时，应核对插件执行电脑，
    不能拿手机应用、控制端电脑或底层 Claude Code / Codex / Pi 的版本代替宿主版本。
 2. 从已发现的只读宿主能力取得版本。当前 Cindy 可先发现
-   `cindy_helper.list_tools({category: 'app_update'})`，再通过 `call_tool` 调用
+   `umeda_helper.list_tools({category: 'app_update'})`，再通过 `call_tool` 调用
    `check_app_update`，读取 `currentVersion`。这一步不安装或重启应用；更新状态不受支持
    也可能仍有版本字段。该工具只查询其所在电脑，不要为它编造跨电脑参数。目标电脑的版本
    无法直接读取时，可请用户提供那台电脑侧栏左下角账号卡片显示的版本号。

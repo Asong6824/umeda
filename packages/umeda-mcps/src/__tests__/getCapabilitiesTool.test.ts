@@ -82,13 +82,13 @@ describe('capabilities data source', () => {
     expect(entry!.detail).toContain('https://cindy.app');
   });
 
-  // 2026-10-31 沙箱实测:Computer Use 关着时 cindy_computer 整个不注册,模型只会说"没有工具";
+  // 2026-10-31 沙箱实测:Computer Use 关着时 umeda_computer 整个不注册,模型只会说"没有工具";
   // 这条让它知道能力存在、去哪开、开完怎么接上,并且不许用 shell 模拟按键代替。
   it('computer-use 说明未开启时的判断方法、设置入口深链与开启后的接续', () => {
     const entry = findCapability('computer-use');
     expect(entry).toBeDefined();
     expect(entry!.detail).toContain('cindy://settings/builtin-tools');
-    expect(entry!.detail).toContain('mcp__cindy_computer__');
+    expect(entry!.detail).toContain('mcp__umeda_computer__');
     expect(entry!.detail).toContain('osascript');
     expect(entry!.detail).toContain('新建任务');
   });

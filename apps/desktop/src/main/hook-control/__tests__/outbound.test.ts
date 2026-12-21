@@ -71,7 +71,7 @@ describe('buildHookPromptNote', () => {
 
   it('官方飞书 / Lark 说明点名渠道与格式, 且不把个人飞书机器人当作当前对话的出口', () => {
     // 回归依据: 未登记的 provider 会落到 Slack 文案, 模型被告知「本会话来自 Slack」
-    // 且「除非用户要求发到飞书」才用 cindy_feishu_bot —— 在飞书里这句话自相矛盾。
+    // 且「除非用户要求发到飞书」才用 umeda_feishu_bot —— 在飞书里这句话自相矛盾。
     const feishu = buildHookPromptNote('feishu');
     expect(feishu).toContain('本会话来自 飞书 / Lark。');
     expect(feishu).toContain('作为 飞书 / Lark 附件发回');

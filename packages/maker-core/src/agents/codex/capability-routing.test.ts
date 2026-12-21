@@ -128,14 +128,14 @@ describe('Bot MCP config', () => {
         { name: 'umeda_memory', source: 'builtin' },
         { name: 'umeda_helper', source: 'builtin' },
         { name: 'cindy', source: 'builtin' },
-        { name: 'cindy_group_history', source: 'builtin' },
+        { name: 'umeda_group_history', source: 'builtin' },
         { name: 'custom-a', source: 'custom' },
         { name: 'custom.with.dot', source: 'custom' },
       ],
-    }, new Set(['umeda_memory', 'umeda_helper', 'cindy', 'cindy_group_history', 'cindy_orca', 'custom-a', 'custom.with.dot']))).toEqual({
+    }, new Set(['umeda_memory', 'umeda_helper', 'cindy', 'umeda_group_history', 'umeda_orca', 'custom-a', 'custom.with.dot']))).toEqual({
       'features.apps': false,
-      'mcp_servers.cindy_group_history.enabled': false,
-      'mcp_servers.cindy_orca.enabled': false,
+      'mcp_servers.umeda_group_history.enabled': false,
+      'mcp_servers.umeda_orca.enabled': false,
       'mcp_servers."custom.with.dot".enabled': false,
     });
   });
@@ -145,7 +145,7 @@ describe('Bot MCP config', () => {
   });
 
   it('keeps an explicitly configured builtin capability server enabled', () => {
-    // The docs toolset mounts cindy_docs through the same explicit allowlist
+    // The docs toolset mounts umeda_docs through the same explicit allowlist
     // as custom MCPs; it must not be pinned off like ambient builtins.
     expect(buildCodexBotMcpConfigOverrides({
       mode: 'allowlist',
@@ -156,11 +156,11 @@ describe('Bot MCP config', () => {
         { name: 'umeda_docs', source: 'builtin' },
         { name: 'umeda_scheduler', source: 'builtin' },
       ],
-    }, new Set(['umeda_memory', 'umeda_helper', 'umeda_docs', 'umeda_scheduler', 'cindy', 'cindy_group_history', 'cindy_orca', 'umeda_docs']))).toEqual({
+    }, new Set(['umeda_memory', 'umeda_helper', 'umeda_docs', 'umeda_scheduler', 'cindy', 'umeda_group_history', 'umeda_orca', 'umeda_docs']))).toEqual({
       'features.apps': false,
-      'mcp_servers.cindy_scheduler.enabled': false,
-      'mcp_servers.cindy_group_history.enabled': false,
-      'mcp_servers.cindy_orca.enabled': false,
+      'mcp_servers.umeda_scheduler.enabled': false,
+      'mcp_servers.umeda_group_history.enabled': false,
+      'mcp_servers.umeda_orca.enabled': false,
     });
   });
 
@@ -211,7 +211,7 @@ describe('buildCodexSessionCapabilityRoutingPolicy', () => {
       id: 'computer-use@openai-bundled',
     },
     invocation: 'disabled',
-    replacement: { kind: 'cindy-host', id: 'cindy_computer' },
+    replacement: { kind: 'cindy-host', id: 'umeda_computer' },
   } as const;
   const pluginReplacementRoute = {
     capabilityId: 'example',
@@ -281,7 +281,7 @@ describe('buildCodexCapabilityConfigOverrides', () => {
           invocation: 'disabled',
           replacement: {
             kind: 'cindy-host',
-            id: 'cindy_computer',
+            id: 'umeda_computer',
           },
         },
       ],

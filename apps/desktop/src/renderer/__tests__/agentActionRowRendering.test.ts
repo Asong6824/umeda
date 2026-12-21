@@ -188,7 +188,7 @@ describe('document tool result presentation', () => {
     expect(humanizeDocumentToolResult('mcp__umeda_docs__read_sheet', error)).toBe(
       '文件超过检查上限，请先压缩或拆分。',
     );
-    expect(humanizeDocumentToolResult('mcp:cindy_docs:inspect_pdf', error)).toBe(
+    expect(humanizeDocumentToolResult('mcp:umeda_docs:inspect_pdf', error)).toBe(
       '文件超过检查上限，请先压缩或拆分。',
     );
   });

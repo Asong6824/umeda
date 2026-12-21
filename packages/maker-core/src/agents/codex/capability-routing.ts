@@ -95,7 +95,7 @@ export function buildCodexBotMcpConfigOverrides(
   for (const name of transportServerNames) {
     // Native Apps has no transport. A real transport with the same name must
     // still obey the allowlist (including configs inherited from CODEX_HOME).
-    const restricted = ['cindy_group_history', 'cindy_orca'].includes(name);
+    const restricted = ['umeda_group_history', 'umeda_orca'].includes(name);
     if (!restricted && isBotMcpServerAllowed(policy, name)) continue;
     result[`mcp_servers.${renderThreadConfigKeySegment(name)}.enabled`] = false;
   }

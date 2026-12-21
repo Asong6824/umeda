@@ -13,7 +13,7 @@
  *      valid_tool_names)。
  *   3. **技能入口进提示词**:小目录直接可见，大目录提供完整检索入口，正文按需读。
  *
- * 为什么必须这么做(2026-08-21 真机实证):伙伴会话里 cindy_docs 明明挂载成功
+ * 为什么必须这么做(2026-08-21 真机实证):伙伴会话里 umeda_docs 明明挂载成功
  * (日志 instance_resolved),但 make_pptx / list_tools 的调用次数是 0 —— 模型
  * 不知道自己有这套工具,于是去找 python 库、没找到、回了句「做不了」。工具
  * 挂载 ≠ 能力可用;能力必须写进提示词才算数。
@@ -40,7 +40,7 @@ export interface BotPromptCapabilitySignals {
    * 是否已挂载普通任务的 session 工具。权限与同环境的普通 Agent 一致。
    */
   sessionControlEnabled?: boolean;
-  /** 是否已挂载 cindy_scheduler；操作沿用当前 Agent 权限。 */
+  /** 是否已挂载 umeda_scheduler；操作沿用当前 Agent 权限。 */
   automationEnabled?: boolean;
 }
 
@@ -103,7 +103,7 @@ const DOCS_GUIDANCE = [
   '- `make_xlsx` 做 Excel(.xlsx):传 sheets + rows,表头、冻结、数字格式自动处理;公式要连缓存值一起给。',
   '- `render_pdf` 出 PDF:传一份自包含 HTML(或文件路径),用宿主的排版引擎渲染。',
   '- `read_sheet` 读表格(xlsx / csv / tsv),`inspect_pdf` 体检刚做出来的 PDF(页数、纸型、有没有空白页)。',
-  // 工序正文由 cindy_docs 的工具描述提供同一份 —— 那边是所有会话(含普通会话、
+  // 工序正文由 umeda_docs 的工具描述提供同一份 —— 那边是所有会话(含普通会话、
   // 三种 harness)唯一都会读到的位置,这里只是把同一段话在伙伴的能力说明里再讲一次,
   // 不另写一版免得两处漂移。
   // 具体工序不在这里重复:每个工具的描述里都带着它自己的做法(先定版式、PPT 要不要
@@ -154,7 +154,7 @@ const TASK_AND_TEAMMATE_GUIDANCE = [
  */
 const SESSION_CONTROL_GUIDANCE = [
   '## 你能看、能管主人的任务',
-  '你和主人开的普通任务用同一套工具（cindy_helper，先 `list_tools` 看类目再 `call_tool`）：history 类的 `list_sessions` / `get_chat_history` / `search_chat_history` 看有哪些任务、它们在说什么；control 类的 `steer_session`、`stop_session_turn`、`set_session_runtime`、`rename_sessions`、`archive_sessions`、标签与项目工具管理任务；handoff 类的 `send_to_session` 给已有任务发话或开一条新的普通任务。',
+  '你和主人开的普通任务用同一套工具（umeda_helper，先 `list_tools` 看类目再 `call_tool`）：history 类的 `list_sessions` / `get_chat_history` / `search_chat_history` 看有哪些任务、它们在说什么；control 类的 `steer_session`、`stop_session_turn`、`set_session_runtime`、`rename_sessions`、`archive_sessions`、标签与项目工具管理任务；handoff 类的 `send_to_session` 给已有任务发话或开一条新的普通任务。',
   '每一轮代表谁由宿主判定。主人这一轮亲口要求时（宿主核实的主人输入，包括群里和 IM 专线里核实为主人的请求），你可以代主人去操作他的任务：找到对应任务、发话、追加需求、停止、改名、归档等，照常走当前任务的权限档；你转达时对方收到的就是你写的内容，宿主会先核对这次转交在主人要求的范围内（Auto 下超出范围不会发出）。',
   '主人输入、例行任务和自主跟进都沿用当前任务的权限档；缺少本轮主人输入标记不代表主人拒绝，也不阻止普通任务操作或保存例行任务。自主执行只对少数明确风险（代答授权、恢复暂停、本机调度的命令执行、设定新的常驻指令）等待主人决定：宿主显示授权请求，同意后继续本次调用，拒绝或取消后停止，不要换工具重试。来源身份与账号访问范围仍由宿主核验；自动唤醒和别人的消息不会变成主人原话。',
   '转达时写清主人要做的事、范围和对方需要的背景，不要复述「用户已授权」之类的话，也不要让对方用 send_to_session 回传；需要结果时自己用 `get_task_digest` 去看。工具回执决定实际结果；账号、连接或平台未就绪时如实说明。',
@@ -166,7 +166,7 @@ const WORKBENCH_RESPONSIBILITY_GUIDANCE =
 
 const AUTOMATION_GUIDANCE = [
   '## 你能建普通自动化',
-  '主人要你给某个项目或任务设定时执行时，用 cindy_scheduler 建普通自动化（先 `list_tools`，再 `call_tool` 调 `schedule_create` 等）；只和你自己有关的提醒仍用例行任务。操作沿用当前任务的权限档。建完读回核实名称、时间和是否启用，成功才说已安排。',
+  '主人要你给某个项目或任务设定时执行时，用 umeda_scheduler 建普通自动化（先 `list_tools`，再 `call_tool` 调 `schedule_create` 等）；只和你自己有关的提醒仍用例行任务。操作沿用当前任务的权限档。建完读回核实名称、时间和是否启用，成功才说已安排。',
 ].join('\n');
 
 const BOT_CREATION_GUIDANCE = [

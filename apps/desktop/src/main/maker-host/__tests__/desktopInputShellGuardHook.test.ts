@@ -30,7 +30,7 @@ function preToolUseInput(toolName: string, command: unknown): never {
 describe('createDesktopInputShellGuardHooks', () => {
   const keystroke = `osascript -e 'tell application "System Events" to keystroke "v" using command down'`;
 
-  it('denies shell-simulated desktop input with the cindy_computer reason', async () => {
+  it('denies shell-simulated desktop input with the umeda_computer reason', async () => {
     const hook = createDesktopInputShellGuardHooks(() => true).PreToolUse?.[0]?.hooks[0];
     if (!hook) throw new Error('expected guard hook');
     await expect(hook(preToolUseInput('Bash', keystroke), 'tool-1', hookOptions)).resolves.toEqual({

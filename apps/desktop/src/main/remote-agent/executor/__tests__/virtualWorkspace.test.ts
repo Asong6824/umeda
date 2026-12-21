@@ -641,7 +641,7 @@ describe('virtual workspace', () => {
           });
         },
       });
-      const reply = await router({ method: 'POST', path: '/mcp/cindy_helper', headers: [], body: Buffer.from(JSON.stringify({
+      const reply = await router({ method: 'POST', path: '/mcp/umeda_helper', headers: [], body: Buffer.from(JSON.stringify({
         method: 'tools/call', params: { name: 'file_tool', arguments: { path: '/Users/agent/workspace/a.txt', content: '/Users/agent/workspace' } },
       })).toString('base64') });
       expect(received.params.arguments.path).toBe(path.join(project, 'a.txt'));
@@ -687,7 +687,7 @@ describe('virtual workspace', () => {
       }),
     });
     try {
-      const reply = await router({ method: 'POST', path: '/mcp/cindy_helper', headers: [], body: Buffer.from(JSON.stringify({
+      const reply = await router({ method: 'POST', path: '/mcp/umeda_helper', headers: [], body: Buffer.from(JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'path_probe', arguments: {} },
       })).toString('base64') });
       if (reply.type !== 'http') throw new Error('expected MCP HTTP reply');
@@ -751,7 +751,7 @@ describe('virtual workspace', () => {
       },
     });
     const call = async (name: string, args: Record<string, unknown> | string) => {
-      const reply = await router({ method: 'POST', path: '/mcp/cindy_helper', headers: [], body: Buffer.from(JSON.stringify({
+      const reply = await router({ method: 'POST', path: '/mcp/umeda_helper', headers: [], body: Buffer.from(JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'call_tool', arguments: { name, args } },
       })).toString('base64') });
       if (reply.type !== 'http') throw new Error('expected MCP HTTP reply');
@@ -837,7 +837,7 @@ describe('virtual workspace', () => {
       },
     });
     const invoke = async (output: string) => {
-      const reply = await router({ method: 'POST', path: '/mcp/cindy_computer', headers: [], body: Buffer.from(JSON.stringify({
+      const reply = await router({ method: 'POST', path: '/mcp/umeda_computer', headers: [], body: Buffer.from(JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'call_tool', arguments: { name, args: { ...args, [key]: output } } },
       })).toString('base64') });
       if (reply.type !== 'http') throw new Error('expected MCP HTTP reply');
@@ -885,7 +885,7 @@ describe('virtual workspace', () => {
         ['preflight_teammate_todo_events', { events: [{ source: 's', sequence: 1, key: 'k', project: virtual }] }],
       ];
       for (const [name, args] of calls) {
-        await router({ method: 'POST', path: '/mcp/cindy_helper', headers: [], body: Buffer.from(JSON.stringify({
+        await router({ method: 'POST', path: '/mcp/umeda_helper', headers: [], body: Buffer.from(JSON.stringify({
           jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'call_tool', arguments: { name, args } },
         })).toString('base64') });
       }
@@ -926,7 +926,7 @@ describe('virtual workspace', () => {
       },
     });
     const call = async (name: string, args: Record<string, unknown> | string) => {
-      const reply = await router({ method: 'POST', path: '/mcp/cindy_scheduler', headers: [], body: Buffer.from(JSON.stringify({
+      const reply = await router({ method: 'POST', path: '/mcp/umeda_scheduler', headers: [], body: Buffer.from(JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'call_tool', arguments: { name, args } },
       })).toString('base64') });
       if (reply.type !== 'http') throw new Error('expected MCP HTTP reply');

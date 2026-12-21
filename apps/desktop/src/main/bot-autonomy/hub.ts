@@ -82,7 +82,7 @@ export async function readTaskDeliveryNote(sessionId: string): Promise<string | 
   const hasOrigin = await hostDeps.hasTaskDeliveryOrigin?.(sessionId);
   if (current !== active || !scopeIsCurrent(active.scope)) return null;
   if (!ownership.creatorBySession.has(sessionId) && !active.runtime.watch.getSchedulerBotId() && !hasOrigin) return null;
-  return '[Task delivery] Host bookkeeping, not a user message: before your final answer in every turn, call cindy_helper.call_tool({name:"report_task_delivery",args:{final_delivery:true|false}}). Judge whether this turn newly delivers the requested result: PR delivered for human review, merged/closed, or goal achieved is true; intermediate review fixes, waiting for CI, or repeated status is false. A true report followed by normal completion is delivered by the host to the recorded original conversation, or uses existing follow-up when no origin is recorded.';
+  return '[Task delivery] Host bookkeeping, not a user message: before your final answer in every turn, call umeda_helper.call_tool({name:"report_task_delivery",args:{final_delivery:true|false}}). Judge whether this turn newly delivers the requested result: PR delivered for human review, merged/closed, or goal achieved is true; intermediate review fixes, waiting for CI, or repeated status is false. A true report followed by normal completion is delivered by the host to the recorded original conversation, or uses existing follow-up when no origin is recorded.';
 }
 
 export function reportTaskDelivery(sessionId: string, finalDelivery: boolean, sessionInstanceId?: string):

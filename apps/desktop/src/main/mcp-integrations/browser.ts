@@ -94,7 +94,7 @@ import {
 
 export { extractBrowserAvailability, type BrowserAvailability } from './browser-availability.js';
 
-const logger = createLogger('mcp/cindy_browser');
+const logger = createLogger('mcp/umeda_browser');
 
 /** 翻转前(≤2026-07-17)创建的受管 profile 目录名,仅用于就地改名自愈。 */
 const LEGACY_MANAGED_PROFILE = 'XDMaker';
@@ -314,7 +314,7 @@ function createRsbBackend(): RsbWebviewBackend {
   return new RsbWebviewBackend({
     registry: getRsbBrowserBridge(),
     getActiveSessionId: () => getActiveRsbSessionId(),
-    artifactRoot: () => nodePath.join(app.getPath('temp'), 'cindy-browser-artifacts'),
+    artifactRoot: () => nodePath.join(app.getPath('temp'), 'umeda-browser-artifacts'),
     resolveUploadRoots: (sessionId) => resolveSessionUploadRoots(sessionId),
     bridge: {
       // Lazy main-window lookup. Phase 2 uses the same pattern; once the host
@@ -386,7 +386,7 @@ function createUserBrowserBackend(): UserBrowserBackend {
     getUnavailableReason: () => userBrowserUnavailableReason?.() ?? 'plugin-missing',
     // Same upload roots as the sidebar browser: the session's own folders plus its artifacts.
     resolveUploadRoots: async (sessionId) => [
-      artifactSessionRoot(nodePath.join(app.getPath('temp'), 'cindy-browser-artifacts'), sessionId),
+      artifactSessionRoot(nodePath.join(app.getPath('temp'), 'umeda-browser-artifacts'), sessionId),
       ...(await resolveSessionUploadRoots(sessionId)),
     ],
     logger,
@@ -549,7 +549,7 @@ export function setBrowserUseRealProfile(enabled: boolean): Promise<boolean> {
 }
 
 /**
- * Browser automation deps for cindy_browser MCP.
+ * Browser automation deps for umeda_browser MCP.
  *
  * The concrete runtime is intentionally hidden behind the neutral
  * BrowserControlRuntime contract so the desktop host does not depend on an
@@ -583,7 +583,7 @@ export function getBrowserMcpDeps(): {
     recipeFiles: async (sessionId) => {
       const sessionRoots = sessionId ? await resolveSessionUploadRoots(sessionId) : [];
       const roots = sessionId ? [
-        artifactSessionRoot(nodePath.join(app.getPath('temp'), 'cindy-browser-artifacts'), sessionId),
+        artifactSessionRoot(nodePath.join(app.getPath('temp'), 'umeda-browser-artifacts'), sessionId),
         ...sessionRoots,
       ] : [];
       // Both backends keep invocation copies under their existing upload root.

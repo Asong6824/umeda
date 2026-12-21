@@ -20,7 +20,7 @@ import {
   type GroupHistorySearchLane,
 } from '../im/shared/groupHistorySearch';
 
-const log = createLogger('mcp/cindy_group_history');
+const log = createLogger('mcp/umeda_group_history');
 
 const RESULT_TEXT_MAX_CHARS = 1_500;
 /**
@@ -159,7 +159,7 @@ function fenceHistoryPayload(payload: {
 }
 
 export function createGroupHistoryMcpServer(deps: GroupHistoryMcpDeps): McpServer {
-  const server = new McpServer({ name: 'cindy_group_history', version: '1.0.0' });
+  const server = new McpServer({ name: 'umeda_group_history', version: '1.0.0' });
 
   server.tool(
     'search',
@@ -202,7 +202,7 @@ export function createGroupHistoryMcpServer(deps: GroupHistoryMcpDeps): McpServe
         // 底层异常消息可能带 SQL 片段/表名/DB 路径, 不回传给模型 context;
         // 细节只进本地日志(对齐 groupHistorySearch 的 errorKind 纪律)。
         log.warn(
-          `cindy_group_history search failed (${error instanceof Error ? error.name : 'unknown'})`,
+          `umeda_group_history search failed (${error instanceof Error ? error.name : 'unknown'})`,
         );
         return result(
           {
@@ -339,7 +339,7 @@ export function createGroupHistoryMcpServer(deps: GroupHistoryMcpDeps): McpServe
       } catch (error) {
         if (!isCurrent()) return expired();
         log.warn(
-          `cindy_group_history search failed (${error instanceof Error ? error.name : 'unknown'})`,
+          `umeda_group_history search failed (${error instanceof Error ? error.name : 'unknown'})`,
         );
         return result(
           {

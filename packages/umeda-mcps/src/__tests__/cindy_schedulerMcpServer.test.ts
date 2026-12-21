@@ -15,7 +15,7 @@
  *       * SCHEDULER_NOT_READY — getScheduler() 抛 'scheduler not started'
  *
  * 不 cover 的边界（仍需在 desktop 端到端验证）：
- *   - cc / codex agent 把 cindy_scheduler provider 拼进 mcpServers config 的 spawn 链
+ *   - cc / codex agent 把 umeda_scheduler provider 拼进 mcpServers config 的 spawn 链
  *   - 真 LLM 模型在对话里能 discovery 并调用这些 tool
  *   - GUI 列表 onEvent 推送实时刷新
  */
@@ -220,7 +220,7 @@ function parseToolResult(result: { content: unknown[]; isError?: boolean }): {
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 
-describe('cindy_scheduler MCP server (in-process smoke)', () => {
+describe('umeda_scheduler MCP server (in-process smoke)', () => {
   let h: Harness;
 
   beforeEach(async () => {
@@ -874,7 +874,7 @@ describe('cindy_scheduler MCP server (in-process smoke)', () => {
   });
 });
 
-describe('cindy_scheduler MCP server — SCHEDULER_NOT_READY', () => {
+describe('umeda_scheduler MCP server — SCHEDULER_NOT_READY', () => {
   it('returns SCHEDULER_NOT_READY when getScheduler() throws "scheduler not started"', async () => {
     const h = await makeHarness({ schedulerNotReady: true });
     const result = await h.client.callTool({

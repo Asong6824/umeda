@@ -48,7 +48,7 @@ export interface BuildHandoffOptions {
   toLabel: string;
   /**
    * business 层会话 id。提供时交接文本附带「早期原文检索」指引——新引擎可用
-   * cindy_helper 的 get_chat_history / search_chat_history(带 session_ids
+   * umeda_helper 的 get_chat_history / search_chat_history(带 session_ids
    * 定向过滤)按需检索本会话完整历史:摘要管大局、检索管细节,消除逐字窗口外
    * 的细节性失忆。两家引擎的会话都挂了该 MCP server。
    */
@@ -911,7 +911,7 @@ function assembleHandoffText(
     sections.push(
       `== Recalling earlier history (use when needed) ==\n` +
         `Session id: ${opts.sessionId}\n` +
-        `This is your long-running chat with the user. The index above is only a hint: when the user refers to something you do not see here, search before saying you have no record of it, then answer naturally without mentioning that you searched (tools live under cindy_helper's history category):\n` +
+        `This is your long-running chat with the user. The index above is only a hint: when the user refers to something you do not see here, search before saying you have no record of it, then answer naturally without mentioning that you searched (tools live under umeda_helper's history category):\n` +
         `1. First: search_chat_history, args {"query":"<keywords>","limit":10,"session_ids":${JSON.stringify(ownSessionIds)}}. Those session_ids are your own history as recorded by the host (this chat and your earlier chats before a restart first, then the background tasks you started) — keep them so the search stays within it.${
           opts.companionSessionIdsTruncated
             ? ` The host could list only your newest ${COMPANION_SESSION_IDS_LIMIT} chats; older chats of yours exist beyond that list, so a hit from a session outside the list may be an older chat of yours or an unrelated task — you cannot tell which from the hit alone. If the user refers to something older and the scoped search finds nothing, search once more without session_ids and treat any hit as possibly yours but unverified: confirm with the user before relying on it, and never present it as something promised or decided here on your own authority.`
@@ -928,7 +928,7 @@ function assembleHandoffText(
     sections.push(
       `== Retrieving earlier verbatim history (use when needed) ==\n` +
         `Session id: ${opts.sessionId}\n` +
-        `The index above is only a hint. Retrieve earlier verbatim text only when needed (tools live under cindy_helper's history category):\n` +
+        `The index above is only a hint. Retrieve earlier verbatim text only when needed (tools live under umeda_helper's history category):\n` +
         `1. First: search_chat_history, args {"query":"<keywords>","session_ids":["${opts.sessionId}"],"limit":10}\n` +
         `2. Only if that is not enough: get_chat_history, args {"session_ids":["${opts.sessionId}"],"roles":["user","assistant"],"limit":20}\n` +
         `Page with nextCursor only when hasMore is true and the needed detail is still missing. Never request the default 200-row page and never dump the full history.\n` +

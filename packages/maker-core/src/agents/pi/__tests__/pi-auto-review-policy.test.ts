@@ -186,7 +186,7 @@ describe('classifyPiToolForAutoReview', () => {
   });
 
   it('fails closed for MCP and unknown tools', () => {
-    expect(verdict('mcp__cindy_orca__start_team', { anything: 1 })).toBe('prompt');
+    expect(verdict('mcp__umeda_orca__start_team', { anything: 1 })).toBe('prompt');
     expect(verdict('some_future_tool', {})).toBe('prompt');
   });
 

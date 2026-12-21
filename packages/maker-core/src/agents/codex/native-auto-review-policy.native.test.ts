@@ -171,9 +171,9 @@ for await (const line of createInterface({input:process.stdin})) {
               "-c",
               "model_providers.probe.requires_openai_auth=false",
               "-c",
-              `mcp_servers.cindy_scheduler.command=${JSON.stringify(process.execPath)}`,
+              `mcp_servers.umeda_scheduler.command=${JSON.stringify(process.execPath)}`,
               "-c",
-              `mcp_servers.cindy_scheduler.args=[${JSON.stringify(mcpPath)}]`,
+              `mcp_servers.umeda_scheduler.args=[${JSON.stringify(mcpPath)}]`,
             ],
           }),
       });

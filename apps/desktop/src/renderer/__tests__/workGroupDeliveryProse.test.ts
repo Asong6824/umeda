@@ -229,7 +229,7 @@ describe('empty assistant wrap-up', () => {
     const items = buildRenderItems([
       mkUser('u1', '你让 Worker 检查一下'),
       mkAssistant('say', '现有 reviewer 空闲。'),
-      mkTool('send', 'mcp__cindy_orca__send_to_worker'),
+      mkTool('send', 'mcp__umeda_orca__send_to_worker'),
       mkResult('send-result', 'tu-send', '{"ok":true}'),
       mkAssistant('eos', '', true),
     ]).items;

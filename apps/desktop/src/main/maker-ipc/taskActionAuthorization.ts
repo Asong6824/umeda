@@ -249,7 +249,7 @@ export function createTaskActionAuthorizer(deps: {
       call.server === 'umeda_helper'
         ? TASK_ACTION_TOOLS.has(call.tool) || HELPER_AUTOMATION_ACTION_TOOLS.has(call.tool)
         : call.server === 'umeda_scheduler' ? SCHEDULER_TASK_ACTION_TOOLS.has(call.tool)
-        : call.server === 'cindy_orca' && ORCA_TASK_ACTION_TOOLS.has(call.tool);
+        : call.server === 'umeda_orca' && ORCA_TASK_ACTION_TOOLS.has(call.tool);
     if (!protectedAction || (call.tool === 'manage_session_prs' && (call.args as Record<string, unknown>)?.action === 'list')) return { ok: true };
     const scope = await deps.capture(call);
     if (!scope) return { ok: true }; // ordinary user-delegated Agent task, unchanged

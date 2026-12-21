@@ -1,7 +1,7 @@
 /**
  * orca/server.ts
  * ---------------------------------------------------------------------------
- * In-process MCP server (`cindy_orca`) 暴露多 worker 协同(Orca team)控制工具。
+ * In-process MCP server (`umeda_orca`) 暴露多 worker 协同(Orca team)控制工具。
  *
  * 暴露 18 个 team 工具(直接 server.tool() 注册到顶层,不走 list_tools/call_tool 入口):
  *   start_team / create_worker / create_workers / send_to_worker / interrupt_worker /
@@ -16,8 +16,8 @@
  * 提到顶层直接可见后,"开协同 → start_team" 的路由才确定。代价是这些工具 schema
  * 进系统提示前缀(固定成本、缓存稳定),换路由可靠性。
  *
- * 为什么独立成 server(从 cindy_helper 拆出): 让协同能力成为用户可关的插件
- * ("协同模式"开关 gate 整个 cindy_orca server), 而 cindy_helper 是 essential 的
+ * 为什么独立成 server(从 umeda_helper 拆出): 让协同能力成为用户可关的插件
+ * ("协同模式"开关 gate 整个 umeda_orca server), 而 umeda_helper 是 essential 的
  * 自省 + send_to_session handoff 基础设施, 不可关。整个 server 仅在 host 注入
  * deps(且插件开关开启)时注册; 未绑定具体 xdt-maker session 的调用会让
  * start_team 等控制工具按 LEAD_NOT_SUPPORTED 返回。
@@ -74,14 +74,14 @@ import { errorPayload, okPayload } from '../umeda-helper/_payload.js';
 // ── Host deps ──────────────────────────────────────────────────────────────
 
 /**
- * 协同(team)控制类工具的 host 回调集合。注入即注册 cindy_orca 的 18 个 team 工具
+ * 协同(team)控制类工具的 host 回调集合。注入即注册 umeda_orca 的 18 个 team 工具
  * (per-session 闭包绑定 ctx)。
  *
  * 回调返 Result 而非抛 Promise<T>: 让 host 能用 `HOST_NOT_READY` errorCode 表达
  * "主进程协同服务尚未 ready"(典型: app 启动过渡窗口), tool handler 收到 Result
  * 后用业务错误码透传给 LLM, 而不是抛 raw Error 落到 INTERNAL。
  *
- * (从原 umedaHelperMcpServer.ts 拆出, 随 team 工具一起独立成 cindy_orca server。)
+ * (从原 umedaHelperMcpServer.ts 拆出, 随 team 工具一起独立成 umeda_orca server。)
  */
 export interface OrcaMcpDeps {
   authorizeCall?: ToolCallAuthorizer;
@@ -383,7 +383,7 @@ export interface OrcaMcpSessionCtx {
  * 复用既有 register*Tool(registry, deps) 的签名: 本类继承 XdtHelperToolRegistry 但
  * override register() —— 不入内部 Map, 而是转调 server.tool()。这样 17 个工具文件
  * 一行不改即可顶层直接注册。direct 注册下 category 字段无意义(忽略); list()/
- * call() 等继承方法不会被用到(cindy_orca 不暴露 list_tools/call_tool 入口)。
+ * call() 等继承方法不会被用到(umeda_orca 不暴露 list_tools/call_tool 入口)。
  */
 class DirectToolSink extends XdtHelperToolRegistry {
   constructor(private readonly mcp: McpServer, private readonly authorize: ToolCallAuthorizer | undefined, private readonly sessionId: () => string | undefined) {
@@ -412,7 +412,7 @@ class DirectToolSink extends XdtHelperToolRegistry {
       def.description,
       def.inputShape,
       ((args: Record<string, unknown>) => withToolCallAuthority(this.authorize,
-        { sessionId: this.sessionId(), server: 'cindy_orca', tool: def.name, args },
+        { sessionId: this.sessionId(), server: 'umeda_orca', tool: def.name, args },
         () => (def.handler as unknown as XdtHelperToolHandler)(args))) as XdtHelperToolHandler,
     );
   }
@@ -516,7 +516,7 @@ export function createOrcaMcpServer(
   ctx: OrcaMcpSessionCtx,
 ): McpServer {
   const server = new McpServer({
-    name: 'cindy_orca',
+    name: 'umeda_orca',
     version: '1.0.0',
   });
 

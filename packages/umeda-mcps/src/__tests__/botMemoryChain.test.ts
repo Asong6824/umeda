@@ -133,7 +133,7 @@ afterEach(async () => {
 });
 
 /**
- * 起一个真 cindy_memory MCP server,并把 session ctx 固定成「某个 Bot 的一次
+ * 起一个真 umeda_memory MCP server,并把 session ctx 固定成「某个 Bot 的一次
  * 会话」。ctx 形状与修复后的三个 harness 注入一致:workingDir 仍是项目目录,
  * memoryScopeKey 才是伙伴记忆的定位键。
  */

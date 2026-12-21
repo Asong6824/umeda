@@ -30,9 +30,9 @@ import { fitInlineImages } from './shared/inlineImages.js';
 import { PathBoundaryError, resolvePathInsideRoot } from './shared/assertInsidePath.js';
 import type { CompressInlineImageFn, SlackHookMcpDeps, SlackToolBridgeLike } from './types.js';
 
-import descStatus from './prompts/cindy_slack/tools/slack_status.md?raw';
-import descListTools from './prompts/cindy_slack/tools/slack_list_tools.md?raw';
-import descCallTool from './prompts/cindy_slack/tools/slack_call_tool.md?raw';
+import descStatus from './prompts/umeda_slack/tools/slack_status.md?raw';
+import descListTools from './prompts/umeda_slack/tools/slack_list_tools.md?raw';
+import descCallTool from './prompts/umeda_slack/tools/slack_call_tool.md?raw';
 
 /** 交卷体量护栏: 超过即落盘工作目录只交路径(写盘不可用才回落截断)。 */
 const RESULT_MAX_CHARS = 50_000;

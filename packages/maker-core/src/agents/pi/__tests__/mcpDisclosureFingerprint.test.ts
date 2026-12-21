@@ -31,7 +31,7 @@ const TOOL_CHANGED: ToolDescriptor = { ...TOOL, description: '向指定 worker �
 function fingerprint(tool: ToolDescriptor): string {
   const description = typeof tool.description === 'string' && tool.description.length > 0
     ? tool.description
-    : 'MCP tool ' + tool.name + ' from cindy_orca';
+    : 'MCP tool ' + tool.name + ' from umeda_orca';
   const inputSchema = tool.inputSchema && typeof tool.inputSchema === 'object'
     ? tool.inputSchema
     : { type: 'object', properties: {}, additionalProperties: true };
@@ -189,7 +189,7 @@ function loadGateway(options: {
       return { content: [{ type: 'text', text: 'delivered' }] };
     },
   };
-  gateway.add('cindy_orca', httpClient, [TOOL]);
+  gateway.add('umeda_orca', httpClient, [TOOL]);
 
   const registered: { name: string; execute: (id: string, params: unknown) => Promise<unknown> }[] = [];
   gateway.register({ registerTool: (tool: { name: string; execute: unknown }) => registered.push(tool as never) });
@@ -210,11 +210,11 @@ function loadGateway(options: {
     requests,
     disk,
     callRaw: (args: Record<string, unknown> = { message: 'hi' }) =>
-      callTool.execute('call-1', { server: 'cindy_orca', tool: 'send_to_worker', args }),
+      callTool.execute('call-1', { server: 'umeda_orca', tool: 'send_to_worker', args }),
     // 默认模拟真实模型的两步：第一次被路标拦下 → 查完 schema 重发。只有验证拦截语义的用例
     // 用 callRaw；其他错误（如 zod 拒参）原样抛出，不在此处吞掉。
     call: async (args: Record<string, unknown> = { message: 'hi' }) => {
-      const input = { server: 'cindy_orca', tool: 'send_to_worker', args };
+      const input = { server: 'umeda_orca', tool: 'send_to_worker', args };
       try {
         return await callTool.execute('call-1', input);
       } catch (error) {
@@ -223,14 +223,14 @@ function loadGateway(options: {
         return callTool.execute('call-2', input);
       }
     },
-    list: () => listTools.execute('list-1', { server: 'cindy_orca', tool: 'send_to_worker' }),
+    list: () => listTools.execute('list-1', { server: 'umeda_orca', tool: 'send_to_worker' }),
   };
 }
 
 describe('MCP gateway schema disclosure', () => {
   it('blocks the first uninspected call with a signpost, records the fingerprint, and lets the retry through', async () => {
     const { gateway, callRaw, requests, warnings, writes, disk } = loadGateway();
-    const resolved = gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }) as { tool: unknown };
+    const resolved = gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }) as { tool: unknown };
     // 事前未披露
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
       .isSchemaDisclosed(resolved)).toBe(false);
@@ -238,12 +238,12 @@ describe('MCP gateway schema disclosure', () => {
     // 第一次：被拦下，一个 MCP 请求都不该发出去；回执必须指名要查的 server/tool
     const first = await callRaw().then(() => null, (error: Error) => error);
     expect(first?.message).toContain('Inspect this tool before execution');
-    expect(first?.message).toContain('"server":"cindy_orca"');
+    expect(first?.message).toContain('"server":"umeda_orca"');
     expect(first?.message).toContain('"tool":"send_to_worker"');
     expect(requests).toHaveLength(0);
     expect(warnings.some((line) => line.includes('gateway tool auto-disclosed on first call'))).toBe(true);
     // 拦的时候已经记账，因此重发时不再重复落盘
-    expect(disk.value?.entries['cindy_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
+    expect(disk.value?.entries['umeda_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
     expect(writes).toHaveLength(1);
 
     // 第二次（模型照路标查完 schema 后重发）：放行并执行成功
@@ -256,12 +256,12 @@ describe('MCP gateway schema disclosure', () => {
   it('reuses a persisted disclosure after a reload when the schema is unchanged', async () => {
     const stored: DisclosedFile = {
       version: 1,
-      entries: { 'cindy_orca\u0000send_to_worker': fingerprint(TOOL) },
+      entries: { 'umeda_orca\u0000send_to_worker': fingerprint(TOOL) },
     };
     const { gateway, call, requests, warnings, writes } = loadGateway({ stored });
 
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-      .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(true);
+      .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(true);
     await call();
 
     expect(requests).toHaveLength(1);
@@ -272,13 +272,13 @@ describe('MCP gateway schema disclosure', () => {
   it('re-arms the gate when the tool schema actually changes and lets the retry through', async () => {
     const stored: DisclosedFile = {
       version: 1,
-      entries: { 'cindy_orca\u0000send_to_worker': fingerprint(TOOL) },
+      entries: { 'umeda_orca\u0000send_to_worker': fingerprint(TOOL) },
     };
     const { gateway, httpClient, callRaw, requests, warnings, disk } = loadGateway({ stored });
 
     // 同一会话内工具描述变化（MCP 重连后拿到新 schema）
-    gateway.add('cindy_orca', httpClient, [TOOL_CHANGED]);
-    const changed = gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }) as { tool: unknown };
+    gateway.add('umeda_orca', httpClient, [TOOL_CHANGED]);
+    const changed = gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }) as { tool: unknown };
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
       .isSchemaDisclosed(changed)).toBe(false);
 
@@ -289,7 +289,7 @@ describe('MCP gateway schema disclosure', () => {
     await callRaw();
     expect(requests).toHaveLength(1);
     expect(warnings.some((line) => line.includes('auto-disclosed on first call'))).toBe(true);
-    expect(disk.value?.entries['cindy_orca\u0000send_to_worker']).toBe(fingerprint(TOOL_CHANGED));
+    expect(disk.value?.entries['umeda_orca\u0000send_to_worker']).toBe(fingerprint(TOOL_CHANGED));
   });
 
   it('merges a record another instance wrote after startup instead of overwriting it', async () => {
@@ -303,7 +303,7 @@ describe('MCP gateway schema disclosure', () => {
     await call();
 
     expect(disk.value?.entries[otherKey]).toBe(otherFingerprint);
-    expect(disk.value?.entries['cindy_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
+    expect(disk.value?.entries['umeda_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
     // 原子替换：先写 tmp 再 rename
     expect(renames).toHaveLength(1);
     expect(renames[0]).toContain('.tmp');
@@ -313,7 +313,7 @@ describe('MCP gateway schema disclosure', () => {
     // 持锁 pid 999 已退出 → 锁必须被回收，本进程仍能落盘。
     const { call, disk } = loadGateway({ lockOwner: 999 });
     await call();
-    expect(disk.value?.entries['cindy_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
+    expect(disk.value?.entries['umeda_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
   });
 
   it('skips persisting while another live instance holds the lock, without breaking the gate', async () => {
@@ -323,7 +323,7 @@ describe('MCP gateway schema disclosure', () => {
     expect(disk.value).toBeNull();
     // 本进程内存里的披露已生效
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-      .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(true);
+      .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(true);
   });
 
   it('keeps a stale lock when the liveness probe fails for a reason other than ESRCH', async () => {
@@ -333,7 +333,7 @@ describe('MCP gateway schema disclosure', () => {
     expect(requests).toHaveLength(1);
     expect(disk.value).toBeNull();
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-      .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(true);
+      .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(true);
   });
 
   it('skips persisting when the takeover rename fails, leaving the existing lock alone', async () => {
@@ -369,7 +369,7 @@ describe('MCP gateway schema disclosure', () => {
     const second = loadGateway();
     await second.call();
     expect(second.requests).toHaveLength(1);
-    expect(second.disk.value?.entries['cindy_orca send_to_worker']).toBe(fingerprint(TOOL));
+    expect(second.disk.value?.entries['umeda_orca send_to_worker']).toBe(fingerprint(TOOL));
   });
 
   it('keeps another instance newer fingerprint when persisting a different tool', async () => {
@@ -377,30 +377,30 @@ describe('MCP gateway schema disclosure', () => {
     // A 之后只为 Y 落盘。磁盘优先 + 只覆盖本次键：X 必须保持新指纹，不能被 A 内存
     // 里的旧值回退——否则下次启动 A 会把 X 判为未披露。
     const { gateway, disk, externalWrite } = loadGateway({
-      stored: { version: 1, entries: { 'cindy_orca send_to_worker': fingerprint(TOOL) } },
+      stored: { version: 1, entries: { 'umeda_orca send_to_worker': fingerprint(TOOL) } },
     });
     const newer = fingerprint(TOOL_CHANGED);
-    externalWrite({ version: 1, entries: { 'cindy_orca send_to_worker': newer } });
+    externalWrite({ version: 1, entries: { 'umeda_orca send_to_worker': newer } });
 
     // A 为另一个工具 Y 显式披露（list_tools 单工具查询的生产路径）。
     const other = { name: 'list_workers', description: '列出 workers', inputSchema: { type: 'object' } };
-    gateway.add('cindy_orca', { request: async () => ({ content: [] }) }, [other]);
+    gateway.add('umeda_orca', { request: async () => ({ content: [] }) }, [other]);
     await (gateway as unknown as { listResult: (params: unknown) => Promise<unknown> })
-      .listResult({ server: 'cindy_orca', tool: 'list_workers' });
+      .listResult({ server: 'umeda_orca', tool: 'list_workers' });
 
-    expect(disk.value?.entries['cindy_orca send_to_worker']).toBe(newer);
-    expect(disk.value?.entries['cindy_orca list_workers']).toBe(fingerprint(other));
+    expect(disk.value?.entries['umeda_orca send_to_worker']).toBe(newer);
+    expect(disk.value?.entries['umeda_orca list_workers']).toBe(fingerprint(other));
   });
 
 
   it('treats a missing or corrupt disclosure file as undisclosed and still executes', async () => {
     for (const stored of [
       null,
-      { version: 1, entries: { 'cindy_orca\u0000send_to_worker': 'not-a-hash' } },
+      { version: 1, entries: { 'umeda_orca\u0000send_to_worker': 'not-a-hash' } },
     ] as (DisclosedFile | null)[]) {
       const { gateway, call, requests } = loadGateway({ stored });
       expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-        .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(false);
+        .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(false);
       await call();
       expect(requests).toHaveLength(1);
     }
@@ -412,15 +412,15 @@ describe('MCP gateway schema disclosure', () => {
     expect(requests).toHaveLength(1);
     expect(writes).toHaveLength(0);
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-      .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(true);
+      .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(true);
   });
 
   it('records disclosure through cindy_mcp_list_tools too', async () => {
     const { gateway, list, requests, disk } = loadGateway();
     await list();
     expect(requests).toHaveLength(0);
-    expect(disk.value?.entries['cindy_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
+    expect(disk.value?.entries['umeda_orca\u0000send_to_worker']).toBe(fingerprint(TOOL));
     expect((gateway as unknown as { isSchemaDisclosed(c: unknown): boolean })
-      .isSchemaDisclosed(gateway.resolveCall({ server: 'cindy_orca', tool: 'send_to_worker' }))).toBe(true);
+      .isSchemaDisclosed(gateway.resolveCall({ server: 'umeda_orca', tool: 'send_to_worker' }))).toBe(true);
   });
 });

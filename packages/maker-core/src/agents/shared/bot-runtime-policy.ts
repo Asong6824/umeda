@@ -4,7 +4,7 @@ const BOT_ESSENTIAL_MCP_SERVERS = new Set(['umeda_memory', 'umeda_helper', 'cind
 
 /**
  * A Bot gets its memory, helper and shared plugin discovery gateway, plus servers the profile
- * explicitly mounted. Builtin capability servers (e.g. cindy_docs for the
+ * explicitly mounted. Builtin capability servers (e.g. umeda_docs for the
  * docs toolset) go through the same explicit allowlist as custom MCPs: the
  * runtime writes them into the policy when the corresponding toolset is
  * mounted, so the prompt's capability claims and the tool surface stay in

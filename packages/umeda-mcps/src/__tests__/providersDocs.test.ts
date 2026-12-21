@@ -1,5 +1,5 @@
 /**
- * cindy_docs 的 provider 装配测试。
+ * umeda_docs 的 provider 装配测试。
  *
  * 钉住三件事:
  *  1. 只有 host 传了 docs deps 才出现这个 provider(与其它 server 同规矩);
@@ -21,7 +21,7 @@ const ctx: LiziMcpSessionContext = {
   sessionId: 'sess-42',
 };
 
-describe('createLiziMcpProviders — cindy_docs', () => {
+describe('createLiziMcpProviders — umeda_docs', () => {
   it('没传 docs deps 时不注册', () => {
     const names = createLiziMcpProviders({}).map((p) => p.name);
     expect(names).not.toContain('umeda_docs');
@@ -32,7 +32,7 @@ describe('createLiziMcpProviders — cindy_docs', () => {
     expect(names).toContain('umeda_docs');
   });
 
-  it('enabled 白名单不含 cindy_docs 时被筛掉', () => {
+  it('enabled 白名单不含 umeda_docs 时被筛掉', () => {
     const names = createLiziMcpProviders({ docs: {}, enabled: ['umeda_helper'] }).map(
       (p) => p.name,
     );

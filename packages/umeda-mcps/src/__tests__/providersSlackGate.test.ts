@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createLiziMcpProviders } from '../providers.js';
 import type { SlackToolBridgeLike } from '../types.js';
 
-describe('cindy_slack provider gate', () => {
+describe('umeda_slack provider gate', () => {
   const context = { agentKind: 'claude-code', workingDir: '/workspace' };
 
   it.each([

@@ -42,12 +42,12 @@ async function readJsonBody(req: http.IncomingMessage, limit = Number.POSITIVE_I
 function createServerFactory(provider: McpProvider, workingDir: string): () => McpServer {
   const context: McpProviderContext = { agentKind: 'codex', workingDir, vendorOptions: {} };
   if (provider.name !== SERVER_NAME || !provider.toClaudeSdkConfig) {
-    throw new Error('Codex Maker Memory bridge requires the cindy_memory SDK provider');
+    throw new Error('Codex Maker Memory bridge requires the umeda_memory SDK provider');
   }
   return () => {
     const config = provider.toClaudeSdkConfig!(context) as { type?: string; instance?: unknown } | null;
     if (config?.type !== 'sdk' || !config.instance) {
-      throw new Error('cindy_memory did not return an SDK MCP server');
+      throw new Error('umeda_memory did not return an SDK MCP server');
     }
     return config.instance as McpServer;
   };

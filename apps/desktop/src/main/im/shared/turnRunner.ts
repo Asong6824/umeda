@@ -303,7 +303,7 @@ interface TurnState {
    */
   hostTurnLeaseRelease: (() => void) | null;
   groupHistoryAccessRelease: (() => void) | null;
-  /** 渠道工具作用域租约(cindy_telegram_bot); 与群历史租约同一生命周期。 */
+  /** 渠道工具作用域租约(umeda_telegram_bot); 与群历史租约同一生命周期。 */
   channelToolScopeRelease: (() => void) | null;
   /** Terminal classification consumed by chunked-text commitFinal. */
   terminalKind: 'done' | 'aborted' | 'error';

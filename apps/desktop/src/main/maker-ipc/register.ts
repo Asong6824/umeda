@@ -2509,9 +2509,9 @@ function memorySettingsWire() {
  * runMemoryChangeWithCodexRestart。
  */
 /**
- * Maker Memory 开关翻转后的 codex bridge 失效 (review R1 P2)。cindy_memory
+ * Maker Memory 开关翻转后的 codex bridge 失效 (review R1 P2)。umeda_memory
  * provider 的 isEnabled 在 bridge 启动时冻结 (codexEnvironment doStart 快照
- * provider 集合), 不重建的话老 bridge 缺/多 cindy_memory server — 远端 CC
+ * provider 集合), 不重建的话老 bridge 缺/多 umeda_memory server — 远端 CC
  * 会出现 prompt 注入了 memory rules 但工具面没有 server 的失配, codex 远端
  * 漂移判定永不收敛。与 contacts / 全局插件开关同机制:best-effort shutdown,
  * 下一次使用 lazy 重建出与新开关一致的 bridge;远端失效与重注入由
@@ -2620,7 +2620,7 @@ function markTurnEndedAfterPersistDrain(sessionId: string): void {
 }
 
 // ─── Orca collab service holder ───────────────────────────────────────────
-// 让其它 main 模块(典型: mcp-integrations/mcp-providers 的 cindy_helper
+// 让其它 main 模块(典型: mcp-integrations/mcp-providers 的 umeda_helper
 // control deps)能 deferred 拿到 Orca / handoff 业务函数引用。
 //
 // 时序: maker-host 在 app 启动早期就构造 mcp-providers (那时 holder 还是 null
@@ -10220,7 +10220,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   /**
    * stale-bridge 谓词 (review R2 P2):bridge 的 provider 集合在启动时冻结;
    * Maker Memory 开关翻转而 codex busy 时, bridge 重建被
-   * DeferredCodexRestartService 推迟, 窗口内活跃 bridge 缺 cindy_memory。
+   * DeferredCodexRestartService 推迟, 窗口内活跃 bridge 缺 umeda_memory。
    * 远端链路 (per-session flag 钳制 / drift 判定) 必须以它为准 — 否则
    * prompt 注入与工具面失配、drift 追一个注不进去的 server 永不收敛。
    * 无活跃 bridge 时返回 false (接下来的 lazy 重建会产出与 manager 现值
@@ -10244,7 +10244,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     return {
       collabEnabled: getPluginRegistry().isEnabled('collab'),
       // desired 集合要跟 ensure 实际能注入的集合同源 (stale-bridge 钳制),
-      // 不能只看 manager 现值 — 否则旧 bridge 缺 cindy_memory 时 drift 永不
+      // 不能只看 manager 现值 — 否则旧 bridge 缺 umeda_memory 时 drift 永不
       // 收敛, 每次 live send 白跑完整 ensure。
       makerMemoryEnabled: remoteMakerMemoryEnabledForBridge(),
       botHelperAvailable: getActiveCodexBridgeServerNames()?.includes(REMOTE_BOT_HELPER_SERVER_NAME) ?? false,
@@ -10378,7 +10378,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       }
     }
 
-    // codex 远端 daemon 的 MCP 注入 (cindy_orca / orca_worker_bridge 等经 SSH
+    // codex 远端 daemon 的 MCP 注入 (umeda_orca / orca_worker_bridge 等经 SSH
     // remote-forward 直连本机 HTTP bridge):转发 / config.toml / daemon env
     // 就绪必须先于 transport 创建 (daemon discover/bootstrap)。best-effort —
     // 失败时 session 按"远端无 MCP"放行,与历史行为一致;协同类工具此时不可用。
@@ -10404,7 +10404,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
           // collab 全局禁用 (Tier 4) 时按清理路径剥远端受管段 — bridge
           // 名单不反映开关 (codex-connector R20 P2)。
           isCollabEnabled: () => getPluginRegistry().isEnabled('collab'),
-          // Maker Memory 全局开着时把 cindy_memory 一并注入远端 daemon config。
+          // Maker Memory 全局开着时把 umeda_memory 一并注入远端 daemon config。
           isMakerMemoryEnabled: () => maker.makerMemory?.isEnabled() ?? false,
         });
         assertSessionCreationCurrent();
@@ -10597,7 +10597,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   registerMakerSessionCreateHandler<Session>(makerSessionRegistry, {
     // CREATE_SESSION 同样先走 remote ensure:remote draft (尤其 collab
     // lead) 的 SSH 重连 / agent 安装 / codex daemon MCP 注入必须先于
-    // bootstrap, 否则 lead 首个 turn 没有 cindy_orca, 与 orca 架构文档的
+    // bootstrap, 否则 lead 首个 turn 没有 umeda_orca, 与 orca 架构文档的
     // "session start/resume 前置" 契约不符。本地会话 ensure 内部直接返回。
     creationOwner: getDbClient,
     closeCancelledSession: async session => { await maker.closeSessionIfCurrent(session); },
@@ -16055,7 +16055,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     };
   dispatchInterAgentMessageHolder = dispatchOrEnqueueOrcaInterAgentMessage;
 
-  // Agent 选择的排队行插话 / 排序(cindy_orca 与 cindy_helper 共用)。
+  // Agent 选择的排队行插话 / 排序(umeda_orca 与 umeda_helper 共用)。
   const { steerStoredControlMessage, moveStoredControlMessage } = createQueueReorderAdapter({
     getLiveSession: (sessionId) => maker.getSession(sessionId),
     hasSendToSessionLock: (sessionId) => sendToSessionLocks.has(sessionId),
@@ -16264,7 +16264,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
    *
    * 共用 caller:
    *   - SESSION_DISABLE_ORCA IPC handler (renderer 手动 toggle)
-   *   - cindy_helper end_team MCP tool (Lead agent 自动调)
+   *   - umeda_helper end_team MCP tool (Lead agent 自动调)
    */
   async function disableOrcaInternal(leadSessionId: string, assertCurrent?: () => Promise<void>): Promise<{ ok: true }> {
     const team = await getActiveTeamByLead(leadSessionId);
@@ -18342,7 +18342,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   });
 
   // ─── 把 internal 业务函数发布到 module-level holder ────────────────────
-  // mcp-providers.ts 的 cindy_helper control deps 通过
+  // mcp-providers.ts 的 umeda_helper control deps 通过
   // tryGetOrcaCollabService() 拿到这些函数引用, 让 MCP tool
   // 走与 IPC handler 完全相同的业务路径。
   orcaCollabServiceHolder = {

@@ -59,7 +59,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     const deps = {
       listMcpServers: vi.fn(async () => [
         { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
-        { name: 'cindy_browser', source: 'builtin' as const, available: true },
+        { name: 'umeda_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
         { id: 'feishu_bot', name: 'Feishu bot', available: true },
@@ -73,7 +73,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     } as unknown as MakerSessionCreateOpts;
     const laneSnapshot = await hydrateBotProfileRuntime(lane, deps, { persistSnapshot: false });
     expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_feishu_bot');
-    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
+    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_browser');
     expect(lane.botRuntimeProfile?.toolsetPolicy.configured).toEqual(['feishu_bot']);
     expect(laneSnapshot?.disabledToolsets).toEqual(['browser']);
 
@@ -92,9 +92,9 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     };
     const deps = {
       listMcpServers: vi.fn(async () => [
-        { name: 'cindy_telegram_bot', source: 'builtin' as const, available: true },
+        { name: 'umeda_telegram_bot', source: 'builtin' as const, available: true },
         { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
-        { name: 'cindy_browser', source: 'builtin' as const, available: true },
+        { name: 'umeda_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
         { id: 'feishu_bot', name: 'Feishu bot', available: true },
@@ -107,16 +107,16 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
       vendorOptions: { telegramChatId: 'g/-100123', source: 'telegram' },
     } as unknown as MakerSessionCreateOpts;
     await hydrateBotProfileRuntime(lane, deps, { persistSnapshot: false });
-    expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_telegram_bot');
+    expect(lane.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_telegram_bot');
     // Only the lane's own channel tool is force-mounted; the Feishu one stays an explicit choice.
     expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_feishu_bot');
-    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
+    expect(lane.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_browser');
 
     // The canonical chat of a Bot without any bound IM bot does not get it either.
     seed('canonical', null, narrow);
     const main = { id: 'main', agentKind: 'claude-code', workingDir: '/bots/bot/workspace', model: 'm' } as MakerSessionCreateOpts;
     await hydrateBotProfileRuntime(main, deps, { persistSnapshot: false });
-    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_telegram_bot');
+    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_telegram_bot');
     expect(main.vendorOptions?.[BOT_IM_CHANNELS_VENDOR_KEY]).toBeUndefined();
   });
 
@@ -127,9 +127,9 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     };
     const deps = {
       listMcpServers: vi.fn(async () => [
-        { name: 'cindy_telegram_bot', source: 'builtin' as const, available: true },
+        { name: 'umeda_telegram_bot', source: 'builtin' as const, available: true },
         { name: 'umeda_feishu_bot', source: 'builtin' as const, available: true },
-        { name: 'cindy_browser', source: 'builtin' as const, available: true },
+        { name: 'umeda_browser', source: 'builtin' as const, available: true },
       ]),
       listToolsets: vi.fn(async () => [
         { id: 'feishu_bot', name: 'Feishu bot', available: true },
@@ -144,10 +144,10 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     } as unknown as MakerSessionCreateOpts;
     const snapshot = await hydrateBotProfileRuntime(main, deps, { persistSnapshot: false });
     expect(deps.listBotImChannels).toHaveBeenCalledWith({ botId: 'bot' });
-    expect(main.botRuntimeProfile?.mcpPolicy.configured).toContain('cindy_telegram_bot');
+    expect(main.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_telegram_bot');
     // Only the channels this Bot actually bound; Feishu stays an explicit choice here.
     expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_feishu_bot');
-    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_browser');
+    expect(main.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_browser');
     expect(snapshot?.disabledToolsets).toEqual(expect.arrayContaining(['feishu_bot', 'browser']));
     // The marker is what the per-harness MCP gates read; other vendor options survive.
     expect(main.vendorOptions).toEqual({ existing: 'kept', [BOT_IM_CHANNELS_VENDOR_KEY]: ['telegram'] });
@@ -158,7 +158,7 @@ describe('IM channel lanes hydrate the full Bot profile', () => {
     const feishuMain = { id: 'main', agentKind: 'claude-code', workingDir: '/bots/bot/workspace', model: 'm' } as MakerSessionCreateOpts;
     const feishuSnapshot = await hydrateBotProfileRuntime(feishuMain, deps, { persistSnapshot: false });
     expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).toContain('umeda_feishu_bot');
-    expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).not.toContain('cindy_telegram_bot');
+    expect(feishuMain.botRuntimeProfile?.mcpPolicy.configured).not.toContain('umeda_telegram_bot');
     expect(feishuMain.botRuntimeProfile?.toolsetPolicy.configured).toEqual(['feishu_bot']);
     expect(feishuSnapshot?.disabledToolsets).toEqual(['browser']);
 

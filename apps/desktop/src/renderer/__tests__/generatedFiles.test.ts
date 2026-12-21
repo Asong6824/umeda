@@ -102,7 +102,7 @@ describe('collectGeneratedFiles', () => {
 
   it('recognizes document metadata without a result for replayed tool calls', () => {
     expect(
-      extractDocumentArtifactMetadata('mcp:cindy_docs:make_docx', {
+      extractDocumentArtifactMetadata('mcp:umeda_docs:make_docx', {
         outPath: 'documents/report.docx',
         title: '季度报告',
         subtitle: '内部版',

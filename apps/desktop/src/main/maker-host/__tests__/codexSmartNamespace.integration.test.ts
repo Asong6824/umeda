@@ -108,7 +108,7 @@ describe.skipIf(!binary)('native smart child inherited Provider namespace', () =
         'model="api-parent"', `model_provider=${JSON.stringify(parentRoute.modelProviderId)}`,
         'check_for_update_on_startup=false', `chatgpt_base_url=${JSON.stringify(endpoint)}`,
         '[analytics]', 'enabled=false', '[features]', 'plugins=false', 'remote_plugin=false',
-        '[agents]', 'max_depth=2', '[mcp_servers.cindy_memory]', 'command="/usr/bin/false"', 'enabled=false',
+        '[agents]', 'max_depth=2', '[mcp_servers.umeda_memory]', 'command="/usr/bin/false"', 'enabled=false',
       ].join('\n'));
       const env = { HOME: home, USERPROFILE: home, CODEX_HOME: codex, TMPDIR: fixture.root,
         OPENAI_API_KEY: '', CODEX_API_KEY: '', XDT_CODEX_API_KEY: 'synthetic-placeholder',

@@ -35,7 +35,7 @@ export function registerSshReloadConfigTool(
             : {}),
         });
       } catch (err) {
-        deps.logger?.error?.(`[cindy_ssh] ssh_reload_config failed: ${String(err)}`);
+        deps.logger?.error?.(`[umeda_ssh] ssh_reload_config failed: ${String(err)}`);
         return errorPayload('INTERNAL', `重新读取 SSH 配置失败：${err instanceof Error ? err.message : String(err)}`);
       }
     },

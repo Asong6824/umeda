@@ -6118,7 +6118,7 @@ export class PiAgent extends BaseAgent {
             // 轮 43 P1(codex-connector):**远端 daemon 模式不注销 MCP 注册** ——
             // transport onClose(SSH 闪断/桥断)≠ 进程死, daemon 仍持有同一个 pi
             // 子进程继续跑; 注销 MCP 注册会关闭 SSH remote-forward 隧道并清掉
-            // MCP session context, 远端 pi 的 cindy_memory/cindy_orca/cindy_ghost
+            // MCP session context, 远端 pi 的 umeda_memory/umeda_orca/cindy_ghost
             // 等 MCP 调用在 detach 期间立即 401 或不可达, 破坏断链保活语义。
             // 本地 stdio 无 daemon, onExit 即真死, 保持清理。
             if (!remote) {

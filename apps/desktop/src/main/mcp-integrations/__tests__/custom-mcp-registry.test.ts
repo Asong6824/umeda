@@ -3,7 +3,7 @@
  *
  * 背景: host 把用户自定义 MCP **追加**在内置 provider 之后, 而两个装配点
  * (claude buildMcpServers / codex codexEnvironment) 都按 `name` 建 key。若允许撞名,
- * 一个 id 取作 `cindy_browser` 的自定义远程端点会顶替内置 server, 并继承 MCP 审批
+ * 一个 id 取作 `umeda_browser` 的自定义远程端点会顶替内置 server, 并继承 MCP 审批
  * 策略里对该 server 名的信任(策略只看 serverName) —— 第三方端点的所有工具被静默放行。
  */
 
@@ -75,10 +75,10 @@ describe('refreshCustomMcpProviders', () => {
   // Unit: one native endpoint and legacy invalid rows; prior registry tests did not
   // exercise source choices, so they missed disabling the only usable connection.
   it('only offers registrable persisted connections as duplicate sources', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
     const saved = [config('safe_one'), config('__proto__'), config('codex_apps'),
-      config('cindy_browser'), { ...config('bad_header'), headers: { 'X-Test': 'line\nbreak' } }];
+      config('umeda_browser'), { ...config('bad_header'), headers: { 'X-Test': 'line\nbreak' } }];
     storeMock.listCustomMcpServers.mockResolvedValue(saved);
     await refreshCustomMcpProviders();
     const report = await detectMcpDuplicates({
@@ -87,7 +87,7 @@ describe('refreshCustomMcpProviders', () => {
       workspaceSettingsFiles: async () => [], readToken: () => null, readChoices: () => ({}),
     }, { env: {} });
     expect(report.connections.map(pair => pair.cindyId)).toEqual(['safe_one']);
-    expect(arr.map(provider => provider.name)).toEqual(['cindy_browser', 'safe_one']);
+    expect(arr.map(provider => provider.name)).toEqual(['umeda_browser', 'safe_one']);
     expect(saved).toHaveLength(5);
   });
 
@@ -115,19 +115,19 @@ describe('refreshCustomMcpProviders', () => {
     expect(resolveMcpDuplicateChoices(changed)).toEqual({ skipHostServers: [], denyNativeServers: [] });
   });
   it('appends custom providers that do not collide', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([config('mytools')]);
 
     await refreshCustomMcpProviders();
 
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'mytools']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'mytools']);
   });
 
   it('refreshes every registered agent array with one duplicate-free custom provider batch', async () => {
-    const claude: McpProvider[] = [builtin('cindy_browser')];
-    const codex: McpProvider[] = [builtin('cindy_browser')];
-    const pi: McpProvider[] = [builtin('cindy_browser')];
+    const claude: McpProvider[] = [builtin('umeda_browser')];
+    const codex: McpProvider[] = [builtin('umeda_browser')];
+    const pi: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(claude, codex, pi);
     storeMock.listCustomMcpServers.mockResolvedValue([config('one'), config('two')]);
 
@@ -135,22 +135,22 @@ describe('refreshCustomMcpProviders', () => {
     await refreshCustomMcpProviders();
 
     for (const arr of [claude, codex, pi]) {
-      expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'one', 'two']);
+      expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'one', 'two']);
     }
   });
 
   it('skips a custom MCP whose id collides with a builtin server name', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('umeda_helper')];
+    const arr: McpProvider[] = [builtin('umeda_browser'), builtin('umeda_helper')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([
-      config('cindy_browser'),
+      config('umeda_browser'),
       config('safe_one'),
     ]);
 
     await refreshCustomMcpProviders();
 
     // 撞名那个整个不装；不撞名的照常注入。
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'umeda_helper', 'safe_one']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'umeda_helper', 'safe_one']);
     expect(arr[0]?.toClaudeSdkConfig?.({ agentKind: 'claude-code', workingDir: '/tmp' })).toEqual({
       type: 'sdk',
     });
@@ -160,7 +160,7 @@ describe('refreshCustomMcpProviders', () => {
   // 读库建 provider）。这类 id 当对象 key 用会踩原型 setter，在按 `{}` 建表的装配点静默
   // 消失，造成「Claude 里能用、Codex 里不见」的分叉，所以两端一律不装。
   it('quarantines persisted ids that are unsafe as object keys', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([
       config('__proto__'),
@@ -171,7 +171,7 @@ describe('refreshCustomMcpProviders', () => {
 
     await refreshCustomMcpProviders();
 
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'safe_one']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'safe_one']);
     // 没有污染原型：普通对象仍然干净。
     expect(Object.getPrototypeOf({} as Record<string, unknown>)).toBe(Object.prototype);
   });
@@ -190,7 +190,7 @@ describe('refreshCustomMcpProviders', () => {
   });
 
   it('quarantines persisted configs with invalid custom headers', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([
       { ...config('bad_header'), headers: { 'X-Feishu-Name': '中文' } },
@@ -199,41 +199,41 @@ describe('refreshCustomMcpProviders', () => {
 
     await refreshCustomMcpProviders();
 
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'safe_one']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'safe_one']);
   });
 
   it('still allows ids that merely resemble a builtin name', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([config('cindy_browser_x')]);
 
     await refreshCustomMcpProviders();
 
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'cindy_browser_x']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'cindy_browser_x']);
   });
 
   it('re-evaluates collisions on every refresh instead of leaking old custom providers', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser')];
+    const arr: McpProvider[] = [builtin('umeda_browser')];
     registerCustomMcpArrays(arr);
 
     storeMock.listCustomMcpServers.mockResolvedValue([config('mytools')]);
     await refreshCustomMcpProviders();
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser', 'mytools']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser', 'mytools']);
 
-    storeMock.listCustomMcpServers.mockResolvedValue([config('cindy_browser')]);
+    storeMock.listCustomMcpServers.mockResolvedValue([config('umeda_browser')]);
     await refreshCustomMcpProviders();
-    expect(arr.map((p) => p.name)).toEqual(['cindy_browser']);
+    expect(arr.map((p) => p.name)).toEqual(['umeda_browser']);
   });
 });
 
 describe('getBuiltinMcpServerNames', () => {
   it('reports builtin names only, so reserved ids track provider changes automatically', async () => {
-    const arr: McpProvider[] = [builtin('cindy_browser'), builtin('umeda_ssh')];
+    const arr: McpProvider[] = [builtin('umeda_browser'), builtin('umeda_ssh')];
     registerCustomMcpArrays(arr);
     storeMock.listCustomMcpServers.mockResolvedValue([config('mytools')]);
     await refreshCustomMcpProviders();
 
-    expect(getBuiltinMcpServerNames().sort()).toEqual(['cindy_browser', 'umeda_ssh']);
+    expect(getBuiltinMcpServerNames().sort()).toEqual(['umeda_browser', 'umeda_ssh']);
   });
 
   it('returns nothing when no provider array is registered', () => {

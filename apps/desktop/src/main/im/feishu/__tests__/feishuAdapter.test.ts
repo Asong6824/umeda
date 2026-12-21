@@ -3,7 +3,7 @@
  * 关键外部契约, 防止重构 / 加渠道时静默漂移:
  *   - session id 格式 `feishu_{botAppId}_{openId}`(决定老用户能否续上历史会话)
  *   - sessions 表渠道专属列(feishuBotAppId / feishuOpenId)与 source='feishu'
- *   - vendorOptions { feishuChatId, source:'feishu' }(决定 cindy_feishu_bot
+ *   - vendorOptions { feishuChatId, source:'feishu' }(决定 umeda_feishu_bot
  *     MCP 注入, 见 lizi-mcps providers.ts isEnabled 门控)
  *   - 默认 title / ack emoji
  *   - 群 lane prepareAgentTurnText: 拉取最近历史 + 不使用辅助模型 + 失败通知 owner
@@ -180,7 +180,7 @@ describe('feishu ImChannelAdapter characterization', () => {
     });
   });
 
-  it('vendorOptions 注入 feishuChatId + source=feishu(cindy_feishu_bot MCP 门控)', () => {
+  it('vendorOptions 注入 feishuChatId + source=feishu(umeda_feishu_bot MCP 门控)', () => {
     expect(adapter.buildVendorOptions('ou_xyz')).toEqual({
       feishuChatId: 'ou_xyz',
       source: 'feishu',

@@ -17,7 +17,7 @@ describe('parseToolName', () => {
       .toEqual(describeToolUse('mcp:custom:search', args));
   });
   it.each(['start_team', 'part__tool'])('preserves Pi server boundaries for %s in raw and normalized messages', (tool) => {
-    const server = 'cindy_orca__evil';
+    const server = 'umeda_orca__evil';
     const input = { value: 1 };
     const gateway = { server, tool, args: input };
     const normalized = parseMessageToolUse({ role: 'tool_use', toolUseId: 'pi-id', content: {
@@ -524,7 +524,7 @@ describe('piEditReplacements', () => {
 });
 
 /**
- * 这组断言的由来是一次真机事故:伙伴用 cindy_docs 做出了一份 8 页 PPT、文件确实
+ * 这组断言的由来是一次真机事故:伙伴用 umeda_docs 做出了一份 8 页 PPT、文件确实
  * 落盘了,但对话里只有模型自己写的一行路径 —— 没有卡,作品集里也没有。原因是
  * 产物判定只认 Write / file_change,MCP 工具做出来的文件在结构上根本不算产物。
  */

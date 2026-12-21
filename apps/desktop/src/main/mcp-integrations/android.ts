@@ -27,7 +27,7 @@ import {
 import { createLogger } from '../logger.js';
 import { outboundFetch } from '../maker-host/outbound-fetch.js';
 
-const logger = createLogger('mcp/cindy_android');
+const logger = createLogger('mcp/umeda_android');
 
 const ADB_COMMAND = 'adb';
 const BUNDLED_ANDROID_PLATFORM_TOOLS_RESOURCE_ROOT = ['tools', 'android-platform-tools'];

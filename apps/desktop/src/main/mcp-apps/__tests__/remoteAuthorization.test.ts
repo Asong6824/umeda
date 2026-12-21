@@ -49,7 +49,7 @@ async function fixture(vendorOptions: Record<string, unknown> = {}) {
   for (const id of ['example', 'not-mounted'])
     registerAppServer(id, () => ({ id, url: 'http://127.0.0.1:1/mcp', transport: 'http' }));
   bridge = await startCodexHttpBridge({
-    serverFactories: { example: createAppServer, 'not-mounted': server, cindy_ssh: server },
+    serverFactories: { example: createAppServer, 'not-mounted': server, umeda_ssh: server },
     appServerNames: ['example'],
     additionalBearerTokens: () => ['invalid-test-only-remote-token'],
     logger: log,

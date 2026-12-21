@@ -77,7 +77,7 @@ function sanitizeSpeakerText(value: string): string {
  * 不用摸瞎试(工具描述只在工具清单里, 模型常常不去翻)。
  */
 export const TELEGRAM_TOOLS_HINT =
-  '本轮可直接用 cindy_telegram_bot 工具操作 Telegram Bot API(发文字 / 媒体 / 投票、表情、置顶、下载对方发来的文件、群信息、call_api 任意方法), 默认目标就是本条所在对话。';
+  '本轮可直接用 umeda_telegram_bot 工具操作 Telegram Bot API(发文字 / 媒体 / 投票、表情、置顶、下载对方发来的文件、群信息、call_api 任意方法), 默认目标就是本条所在对话。';
 
 export interface TelegramAdapterOptions {
   /** 伙伴自有连接: 不注入设置页人格, 私聊按主人 / 外部用户分落点。 */
@@ -248,7 +248,7 @@ export function buildTelegramAdapter(
         : imChannelNoteDirectSourceFromEvent(event)),
       toolsHint: TELEGRAM_TOOLS_HINT,
     }),
-    // cindy_telegram_bot 的逐轮作用域: 目标 chat 就是触发消息所在的 chat; 触发者是不是主人
+    // umeda_telegram_bot 的逐轮作用域: 目标 chat 就是触发消息所在的 chat; 触发者是不是主人
     // 由 Main 校验过的 speaker / owner id 决定(不来自模型参数)。transport 就是这条连接自己。
     channelToolScopeFor: (event): TelegramToolScope => {
       const lane = decodeTelegramLaneUserId(event.senderId);

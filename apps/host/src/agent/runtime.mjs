@@ -153,7 +153,7 @@ export function createHostAgentGraph(options) {
     auth: options.gateway ? createClaudeGatewayAuth(options.gateway, options.resolveProviderRoute) : createClaudeSubscriptionAuth(options.gateway, options.resolveProviderRoute),
     runtimeConfig: {
       ...(options.gateway ? { endpoint: options.gateway.endpoint } : {}),
-      // The session flag gates whether cindy_memory is registered at all.
+      // The session flag gates whether umeda_memory is registered at all.
       ...(options.makerMemory ? { makerMemoryEnabled: options.makerMemory.isEnabled() } : {}),
     },
     binaryPath: options.binaryPath,

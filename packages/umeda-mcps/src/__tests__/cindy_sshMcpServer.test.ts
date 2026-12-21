@@ -1,5 +1,5 @@
 /**
- * cindy_ssh MCP server tests
+ * umeda_ssh MCP server tests
  * ---------------------------------------------------------------------------
  * 两种风格（照 umeda_schedulerMcpServer.test.ts）：
  *  1. 直测：fake SshPoolLike + registry.call()，覆盖名字解析 / exec 行为 /
@@ -362,7 +362,7 @@ describe('ssh_exec', () => {
 
   it('exec timeout error → EXEC_TIMEOUT with nohup hint', async () => {
     const { pool } = makeFakePool([snapshot({ id: 'web-1' })], async () => {
-      throw new Error('cindy_ssh:ssh_exec(web-1) timed out after 60000ms');
+      throw new Error('umeda_ssh:ssh_exec(web-1) timed out after 60000ms');
     });
     const { deps } = makeDeps(pool);
     const { payload, isError } = await callParsed(makeRegistry(deps), 'ssh_exec', {
@@ -722,7 +722,7 @@ describe('session-stable plugin policy', () => {
 
 // ── e2e smoke: real MCP server over in-memory transport ────────────────────
 
-describe('cindy_ssh MCP server (in-process smoke)', () => {
+describe('umeda_ssh MCP server (in-process smoke)', () => {
   let client: Client;
   let cleanup: () => Promise<void>;
 

@@ -1219,7 +1219,7 @@ describe('hook-control transport + manager(真实 ws server)', () => {
     expect(manager.snapshot().binding?.teamName).toBe('acme');
   });
 
-  it('cindy_slack provider gate 跟随绑定与 server capability，断线抖动不重复刷新', async () => {
+  it('umeda_slack provider gate 跟随绑定与 server capability，断线抖动不重复刷新', async () => {
     const { wss, url } = await startServer();
     const store = memoryStore({ url });
     const changes: boolean[] = [];
@@ -1289,7 +1289,7 @@ describe('hook-control transport + manager(真实 ws server)', () => {
     expect(changes).toEqual([true, false, true, false]);
   });
 
-  it('账号停用会立即关闭 cindy_slack provider gate', async () => {
+  it('账号停用会立即关闭 umeda_slack provider gate', async () => {
     const { wss, url } = await startServer();
     const store = memoryStore({ url });
     const changes: boolean[] = [];

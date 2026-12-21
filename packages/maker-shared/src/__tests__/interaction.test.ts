@@ -308,16 +308,16 @@ describe('interaction shared model', () => {
     expect(buildPermissionReviewPresentation({
       kind: 'permission',
       requestId: 'p-browser',
-      toolName: 'mcp:cindy_browser:call_tool',
+      toolName: 'mcp:umeda_browser:call_tool',
       input: { name: 'browser', args: { action: 'navigate', url: 'https://x.com/compose/post' } },
     })).toMatchObject({ title: '允许浏览器执行这一步？', code: expect.stringContaining('navigate {"url":"https://x.com/compose/post"}') });
 
     // The summary must not hide what the user is approving (review 2026-10-24: recipe/typed text, move/diff).
-    expect(describePermissionAction('mcp:cindy_browser:call_tool', {
+    expect(describePermissionAction('mcp:umeda_browser:call_tool', {
       name: 'browser', args: { action: 'recipe', recipeId: 'post-reply', site: 'x.com', text: 'hello' },
     }).preview).toBe('recipe {"recipeId":"post-reply","site":"x.com","text":"hello"}');
     // MCP names parse by plain string scan: both separators work and hostile names stay linear (CodeQL ReDoS).
-    expect(describePermissionAction('mcp__cindy_orca__create_workers', { n: 1 })).toMatchObject({ kind: 'mcp', subject: 'cindy_orca', preview: 'create_workers {"n":1}' });
+    expect(describePermissionAction('mcp__umeda_orca__create_workers', { n: 1 })).toMatchObject({ kind: 'mcp', subject: 'umeda_orca', preview: 'create_workers {"n":1}' });
     expect(describePermissionAction('mcp:my-server:do_it', {})).toMatchObject({ kind: 'mcp', subject: 'my-server', preview: 'do_it' });
     expect(describePermissionAction('mcp__', {}).kind).toBe('tool');
     const hostile = `mcp:9${'-9'.repeat(50_000)}`;
@@ -332,7 +332,7 @@ describe('interaction shared model', () => {
     expect(describePermissionAction('Grep', { pattern: 'AKIA', path: '/Users/me' }).preview).toBe('AKIA \u2192 /Users/me');
     expect(describePermissionAction('grep', { pattern: 'TODO' }).preview).toBe('TODO');
     // call_tool.args stringified by the caller (issue #350) is parsed like the approval policy does.
-    expect(describePermissionAction('mcp:cindy_browser:call_tool', {
+    expect(describePermissionAction('mcp:umeda_browser:call_tool', {
       name: 'browser', args: JSON.stringify({ action: 'recipe', recipeId: 'post-reply' }),
     }).preview).toBe('recipe {"recipeId":"post-reply"}');
     expect(describePermissionAction('mcp:cindy:ghost_call', {

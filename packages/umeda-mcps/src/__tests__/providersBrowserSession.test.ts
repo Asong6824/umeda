@@ -1,4 +1,4 @@
-// cindy_browser provider 的 __mcpSessionId 注入契约:
+// umeda_browser provider 的 __mcpSessionId 注入契约:
 //  - sessionId 必须在 tool-call 时解析(AsyncLocalStorage 优先,闭包 ctx 兜底),
 //    不能在 server factory 期绑死 —— Codex HTTP bridge 的 factory 阶段 ctx 是
 //    全局空值,绑死会让 Codex agent 的浏览器请求退回 host 端 UI-焦点推断,
@@ -36,7 +36,7 @@ function buildWrappedRuntime(factoryCtx: {
   const innerCall = vi.fn(async (req: unknown) => ({ ok: true, req }));
   const provider = createLiziMcpProviders({
     browser: { getRuntime: () => ({ call: innerCall }) as never },
-  }).find((p) => p.name === 'cindy_browser');
+  }).find((p) => p.name === 'umeda_browser');
   expect(provider).toBeDefined();
   provider!.toClaudeSdkConfig(factoryCtx);
   // 恰好一条:配合 beforeEach 的清空,断言本次 factory 调用就是这条 deps 的来源,
@@ -45,7 +45,7 @@ function buildWrappedRuntime(factoryCtx: {
   return { runtime: capturedDeps[0]!.getRuntime(), innerCall };
 }
 
-describe('cindy_browser provider — __mcpSessionId 注入', () => {
+describe('umeda_browser provider — __mcpSessionId 注入', () => {
   // #6826: file broker must receive the calling task at tool-call time, just
   // like the runtime. Prior tests only checked browser requests. Unit tier;
   // empty Codex factory followed by two different task contexts is minimal.
@@ -55,7 +55,7 @@ describe('cindy_browser provider — __mcpSessionId 注入', () => {
     }));
     const provider = createLiziMcpProviders({ browser: {
       getRuntime: () => ({ call: vi.fn() }) as never, recipeFiles,
-    } }).find(p => p.name === 'cindy_browser')!;
+    } }).find(p => p.name === 'umeda_browser')!;
     provider.toClaudeSdkConfig({ agentKind: 'codex', workingDir: '' });
     for (const sessionId of ['first-task', 'second-task']) {
       await runWithLiziMcpSessionContext({ agentKind: 'codex', workingDir: '', sessionId },

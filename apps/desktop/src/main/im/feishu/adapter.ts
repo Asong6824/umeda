@@ -5,7 +5,7 @@ import { captureImContext } from '../../../shared/imMessageSource';
  * 飞书渠道的 ImChannelAdapter — im/shared 编排层所需的全部渠道差异在此收敛:
  *   - session 行策略: id `feishu_{botAppId}_{openId}` / source='feishu' /
  *     feishu 专属列 / im-working-dir/{botAppId} 共享工作目录
- *   - vendorOptions: { feishuChatId, source:'feishu' } → 注入 cindy_feishu_bot
+ *   - vendorOptions: { feishuChatId, source:'feishu' } → 注入 umeda_feishu_bot
  *     MCP (send_file_to_user)
  *   - ack emoji: REACTION_PROCESSING
  *   - 群 lane(senderId = `g/{chatId}[/{threadId}]`, @umeda/im feishu/codec.ts):
@@ -135,7 +135,7 @@ function cachedChatNameForNote(feishuIm: FeishuIM, chatId: string): string | nul
  */
 export function feishuToolsHint(service: 'feishu' | 'lark'): string {
   const platform = service === 'lark' ? 'Lark' : '飞书';
-  return `本轮可直接用 cindy_feishu_bot 工具操作${platform} Open API(send_text / send_markdown / send_file 发到本对话或回复某条消息, set_reaction 表情, get_chat 群信息与成员, get_message 读消息, pin_message 置顶, call_api 任意接口), 默认目标就是本条所在对话。`;
+  return `本轮可直接用 umeda_feishu_bot 工具操作${platform} Open API(send_text / send_markdown / send_file 发到本对话或回复某条消息, set_reaction 表情, get_chat 群信息与成员, get_message 读消息, pin_message 置顶, call_api 任意接口), 默认目标就是本条所在对话。`;
 }
 
 export interface FeishuAdapterOptions {
@@ -327,7 +327,7 @@ export function buildFeishuAdapter(
         toolsHint,
       };
     },
-    // cindy_feishu_bot 轮次内工具的逐轮作用域: 目标 chat 就是触发消息所在的 chat / 话题; 触发者
+    // umeda_feishu_bot 轮次内工具的逐轮作用域: 目标 chat 就是触发消息所在的 chat / 话题; 触发者
     // 是不是主人由 Main 校验过的 speaker / owner open_id 决定(不来自模型参数)。transport 就是
     // 这条连接自己的 FeishuIM —— 伙伴自有连接的工具不会串到设置页那份 bot。
     channelToolScopeFor: (event): FeishuToolScope => {

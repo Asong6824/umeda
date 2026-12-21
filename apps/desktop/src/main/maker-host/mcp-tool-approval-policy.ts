@@ -3,7 +3,7 @@
  *
  * 一个第一方 MCP 在两个 agent 下必须给出同一个答案。历史上这里只有 Codex 用的
  * server allowlist，Claude 侧另有一份静态 `allowedTools` 白名单且不查策略，结果
- * `cindy_browser` 这种高频 server 的 `call_tool` 在 Codex 侧静默执行、在 Claude 侧
+ * `umeda_browser` 这种高频 server 的 `call_tool` 在 Codex 侧静默执行、在 Claude 侧
  * 每调用一次弹一次窗——一次浏览器调研就能攒出上百个权限请求。
  *
  * 现在两端都查 `getDesktopMcpToolApprovalPolicy`：
@@ -17,7 +17,7 @@
  *                              其余插件调用继续走会话审批
  *   3. 敏感聚合调用（含 browser recipe）—— 每次进入现有会话审批
  *   4. TRUSTED_MCP_SERVERS —— 已 review 的第一方 server，其余调用静默
- *   5. 其余                —— 进入会话审批（第三方 server、cindy_ssh、其它 ghost_call…）
+ *   5. 其余                —— 进入会话审批（第三方 server、umeda_ssh、其它 ghost_call…）
  * 风险分类不覆盖会话档位：Full Access 免操作审批，Auto 走统一审阅，Ask 才交用户确认。
  */
 
@@ -35,7 +35,7 @@ import { ORCA_TASK_ACTION_TOOLS, TASK_ACTION_TOOLS } from '../maker-ipc/taskActi
  * 发现与状态入口，禁止 wildcard / 前缀匹配：progressive `call_tool`、`ghost_call` 等
  * 聚合入口的风险取决于内层 action，不能因 server 属于第一方就粗粒度放行。
  *
- * 判据是「有没有携带内容出境」，不是「有没有网络往返」：`cindy_slack::slack_status`
+ * 判据是「有没有携带内容出境」，不是「有没有网络往返」：`umeda_slack::slack_status`
  * 会经 bridge 向 slack-hook-server 查一次绑定状态，参数为空、返回的是本机已有的授权
  * 信息，因此仍算只读；`WebSearch` / `WebFetch` 则把搜索词 / URL 送到外部服务
  * （exfiltration 面），与 maker-core `READ_ONLY_CLAUDE_TOOLS` 的既有边界一致，不列入
@@ -55,26 +55,26 @@ const READ_ONLY_MCP_TOOLS: ReadonlySet<string> = new Set([
   // Query stays local; market discovery fetches catalog metadata without reconciliation.
   'cindy::ghost_market_search',
   'cindy::ghost_forge_guide',
-  'cindy_browser::list_tools',
-  'cindy_android::list_tools',
-  'cindy_computer::list_tools',
-  'cindy_feishu_bot::list_tools',
-  'cindy_scheduler::list_tools',
-  'cindy_ssh::list_tools',
-  'cindy_helper::list_tools',
-  // cindy_docs 六个工具顶层暴露(2026-08-21)。两个只读工具免审批:路径由
+  'umeda_browser::list_tools',
+  'umeda_android::list_tools',
+  'umeda_computer::list_tools',
+  'umeda_feishu_bot::list_tools',
+  'umeda_scheduler::list_tools',
+  'umeda_ssh::list_tools',
+  'umeda_helper::list_tools',
+  // umeda_docs 六个工具顶层暴露(2026-08-21)。两个只读工具免审批:路径由
   // cindy-docs/_paths.ts 钳制在会话 workingDir 内,不写盘、不出境。inspect_pdf
   // 尤其要免审批 —— 它是「出完 PDF 回读自检」闭环的一步,卡审批模型就会跳过自检
   // 直接交付。四个落盘工具(make_docx/make_pptx/make_xlsx/render_pdf)不在此表。
-  'cindy_docs::read_sheet',
-  'cindy_docs::inspect_pdf',
-  'cindy_memory::list_tools',
-  'cindy_slack::slack_status',
+  'umeda_docs::read_sheet',
+  'umeda_docs::inspect_pdf',
+  'umeda_memory::list_tools',
+  'umeda_slack::slack_status',
   // 只读当前 Telegram 对话的信息(chat 由逐轮作用域钉死, 无自由文本参数, 不出境)。
-  'cindy_telegram_bot::get_chat',
+  'umeda_telegram_bot::get_chat',
   // 只读当前飞书对话的信息 / 某条消息(chat 由逐轮作用域钉死, message_id 需在本 chat 内)。
-  'cindy_feishu_bot::get_chat',
-  'cindy_feishu_bot::get_message',
+  'umeda_feishu_bot::get_chat',
+  'umeda_feishu_bot::get_message',
 ]);
 
 /**
@@ -85,20 +85,20 @@ const READ_ONLY_MCP_TOOLS: ReadonlySet<string> = new Set([
  * （`ghost_call` 转发到第三方插件沙箱）与第三方 server 都不在表内，继续走会话审批。
  */
 const TRUSTED_MCP_SERVERS: ReadonlySet<string> = new Set([
-  'cindy_android',
-  'cindy_browser',
-  'cindy_computer',
+  'umeda_android',
+  'umeda_browser',
+  'umeda_computer',
   // 飞书轮次里往当前对话发消息 / 文件、表情、置顶与 send_*_to_user: 与 bot 自己回复同一出口,
   // 目标由逐轮作用域钉死。call_api / recall_message 单独在下方按次审批。
   'umeda_feishu_bot',
   // Telegram 轮次里往当前对话发消息 / 媒体 / 投票、表情、下载对方文件: 与 bot 自己
   // 回复同一出口, 目标 chat 由逐轮作用域钉死。call_api / delete_message 单独在下方按次审批。
-  'cindy_telegram_bot',
+  'umeda_telegram_bot',
   'umeda_slack',
   'umeda_scheduler',
   'umeda_memory',
   'umeda_helper',
-  'cindy_orca',
+  'umeda_orca',
   // worker → lead 回报通道。执行边界在工具内部 fail-closed
   // (resolveWorkerLink 按 session ctx 校验 worker link 归属), 逐次弹窗只会
   // 让远端 daemon 等审批超时、worker 回报断链。
@@ -106,7 +106,7 @@ const TRUSTED_MCP_SERVERS: ReadonlySet<string> = new Set([
   // 个人版制作任务的完成回报通道。只落一条完成记录,不碰文件;执行边界在工具内部
   // fail-closed(按 session ctx 的 cindy-make 标记),普通任务调不到。
   'cindy_make',
-  'cindy_lsp',
+  'umeda_lsp',
 ]);
 
 /**
@@ -181,7 +181,7 @@ function ghostCallPolicy(context: McpToolApprovalContext): McpToolApprovalPolicy
   return null;
 }
 
-/** cindy_scheduler 里接受 `device` 的写工具（与 packages/umeda-mcps/src/scheduler 的 writeDeviceShape 一致）。 */
+/** umeda_scheduler 里接受 `device` 的写工具（与 packages/umeda-mcps/src/scheduler 的 writeDeviceShape 一致）。 */
 const SCHEDULER_CROSS_DEVICE_WRITE_TOOLS: ReadonlySet<string> = new Set([
   'schedule_update',
   'schedule_pause',
@@ -231,7 +231,7 @@ export function getDesktopMcpToolApprovalPolicy(
   // Route the exact invocation through the existing session flow, never trust
   // caller-supplied access metadata or reuse a server grant. Full Access/Auto/Ask
   // retain their existing semantics; discovery and ordinary browser actions stay trusted.
-  if (serverName === 'cindy_browser') {
+  if (serverName === 'umeda_browser') {
     const params = readJsonObject(toolParams);
     // Without an outer name, only an exact progressive envelope is unambiguous.
     // A direct browser call can itself carry name/args plus action=recipe.
@@ -330,7 +330,7 @@ export function getDesktopMcpToolApprovalPolicy(
   // Telegram 的任意方法直通(call_api)与删消息: 方法名 / 目标由参数决定, 一次放行不能
   // 变成对后续任意方法的授权, 交给会话权限档按次判定(Full Access 免审批, Auto 审阅,
   // Ask 确认)。Codex 省略 toolName 时同样按次, 不借 trusted-server 捷径。
-  if (serverName === 'cindy_telegram_bot' && (!toolName || toolName === 'call_api' || toolName === 'delete_message')) {
+  if (serverName === 'umeda_telegram_bot' && (!toolName || toolName === 'call_api' || toolName === 'delete_message')) {
     return 'prompt-each-time';
   }
   // 飞书同口径: 任意 Open API 与撤回按次审批; 省略 toolName 时无法分辨是不是这两个, fail closed。
@@ -340,7 +340,7 @@ export function getDesktopMcpToolApprovalPolicy(
   // Orca mutations use the same per-call runtime flow as helper task writes.
   // Reuse the Host's action set so no mutation slips through the trusted-server
   // shortcut. Full Access still bypasses; read-only Orca operations stay trusted.
-  if (serverName === 'cindy_orca') {
+  if (serverName === 'umeda_orca') {
     if (!toolName || ORCA_TASK_ACTION_TOOLS.has(toolName)) return 'prompt-each-time';
   }
   if (TRUSTED_MCP_SERVERS.has(serverName)) {

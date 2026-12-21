@@ -113,7 +113,7 @@ export type RemoteAgentReverseRequest =
   | { type: 'interaction'; request: unknown }
   | {
       type: 'http';
-      /** 被控端隧道上的路由(如 `/exec/read`、`/mcp/cindy_memory`)。 */
+      /** 被控端隧道上的路由(如 `/exec/read`、`/mcp/umeda_memory`)。 */
       method: string;
       path: string;
       headers: Array<[string, string]>;

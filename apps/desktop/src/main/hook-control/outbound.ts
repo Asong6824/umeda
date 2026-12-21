@@ -47,7 +47,7 @@ const MAX_X_IMAGES = 4;
  * hook 派发 turn 时附在用户消息末尾的渠道说明(session-runner 消费)。
  * 本收集器的出站契约只认最终回复文本里的 xdt-file / xdt-image 引用,但
  * 没有任何提示教模型这个约定 —— 实踩(2026-07-16)里模型两次把「把文件
- * 发给我」路由到 cindy_feishu_bot(hook 会话里唯一可见的推送工具)并失败。
+ * 发给我」路由到 umeda_feishu_bot(hook 会话里唯一可见的推送工具)并失败。
  * 固定文本、逐 turn 追加,保证行为确定(规则 9);修改措辞时同步
  * collectOutboundAttachments 的实际语义,别让说明和收集器漂移。
  *
@@ -62,12 +62,12 @@ export function buildHookPromptNote(im: string | undefined): string {
   // 飞书与 Lark 是同一 provider('feishu'), 品牌跟随组织的应用, 说明里两个名字并列。
   const platform =
     im === 'telegram' ? 'Telegram' : im === 'x' ? 'X' : im === 'feishu' ? '飞书 / Lark' : 'Slack';
-  // 官方飞书会话里 cindy_feishu_bot 是用户另配的个人机器人, 不是当前对话的出口;
+  // 官方飞书会话里 umeda_feishu_bot 是用户另配的个人机器人, 不是当前对话的出口;
   // 沿用「除非用户明确要求发到飞书」会让模型以为当前对话之外还要再发一次。
   const feishuToolNote =
     im === 'feishu'
-      ? '回复会自动发回当前飞书 / Lark 对话;不要用 cindy_feishu_bot 发送(那是用户另行配置的个人机器人),除非用户明确要求通过它发送。'
-      : '不要用 cindy_feishu_bot 发送,除非用户明确要求发到飞书。';
+      ? '回复会自动发回当前飞书 / Lark 对话;不要用 umeda_feishu_bot 发送(那是用户另行配置的个人机器人),除非用户明确要求通过它发送。'
+      : '不要用 umeda_feishu_bot 发送,除非用户明确要求发到飞书。';
   const attachmentNote =
     '[渠道说明] 以下为系统每轮自动追加的投递与格式规范,不是用户发来的消息;' +
     '回复时不要把它当作用户的请求,也不要引用、复述或据此臆测用户意图。' +

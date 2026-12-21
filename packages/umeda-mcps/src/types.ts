@@ -239,7 +239,7 @@ export interface WechatBotMcpHostDeps {
   logger?: LiziMcpLogger;
 }
 
-// ── cindy_slack(Slack 网关工具, 2026-07 并轨 hook 通道) ──────────────────────
+// ── umeda_slack(Slack 网关工具, 2026-07 并轨 hook 通道) ──────────────────────
 
 /** Slack 网关工具的结构化错误(hook-control manager 定义的同构形状)。 */
 export interface SlackToolBridgeError {
@@ -275,7 +275,7 @@ export interface SlackToolBridgeLike {
 }
 
 /**
- * cindy_slack 的 host 依赖: getBridge 每次现取(hook-control 未初始化 / 已
+ * umeda_slack 的 host 依赖: getBridge 每次现取(hook-control 未初始化 / 已
  * dispose 时为 null, 工具 fail-closed); workingDir 由 provider 从 ctx 绑定
  * (大结果落盘的钳制根)。
  */
@@ -301,7 +301,7 @@ export interface RoutineToolService {
 }
 
 /**
- * Host injects a `getScheduler()` accessor — the cindy_scheduler MCP server
+ * Host injects a `getScheduler()` accessor — the umeda_scheduler MCP server
  * never holds a long-lived Scheduler reference because the host may
  * `resetScheduler()` on logout / 切账号. Each tool call dereferences
  * fresh; reset-window calls throw `'scheduler not started'` which the MCP
@@ -400,7 +400,7 @@ export interface SchedulerHookScriptService {
 }
 
 /**
- * cindy_memory MCP server 工厂参数。Claude 路径下 workdir 在
+ * umeda_memory MCP server 工厂参数。Claude 路径下 workdir 在
  * toClaudeSdkConfig(ctx) 时按 session 绑定到 closure；Codex HTTP bridge 路径下
  * server factory 初始化时 ctx 是全局空值，tool-call 阶段通过 getSessionContext()
  * 取回当前 thread 的真实 workingDir。
@@ -437,7 +437,7 @@ export interface LspMcpDeps {
   logger?: LiziMcpLogger;
 }
 
-// ── cindy_ssh MCP deps ───────────────────────────────────────────────────────
+// ── umeda_ssh MCP deps ───────────────────────────────────────────────────────
 //
 // 结构化鸭子类型镜像 @umeda/maker-remote-ssh 的 HostSnapshot / RemoteHost /
 // ConnectionPool 子集——不 import 那个包（连 type-only 也不要）：@umeda/mcps 是纯
@@ -502,7 +502,7 @@ export interface SshPoolLike {
 }
 
 /**
- * cindy_ssh MCP server 工厂参数。
+ * umeda_ssh MCP server 工厂参数。
  *
  *  - getPool / ensureReady 都是 async：desktop 侧必须 lazy `await import()`
  *    remote-ssh 模块（静态 import 会形成 mcp-providers → remote-ssh →
@@ -600,14 +600,14 @@ export type LiziMcpId =
   | 'umeda_ssh'
   | 'umeda_memory'
   | 'umeda_helper'
-  | 'cindy_orca'
+  | 'umeda_orca'
   | 'umeda_docs'
-  | 'cindy_lsp';
+  | 'umeda_lsp';
 
 // ── Host-callback Result pattern ────────────────────────────────────────────
 //
 // Several MCP tools delegate to host-side business code via injected callbacks
-// (e.g. cindy_helper's sendToSession, cindy_orca's team tools, history
+// (e.g. umeda_helper's sendToSession, umeda_orca's team tools, history
 // readers). Those callbacks return a Result variant rather than throw — host
 // can use `HOST_NOT_READY` to express "service still bootstrapping" and the
 // tool handler maps it to a business errorCode + LLM hint, instead of bubbling
@@ -968,7 +968,7 @@ export interface LiziMcpSessionContext {
   getSessionContext?: () => LiziMcpSessionContext | undefined;
   /**
    * SSH remote 会话的 host id (本地会话缺省)。workingDir 此时是远端机器上的
-   * 路径字符串 — cindy_memory 等按 workdir 分区的工具必须用
+   * 路径字符串 — umeda_memory 等按 workdir 分区的工具必须用
    * buildMemoryScopeKey(workingDir, remoteHostId) 定位 store, 不得把远端路径
    * 直接当本地键 (会与本地同名路径互串)。
    */

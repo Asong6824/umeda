@@ -118,7 +118,7 @@ export interface BotProfileRuntimeDeps {
    * 这个伙伴绑定了哪些平台的机器人(Telegram / 飞书), 来自 bot-im-connections 记录(不含凭证)。
    *
    * 主人私聊进的是伙伴主任务, 它与桌面共用、不带专线的 `telegramChatId` / `feishuChatId`;
-   * 没有这份清单, 主任务上就挂不上 `cindy_telegram_bot` / `cindy_feishu_bot`, 主人在私聊里
+   * 没有这份清单, 主任务上就挂不上 `umeda_telegram_bot` / `umeda_feishu_bot`, 主人在私聊里
    * 让伙伴发投票 / 发文件时它只能说「没有这组工具」。远端会话同样适用: 出站走的是本机连接。
    */
   listBotImChannels?: (input: { botId: string }) => readonly BotImChannel[];
@@ -846,7 +846,7 @@ export async function hydrateBotProfileRuntime(
     }
     disabledToolsets = disabledToolsets.filter((id) => id !== imToolset);
   }
-  // Telegram 专线同理: cindy_telegram_bot 是这条专线在 Telegram 里发媒体 / 投票 / 表情、下载
+  // Telegram 专线同理: umeda_telegram_bot 是这条专线在 Telegram 里发媒体 / 投票 / 表情、下载
   // 对方文件的载体, 不是伙伴可选能力; 会话带 Telegram 渠道 vendorOptions 时始终进 allowlist。
   // 它不映射到工具集(无插件 id), 所以只动 MCP allowlist。能不能动哪个 chat 由逐轮作用域判定。
   // 主任务同理: 伙伴绑了 Telegram 机器人, 主人私聊里就该能直接发投票 / 媒体 / 调 Bot API。
@@ -854,7 +854,7 @@ export async function hydrateBotProfileRuntime(
     (row.role === 'channel' && typeof opts.vendorOptions?.telegramChatId === 'string')
     || boundImChannels.includes('telegram')
   ) {
-    const imServer = 'cindy_telegram_bot';
+    const imServer = 'umeda_telegram_bot';
     if (
       !runtimeConfiguredMcpServers.includes(imServer)
       && mcpCatalog.some((item) => item.name === imServer && item.available !== false)
@@ -864,9 +864,9 @@ export async function hydrateBotProfileRuntime(
   }
   if ((row.role === 'channel' && typeof opts.vendorOptions?.imessageChatId === 'string')
     || boundImChannels.includes('imessage')) {
-    if (!runtimeConfiguredMcpServers.includes('cindy_imessage')
-      && mcpCatalog.some(item => item.name === 'cindy_imessage' && item.available !== false)) {
-      runtimeConfiguredMcpServers.push('cindy_imessage');
+    if (!runtimeConfiguredMcpServers.includes('umeda_imessage')
+      && mcpCatalog.some(item => item.name === 'umeda_imessage' && item.available !== false)) {
+      runtimeConfiguredMcpServers.push('umeda_imessage');
     }
   }
   const identity = chatOnly ? profile.description : version.identitySource.trim();

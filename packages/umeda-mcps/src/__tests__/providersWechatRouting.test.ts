@@ -11,7 +11,7 @@ function tools(server: unknown) {
   )._registeredTools;
 }
 
-describe('cindy_wechat provider routing', () => {
+describe('umeda_wechat provider routing', () => {
   it('pins an attached WeChat turn to the peer active in the current session', async () => {
     const getActivePeerIdForSession = vi.fn((sessionId: string | undefined) =>
       sessionId === 'desktop-session' ? 'peer-active' : null,
@@ -26,7 +26,7 @@ describe('cindy_wechat provider routing', () => {
         sendFile: vi.fn(),
       },
     }).find((candidate) => candidate.name === 'umeda_wechat');
-    if (!provider) throw new Error('cindy_wechat provider missing');
+    if (!provider) throw new Error('umeda_wechat provider missing');
 
     const config = provider.toClaudeSdkConfig({
       agentKind: 'codex',

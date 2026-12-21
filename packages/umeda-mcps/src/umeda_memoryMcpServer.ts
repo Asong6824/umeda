@@ -41,12 +41,12 @@ import type { MemoryMcpDeps } from './types.js';
 // ── Entry-tool descriptions (内嵌, 跟 scheduler 同模式) ─────────────────────
 
 const D_LIST_TOOLS =
-  '探索 cindy_memory 可用工具 (渐进式发现入口)。不传 category → 返回所有类目+每个类目工具数量。' +
+  '探索 umeda_memory 可用工具 (渐进式发现入口)。不传 category → 返回所有类目+每个类目工具数量。' +
   '传 category=read/write/maintain/search → 返回该类目下所有工具的名称和简介。' +
   '获取工具名后用 call_tool({name, args}) 执行;参数错误会返回完整 JSON Schema 自纠。';
 
 const D_CALL_TOOL =
-  '调用 cindy_memory 中的某个具体工具。先用 list_tools 拿工具名 + 简介, 再用本工具执行。' +
+  '调用 umeda_memory 中的某个具体工具。先用 list_tools 拿工具名 + 简介, 再用本工具执行。' +
   '错误码:' +
   '`MAKER_MEMORY_NOT_READY` = maker memory 未启用 (mode != "maker"), 提示用户切换 settings;' +
   '`NOT_FOUND` = 指定 memory 文件不存在;' +

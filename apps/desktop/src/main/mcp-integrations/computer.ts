@@ -32,7 +32,7 @@ import {
 import { computerResultOutcome, getComputerTool, isUnavailableWindowObservation } from '@umeda/mcps/computer';
 import { callComputerToolWithOutputValidation } from './computer-output.js';
 
-const logger = createLogger('mcp/cindy_computer');
+const logger = createLogger('mcp/umeda_computer');
 const DRIVER_COMMAND = 'cua-driver';
 const STATUS_TIMEOUT_MS = 3_000;
 const DOCTOR_TIMEOUT_MS = 10_000;

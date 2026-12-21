@@ -1,7 +1,7 @@
 /**
  * 渠道工具的逐 turn 作用域租约。
  *
- * `cindy_telegram_bot` / `cindy_feishu_bot` MCP 让 Agent 在渠道轮次里直接驱动平台 API。它和群历史
+ * `umeda_telegram_bot` / `umeda_feishu_bot` MCP 让 Agent 在渠道轮次里直接驱动平台 API。它和群历史
  * 检索一样不信任模型参数或持久 session 配置来判断"当前在哪个 chat、谁触发的":渠道
  * 只在 provider 真正开始当前 turn 前登记作用域,终态 / 重排 / 失败时同步释放。
  * `sessionInstanceId` 阻断同一业务 session 重建后,旧 MCP 请求借用新实例权限。

@@ -1,5 +1,5 @@
 /**
- * doc-tools/htmlPdfRenderer.ts —— cindy_docs `render_pdf` 的宿主实现。
+ * doc-tools/htmlPdfRenderer.ts —— umeda_docs `render_pdf` 的宿主实现。
  *
  * 在一个**不可见、即用即毁**的 BrowserWindow 里加载目标 HTML,再用
  * `webContents.printToPDF` 出字节。`@umeda/mcps` 不 import electron(既有铁律),

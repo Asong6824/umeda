@@ -77,8 +77,8 @@ for await (const line of createInterface({ input: process.stdin })) {
         '-c', `model_providers.probe.base_url="http://127.0.0.1:${address.port}"`,
         '-c', 'model_providers.probe.wire_api="responses"',
         '-c', 'model_providers.probe.requires_openai_auth=false',
-        '-c', `mcp_servers.cindy_scheduler.command=${JSON.stringify(process.execPath)}`,
-        '-c', `mcp_servers.cindy_scheduler.args=[${JSON.stringify(mcpPath)}]`,
+        '-c', `mcp_servers.umeda_scheduler.command=${JSON.stringify(process.execPath)}`,
+        '-c', `mcp_servers.umeda_scheduler.args=[${JSON.stringify(mcpPath)}]`,
       ],
     }),
   });
@@ -86,7 +86,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     await host.ensureStarted();
     const started = await host.request<{ thread: { id: string } }>('thread/start', {
       cwd: root, model: 'gpt-5.6-luna', modelProvider: 'probe',
-      config: { 'mcp_servers.cindy_scheduler.enabled': false },
+      config: { 'mcp_servers.umeda_scheduler.enabled': false },
     });
     const threadId = started.thread.id;
     const list = () => host.request<{ data: Array<{ name: string; tools: Record<string, unknown> }>; nextCursor: string | null }>(
@@ -101,7 +101,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     await host.request('thread/resume', {
       threadId, cwd: root, excludeTurns: true,
       model: 'gpt-5.6-luna', modelProvider: 'probe',
-      config: { 'mcp_servers.cindy_scheduler.enabled': true },
+      config: { 'mcp_servers.umeda_scheduler.enabled': true },
     });
     const loaded = await list();
     expect(loaded.data.some((server) => server.name === 'umeda_scheduler' && 'list_tools' in server.tools)).toBe(false);
@@ -109,7 +109,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     await host.request('thread/resume', {
       threadId, cwd: root, excludeTurns: true,
       model: 'gpt-5.6-luna', modelProvider: 'probe',
-      config: { 'mcp_servers.cindy_scheduler.enabled': true },
+      config: { 'mcp_servers.umeda_scheduler.enabled': true },
     });
     const after = await list();
     expect(after.data.some((server) => server.name === 'umeda_scheduler' &&

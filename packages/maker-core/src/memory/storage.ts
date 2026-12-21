@@ -85,7 +85,7 @@ export function buildMemoryScopeKey(workingDir: string, remoteHostId?: string | 
  *
  * Bot 可以在多个项目、route 和远端 Host 上工作；用 workingDir 分区会让同一个 Bot
  * 的记忆被切碎，也会让两个 Bot 在同一项目里互相污染。Profile runtime 因此把
- * Bot id 映射成独立且稳定的 scope key，所有 harness prompt 与 cindy_memory MCP
+ * Bot id 映射成独立且稳定的 scope key，所有 harness prompt 与 umeda_memory MCP
  * 都使用同一个 key。
  */
 export function buildBotMemoryScopeKey(botId: string): string {

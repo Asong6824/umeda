@@ -5,7 +5,7 @@
  * 架构：
  *   Electron main 进程 ↔ http.Server @ 127.0.0.1:<random-port>
  *                          ├ /mcp/lizi_feishu → FeishuMcpServer factory
- *                          └ /mcp/cindy_memory → MemoryMcpServer factory
+ *                          └ /mcp/umeda_memory → MemoryMcpServer factory
  *
  * 鉴权：bearer token (随机 32 字节 hex)，token 通过 LIZI_MCP_TOKEN env 传给
  * codex 子进程，codex config 用 bearer_token_env_var 引用。
@@ -40,10 +40,10 @@ const SHUTDOWN_TIMEOUT_MS = 5_000;
  * 协同 MCP 的远端 server 名单 — codex/cc 两条远端注入路径共享的唯一真源
  * (remote-ssh/codex-remote-mcp.ts 与 maker-host/cc-remote-mcp.ts 都引用它,
  * 不要各自另立常量)。协同注入随 collab 全局开关走, 与 Maker Memory 的
- * cindy_memory 注入 (随 Maker Memory 开关走) 互相独立。
+ * umeda_memory 注入 (随 Maker Memory 开关走) 互相独立。
  */
 export const REMOTE_COLLAB_SERVER_NAMES: ReadonlySet<string> = new Set([
-  'cindy_orca',
+  'umeda_orca',
   'orca_worker_bridge',
 ]);
 /**
@@ -56,9 +56,9 @@ export const REMOTE_BOT_HELPER_SERVER_NAME = 'umeda_helper';
 /**
  * 远端 (SSH remote-forward) 允许暴露的 server 全集 — additionalBearerTokens
  * (persistent token) 认证的请求只能访问这些 server, 鉴权层按它 scope。
- * 放行协同、按 Session 限定能力面的 helper 与 Maker Memory (cindy_memory,
+ * 放行协同、按 Session 限定能力面的 helper 与 Maker Memory (umeda_memory,
  * 2026-07 放行: 工具面固定、只触达本机 maker-memory 目录, 与协同同威胁模型);
- * 拿到 persistent token 的远端进程仍不得经 bridge 初始化 cindy_ssh 等其余
+ * 拿到 persistent token 的远端进程仍不得经 bridge 初始化 umeda_ssh 等其余
  * 本机 server。
  */
 export const REMOTE_ALLOWED_SERVER_NAMES: ReadonlySet<string> = new Set([
@@ -69,7 +69,7 @@ export const REMOTE_ALLOWED_SERVER_NAMES: ReadonlySet<string> = new Set([
 
 /**
  * 「gate 集合 → 远端注入名单」的唯一合成规则:协同段 = available ∩ 协同白名单
- * (collab 开时);memory 段 = cindy_memory (memory 开且 available 含它时)。
+ * (collab 开时);memory 段 = umeda_memory (memory 开且 available 含它时)。
  * cc 注入 (cc-remote-mcp) / codex ensure (codex-remote-mcp) / codex drift 的
  * desired 集合 (available 传白名单全集, 保留「provider 恒注册」假设) 三处
  * 必须同走本函数 — drift 与 ensure 的集合靠构造同源, 不靠注释人肉维持
@@ -202,7 +202,7 @@ export function countLiveBridgeMcpSessions(): number {
 
 export interface StartCodexHttpBridgeOptions {
   /**
-   * 各 MCP server factory，按 codex config 用的名字 keyed (例如 lizi_feishu / cindy_memory)。
+   * 各 MCP server factory，按 codex config 用的名字 keyed (例如 lizi_feishu / umeda_memory)。
    * MCP SDK 的 McpServer/Protocol 实例只能 connect 一个 transport，所以每个
    * streamable-http session 必须拿到独立实例。
    */
@@ -368,7 +368,7 @@ export async function startCodexHttpBridge(
       }
       // scoped (persistent) token 仅限远端白名单 server:
       // 同一 remote-forward 能摸到完整 /mcp/<name> 路由, 不得经它初始化
-      // cindy_ssh 等其余本机 server — codex-connector P1。
+      // umeda_ssh 等其余本机 server — codex-connector P1。
       const appServer = opts.appServerNames?.includes(serverName) === true;
       const remoteAppServer = isScopedRemoteToken && appServer && appServerIds().includes(serverName);
       if (isScopedRemoteToken && !REMOTE_ALLOWED_SERVER_NAMES.has(serverName) && !remoteAppServer) {
@@ -1103,8 +1103,8 @@ async function readJsonBody(
  * each `tools/call` independently for exactly that reason. If such a sibling
  * were allowed to collapse the whole batch to `undefined`, a perfectly
  * well-attributed `tools/call` would run with NO AsyncLocalStorage context, and
- * every built-in provider that reads it (cindy_browser's `__mcpSessionId`,
- * cindy_android, …) would silently fall back to host-side UI-focus inference —
+ * every built-in provider that reads it (umeda_browser's `__mcpSessionId`,
+ * umeda_android, …) would silently fall back to host-side UI-focus inference —
  * i.e. the cross-session routing bug, just reachable only via batches. So
  * threadId-less non-tool messages are skipped here.
  *

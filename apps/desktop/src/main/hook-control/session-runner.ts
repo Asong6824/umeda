@@ -835,7 +835,7 @@ export function createMakerHookSessionRunner(deps: {
           ? { workspaceKind: req.workspaceKind }
           : {}),
         title: req.isNew ? (req.title ?? undefined) : undefined,
-        // 渠道标记(仅 hook 亲生新会话): cindy_feishu_bot 据此在构建期给
+        // 渠道标记(仅 hook 亲生新会话): umeda_feishu_bot 据此在构建期给
         // 工具描述注入渠道路由提示。两个刻意限定:
         //   - 不用 'slack'(那是已退役的 organic SlackIM relay 渠道的历史
         //     标记,留给存量会话的侧边栏显示,新会话不再产生);
@@ -848,7 +848,7 @@ export function createMakerHookSessionRunner(deps: {
           ? {
               vendorOptions: {
                 // 官方飞书刻意不用 'feishu': 那是个人飞书 bot 会话的来源值, 会让
-                // cindy_feishu_bot 把本会话当成个人 bot 渠道。
+                // umeda_feishu_bot 把本会话当成个人 bot 渠道。
                 source:
                   req.source?.im === 'telegram'
                     ? 'telegram'
@@ -1322,7 +1322,7 @@ export function createMakerHookSessionRunner(deps: {
       }
       // 渠道说明只进喂给 agent 的内容,不进落库的 userMessageContent ——
       // 渲染层展示的用户消息保持来源 IM 原话。逐 turn 追加固定文本,教模型
-      // 用 xdt-file 引用回传文件而非误用 cindy_feishu_bot(规则 9,实踩背景
+      // 用 xdt-file 引用回传文件而非误用 umeda_feishu_bot(规则 9,实踩背景
       // 见 outbound.ts 的常量注释)。
       const publicCompanionNote = req.companionBotId
         ? '\n[渠道说明] 本轮是主人通过官方 X 账号绑定发起的公开提问，最终回答将公开回帖。请勿公开伙伴记忆或工作目录中的私人信息。回复由当前 X 通道投递，不要另用 X Manager 发帖。'

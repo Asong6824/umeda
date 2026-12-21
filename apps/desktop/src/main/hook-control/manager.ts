@@ -167,7 +167,7 @@ export interface HookControlManagerDeps {
   /** 状态变化推送(IPC 层广播到所有窗口)。 */
   notifyStatus: (view: SlackHookView) => void;
   /**
-   * cindy_slack provider 的构建期可用性(bound + server capability)翻转通知。
+   * umeda_slack provider 的构建期可用性(bound + server capability)翻转通知。
    *
    * Claude 每个 session 启动时都会重新评估 provider；Codex 会把 MCP server
    * 清单冻结在共享 app-server / bridge 中，host 用这个出口失效其缓存。只在
@@ -289,7 +289,7 @@ export interface HookControlManager {
     args?: Record<string, unknown>,
     teamId?: string | null,
   ): Promise<HookSlackToolResult>;
-  /** Slack 工具可用性快照(cindy_slack provider 的 isEnabled / slack_status 数据源)。 */
+  /** Slack 工具可用性快照(umeda_slack provider 的 isEnabled / slack_status 数据源)。 */
   getSlackToolAvailability(): HookSlackToolAvailability;
   /**
    * 拉取绑定用户的全部目录偏好快照(prefs.get -> prefs.state 往返)。
@@ -981,7 +981,7 @@ export function createHookControlManager(deps: HookControlManagerDeps): HookCont
   let serverFeatures: string[] = [];
   /** Distinguish a negotiated old Slack server with features=[] from no welcome yet. */
   let serverWelcomeReceived = false;
-  /** cindy_slack provider 的构建期 gate 当前值；初始未绑定 = false。 */
+  /** umeda_slack provider 的构建期 gate 当前值；初始未绑定 = false。 */
   let slackToolProviderEnabled = false;
   let disposed = false;
   /** Account ingress is synchronously closed before the old account DB is released. */
@@ -3210,7 +3210,7 @@ export function createHookControlManager(deps: HookControlManagerDeps): HookCont
       return {
         connected: status === 'connected',
         // multi-team 关开关不清绑定, bound 必须叠 enabled 因子 —— 否则 Slack
-        // 已关的设备上 cindy_slack 工具面仍会挂进新会话(老路径关开关会把
+        // 已关的设备上 umeda_slack 工具面仍会挂进新会话(老路径关开关会把
         // binding 归零, confirmed 判据自足)
         bound: multi
           ? store.get().enabled && communicationBindings().length > 0
@@ -3245,7 +3245,7 @@ export function createHookControlManager(deps: HookControlManagerDeps): HookCont
         store.setEnabled(enabled);
         if (!enabled) {
           // multi-team keeps durable bindings while the toggle is off, so the
-          // build-time cindy_slack gate must be recomputed after the enabled
+          // build-time umeda_slack gate must be recomputed after the enabled
           // bit flips rather than relying on revokeAndDisconnect().
           notifySlackToolProviderEnabledIfChanged();
           stopSlack();

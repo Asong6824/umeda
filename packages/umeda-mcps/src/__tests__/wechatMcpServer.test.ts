@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createWechatMcpServer } from '../umeda_wechatMcpServer';
 
-describe('cindy_wechat proactive routing', () => {
+describe('umeda_wechat proactive routing', () => {
   it('sends only to the host-resolved known peer', async () => {
     const sendMessage = vi.fn(async () => ({ ok: true, messageId: 'msg-1' }));
     const server = createWechatMcpServer({

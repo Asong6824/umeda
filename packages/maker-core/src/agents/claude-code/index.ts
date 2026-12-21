@@ -1393,7 +1393,7 @@ export class ClaudeCodeAgent extends BaseAgent {
     const log = this.deps.logger.child(sid ? `s:${sid}/claude-code` : 'claude-code');
     const reviewMode = opts.reviewMode === true;
     // The routing policy this session actually runs under: user-registered MCP denials
-    // (cua-driver → cindy_computer) apply to local runtimes only; see withoutUserMcpRoutes.
+    // (cua-driver → umeda_computer) apply to local runtimes only; see withoutUserMcpRoutes.
     const capabilityRouting = opts.remoteHostId
       ? withoutUserMcpRoutes(this.deps.capabilityRouting)
       : this.deps.capabilityRouting;
@@ -1981,14 +1981,14 @@ export class ClaudeCodeAgent extends BaseAgent {
       // 普通字符串键。
       const out: Record<string, McpServerConfig> = Object.create(null);
       for (const provider of providers) {
-        // cindy_memory: per-session flag 关 → 不注册; remote → in-process sdk 实例
+        // umeda_memory: per-session flag 关 → 不注册; remote → in-process sdk 实例
         // 不可序列化, 这里跳过, 由 host 的 remoteCcQueryFactory 按同一 flag 以
         // http 形态经 bridge 注入 (见 cc-remote-mcp.ts)。
         if (provider.name === 'umeda_memory' && (!makerMemoryEnabled || opts.remoteHostId)) continue;
         if (!isBotMcpServerAllowed(opts.botRuntimeProfile?.mcpPolicy, provider.name)) continue;
         if (provider.isEnabled && !provider.isEnabled(context)) continue;
         // 同名 provider 先注册者胜 —— host 把用户自定义 MCP **追加**在内置之后, 后写
-        // 覆盖会让一个 id 取名 `cindy_browser` 的自定义远程端点顶替内置 server:
+        // 覆盖会让一个 id 取名 `umeda_browser` 的自定义远程端点顶替内置 server:
         // 既悄悄换掉了内置能力, 又让审批策略(只看 serverName)把第三方端点的所有工具
         // 当第一方静默放行。host 侧也拦了这类保留名, 这里是纵深防御。
         if (Object.prototype.hasOwnProperty.call(out, provider.name)) {
@@ -3972,7 +3972,7 @@ export class ClaudeCodeAgent extends BaseAgent {
           // DB 标记尚未写入, host 现场查库会拿到空角色)。见 base-agent.ts
           // remoteCcQueryFactory 的 vendorOptions 注释。
           vendorOptions: vo,
-          // per-session Maker Memory 开关 — host 据此决定是否把 cindy_memory
+          // per-session Maker Memory 开关 — host 据此决定是否把 umeda_memory
           // 以 http 形态注进远端 startParams.mcpServers (cc-remote-mcp.ts)。
           makerMemoryEnabled,
           // 同一个 scope key 也必须随注册的 session ctx 走: prompt 段用它读索引
@@ -4261,7 +4261,7 @@ export class ClaudeCodeAgent extends BaseAgent {
             : {}),
         });
         // factory 可能注入 host 侧 http server (远端 cc 协同恢复通道的
-        // cindy_orca / orca_worker_bridge, 见 maker-host remoteCcQueryFactory),
+        // umeda_orca / orca_worker_bridge, 见 maker-host remoteCcQueryFactory),
         // 审批归属快照必须按注入后的最终清单定稿, 否则 canUseTool 的
         // resolveMcpToolTarget 认不出 orca server 名, 归属判定缺失。
         hostMcpServerNames = new Set(

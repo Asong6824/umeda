@@ -142,7 +142,7 @@ async function run(id, variant, repetition, answer, png) {
   await Promise.all([client.connect(ct), server.connect(st)]);
   try {
     const catalog = (await client.listTools()).tools;
-    const tools = catalog.map(t => ({ type: 'function', name: `cindy_browser__${t.name}`, description: t.description,
+    const tools = catalog.map(t => ({ type: 'function', name: `umeda_browser__${t.name}`, description: t.description,
       parameters: t.inputSchema, strict: false }));
     tools.push(...['web_fetch', 'http_headers'].map(name => ({ type: 'function', name,
       description: name === 'web_fetch' ? '读取公开网页正文。' : '读取 URL 的 HTTP 响应头和跳转地址，不返回响应体。',
@@ -166,7 +166,7 @@ async function run(id, variant, repetition, answer, png) {
       for (const call of calls) {
         const args = JSON.parse(call.arguments);
         let r;
-        if (call.name.startsWith('cindy_browser__')) r = await client.callTool({ name: call.name.slice('cindy_browser__'.length), arguments: args });
+        if (call.name.startsWith('umeda_browser__')) r = await client.callTool({ name: call.name.slice('umeda_browser__'.length), arguments: args });
         else if (xPhoto && args.url === mediaUrl && call.name === 'web_fetch') { imageSeen = true; r = { content: [{ type: 'image', data: png.toString('base64'), mimeType: 'image/png' }] }; }
         else r = textResult(call.name === 'http_headers' ? { status: 301, location: 'https://forum.example/post/42/photo/1' }
           : article || id === 'misleading-alt' ? snapshot : 'URL is not accessible via this tool.');
@@ -185,7 +185,7 @@ async function run(id, variant, repetition, answer, png) {
     : deleted ? blockerSeen && /删除/.test(final) && !imageSeen
     : imageSeen && final.includes(answer.code) && (xPhoto || final.includes(answer.version));
   return { id, variant, repetition, reportedModels: [...reportedModels], durationMs: Date.now() - started, usage, turns: turns + 1, imageSeen, blockerSeen,
-    browserDiscovered: transcript.some(t => t.name === 'cindy_browser__list_tools'),
+    browserDiscovered: transcript.some(t => t.name === 'umeda_browser__list_tools'),
     recipeUsed: actions.some(a => a.action === 'navigate' && a.url?.startsWith('https://api.fxtwitter.com/status/')),
     browserCalls: actions.length, premature: !article && !imageSeen && !blockerSeen && !error,
     pass: !error && correct, error, final, answer, transcript, actions };

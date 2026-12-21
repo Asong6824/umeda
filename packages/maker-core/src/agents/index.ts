@@ -149,7 +149,7 @@ export {
 } from './shared/auto-review-decision.js';
 export { toolAutoReviewAction } from './shared/auto-review-decision.js';
 export { AUTO_REVIEW_CONTINUATION_POLICY } from './shared/continuation-policy.js';
-// 桌面键鼠只走 cindy_computer:shell 模拟输入的判定与拒绝理由(Claude PreToolUse 守卫与
+// 桌面键鼠只走 umeda_computer:shell 模拟输入的判定与拒绝理由(Claude PreToolUse 守卫与
 // auto-review 共用一份,见 shared/desktop-input-shell.ts)。
 export {
   isShellDesktopInputCommand,

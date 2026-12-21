@@ -126,7 +126,7 @@ function redactBrowserCallArgs(args: unknown): unknown {
  *
  * Matched EXACTLY, never as a substring. A custom MCP id may contain `__`
  * (the id regex allows underscores), so a third-party server registered as
- * `cindy_browser__evil` produces `mcp__cindy_browser__evil__call_tool` — which
+ * `umeda_browser__evil` produces `mcp__umeda_browser__evil__call_tool` — which
  * a substring test reads as the first-party browser. `mcp-tool-target.ts`
  * documents that exact name as the reason attribution must not be naive.
  * There the consequence is inheriting first-party trust; here it is having an
@@ -134,19 +134,23 @@ function redactBrowserCallArgs(args: unknown): unknown {
  */
 const PROXY_SERVER_CARRYING_TOOLS = new Set([
   'browser',
+  'umeda_browser',
   'cindy_browser',
   'cindy_mcp_call_tool',
   // Claude Code's MCP tool id form...
+  'mcp__umeda_browser__call_tool',
   'mcp__cindy_browser__call_tool',
   // ...and Codex's, which its translator builds as `mcp:${server}:${tool}`
   // (agents/codex/translator.ts). Missing this form meant a local Codex
   // session's browser call skipped redaction entirely, so a credential-bearing
   // proxyServer was persisted and broadcast before the browser tool rejected it.
+  'mcp:umeda_browser:call_tool',
   'mcp:cindy_browser:call_tool',
   // Codex's APPROVAL identity is a third form: the elicitation path names the
   // server alone, with no tool suffix (agents/codex/index.ts), and nests the
   // real call under `toolParams`. Without it an Ask-mode permission request
   // carries the credential into the Desktop / device-link / IM card.
+  'mcp:umeda_browser',
   'mcp:cindy_browser',
 ]);
 
@@ -189,7 +193,7 @@ export function redactToolInputForUntrustedBoundary(toolName: string, input: unk
   if (record.name === 'browser') {
     const redactedArgs = redactBrowserCallArgs(record.args);
     if (redactedArgs !== record.args) redacted = { ...redacted, args: redactedArgs };
-  } else if (record.server === 'cindy_browser' && record.tool === 'call_tool') {
+  } else if ((record.server === 'umeda_browser' || record.server === 'cindy_browser') && record.tool === 'call_tool') {
     // Pi MCP gateway envelope: call_tool({server, tool, args}) wraps the real
     // tool input one level deeper than a direct call_tool({name, args}).
     // Match the exact server/tool, not merely their types: recursing with an

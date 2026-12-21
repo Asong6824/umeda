@@ -36,7 +36,7 @@ describe('desktop Computer Use capability routing', () => {
     ]);
   });
 
-  it('disables the downstream plugin only after cindy_computer is applied', () => {
+  it('disables the downstream plugin only after umeda_computer is applied', () => {
     const routes = computerUseRoutes(
       buildDesktopCapabilityRoutingPolicy({
         cindyComputerAvailable: true,
@@ -52,13 +52,13 @@ describe('desktop Computer Use capability routing', () => {
       invocation: 'disabled',
       replacement: {
         kind: 'cindy-host',
-        id: 'cindy_computer',
+        id: 'umeda_computer',
       },
     });
   });
 
   // CU-013 (2026-10-31 audit): the user's own cua-driver / cua MCP registrations
-  // in ~/.claude.json won the model's choice over cindy_computer in 26 of 45
+  // in ~/.claude.json won the model's choice over umeda_computer in 26 of 45
   // sessions, and connected with all tools in a sandbox where Computer Use was
   // off. They are replaced regardless of the Cindy capability state.
   it('always replaces the user-registered desktop driver MCPs for Claude', () => {
@@ -71,7 +71,7 @@ describe('desktop Computer Use capability routing', () => {
       expect.objectContaining({
         source: { kind: 'user-mcp', harness: 'claude-code', surface: 'mcp', id: 'cua-driver' },
         invocation: 'disabled',
-        replacement: { kind: 'cindy-host', id: 'cindy_computer' },
+        replacement: { kind: 'cindy-host', id: 'umeda_computer' },
       }),
       expect.objectContaining({
         source: { kind: 'user-mcp', harness: 'claude-code', surface: 'mcp', id: 'cua' },

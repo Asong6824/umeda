@@ -290,7 +290,7 @@ export function createDesktopTaskActionAuthorizer(deps: {
             caller.botId ||
             caller.source === 'bot' ||
             caller.source === 'scheduler' ||
-            call.server !== 'cindy_orca' ||
+            call.server !== 'umeda_orca' ||
             !input.orcaSenderSessionId
           )
             return null;

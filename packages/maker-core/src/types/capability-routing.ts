@@ -21,7 +21,7 @@ export type CapabilitySourceKind =
    * example `~/.claude.json`). It is user-owned, but only that harness can
    * see it, so a route needs the harness id to be applied. Used only to
    * replace a server with the Cindy capability that wraps the same engine
-   * (`cua-driver` → `cindy_computer`), never to hide an unrelated user server.
+   * (`cua-driver` → `umeda_computer`), never to hide an unrelated user server.
    */
   | 'user-mcp';
 

@@ -18,7 +18,7 @@ describe('Bot toolset provider availability', () => {
   it('follows the real LSP gate rather than registry enablement', () => {
     let lspEnabled = false;
     const providers = createLiziMcpProviders({
-      enabled: ['cindy_lsp', 'umeda_memory'],
+      enabled: ['umeda_lsp', 'umeda_memory'],
       lsp: { pool: {} as never, isUserEnabled: () => lspEnabled },
       memory: { getManager: () => ({ isEnabled: () => false }) as never },
     });

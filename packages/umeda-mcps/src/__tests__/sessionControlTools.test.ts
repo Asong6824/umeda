@@ -93,7 +93,7 @@ function setup(opts?: { sessionId?: string | undefined }) {
   return { deps, registry };
 }
 
-describe('cindy_helper session control tools', () => {
+describe('umeda_helper session control tools', () => {
   it('forwards a complete harness selection and reports the next-send boundary', async () => {
     const { deps, registry } = setup();
     const old = { agentKind: 'claude-code' as const, model: 'claude-fable-5', providerId: null, effort: 'high' as const, fastMode: false };

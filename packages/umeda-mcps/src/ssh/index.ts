@@ -1,7 +1,7 @@
 /**
  * ssh/index.ts
  *
- * Bundle export for the cindy_ssh tool family. The MCP server factory
+ * Bundle export for the umeda_ssh tool family. The MCP server factory
  * (umeda_sshMcpServer.ts) imports from here and registers everything in one go.
  */
 

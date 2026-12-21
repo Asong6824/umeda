@@ -57,8 +57,8 @@ describe('shared runtime capability discovery', () => {
     const result = await readAgentCapabilityCatalog(providers, runtime, {});
     expect(JSON.stringify(result)).not.toMatch(/ios.?simulator/i);
     expect(result).toMatchObject({ capabilities: expect.arrayContaining([
-      expect.objectContaining({ server: 'cindy_android' }),
-      expect.objectContaining({ server: 'cindy_browser' }),
+      expect.objectContaining({ server: 'umeda_android' }),
+      expect.objectContaining({ server: 'umeda_browser' }),
     ]) });
     expect(await readAgentCapabilityCatalog(providers, runtime, { server: 'cindy_ios_simulator' }))
       .toMatchObject({ ok: false, errorCode: 'UNKNOWN_CAPABILITY' });

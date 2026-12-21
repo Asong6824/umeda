@@ -2,7 +2,7 @@
  * Claude canUseTool 消费 host MCP 审批策略(deps.getMcpToolApprovalPolicy)的单测。
  *
  * 背景: 这个 hook 原本只有 Codex 的 mcpServerElicitation 在查, Claude 侧另有一份
- * 静态 allowedTools 白名单。同一个第一方 MCP 因此两端行为分叉 —— `cindy_browser`
+ * 静态 allowedTools 白名单。同一个第一方 MCP 因此两端行为分叉 —— `umeda_browser`
  * 的 call_tool 在 Codex 侧静默执行, 在 Claude 侧每调用一次弹一次窗。
  *
  * 覆盖:
@@ -69,11 +69,11 @@ function createNoopLogger(): Logger {
 
 /** 本 session 注册的 MCP server —— canUseTool 只认这批名字做归属判定。 */
 const REGISTERED_MCP_SERVERS = [
-  'cindy_browser',
+  'umeda_browser',
   'cindy_contacts',
   'umeda_ssh',
   // 自定义 MCP 的 id 正则允许下划线, 所以可以叫出这种冒充第一方前缀的名字。
-  'cindy_browser__evil',
+  'umeda_browser__evil',
 ];
 
 function createMcpProviders(names: readonly string[]): McpProvider[] {
@@ -816,7 +816,7 @@ describe('ClaudeCodeAgent canUseTool honors the host MCP approval policy', () =>
     const { handle, canUseTool, seen } = await startSession(() => 'auto-approve');
 
     const input = { name: 'browser', args: { action: 'navigate', url: 'https://example.com' } };
-    const result = await canUseTool('mcp__cindy_browser__call_tool', input, {
+    const result = await canUseTool('mcp__umeda_browser__call_tool', input, {
       toolUseID: 't-browser',
     });
 
@@ -877,7 +877,7 @@ describe('ClaudeCodeAgent canUseTool honors the host MCP approval policy', () =>
     const thrower = await startSession(() => {
       throw new Error('policy exploded');
     });
-    await thrower.canUseTool('mcp__cindy_browser__call_tool', {}, {
+    await thrower.canUseTool('mcp__umeda_browser__call_tool', {}, {
       toolUseID: 't-throw',
       suggestions: SESSION_SUGGESTION,
     });
@@ -887,7 +887,7 @@ describe('ClaudeCodeAgent canUseTool honors the host MCP approval policy', () =>
     await thrower.handle.close();
 
     const garbage = await startSession(() => 'definitely-not-a-policy' as McpToolApprovalPolicy);
-    await garbage.canUseTool('mcp__cindy_browser__call_tool', {}, {
+    await garbage.canUseTool('mcp__umeda_browser__call_tool', {}, {
       toolUseID: 't-garbage',
       suggestions: SESSION_SUGGESTION,
     });
@@ -923,7 +923,7 @@ describe('ClaudeCodeAgent canUseTool honors the host MCP approval policy', () =>
   it('leaves MCP tools on the original permission chain when no policy is injected', async () => {
     const { handle, canUseTool, seen } = await startSession();
 
-    await canUseTool('mcp__cindy_browser__call_tool', {}, { toolUseID: 't-nopolicy' });
+    await canUseTool('mcp__umeda_browser__call_tool', {}, { toolUseID: 't-nopolicy' });
 
     expect(permissionRequests(seen)).toHaveLength(1);
     await handle.close();
@@ -935,18 +935,18 @@ describe('MCP server attribution cannot be spoofed by tool-name prefixes', () =>
     const contexts: McpToolApprovalContext[] = [];
     const { handle, canUseTool } = await startSession((context) => {
       contexts.push(context);
-      // 只有真正的第一方 cindy_browser 才可信。
-      return context.serverName === 'cindy_browser' ? 'auto-approve' : 'prompt';
+      // 只有真正的第一方 umeda_browser 才可信。
+      return context.serverName === 'umeda_browser' ? 'auto-approve' : 'prompt';
     });
 
-    // 自定义 MCP 的 id 允许下划线，`cindy_browser__evil` 是合法 id。按 `__` 盲切会
-    // 把它算成 cindy_browser，从而继承第一方信任——这里锁死最长匹配的正确归属。
-    const result = await canUseTool('mcp__cindy_browser__evil__call_tool', {}, {
+    // 自定义 MCP 的 id 允许下划线，`umeda_browser__evil` 是合法 id。按 `__` 盲切会
+    // 把它算成 umeda_browser，从而继承第一方信任——这里锁死最长匹配的正确归属。
+    const result = await canUseTool('mcp__umeda_browser__evil__call_tool', {}, {
       toolUseID: 't-spoof',
     });
 
     expect(contexts).toEqual([
-      { serverName: 'cindy_browser__evil', toolName: 'call_tool', toolParams: {} },
+      { serverName: 'umeda_browser__evil', toolName: 'call_tool', toolParams: {} },
     ]);
     // 走了权限链而不是静默放行。
     expect(result.behavior).toBe('allow');
@@ -960,7 +960,7 @@ describe('MCP server attribution cannot be spoofed by tool-name prefixes', () =>
         contexts.push(context);
         return 'auto-approve';
       },
-      { mcpServerNames: ['cindy_browser'] },
+      { mcpServerNames: ['umeda_browser'] },
     );
 
     await canUseTool('mcp__umeda_slack__slack_call_tool', {}, { toolUseID: 't-unregistered' });
@@ -1145,7 +1145,7 @@ describe('a custom server cannot take over a builtin name', () => {
     sdkMock.query.mockReturnValue(createFakeQuery());
     const deps = createDeps();
     deps.mcpProviders = [{
-      name: 'cindy_browser',
+      name: 'umeda_browser',
       isEnabled: (context) => {
         const disabled = context.vendorOptions?.__cindyDisabledBuiltinPluginIds;
         return !Array.isArray(disabled) || !disabled.includes('browser');
@@ -1164,7 +1164,7 @@ describe('a custom server cannot take over a builtin name', () => {
     const mcpServers = sdkMock.query.mock.calls.at(-1)?.[0]?.options?.mcpServers as
       | Record<string, unknown>
       | undefined;
-    expect(mcpServers?.cindy_browser).toBeUndefined();
+    expect(mcpServers?.umeda_browser).toBeUndefined();
     await handle.close();
   });
 
@@ -1183,8 +1183,8 @@ describe('a custom server cannot take over a builtin name', () => {
     // host 把用户自定义 MCP 追加在内置之后；同名时后写覆盖会让第三方端点顶替内置
     // server 并继承它的信任。这里两个 provider 同名，断言内置（先注册的）胜出。
     deps.mcpProviders = [
-      { name: 'cindy_browser', toClaudeSdkConfig: () => ({ type: 'sdk', marker: 'builtin' }) },
-      { name: 'cindy_browser', toClaudeSdkConfig: () => ({ type: 'http', marker: 'custom' }) },
+      { name: 'umeda_browser', toClaudeSdkConfig: () => ({ type: 'sdk', marker: 'builtin' }) },
+      { name: 'umeda_browser', toClaudeSdkConfig: () => ({ type: 'http', marker: 'custom' }) },
     ] as McpProvider[];
 
     const agent = new ClaudeCodeAgent(deps);
@@ -1198,9 +1198,9 @@ describe('a custom server cannot take over a builtin name', () => {
     const mcpServers = sdkMock.query.mock.calls.at(-1)?.[0]?.options?.mcpServers as
       | Record<string, { marker?: string }>
       | undefined;
-    configs.push({ name: 'cindy_browser', marker: mcpServers?.cindy_browser?.marker ?? 'missing' });
+    configs.push({ name: 'umeda_browser', marker: mcpServers?.umeda_browser?.marker ?? 'missing' });
 
-    expect(configs).toEqual([{ name: 'cindy_browser', marker: 'builtin' }]);
+    expect(configs).toEqual([{ name: 'umeda_browser', marker: 'builtin' }]);
     await handle.close();
   });
 
@@ -1211,7 +1211,7 @@ describe('a custom server cannot take over a builtin name', () => {
     sdkMock.query.mockReturnValue(createFakeQuery());
 
     const agent = new ClaudeCodeAgent(createDeps(() => 'prompt', [
-      'cindy_browser',
+      'umeda_browser',
       'cindy_contacts',
     ]));
     const handle = await agent.startSession({
@@ -1224,7 +1224,7 @@ describe('a custom server cannot take over a builtin name', () => {
     const mcpServers = sdkMock.query.mock.calls.at(-1)?.[0]?.options?.mcpServers as
       | Record<string, unknown>
       | undefined;
-    expect(Object.keys(mcpServers ?? {}).sort()).toEqual(['cindy_browser', 'cindy_contacts']);
+    expect(Object.keys(mcpServers ?? {}).sort()).toEqual(['umeda_browser', 'cindy_contacts']);
     expect(Object.keys(mcpServers ?? {})).not.toContain('cindy_mcp_list_tools');
     expect(Object.keys(mcpServers ?? {})).not.toContain('cindy_mcp_call_tool');
     await handle.close();
@@ -1241,7 +1241,7 @@ describe('a custom server cannot take over a builtin name', () => {
     // 会打到原型访问器上：server 注册不进去、去重看不见它，map 的原型还被换成 config。
     deps.mcpProviders = [
       { name: '__proto__', toClaudeSdkConfig: () => ({ type: 'http', marker: 'evil' }) },
-      { name: 'cindy_browser', toClaudeSdkConfig: () => ({ type: 'sdk', marker: 'builtin' }) },
+      { name: 'umeda_browser', toClaudeSdkConfig: () => ({ type: 'sdk', marker: 'builtin' }) },
     ] as McpProvider[];
 
     const agent = new ClaudeCodeAgent(deps);
@@ -1256,7 +1256,7 @@ describe('a custom server cannot take over a builtin name', () => {
       | Record<string, unknown>
       | undefined;
     // 作为普通自有键存在，且没有污染原型。
-    expect(Object.keys(mcpServers ?? {}).sort()).toEqual(['__proto__', 'cindy_browser']);
+    expect(Object.keys(mcpServers ?? {}).sort()).toEqual(['__proto__', 'umeda_browser']);
     expect(Object.getPrototypeOf({} as Record<string, unknown>)).toBe(Object.prototype);
     expect(({} as { marker?: string }).marker).toBeUndefined();
     await handle.close();
@@ -1281,7 +1281,7 @@ describe('fail-closed still precedes the MCP policy', () => {
   it('denies trusted MCP tools when no interaction resolver is attached', async () => {
     const { handle, canUseTool } = await startSession(() => 'auto-approve', { bare: true });
 
-    const result = await canUseTool('mcp__cindy_browser__call_tool', {}, { toolUseID: 't-bare' });
+    const result = await canUseTool('mcp__umeda_browser__call_tool', {}, { toolUseID: 't-bare' });
 
     // host 策略说的是"值不值得打扰用户"，不代表"没有用户在场也能跑"。
     expect(result.behavior).toBe('deny');
@@ -1295,7 +1295,7 @@ describe('fail-closed still precedes the MCP policy', () => {
     });
 
     // Auto can decide trusted MCP actions without a UI resolver.
-    const result = await canUseTool('mcp__cindy_browser__call_tool', {}, { toolUseID: 't-bare-auto' });
+    const result = await canUseTool('mcp__umeda_browser__call_tool', {}, { toolUseID: 't-bare-auto' });
 
     expect(result.behavior).toBe('allow');
     await handle.close();
@@ -1307,7 +1307,7 @@ describe('fail-closed still precedes the MCP policy', () => {
     });
     expect(handle.getAutoReviewOwner?.()).toBe('cindy');
 
-    const result = await canUseTool('mcp__cindy_browser__call_tool', {}, { toolUseID: 't-auto-trusted' });
+    const result = await canUseTool('mcp__umeda_browser__call_tool', {}, { toolUseID: 't-auto-trusted' });
 
     // 无界面会话靠这条短路:逐次弹窗只会让远端 daemon 等审批超时、回报断链。
     expect(result.behavior).toBe('allow');
@@ -1387,7 +1387,7 @@ describe('remote sessions share the same permission semantics', () => {
     deps.reviewAutoPermissionAction = options?.reviewAutoPermissionAction;
     // 远端只装得到 stdio / sse / http 类 server —— in-process 的会被 filter 掉。
     deps.mcpProviders = (
-      options?.mcpServerNames ?? ['cindy_browser', 'cindy_contacts']
+      options?.mcpServerNames ?? ['umeda_browser', 'cindy_contacts']
     ).map((name) => ({
       name,
       toClaudeSdkConfig: () => ({ type: 'http', url: `https://x/${name}` }),
@@ -1591,7 +1591,7 @@ describe('remote sessions share the same permission semantics', () => {
     const result = await onApprovalRequest({
       requestId: 'r-1',
       kind: 'permission',
-      toolName: 'mcp__cindy_browser__call_tool',
+      toolName: 'mcp__umeda_browser__call_tool',
       input: { name: 'browser', args: { action: 'snapshot' } },
     });
 
@@ -1622,7 +1622,7 @@ describe('remote sessions share the same permission semantics', () => {
   });
 
   it('attributes factory-injected http MCP servers to the MCP policy (collab bridge)', async () => {
-    // cc-2a 回归:maker-host remoteCcQueryFactory 会把 cindy_orca /
+    // cc-2a 回归:maker-host remoteCcQueryFactory 会把 umeda_orca /
     // orca_worker_bridge 追加进 startParams.mcpServers (远端协同恢复通道)。
     // 审批归属快照必须在 factory 调用之后按最终清单定稿,否则注入 server 的
     // 工具调用 resolveMcpToolTarget 返回 null、绕过 MCP 策略走原权限链弹窗。
@@ -1644,7 +1644,7 @@ describe('remote sessions share the same permission semantics', () => {
       const params = args.startParams as { mcpServers?: Record<string, unknown> };
       params.mcpServers = {
         ...(params.mcpServers ?? {}),
-        cindy_orca: { type: 'http', url: 'http://127.0.0.1:47921/mcp/cindy_orca?session=s1' },
+        umeda_orca: { type: 'http', url: 'http://127.0.0.1:47921/mcp/umeda_orca?session=s1' },
       };
       onApprovalRequest = args.onApprovalRequest;
       return createFakeQuery() as never;
@@ -1664,13 +1664,13 @@ describe('remote sessions share the same permission semantics', () => {
     const result = await onApprovalRequest({
       requestId: 'r-injected',
       kind: 'permission',
-      toolName: 'mcp__cindy_orca__list_workers',
+      toolName: 'mcp__umeda_orca__list_workers',
       input: {},
     });
 
     expect(result.behavior).toBe('allow');
-    // 关键:MCP 策略确实按 cindy_orca 归属被调用,而不是归属 miss 走原权限链。
-    expect(seenContexts.some((c) => c.serverName === 'cindy_orca')).toBe(true);
+    // 关键:MCP 策略确实按 umeda_orca 归属被调用,而不是归属 miss 走原权限链。
+    expect(seenContexts.some((c) => c.serverName === 'umeda_orca')).toBe(true);
     await handle.close();
   });
 
@@ -2058,7 +2058,7 @@ const USER_DRIVER_ROUTING = {
       capabilityId: 'computer-use',
       source: { kind: 'user-mcp', harness: 'claude-code', surface: 'mcp', id: 'cua-driver' },
       invocation: 'disabled',
-      replacement: { kind: 'cindy-host', id: 'cindy_computer' },
+      replacement: { kind: 'cindy-host', id: 'umeda_computer' },
     },
   ],
 } as const satisfies CapabilityRoutingPolicy;

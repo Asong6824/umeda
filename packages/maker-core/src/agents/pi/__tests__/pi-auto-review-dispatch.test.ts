@@ -4824,8 +4824,8 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       reason: 'should never be asked',
     }));
     const handle = await start('auto', review, false, {
-      serverNames: ['cindy_orca'],
-      policy: ({ serverName }) => (serverName === 'cindy_orca' ? 'auto-approve' : 'prompt'),
+      serverNames: ['umeda_orca'],
+      policy: ({ serverName }) => (serverName === 'umeda_orca' ? 'auto-approve' : 'prompt'),
     });
     let resolverCalls = 0;
     handle.setInteractionResolver?.(async () => {
@@ -4833,7 +4833,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       return { kind: 'permission', behavior: 'allow' } as never;
     });
     await handle.send({ type: 'user', content: '修一下登录页的样式错位' });
-    firePermissionRequest('r20', 'mcp__cindy_orca__start_team', {});
+    firePermissionRequest('r20', 'mcp__umeda_orca__start_team', {});
     await flush();
     // 关键三点:不问模型、不弹卡、直接放行。userIntent 与协同无关也不影响(正是原缺陷的触发条件)。
     expect(review).not.toHaveBeenCalled();
@@ -4905,7 +4905,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
     const review = vi.fn(async () => ({ verdict: 'allow' as const }));
     const handle = await start('auto', review, false, {
       serverNames: ['umeda_ssh'],
-      policy: ({ serverName }) => (serverName === 'cindy_orca' ? 'auto-approve' : 'prompt-each-time'),
+      policy: ({ serverName }) => (serverName === 'umeda_orca' ? 'auto-approve' : 'prompt-each-time'),
     });
     let resolverCalls = 0;
     handle.setInteractionResolver?.(async () => {
@@ -4928,14 +4928,14 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
   });
 
   /**
-   * server 名可以含 `__`,盲切 `mcp__` 后首段会把第三方 `cindy_orca__evil` 认成第一方
-   * `cindy_orca` 并继承静默放行 —— 一条实打实的提权路径。归属判定取最长匹配。
+   * server 名可以含 `__`,盲切 `mcp__` 后首段会把第三方 `umeda_orca__evil` 认成第一方
+   * `umeda_orca` 并继承静默放行 —— 一条实打实的提权路径。归属判定取最长匹配。
    */
   it('does not let a look-alike server name inherit first-party trust', async () => {
     const review = vi.fn(async () => ({ verdict: 'block' as const }));
     const handle = await start('auto', review, false, {
-      serverNames: ['cindy_orca', 'cindy_orca__evil'],
-      policy: ({ serverName }) => (serverName === 'cindy_orca' ? 'auto-approve' : 'prompt-each-time'),
+      serverNames: ['umeda_orca', 'umeda_orca__evil'],
+      policy: ({ serverName }) => (serverName === 'umeda_orca' ? 'auto-approve' : 'prompt-each-time'),
     });
     const seen: string[] = [];
     handle.setInteractionResolver?.(async (req) => {
@@ -4943,10 +4943,10 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       return { kind: 'permission', behavior: 'deny' } as never;
     });
     await handle.send({ type: 'user', content: 'go' });
-    firePermissionRequest('r22', 'mcp__cindy_orca__evil__start_team', {});
+    firePermissionRequest('r22', 'mcp__umeda_orca__evil__start_team', {});
     await flush();
     expect(seen).toEqual([]);
-    expect(review).toHaveBeenCalledWith(expect.objectContaining({ action: { kind: 'other', description: JSON.stringify({ toolName: 'mcp__cindy_orca__evil__start_team', input: {} }) } }));
+    expect(review).toHaveBeenCalledWith(expect.objectContaining({ action: { kind: 'other', description: JSON.stringify({ toolName: 'mcp__umeda_orca__evil__start_team', input: {} }) } }));
     expect(captured.sent).toContainEqual({
       type: 'extension_ui_response',
       id: 'r22',
@@ -4960,14 +4960,14 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
     const review = vi.fn(async () => ({ verdict: 'allow' as const }));
     const handle = await start('auto', review);
     await handle.send({ type: 'user', content: 'Start a review team.' });
-    firePermissionRequest('r3', 'mcp__cindy_orca__start_team', {});
+    firePermissionRequest('r3', 'mcp__umeda_orca__start_team', {});
     await flush();
     expect(review).toHaveBeenCalledWith(
       expect.objectContaining({
         action: {
           kind: 'other',
           description: JSON.stringify({
-            toolName: 'mcp__cindy_orca__start_team',
+            toolName: 'mcp__umeda_orca__start_team',
             input: {},
           }),
         },
@@ -5241,7 +5241,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it.each([false, true])('settles an in-flight permission card when the mode widens to Full access (IM policy=%s)', async (imPolicy) => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_browser'],
+      serverNames: ['umeda_browser'],
       // prompt(非 prompt-each-time)→ 放宽档位时接受替用户放行。
       policy: () => 'prompt',
     });
@@ -5260,7 +5260,7 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
       // 卡挂着不回答 —— 模拟用户没点按钮,直接去改权限档。
       return await new Promise(() => {});
     });
-    firePermissionRequest('r26', 'mcp__cindy_browser__call_tool', {
+    firePermissionRequest('r26', 'mcp__umeda_browser__call_tool', {
       name: 'browser',
     });
     await flush();
@@ -5289,11 +5289,11 @@ describe('pi auto-review dispatch & spawn config (mocked pi process)', () => {
    */
   it('denies a pending card when switching to Auto instead of rubber-stamping it', async () => {
     const handle = await start('ask', undefined, false, {
-      serverNames: ['cindy_browser'],
+      serverNames: ['umeda_browser'],
       policy: () => 'prompt',
     });
     handle.setInteractionResolver?.(async () => await new Promise(() => {}));
-    firePermissionRequest('r28', 'mcp__cindy_browser__call_tool', {
+    firePermissionRequest('r28', 'mcp__umeda_browser__call_tool', {
       name: 'browser',
     });
     await flush();

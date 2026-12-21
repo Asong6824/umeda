@@ -1492,7 +1492,7 @@ export class AgentInputCoordinator {
     };
   }
 
-  /** Main-only inspection view for cindy_helper; never crosses renderer/device-link IPC. */
+  /** Main-only inspection view for umeda_helper; never crosses renderer/device-link IPC. */
   getQueueInspection(sessionId: string): SessionQueueInspectionEntry[] {
     const state = this.getState(sessionId);
     return this.projectQueueInspection(state);
@@ -2346,7 +2346,7 @@ export class AgentInputCoordinator {
   }
 
   /**
-   * Agent-chosen steer (Orca / cindy_helper tools) of either a host-built message or a
+   * Agent-chosen steer (Orca / umeda_helper tools) of either a host-built message or a
    * queued row. The agent picked "steer", so it may pass earlier queued rows, but it must
    * not reopen Stop/pause/recovery/interaction boundaries. The same guard is re-checked
    * just before provider dispatch. A failed ACK can leave the item in a paused queue:

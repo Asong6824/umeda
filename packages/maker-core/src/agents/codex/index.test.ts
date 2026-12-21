@@ -1278,11 +1278,11 @@ describe('CodexAgent spawn configuration', () => {
     MockCodexTransport.onCreate = transport => transport.setMockResponse(Method.McpServerStatusList, {
       result: { data: [{ name: 'umeda_scheduler', tools: { list_tools: {}, call_tool: {} } }], nextCursor: null },
     });
-    let endpoint = 'http://127.0.0.1:51359/mcp/cindy_scheduler';
+    let endpoint = 'http://127.0.0.1:51359/mcp/umeda_scheduler';
     const prepare = vi.fn(async () => {
       const frozenEndpoint = endpoint;
       return { extraArgs: [], extraEnv: {},
-        buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': frozenEndpoint }) };
+        buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': frozenEndpoint }) };
     });
     const agent = new CodexAgent(createDeps({}, {
       isolateCodexAccountSessions: true,
@@ -1295,12 +1295,12 @@ describe('CodexAgent spawn configuration', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(prepare).not.toHaveBeenCalled();
     await guard.retireActiveHost();
-    endpoint = 'http://127.0.0.1:51409/mcp/cindy_scheduler';
+    endpoint = 'http://127.0.0.1:51409/mcp/umeda_scheduler';
     await guard.finalize();
     const handle = await recovery;
     const resume = createdTransports[0].lines.map(line => JSON.parse(line))
       .find(message => message.method === Method.ThreadResume);
-    expect(resume.params.config['mcp_servers.cindy_scheduler.url']).toBe(endpoint);
+    expect(resume.params.config['mcp_servers.umeda_scheduler.url']).toBe(endpoint);
     await handle.close();
     await agent.dispose();
   });
@@ -2224,7 +2224,7 @@ describe('CodexAgent permissions', () => {
             config: {
               mcp_servers: {
                 local_docs: { command: '/usr/bin/local-docs', enabled: true },
-                ...(memoryConfig ? { cindy_memory: memoryConfig } : {}),
+                ...(memoryConfig ? { umeda_memory: memoryConfig } : {}),
               },
               plugins: {
                 'configured@personal': {
@@ -2347,9 +2347,9 @@ describe('CodexAgent permissions', () => {
     expect(threadStart.config).not.toHaveProperty(['mcp_servers.codex_apps.enabled']);
     expect(threadStart.config).not.toHaveProperty(['mcp_servers.configured_server.enabled']);
     if (memoryConfig) {
-      expect(threadStart.config).toHaveProperty(['mcp_servers.cindy_memory.enabled'], false);
+      expect(threadStart.config).toHaveProperty(['mcp_servers.umeda_memory.enabled'], false);
     } else {
-      expect(threadStart.config).not.toHaveProperty(['mcp_servers.cindy_memory.enabled']);
+      expect(threadStart.config).not.toHaveProperty(['mcp_servers.umeda_memory.enabled']);
     }
     expect(handle.getPlanMode?.()).toBe(false);
 
@@ -2798,7 +2798,7 @@ describe('CodexAgent capability routing', () => {
         invocation: 'disabled',
         replacement: {
           kind: 'cindy-host',
-          id: 'cindy_computer',
+          id: 'umeda_computer',
         },
       },
     ],
@@ -7231,7 +7231,7 @@ describe('CodexAgent.startSession developerInstructions', () => {
           return {};
         }
       }, { userAgent: 'mock-codex/0.153.4',
-        buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_helper.url': 'http://remote.test/mcp' }) });
+        buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_helper.url': 'http://remote.test/mcp' }) });
       const handle = await agent.startSession({
         sessionId: 'old-remote-teammate', resumeSessionId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
         remoteHostId: 'remote-host', workingDir: '/remote', model: 'gpt-5.4', providerId: 'openai',
@@ -10962,9 +10962,9 @@ describe('CodexAgent MCP thread context hooks', () => {
       const host = installFakeHost(agent, undefined, {
         userAgent: 'mock-codex/0.145.0',
         buildSessionMcpConfig: (instance) => ({
-          'mcp_servers.cindy_helper.url': `http://127.0.0.1:47921/mcp/cindy_helper?instance=${instance}`,
-          'mcp_servers.cindy_helper.bearer_token_env_var': 'LIZI_MCP_TOKEN',
-          'mcp_servers.cindy_helper.enabled': false,
+          'mcp_servers.umeda_helper.url': `http://127.0.0.1:47921/mcp/umeda_helper?instance=${instance}`,
+          'mcp_servers.umeda_helper.bearer_token_env_var': 'LIZI_MCP_TOKEN',
+          'mcp_servers.umeda_helper.enabled': false,
         }),
       });
       const handle = await agent.startSession({
@@ -10978,8 +10978,8 @@ describe('CodexAgent MCP thread context hooks', () => {
         } } : {}),
       });
       const params = host.request.mock.calls.find(([method]) => method === (resume ? Method.ThreadResume : Method.ThreadStart))?.[1] as { config: Record<string, unknown> };
-      expect(params.config['mcp_servers.cindy_helper.enabled']).toBe(bot);
-      expect(params.config['mcp_servers.cindy_helper.url']).toBe('http://127.0.0.1:47921/mcp/cindy_helper?instance=remote-instance');
+      expect(params.config['mcp_servers.umeda_helper.enabled']).toBe(bot);
+      expect(params.config['mcp_servers.umeda_helper.url']).toBe('http://127.0.0.1:47921/mcp/umeda_helper?instance=remote-instance');
       await handle.close();
     },
   );
@@ -10992,13 +10992,13 @@ describe('CodexAgent MCP thread context hooks', () => {
     let ready = false;
     let reads = 0;
     const host = installFakeHost(agent, (method) => method === Method.ConfigRead
-      ? { config: { mcp_servers: { cindy_helper: { url: 'http://127.0.0.1:47921/mcp/cindy_helper' } } } }
+      ? { config: { mcp_servers: { umeda_helper: { url: 'http://127.0.0.1:47921/mcp/umeda_helper' } } } }
       : undefined, {
       userAgent: 'mock-codex/0.145.0',
       // config/read can still contain an old daemon transport. Only the Host's
       // current instance-bound config proves its generation has been applied.
       buildSessionMcpConfig: () => ready || (driftAfterRead && reads++ === 0)
-        ? { 'mcp_servers.cindy_helper.url': 'http://127.0.0.1:47921/mcp/cindy_helper?instance=remote-instance' }
+        ? { 'mcp_servers.umeda_helper.url': 'http://127.0.0.1:47921/mcp/umeda_helper?instance=remote-instance' }
         : {},
     });
     const opts = {
@@ -11082,7 +11082,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.TurnStart) return { turn: { id: 'scheduler-turn' } };
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const handle = await agent.startSession({
       sessionId: 'session-scheduler-recovery', resumeSessionId: threadId,
@@ -11095,7 +11095,7 @@ describe('CodexAgent MCP thread context hooks', () => {
     const coldResume = host.request.mock.calls.filter(([method]) => method === Method.ThreadResume)[1]![1] as {
       threadId: string; config: Record<string, unknown>; developerInstructions?: string;
     };
-    expect(coldResume).toMatchObject({ threadId, config: { 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' } });
+    expect(coldResume).toMatchObject({ threadId, config: { 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' } });
     expect(coldResume.developerInstructions).toContain('HOST PRODUCT PROMPT');
     expect(coldResume.developerInstructions).toContain('USER PROMPT');
     const checksBeforeSend = host.request.mock.calls.filter(([method]) => method === Method.McpServerStatusList).length;
@@ -11120,7 +11120,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.TurnStart) return { turn: { id: 'available-scheduler-turn' } };
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const handle = await agent.startSession({
       sessionId: 'session-scheduler-available', resumeSessionId: threadId,
@@ -11152,7 +11152,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       }
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const handle = await agent.startSession({ sessionId: 'scheduler-startup', resumeSessionId: threadId,
       model: 'gpt-5.4', workingDir: '/repo' });
@@ -11174,7 +11174,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       }
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const first = await agent.startSession({ sessionId: 'scheduler-retry', resumeSessionId: threadId,
       model: 'gpt-5.4', workingDir: '/repo' });
@@ -11195,7 +11195,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.McpServerStatusList) return { data: [], nextCursor: 'repeated' };
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const handle = await agent.startSession({ sessionId: 'scheduler-cursor', resumeSessionId: threadId,
       model: 'gpt-5.4', workingDir: '/repo' });
@@ -11211,8 +11211,8 @@ describe('CodexAgent MCP thread context hooks', () => {
       return undefined;
     }, {
       buildSessionMcpConfig: () => ({
-        'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler',
-        'mcp_servers.cindy_scheduler.enabled': false,
+        'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler',
+        'mcp_servers.umeda_scheduler.enabled': false,
       }),
     });
     const handle = await agent.startSession({
@@ -11230,7 +11230,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       if (method === Method.TurnStart) return { turn: { id: 'new-thread-turn' } };
       return undefined;
     }, {
-      buildSessionMcpConfig: () => ({ 'mcp_servers.cindy_scheduler.url': 'http://127.0.0.1:47100/mcp/cindy_scheduler' }),
+      buildSessionMcpConfig: () => ({ 'mcp_servers.umeda_scheduler.url': 'http://127.0.0.1:47100/mcp/umeda_scheduler' }),
     });
     const handle = await agent.startSession({
       sessionId: 'session-scheduler-new-thread', model: 'gpt-5.4', workingDir: '/repo',
@@ -16340,7 +16340,7 @@ describe('CodexAgent MCP thread context hooks', () => {
       threadId: 'start-thread-id',
       sessionId: 'session-remote-codex-mcp-context',
       workingDir: '/repo',
-      // remote thread 的 ctx 带 hostId — cindy_memory 据此把远端路径隔离到
+      // remote thread 的 ctx 带 hostId — umeda_memory 据此把远端路径隔离到
       // ssh:<hostId>:<path> 的独立 store。
       remoteHostId: 'remote-host-1',
       vendorOptions: {},

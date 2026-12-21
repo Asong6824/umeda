@@ -64,13 +64,13 @@ export function createHostMemoryManager({ userDataDir, ownerId }) {
   });
 }
 
-/** The cindy_memory MCP server for Claude turns; Codex needs the desktop bridge (TODO). */
+/** The umeda_memory MCP server for Claude turns; Codex needs the desktop bridge (TODO). */
 export function createHostMemoryMcpProviders(manager) {
   return createLiziMcpProviders({
     enabled: ['umeda_memory'],
     memory: {
       getManager: () => manager,
-      logger: LOGGER.child('mcp/cindy_memory'),
+      logger: LOGGER.child('mcp/umeda_memory'),
     },
   });
 }

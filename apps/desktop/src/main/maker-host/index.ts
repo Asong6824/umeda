@@ -823,7 +823,7 @@ export async function ensureCodexMcpBridgeStartedForRemote(): Promise<{
           // 恢复路径同闸门 (codex-connector R21 P1):collab 全局禁用时
           // ensure 走清理而非重注入。
           isCollabEnabled: () => getPluginRegistry().isEnabled('collab'),
-          // Maker Memory 同源闸门:开着时补刀不得把 cindy_memory 剥掉。
+          // Maker Memory 同源闸门:开着时补刀不得把 umeda_memory 剥掉。
           isMakerMemoryEnabled: () => _maker?.makerMemory?.isEnabled() ?? false,
           detachRemoteCodexSessionsOnHost: (hostId) =>
             detachActiveRemoteCodexSessions(hostId, 'bridge-recreate-rebootstrap'),
@@ -1442,7 +1442,7 @@ export function getMaker(): Maker {
       //    意识的 slack_call_tool。)
       //   - desktop-input-shell-guard-hook: Bash 里模拟桌面键鼠(osascript keystroke /
       //     cliclick / CGEvent / cua-driver CLI)在 Computer Use 开启时一律拒绝,理由指向
-      //     cindy_computer;完全访问档同样生效(与能力路由守卫同一机制)。
+      //     umeda_computer;完全访问档同样生效(与能力路由守卫同一机制)。
       claudeHooks: mergeClaudeHooks(
         {
           PreToolUse: [
@@ -1501,7 +1501,7 @@ export function getMaker(): Maker {
         const claudeBinaryPath = await getRemoteClaudeBinaryPath(host);
 
         // 远端 cc 的协同 MCP 恢复通道:bridge + remote-forward + per-session
-        // token,把 cindy_orca / orca_worker_bridge 以 http 形态追加进
+        // token,把 umeda_orca / orca_worker_bridge 以 http 形态追加进
         // startParams.mcpServers (cc remote 过滤器本来就放行 http transport)。
         // 普通任务保留可选 MCP 降级;伙伴缺少 helper 时必须在 query 建立前失败。
         const injected = await prepareCcRemoteQueryMcp(
@@ -1719,7 +1719,7 @@ export function getMaker(): Maker {
       get capabilityRouting() {
         return buildDesktopCapabilityRoutingPolicy({
           cindyComputerAvailable:
-            getActiveCodexBridgeServerNames()?.includes('cindy_computer') === true,
+            getActiveCodexBridgeServerNames()?.includes('umeda_computer') === true,
         });
       },
       resolveCapabilityRouting: async ({
@@ -1739,7 +1739,7 @@ export function getMaker(): Maker {
         }
         return buildDesktopCapabilityRoutingPolicy({
           cindyComputerAvailable:
-            getActiveCodexBridgeServerNames()?.includes('cindy_computer') === true,
+            getActiveCodexBridgeServerNames()?.includes('umeda_computer') === true,
           cindyBrowserEnabled,
           codexBrowserUseAvailable: connectedCodexBrowserUse,
           codexBrowserUseProvisioned,
@@ -2276,7 +2276,7 @@ export function getMaker(): Maker {
       // PermissionPrompt。`cindy_` 只是 namespace，不构成信任边界；新 provider
       // 默认仍弹审批，必须显式加入 allowlist。同一份策略也注入 Claude Code
       // (见上方 claudeAgent 构造)，两端对同一个 MCP 工具必须给出同一个答案。
-      // 例外:`cindy_ssh` 显式排除——它的 ssh_exec 在远端机器上执行任意命令,
+      // 例外:`umeda_ssh` 显式排除——它的 ssh_exec 在远端机器上执行任意命令,
       // 属于跨机器写操作,必须保留 Codex MCP elicitation 审批(PR #874 review)。
       // 插件宿主 `cindy` 的 ghost_call 是聚合入口，按内层 ghost_id/tool 判定，
       // 只有已 review 的第一方只读/媒体工具静默。
@@ -2701,11 +2701,11 @@ export function getMaker(): Maker {
         return resolveRemotePiBinaryPath(remoteHost);
       },
       // 远端会话:MCP bridge 经 SSH remote-forward 隧道化,远端 pi 够到本地
-      // in-process MCP(cindy_orca / orca_worker_bridge / cindy_memory / ghost)。
+      // in-process MCP(umeda_orca / orca_worker_bridge / umeda_memory / ghost)。
       // 改 URL 前缀为 remote-forward 地址,identity/token 不变。
       // collab 全局禁用由 piEnvironment 按 server 名精确剥除 orca 类工具
       // (CC/Codex 同闸门, R5 配置审计 H-7);此处不整体 skip —— 整体 skip 会
-      // 连 cindy_memory / ghost / 外部 HTTP MCP 一起误杀。
+      // 连 umeda_memory / ghost / 外部 HTTP MCP 一起误杀。
       remotePiSkipMcpBridge: () => false,
       // 把本地 bridge 的 loopback URL(http://127.0.0.1:<localPort>/mcp/<name>)
       // 改写为远端 remote-forward 地址(http://127.0.0.1:<remotePort>/mcp/<name>)。

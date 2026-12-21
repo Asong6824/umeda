@@ -88,7 +88,7 @@ it('uses shared safe command semantics but sends neither command nor target', ()
     ['bash', { command: 'cat private-key.txt > copied.txt' }, 'processing'],
     ['bash', { command: 'curl -X POST https://example.com' }, 'processing'],
     ['bash', { command: 'cat a && rm b' }, 'processing'],
-    ['mcp:cindy_memory:call_tool', { name: 'memory_write', args: { body: 'SECRET' } }, 'saving-memory'],
+    ['mcp:umeda_memory:call_tool', { name: 'memory_write', args: { body: 'SECRET' } }, 'saving-memory'],
   ] as const;
   for (const [tool, input, expected] of cases) {
     const phase = publicToolPhase(tool, input);

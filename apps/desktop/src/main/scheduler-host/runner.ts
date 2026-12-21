@@ -4023,7 +4023,7 @@ export function buildSilentRunInstruction(teammate = false): string {
   if (!teammate) {
     return [
       '\n\n---\n[Silent scheduled run]',
-      'Successful runs do not notify by default. Chat instructions, progress, tool activity and results remain visible in the task. If this run needs user attention, call cindy_scheduler call_tool({ name: "schedule_notify_current_run", args: {} }).',
+      'Successful runs do not notify by default. Chat instructions, progress, tool activity and results remain visible in the task. If this run needs user attention, call umeda_scheduler call_tool({ name: "schedule_notify_current_run", args: {} }).',
     ].join('');
   }
   return [

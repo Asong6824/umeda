@@ -2018,7 +2018,7 @@ export async function getChatName(chatId: string): Promise<string | null> {
 }
 
 
-// ── Agent 直通 Open API(cindy_feishu_bot 轮次内工具) ────────────────────────
+// ── Agent 直通 Open API(umeda_feishu_bot 轮次内工具) ────────────────────────
 // 这些函数不走 lane 锚点 / opener 消费: 它们是 Agent 在轮次里显式操作当前对话的
 // 能力(查群信息、成员、置顶、撤回自己的消息、任意 Open API)。目标 chat / message
 // 由桌面侧逐轮作用域钉死, 这里只负责把 SDK 返回与业务码折成稳定的错误形态。

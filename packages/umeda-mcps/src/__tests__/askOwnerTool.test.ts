@@ -6,7 +6,7 @@ import type { LiziMcpSessionContext } from '../types.js';
 
 // Regression: optional questions must be independently discoverable from login handoff.
 // Exercise real MCP listing/calls (unit); a choose-only host previously listed ask_owner.
-// Entry: tools/list and tools/call on the cindy_helper server. Choice cases preserve
+// Entry: tools/list and tools/call on the umeda_helper server. Choice cases preserve
 // (root-only, no call_tool alias, request-time identity); the handoff and
 // connect cases guard the 2026-10-30 incident where the agent never found
 // input handoff and a bad target only failed minutes later. Tier: unit.

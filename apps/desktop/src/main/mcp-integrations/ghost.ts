@@ -1847,7 +1847,7 @@ function pageControlHidden(ghost: InstalledGhost): { tools: Set<string>; manual:
   return { tools: new Set(replaces.tools), manual: new Set(replaces.manual ?? []) };
 }
 const PAGE_CONTROL_TOOL_MESSAGE =
-  '这个插件工具已由 Cindy 的 browser 工具取代:读取或操作用户自己的浏览器,请用 cindy_browser 的 browser 工具,浏览器目标选「我的浏览器」(user-browser)。';
+  '这个插件工具已由 Umeda 的 browser 工具取代:读取或操作用户自己的浏览器,请用 umeda_browser 的 browser 工具,浏览器目标选「我的浏览器」(user-browser)。';
 
 function ghostRecall(ghost: InstalledGhost): string | undefined {
   return ghost.manifest.whenToUse ?? ghost.manifest.description;

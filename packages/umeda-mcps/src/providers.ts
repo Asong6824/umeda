@@ -42,7 +42,7 @@ export interface CreateLiziMcpProvidersOptions {
   feishuBot?: FeishuBotMcpHostDeps;
   wechatBot?: WechatBotMcpHostDeps;
   /**
-   * cindy_slack: Slack 网关工具(经 hook 通道由 slack-hook-server 以托管
+   * umeda_slack: Slack 网关工具(经 hook 通道由 slack-hook-server 以托管
    * user token 调 Slack 官方 MCP, 接替退役的 cindy-slack 意识)。
    * workingDir 由 provider 从 ctx 绑定; 共享 bridge 预先注册稳定网关，
    * 普通会话构建仍按绑定及服务端能力门控，实际调用始终复核实时连接与权限。
@@ -51,7 +51,7 @@ export interface CreateLiziMcpProvidersOptions {
   slackHook?: Omit<SlackHookMcpDeps, 'workingDir'>;
   scheduler?: SchedulerMcpDeps;
   /**
-   * cindy_ssh: 在已配置 SSH 主机上直接执行命令（复用 desktop ConnectionPool 的
+   * umeda_ssh: 在已配置 SSH 主机上直接执行命令（复用 desktop ConnectionPool 的
    * alias / ssh-agent / key，远端零安装；直连、暂不支持 ProxyJump 跳板——
    * ConnectionPool 既有限制）。deps 的 getPool /
    * ensureReady 必须是 lazy async（desktop 侧 `await import()` remote-ssh 模块
@@ -75,12 +75,12 @@ export interface CreateLiziMcpProvidersOptions {
    */
   xdtHelper?: XdtHelperMcpDeps;
   /**
-   * cindy_orca MCP server: 多 worker 协同(Orca team)控制工具集。
+   * umeda_orca MCP server: 多 worker 协同(Orca team)控制工具集。
    * 对应"协同模式"可关插件。deps 注入即激活 9 个 team 工具。
    */
   orca?: OrcaMcpDeps;
   /**
-   * cindy_docs(文档工坊): PDF / Word / Excel / PPT 的格式转换原语。
+   * umeda_docs(文档工坊): PDF / Word / Excel / PPT 的格式转换原语。
    * 与 xdtHelper 同款 —— 无外部账号依赖,host 仍需显式传(即使 {})才启用。
    * writeDocsOutput 缺省时生成工具不注册；renderHtmlToPdf 缺省时 render_pdf
    * 不注册(本包不 import electron,这些边界能力由 desktop main 闭包注入)。
@@ -120,7 +120,7 @@ export function createLiziMcpProviders(
 
   if (opts.browser && selected(enabled, 'browser')) {
     providers.push({
-      name: 'cindy_browser',
+      name: 'umeda_browser',
       // ctx 注入:agent 实际跑在哪个 chat session 里,backend 必须以那个 session
       // 为操作主体,不能依赖 host 端的 UI-焦点推断(用户提交 prompt 后立刻切到
       // 别的 session,会让 backend 把 tab 落到错误 session)。
@@ -139,7 +139,7 @@ export function createLiziMcpProviders(
         const baseDeps = opts.browser!;
         return {
           type: 'sdk',
-          name: 'cindy_browser',
+          name: 'umeda_browser',
           instance: createBrowserMcpServer({
             ...baseDeps,
             recipeFiles: baseDeps.recipeFiles
@@ -169,10 +169,10 @@ export function createLiziMcpProviders(
 
   if (opts.android && selected(enabled, 'android')) {
     providers.push({
-      name: 'cindy_android',
+      name: 'umeda_android',
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
-        name: 'cindy_android',
+        name: 'umeda_android',
         instance: createAndroidMcpServer(opts.android!, {
           sessionId: ctx.sessionId,
           getSessionContext: () => resolveLiziMcpSessionContext(ctx),
@@ -183,10 +183,10 @@ export function createLiziMcpProviders(
 
   if (opts.computer && selected(enabled, 'computer')) {
     providers.push({
-      name: 'cindy_computer',
+      name: 'umeda_computer',
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
-        name: 'cindy_computer',
+        name: 'umeda_computer',
         instance: createComputerMcpServer(opts.computer!, {
           sessionId: ctx.sessionId,
           getSessionContext: () => resolveLiziMcpSessionContext(ctx),
@@ -261,7 +261,7 @@ export function createLiziMcpProviders(
             );
           },
           // 轮次内直通工具的作用域:逐轮租约,不来自模型参数;非飞书轮次为 null。
-          // 工作目录取本次 tool-call 的 session ctx(与 cindy_telegram_bot 同源)。
+          // 工作目录取本次 tool-call 的 session ctx(与 umeda_telegram_bot 同源)。
           getLaneScope: () => {
             const current = resolveLiziMcpSessionContext(ctx);
             const scope = opts.feishuBot!.readLaneScope?.(current);
@@ -335,7 +335,7 @@ export function createLiziMcpProviders(
       // 绑定 ctx 仅为 schedule_silence_current_run / schedule_notify_current_run 服务：
       // 它们据 sessionId 反查本会话当前 in-flight run,免去 agent 传 runId
       // (杜绝传参漂移 + caller-ownership)。
-      // 与 cindy_helper 同范式;codex 路径由 HTTP bridge 的 AsyncLocalStorage 补回 ctx。
+      // 与 umeda_helper 同范式;codex 路径由 HTTP bridge 的 AsyncLocalStorage 补回 ctx。
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
         name: 'umeda_scheduler',
@@ -354,7 +354,7 @@ export function createLiziMcpProviders(
     providers.push({
       name: 'umeda_ssh',
       // 无 isEnabled 门控:plugin 系统已在 host 层(mcp-providers.ts wrap)按
-      // plugin id 'ssh' 包了 isEnabled 检查,这里再加就是双重门(同 cindy_orca)。
+      // plugin id 'ssh' 包了 isEnabled 检查,这里再加就是双重门(同 umeda_orca)。
       // 启用策略由 host 在 Agent runtime / Codex thread 创建时冻结；SSH server
       // 本身不读取 workingDir 或实时设置。
       toClaudeSdkConfig: () => ({
@@ -375,7 +375,7 @@ export function createLiziMcpProviders(
       // 对应的 session ctx;未绑定 session 的调用仍会按工具语义返 NO_SESSION_CONTEXT
       // 或 LEAD_NOT_SUPPORTED。
       // send_to_session 是 skill 的 session handoff 原语, 放 essential 常开;
-      // 协同 team 工具在独立的 cindy_orca server(可关插件)。
+      // 协同 team 工具在独立的 umeda_orca server(可关插件)。
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
         name: 'umeda_helper',
@@ -396,7 +396,7 @@ export function createLiziMcpProviders(
     providers.push({
       name: 'umeda_docs',
       // 无 isEnabled 门控:plugin 系统已在 host 层(mcp-providers.ts wrap)按
-      // 宿主内置能力开关 id 'docs' 已包了 isEnabled 检查,这里再加就是双重门(同 cindy_ssh / cindy_orca)。
+      // 宿主内置能力开关 id 'docs' 已包了 isEnabled 检查,这里再加就是双重门(同 umeda_ssh / umeda_orca)。
       // ctx 闭包绑定 workingDir/sessionId —— 所有文件路径都以它为根做边界钳制;
       // Codex / Pi 的 HTTP bridge 在 tool-call 阶段由 AsyncLocalStorage 恢复真实 ctx,
       // 恢复不出来时 _paths.resolveSessionRoot 会 fail closed 返 NO_SESSION_CONTEXT。
@@ -414,18 +414,18 @@ export function createLiziMcpProviders(
     });
   }
 
-  if (opts.orca && selected(enabled, 'cindy_orca')) {
+  if (opts.orca && selected(enabled, 'umeda_orca')) {
     providers.push({
-      name: 'cindy_orca',
+      name: 'umeda_orca',
       // 无 isEnabled 门控:plugin 系统已经在 host 那层 (mcp-providers.ts wrap)
       // 包了一层 isEnabled 检查 builtinTools.collab.enabled(plugin id 'collab'
-      // 重指向 provider 'cindy_orca'), 这里再加就是双重门。
+      // 重指向 provider 'umeda_orca'), 这里再加就是双重门。
       // ctx 闭包绑定 sessionId/vendorOptions 让工具知道是哪个 session 在调。
       // Codex HTTP bridge 的 server factory 初始 ctx 是空的,但 tool handler 会
       // 通过 AsyncLocalStorage 在调用时解析真实 session ctx。
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
-        name: 'cindy_orca',
+        name: 'umeda_orca',
         instance: createOrcaMcpServer(opts.orca!, {
           agentKind: ctx.agentKind === 'codex' ? 'codex' : ctx.agentKind === 'pi' ? 'pi' : 'claude-code',
           workingDir: ctx.workingDir,
@@ -471,9 +471,9 @@ export function createLiziMcpProviders(
     });
   }
 
-  if (opts.lsp && selected(enabled, 'cindy_lsp')) {
+  if (opts.lsp && selected(enabled, 'umeda_lsp')) {
     providers.push({
-      name: 'cindy_lsp',
+      name: 'umeda_lsp',
       // LIZI_LSP_DISABLED=1 lets us run A/B benchmarks against grep+Read
       // baselines without changing prompt wording — flip the env, restart
       // xdt-maker, and lsp_* tools vanish from the agent's tool list entirely.
@@ -484,7 +484,7 @@ export function createLiziMcpProviders(
         && detectTypeScriptProject(ctx.workingDir),
       toClaudeSdkConfig: (ctx) => ({
         type: 'sdk',
-        name: 'cindy_lsp',
+        name: 'umeda_lsp',
         instance: createCindyLspMcpServer({
           workdir: ctx.workingDir,
           pool: opts.lsp!.pool,

@@ -63,7 +63,7 @@ vi.mock('@umeda/mcps', () => ({
     mockState.capturedProvidersConfig = config;
     return [
       {
-        name: 'cindy_orca',
+        name: 'umeda_orca',
         isEnabled: () => true,
         toClaudeSdkConfig: () => null,
       },
@@ -72,9 +72,9 @@ vi.mock('@umeda/mcps', () => ({
 }));
 
 vi.mock('../../maker-host/plugins/builtin-plugins.js', () => ({
-  BUILTIN_LIZI_MCP_IDS: ['cindy_orca', 'umeda_helper'],
+  BUILTIN_LIZI_MCP_IDS: ['umeda_orca', 'umeda_helper'],
   pluginIdForProviderName: (name: string) =>
-    name === 'cindy_orca'
+    name === 'umeda_orca'
       ? 'collab'
       : name,
 }));
@@ -257,7 +257,7 @@ describe('collab send outcome semantics', () => {
     }
   });
 
-  it('keeps cindy_orca registered when project policy is disabled at session startup', () => {
+  it('keeps umeda_orca registered when project policy is disabled at session startup', () => {
     const providers = createDesktopMcpProviders({
       botCapabilities,
       getMakerMemoryManager: vi.fn(),
@@ -265,7 +265,7 @@ describe('collab send outcome semantics', () => {
       pluginRegistry: { isEnabled: () => false, getPlugins: () => [] } as never,
       invokeRemote: vi.fn(),
     });
-    const orcaProvider = providers.find((provider) => provider.name === 'cindy_orca');
+    const orcaProvider = providers.find((provider) => provider.name === 'umeda_orca');
     expect(mockState.capturedProvidersConfig?.xdtHelper).toMatchObject({ botCapabilities });
 
 
@@ -768,7 +768,7 @@ describe('collab send outcome semantics', () => {
     });
   });
 
-  it('exposes cindy_orca diagnostics through read-only collab provider callbacks', async () => {
+  it('exposes umeda_orca diagnostics through read-only collab provider callbacks', async () => {
     mockState.collabService = createCollabService({
       getWorkspaceInfo: vi.fn().mockResolvedValue({
         ok: true,
@@ -841,7 +841,7 @@ describe('collab send outcome semantics', () => {
     expect(mockState.collabService.createWorker).not.toHaveBeenCalled();
   });
 
-  it('exposes arbitrary session queue reads through cindy_helper without Lead ownership', async () => {
+  it('exposes arbitrary session queue reads through umeda_helper without Lead ownership', async () => {
     mockState.collabService = createCollabService({
       listSessionQueue: vi.fn().mockResolvedValue({
         ok: true,
@@ -878,7 +878,7 @@ describe('collab send outcome semantics', () => {
     expect(mockState.collabService.listSessionQueuedCounts).toHaveBeenCalledWith(['session-1']);
   });
 
-  it('preserves retryable host-readiness errors at the cindy_helper control boundary', async () => {
+  it('preserves retryable host-readiness errors at the umeda_helper control boundary', async () => {
     mockState.collabService = createCollabService({
       listSessionQueue: vi.fn().mockRejectedValue(new Error('DbClient not ready')),
       listSessionQueuedCounts: vi.fn().mockRejectedValue(new Error('localDb not ready')),

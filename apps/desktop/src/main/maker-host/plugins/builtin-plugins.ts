@@ -5,11 +5,11 @@
  * **Plugin ID 是稳定的用户可见契约**，用于：
  *   - 项目设置：.claude/settings.json → xdtMaker.builtinTools.{id}
  *
- * 所有 ID 都使用短且一致的名字，不带 `cindy_` 前缀：
+ * 所有 ID 都使用短且一致的名字，不带 `umeda_` 前缀：
  *   android | browser | computer | feishu_bot | wechat |
- *   scheduler | ssh | memory | docs | xdt_helper | collab(→ cindy_orca) | lsp
+ *   scheduler | ssh | memory | docs | xdt_helper | collab(→ umeda_orca) | lsp
  *
- * @umeda/mcps/providers.ts 里的现役 MCP provider `name` 使用 `cindy_` 前缀；
+ * @umeda/mcps/providers.ts 里的现役 MCP provider `name` 使用 `umeda_` 前缀；
  * 用户配置仍使用稳定的短 plugin id。映射关系由 PROVIDER_NAME_TO_PLUGIN_ID 定义，
  * mcp-providers.ts 包装 isEnabled gate 时消费。
  */
@@ -39,7 +39,7 @@ const BUILTIN_META: BuiltinPluginMeta[] = [
   { id: 'ssh',          name: 'SSH Remote',   description: 'Run commands on configured SSH hosts via the built-in connection pool (aliases, ssh-agent/keys) — nothing installed remotely' },
   { id: 'memory',       name: 'Maker Memory', description: 'Cross-agent long-term memory for persistent context across sessions' },
   { id: 'docs',         name: 'Document Toolkit', description: 'Turn content into real files — PDF, Word, Excel, and PowerPoint — and read them back to verify the result. No extra software to install.' },
-  { id: 'xdt_helper',   name: 'Cindy Helper', description: 'Host capability disclosure — tells agents what tools and models are available' },
+  { id: 'xdt_helper',   name: 'Umeda Helper', description: 'Host capability disclosure — tells agents what tools and models are available' },
   { id: 'collab',       name: 'Collab Mode',  description: 'Multi-worker collaboration (Orca team) — start_team / create_worker / send_to_worker etc.' },
   { id: 'lsp',          name: 'LSP',          description: 'TypeScript LSP queries (Beta — gated by Settings → Experimental → LSP Mode)' },
   // xd_service 已于 2026-07-13 退役:Pages 能力(含部署)整体迁入内置意识
@@ -50,7 +50,7 @@ const BUILTIN_META: BuiltinPluginMeta[] = [
   // (老 PAT 由 githubAccountsMigration 无感搬账),不再是 MCP 插件。
   // gitlab 已于 2026-07-14 退役:GitLab 能力整体迁入内置意识 cindy-gitlab
   // (老 PAT + 实例地址由 gitlabAccountsMigration 无感搬账),不再是 MCP 插件。
-  // slack 插件 2026-07-19 回归(cindy_slack): Slack 能力并轨 hook 通道 ——
+  // slack 插件 2026-07-19 回归(umeda_slack): Slack 能力并轨 hook 通道 ——
   // slack-hook-server 以 bind v2 托管的 user token 调 Slack 官方 MCP,
   // 桌面侧经 tool.request 帧透传; cindy-slack 意识同日退役。
   // feishu 已于 2026-07-16 摘壳:飞书 OpenAPI 能力(44 精品 + 123 只读直通)
@@ -70,9 +70,9 @@ const BUILTIN_META: BuiltinPluginMeta[] = [
  * 每个内置 provider 都必须在 PROVIDER_NAME_TO_PLUGIN_ID 里有映射。
  */
 export type KnownProviderName =
-  | 'cindy_android'
-  | 'cindy_browser'
-  | 'cindy_computer'
+  | 'umeda_android'
+  | 'umeda_browser'
+  | 'umeda_computer'
   | 'umeda_feishu_bot'
   | 'umeda_wechat'
   | 'umeda_slack'
@@ -81,13 +81,13 @@ export type KnownProviderName =
   | 'umeda_memory'
   | 'umeda_docs'
   | 'umeda_helper'
-  | 'cindy_orca'
-  | 'cindy_lsp';
+  | 'umeda_orca'
+  | 'umeda_lsp';
 
 /**
  * MCP provider `name`(@umeda/mcps/providers.ts) → 用户可见 plugin id 的映射。
  *
- * 现役 provider name 使用 `cindy_` 前缀；用户配置使用短 id('feishu'、'memory')。
+ * 现役 provider name 使用 `umeda_` 前缀；用户配置使用短 id('feishu'、'memory')。
  * 这张表桥接两者，让 mcp-providers.ts
  * 可以调用：
  *
@@ -99,19 +99,19 @@ export type KnownProviderName =
  * 派生后校验，防止新增 provider 漏映射。
  */
 export const PROVIDER_NAME_TO_PLUGIN_ID: Record<KnownProviderName, PluginId> = {
-  cindy_android: 'android',
-  cindy_browser: 'browser',
-  cindy_computer: 'computer',
-  cindy_feishu_bot: 'feishu_bot',
-  cindy_wechat: 'wechat',
-  cindy_slack: 'slack',
-  cindy_scheduler: 'scheduler',
-  cindy_ssh: 'ssh',
-  cindy_memory: 'memory',
-  cindy_docs: 'docs',
-  cindy_helper: 'xdt_helper',
-  cindy_orca: 'collab',
-  cindy_lsp: 'lsp',
+  umeda_android: 'android',
+  umeda_browser: 'browser',
+  umeda_computer: 'computer',
+  umeda_feishu_bot: 'feishu_bot',
+  umeda_wechat: 'wechat',
+  umeda_slack: 'slack',
+  umeda_scheduler: 'scheduler',
+  umeda_ssh: 'ssh',
+  umeda_memory: 'memory',
+  umeda_docs: 'docs',
+  umeda_helper: 'xdt_helper',
+  umeda_orca: 'collab',
+  umeda_lsp: 'lsp',
 };
 
 /**
@@ -166,8 +166,8 @@ const PLUGIN_ID_TO_MCP_ID: Record<PluginId, LiziMcpId | undefined> = {
   memory: 'umeda_memory',
   docs: 'umeda_docs',
   xdt_helper: 'umeda_helper',
-  collab: 'cindy_orca',
-  lsp: 'cindy_lsp',
+  collab: 'umeda_orca',
+  lsp: 'umeda_lsp',
 };
 
 /** createLiziMcpProviders `enabled` 数组使用的有序 LiziMcpId。模块加载时计算一次，运行期不变。 */

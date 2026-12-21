@@ -355,7 +355,7 @@ export function buildRemotePiQuickTestModelsJson(endpoint: string): string {
 /**
  * Like getRemoteSshPool() but guarantees the pool has been hydrated from
  * ~/.ssh/config first. Required by callers that read `pool.list()` before any
- * connect happens (e.g. cindy_ssh MCP tools resolving an alias on cold start) —
+ * connect happens (e.g. umeda_ssh MCP tools resolving an alias on cold start) —
  * plain getRemoteSshPool() returns an empty pool until Settings → Remote or a
  * connect path triggers hydration.
  */
@@ -1147,7 +1147,7 @@ function patchSshHostPrefOrThrow(
 
 /**
  * Add a Cindy-managed SSH host. Shared by Settings → 远程连接 and the Agent's
- * `cindy_ssh` `ssh_add_host` tool so both write the same managed config and
+ * `umeda_ssh` `ssh_add_host` tool so both write the same managed config and
  * refresh the same pool.
  */
 export async function addRemoteSshHost(rawHost: unknown): Promise<{ host: HostSnapshotWithPrefs }> {

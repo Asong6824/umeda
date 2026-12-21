@@ -283,7 +283,7 @@ describe('Auto-review wiring: native first, Cindy fallback', () => {
   // always attaches host MCPs; Cindy's hook hands back only the calls Cindy must decide.
   it('keeps native Claude Auto with host MCPs and routes only Cindy-owned calls back to Cindy', async () => {
     const policies: Record<string, 'auto-approve' | 'prompt' | 'prompt-each-time'> = {
-      cindy_orca: 'auto-approve', custom_prompt_mcp: 'prompt', always_confirm_mcp: 'prompt-each-time',
+      umeda_orca: 'auto-approve', custom_prompt_mcp: 'prompt', always_confirm_mcp: 'prompt-each-time',
     };
     const { handle, preToolUse, queryPermissionMode, reviewAutoPermissionAction } = await startSession('auto', {
       providerId: 'anthropic',
@@ -294,7 +294,7 @@ describe('Auto-review wiring: native first, Cindy fallback', () => {
     expect(queryPermissionMode).toBe('auto');
     expect(handle.getAutoReviewOwner?.()).toBe('native');
     // Trusted MCP goes to canUseTool (Host shortcut, no model) so delegated scope is still re-checked.
-    expect(await preToolUse('mcp__cindy_orca__create_workers', { workers: [] })).toEqual(['ask']);
+    expect(await preToolUse('mcp__umeda_orca__create_workers', { workers: [] })).toEqual(['ask']);
     expect(await preToolUse('mcp__always_confirm_mcp__send', { to: 'x' })).toEqual(['ask']);
     // Ordinary MCP calls and shell commands are left to the native classifier alone.
     expect(await preToolUse('mcp__custom_prompt_mcp__write_record', { value: 1 })).toEqual([]);
@@ -323,8 +323,8 @@ describe('Auto-review wiring: native first, Cindy fallback', () => {
     const { handle, preToolUse } = await startSession('auto', {
       providerId: 'anthropic',
       authSource: 'oauth',
-      mcpProviderNames: ['custom_prompt_mcp', 'cindy_orca'],
-      mcpToolApprovalPolicy: ({ serverName }) => (serverName === 'cindy_orca' ? 'auto-approve' : 'prompt'),
+      mcpProviderNames: ['custom_prompt_mcp', 'umeda_orca'],
+      mcpToolApprovalPolicy: ({ serverName }) => (serverName === 'umeda_orca' ? 'auto-approve' : 'prompt'),
     });
     await handle.send({ type: 'user', content: 'group request' }, {
       turnPermissionPolicy: {
@@ -338,7 +338,7 @@ describe('Auto-review wiring: native first, Cindy fallback', () => {
     expect(await preToolUse('mcp__custom_prompt_mcp__write_record', { value: 1 })).toEqual(['ask']);
     // A channel policy outranks trusted-MCP approval and read-only shortcuts.
     expect(await preToolUse('Read', { file_path: 'README.md' })).toEqual(['ask']);
-    expect(await preToolUse('mcp__cindy_orca__create_workers', { workers: [] })).toEqual(['ask']);
+    expect(await preToolUse('mcp__umeda_orca__create_workers', { workers: [] })).toEqual(['ask']);
     await handle.close();
   });
 

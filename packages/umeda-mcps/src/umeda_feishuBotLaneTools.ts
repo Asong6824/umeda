@@ -1,12 +1,12 @@
 /**
- * cindy_feishu_bot 的轮次内直通工具 —— Agent 在飞书 / Lark 轮次里直接驱动 Open API。
+ * umeda_feishu_bot 的轮次内直通工具 —— Agent 在飞书 / Lark 轮次里直接驱动 Open API。
  *
  * 作用域不来自模型参数:渠道在 provider 开始这一轮前登记逐轮作用域(当前 chat / 触发者
  * 是不是主人 / 这条连接自己的 transport),终态释放(桌面 `im/shared/channelToolScope.ts`)。
  * 没有活跃作用域的调用一律 fail closed —— 桌面任务、hook 会话、轮次结束后的迟到调用都
  * 调不动任何 chat。个人设置页 bot 与伙伴自有连接共用这组工具,出站永远走触发本轮的那个 bot。
  *
- * 目标的纪律(与 cindy_telegram_bot 同一信任模型):
+ * 目标的纪律(与 umeda_telegram_bot 同一信任模型):
  *   - 具名发送工具永远发到本轮所在的 chat / 话题(不接受 chat_id 参数);
  *   - 带 message_id 的工具默认指向触发消息;指定别的 message_id 时先确认它就在本 chat
  *     (只有**主人私聊**触发的轮次放开 —— 群轮次即使主人触发也不放开:群历史 / 引用块把成员
@@ -15,7 +15,7 @@
  *   - `call_api` 默认把 chat 钉在当前对话;非主人触发只能读取、在本对话里发消息 / 回复 / 表情 /
  *     上传;鉴权、应用管理、租户管理类接口任何人都不开放;
  *   - `send_file` 在非主人触发的轮次只能发当前任务工作目录内的文件(按 realpath 判定,
- *     与 cindy_telegram_bot 的 send_media 同一裁决)。
+ *     与 umeda_telegram_bot 的 send_media 同一裁决)。
  */
 
 import { promises as fs } from 'node:fs';

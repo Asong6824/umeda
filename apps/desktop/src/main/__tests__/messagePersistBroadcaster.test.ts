@@ -351,7 +351,7 @@ describe('browser proxy credential persistence', () => {
       SESSION,
       {
         toolUseId: 'browser-proxy-start',
-        toolName: 'mcp__cindy_browser__call_tool',
+        toolName: 'mcp__umeda_browser__call_tool',
         input: { name: 'browser', args: { action: 'start', proxyServer } },
       },
       null,
@@ -396,8 +396,8 @@ describe('browser proxy credential persistence', () => {
     // with a rendered copy under toolParamsDisplay. Neither the execution-event
     // tool id nor the top-level proxyServer check reaches them, so an Ask-mode
     // permission card would carry the credential before parsing rejects it.
-    const redacted = redactToolInputForUntrustedBoundary('mcp:cindy_browser', {
-      serverName: 'cindy_browser',
+    const redacted = redactToolInputForUntrustedBoundary('mcp:umeda_browser', {
+      serverName: 'umeda_browser',
       message: 'Allow Codex to use browser?',
       toolName: 'call_tool',
       toolParams: {
@@ -416,11 +416,11 @@ describe('browser proxy credential persistence', () => {
 
   it('still redacts on the browser tool surfaces', () => {
     for (const name of [
-      'mcp__cindy_browser__call_tool',
+      'mcp__umeda_browser__call_tool',
       // Codex's translator emits `mcp:${server}:${tool}`, not the `__` form.
       // Omitting it let a local Codex browser call persist and broadcast the
       // credential-bearing URL unredacted.
-      'mcp:cindy_browser:call_tool',
+      'mcp:umeda_browser:call_tool',
       'cindy_mcp_call_tool',
       'browser',
     ]) {
@@ -433,14 +433,14 @@ describe('browser proxy credential persistence', () => {
   });
 
   it('does not treat a third-party server impersonating the browser as first-party', () => {
-    // A custom MCP id may contain `__`, so `cindy_browser__evil` yields
-    // `mcp__cindy_browser__evil__call_tool`. A substring match reads that as
+    // A custom MCP id may contain `__`, so `umeda_browser__evil` yields
+    // `mcp__umeda_browser__evil__call_tool`. A substring match reads that as
     // the built-in browser and rewrites an unrelated server's input — blanking
     // that tool call in the live UI, the persisted record and the rehydrated
     // history. mcp-tool-target.ts names this exact id as why attribution must
     // not be naive.
     const impersonators = [
-      'mcp__cindy_browser__evil__call_tool',
+      'mcp__umeda_browser__evil__call_tool',
       'mcp__evil_browser__call_tool',
       'browser_impersonator',
       'not_cindy_browser_either',
@@ -456,12 +456,12 @@ describe('browser proxy credential persistence', () => {
 
   it('redacts proxyServer nested inside a Pi MCP gateway call_tool envelope', async () => {
     const gatewayInput = {
-      server: 'cindy_browser',
+      server: 'umeda_browser',
       tool: 'call_tool',
       args: { name: 'browser', args: { action: 'start', proxyServer } },
     };
     expect(redactToolInputForUntrustedBoundary('cindy_mcp_call_tool', gatewayInput)).toEqual({
-      server: 'cindy_browser',
+      server: 'umeda_browser',
       tool: 'call_tool',
       args: {
         name: 'browser',
@@ -517,12 +517,12 @@ describe('browser proxy credential persistence', () => {
   it('redacts proxyServer nested inside stringified gateway args', () => {
     expect(
       redactToolInputForUntrustedBoundary('cindy_mcp_call_tool', {
-        server: 'cindy_browser',
+        server: 'umeda_browser',
         tool: 'call_tool',
         args: JSON.stringify({ name: 'browser', args: { action: 'start', proxyServer } }),
       }),
     ).toEqual({
-      server: 'cindy_browser',
+      server: 'umeda_browser',
       tool: 'call_tool',
       args: JSON.stringify({
         name: 'browser',
@@ -536,7 +536,7 @@ describe('browser proxy credential persistence', () => {
 
   it('redacts the stringified-args fallback without changing unrelated browser inputs', () => {
     expect(
-      redactToolInputForUntrustedBoundary('mcp__cindy_browser__call_tool', {
+      redactToolInputForUntrustedBoundary('mcp__umeda_browser__call_tool', {
         name: 'browser',
         args: JSON.stringify({ action: 'start', proxyServer }),
       }),
@@ -549,7 +549,7 @@ describe('browser proxy credential persistence', () => {
     });
     const safeInput = { name: 'browser', args: { action: 'status' } };
     expect(
-      redactToolInputForUntrustedBoundary('mcp__cindy_browser__call_tool', safeInput),
+      redactToolInputForUntrustedBoundary('mcp__umeda_browser__call_tool', safeInput),
     ).toBe(safeInput);
     const unauthenticatedProxy = {
       name: 'browser',
@@ -557,7 +557,7 @@ describe('browser proxy credential persistence', () => {
     };
     expect(
       redactToolInputForUntrustedBoundary(
-        'mcp__cindy_browser__call_tool',
+        'mcp__umeda_browser__call_tool',
         unauthenticatedProxy,
       ),
     ).toBe(unauthenticatedProxy);
@@ -565,7 +565,7 @@ describe('browser proxy credential persistence', () => {
 
   it('fails closed for malformed or non-string proxyServer inputs', async () => {
     const malformed = 'user:secret@proxy.example.test:12323';
-    const redacted = redactToolInputForUntrustedBoundary('mcp__cindy_browser__call_tool', {
+    const redacted = redactToolInputForUntrustedBoundary('mcp__umeda_browser__call_tool', {
       name: 'browser',
       args: { action: 'start', proxyServer: malformed },
     });
@@ -574,7 +574,7 @@ describe('browser proxy credential persistence', () => {
       args: { action: 'start', proxyServer: '[REDACTED]' },
     });
     expect(
-      redactToolInputForUntrustedBoundary('mcp__cindy_browser__call_tool', {
+      redactToolInputForUntrustedBoundary('mcp__umeda_browser__call_tool', {
         name: 'browser',
         args: JSON.stringify({ action: 'start', proxyServer: malformed }),
       }),
@@ -583,7 +583,7 @@ describe('browser proxy credential persistence', () => {
       args: JSON.stringify({ action: 'start', proxyServer: '[REDACTED]' }),
     });
     expect(
-      redactToolInputForUntrustedBoundary('mcp__cindy_browser__call_tool', {
+      redactToolInputForUntrustedBoundary('mcp__umeda_browser__call_tool', {
         name: 'browser',
         args: { action: 'start', proxyServer: { password: 'nested-secret' } },
       }),
@@ -596,7 +596,7 @@ describe('browser proxy credential persistence', () => {
       SESSION,
       {
         toolUseId: 'browser-invalid-proxy-start',
-        toolName: 'mcp__cindy_browser__call_tool',
+        toolName: 'mcp__umeda_browser__call_tool',
         input: { name: 'browser', args: { action: 'start', proxyServer: malformed } },
       },
       null,

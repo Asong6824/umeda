@@ -92,19 +92,19 @@ async function readAllRpcResponses(resp: Response): Promise<unknown[]> {
 describe('remote injection shared pure functions (R4 P3)', () => {
   // 这两个函数是 CC 注入 / Codex ensure / Codex drift 三条路径的唯一真源,
   // 间接测试出错时定位困难 — 这里直接锁 gate 组合与指纹敏感性。
-  const AVAILABLE = ['cindy_orca', 'orca_worker_bridge', 'umeda_memory', 'umeda_ssh'];
+  const AVAILABLE = ['umeda_orca', 'orca_worker_bridge', 'umeda_memory', 'umeda_ssh'];
 
   it('selectRemoteInjectableServerNames: gate 组合与白名单过滤', () => {
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: true, memoryEnabled: true }))
-      .toEqual(['cindy_orca', 'orca_worker_bridge', 'umeda_memory']);
+      .toEqual(['umeda_orca', 'orca_worker_bridge', 'umeda_memory']);
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: true, memoryEnabled: false }))
-      .toEqual(['cindy_orca', 'orca_worker_bridge']);
-    // collab 关 + memory 开 → 只出 cindy_memory。
+      .toEqual(['umeda_orca', 'orca_worker_bridge']);
+    // collab 关 + memory 开 → 只出 umeda_memory。
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: false, memoryEnabled: true }))
       .toEqual(['umeda_memory']);
     expect(selectRemoteInjectableServerNames(AVAILABLE, { collabEnabled: false, memoryEnabled: false }))
       .toEqual([]);
-    // cindy_ssh 等非白名单 server 任何 gate 组合下都不可选(上面四例已隐含,
+    // umeda_ssh 等非白名单 server 任何 gate 组合下都不可选(上面四例已隐含,
     // 这里显式断言防未来放宽)。
     for (const collabEnabled of [true, false]) {
       for (const memoryEnabled of [true, false]) {
@@ -113,41 +113,41 @@ describe('remote injection shared pure functions (R4 P3)', () => {
         ).not.toContain('umeda_ssh');
       }
     }
-    // memory 开但 bridge 没挂 cindy_memory → 不凭空注入。
+    // memory 开但 bridge 没挂 umeda_memory → 不凭空注入。
     expect(
-      selectRemoteInjectableServerNames(['cindy_orca'], { collabEnabled: true, memoryEnabled: true }),
-    ).toEqual(['cindy_orca']);
+      selectRemoteInjectableServerNames(['umeda_orca'], { collabEnabled: true, memoryEnabled: true }),
+    ).toEqual(['umeda_orca']);
   });
 
   it('computeRemoteMcpFingerprint: 对 serverNames 顺序不敏感, 对集合/成分敏感', () => {
     const base = { token: 'tok', bridgeInstanceId: 'b1', remotePort: 47921 };
-    const fp = computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_orca', 'umeda_memory'] });
+    const fp = computeRemoteMcpFingerprint({ ...base, serverNames: ['umeda_orca', 'umeda_memory'] });
     expect(fp).toMatch(/^[0-9a-f]{12}$/);
     // 顺序不敏感 — 调用方无需预排序。
-    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['umeda_memory', 'cindy_orca'] })).toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['umeda_memory', 'umeda_orca'] })).toBe(fp);
     // 集合敏感 — memory 开关翻转必须构成新代际。
-    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['cindy_orca'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, serverNames: ['umeda_orca'] })).not.toBe(fp);
     // 其余成分敏感 — token 轮换 / bridge 换代 / 端口重绑都构成新代际。
-    expect(computeRemoteMcpFingerprint({ ...base, token: 'tok2', serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
-    expect(computeRemoteMcpFingerprint({ ...base, bridgeInstanceId: 'b2', serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
-    expect(computeRemoteMcpFingerprint({ ...base, remotePort: 47922, serverNames: ['cindy_orca', 'umeda_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, token: 'tok2', serverNames: ['umeda_orca', 'umeda_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, bridgeInstanceId: 'b2', serverNames: ['umeda_orca', 'umeda_memory'] })).not.toBe(fp);
+    expect(computeRemoteMcpFingerprint({ ...base, remotePort: 47922, serverNames: ['umeda_orca', 'umeda_memory'] })).not.toBe(fp);
     expect(computeRemoteMcpFingerprint({
       ...base,
-      serverNames: ['cindy_orca', 'umeda_memory'],
+      serverNames: ['umeda_orca', 'umeda_memory'],
       sessionInstanceId: 'instance-1',
     })).not.toBe(computeRemoteMcpFingerprint({
       ...base,
-      serverNames: ['cindy_orca', 'umeda_memory'],
+      serverNames: ['umeda_orca', 'umeda_memory'],
       sessionInstanceId: 'instance-2',
     }));
   });
 
   it('withMcpRouteIdentity preserves the base route and encodes opaque identity', () => {
-    const result = new URL(withMcpRouteIdentity('http://127.0.0.1:47921/mcp/cindy_orca', {
+    const result = new URL(withMcpRouteIdentity('http://127.0.0.1:47921/mcp/umeda_orca', {
       sessionId: 'session / 1',
       sessionInstanceId: 'instance?1',
     }));
-    expect(result.pathname).toBe('/mcp/cindy_orca');
+    expect(result.pathname).toBe('/mcp/umeda_orca');
     expect(result.searchParams.get('session')).toBe('session / 1');
     expect(result.searchParams.get('instance')).toBe('instance?1');
   });
@@ -188,7 +188,7 @@ describe('codexHttpBridge', () => {
     });
     if (!creator.ok || !creator.run) throw new Error('missing creator admission');
     bridge = await creator.run(() => startCodexHttpBridge({
-      serverFactories: { cindy_helper: () => {
+      serverFactories: { umeda_helper: () => {
         const server = createTestServer();
         server.tool('send_to_session', {}, async () => withToolCallAuthority(authorize, {
           sessionId: getLiziMcpSessionContext()?.sessionId,
@@ -234,7 +234,7 @@ describe('codexHttpBridge', () => {
 
   it('scopes startup tools/list before thread registration without authorizing execution', async () => {
     bridge = await startCodexHttpBridge({
-      serverFactories: { cindy_helper: () => {
+      serverFactories: { umeda_helper: () => {
         const server = createTestServer();
         server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [{
           name: getLiziMcpSessionContext()?.sessionId ?? 'unbound',
@@ -242,7 +242,7 @@ describe('codexHttpBridge', () => {
         }] }));
         return server;
       } },
-      pluginIdByServerName: { cindy_helper: 'umeda_helper' },
+      pluginIdByServerName: { umeda_helper: 'umeda_helper' },
       logger: noopLogger(),
     });
     const current = bridge;
@@ -289,12 +289,12 @@ describe('codexHttpBridge', () => {
     const machines = { computers: [{ name: 'Desktop', availability: 'online' }], ssh: [] };
     const listMachines = vi.fn(async () => ({ ok: true as const, machines }));
     bridge = await startCodexHttpBridge({
-      serverFactories: { cindy_helper: () => createXdtHelperMcpServer({
+      serverFactories: { umeda_helper: () => createXdtHelperMcpServer({
         resolveSurface: async () => surface,
         machines: { list: listMachines },
         sessionTasks: { startSessionTask: start, getSessionTask: unavailable, messageSessionTask: unavailable, stopSessionTask: unavailable },
       }, { agentKind, workingDir: '', getSessionContext: getLiziMcpSessionContext }) },
-      pluginIdByServerName: { cindy_helper: 'xdt_helper' },
+      pluginIdByServerName: { umeda_helper: 'xdt_helper' },
       additionalBearerTokens: () => ['remote-test-token'],
       logger: noopLogger(),
     });
@@ -387,9 +387,9 @@ describe('codexHttpBridge', () => {
   it('accepts an additional bearer token (remote daemon) and rejects unknown tokens', async () => {
     bridge = await startCodexHttpBridge({
       serverFactories: {
-        cindy_orca: createTestServer,
+        umeda_orca: createTestServer,
         cindy_test: createTestServer,
-        cindy_memory: createTestServer,
+        umeda_memory: createTestServer,
       },
       additionalBearerTokens: () => ['remote-persistent-token'],
       logger: noopLogger(),
@@ -417,7 +417,7 @@ describe('codexHttpBridge', () => {
       });
 
     // 主 token (per-run, 本地 codex 子进程) 全通 — 白名单与非白名单都可用。
-    const mainResp = await postInit('cindy_orca', bridge.token);
+    const mainResp = await postInit('umeda_orca', bridge.token);
     expect(mainResp.status).toBe(200);
     await mainResp.text();
     const mainNonCollab = await postInit('cindy_test', bridge.token);
@@ -427,10 +427,10 @@ describe('codexHttpBridge', () => {
     // additional token (远端常驻 daemon 的 persistent token) 仅限协同白名单:
     // 同一 remote-forward 能摸到完整 /mcp/<name> 路由, 拿到 token 的远端
     // 进程不得初始化本机非协同 server (codex-connector P1 回归)。
-    const remoteResp = await postInit('cindy_orca', 'remote-persistent-token');
+    const remoteResp = await postInit('umeda_orca', 'remote-persistent-token');
     expect(remoteResp.status).toBe(200);
     await remoteResp.text();
-    // cindy_memory 属远端白名单 (Maker Memory 经 bridge 回本机 store) — scoped
+    // umeda_memory 属远端白名单 (Maker Memory 经 bridge 回本机 store) — scoped
     // token 放行;其余 in-process server (cindy_test 代表) 仍 403。
     const remoteMemory = await postInit('umeda_memory', 'remote-persistent-token');
     expect(remoteMemory.status).toBe(200);
@@ -440,7 +440,7 @@ describe('codexHttpBridge', () => {
     await remoteNonCollab.text();
 
     // 未知 token 一律 401 (防呆过滤)。
-    const badResp = await postInit('cindy_orca', 'not-a-real-token');
+    const badResp = await postInit('umeda_orca', 'not-a-real-token');
     expect(badResp.status).toBe(401);
     await badResp.text();
   });
@@ -631,7 +631,7 @@ describe('codexHttpBridge', () => {
     // params._meta.threadId) alongside a well-attributed tools/call used to
     // collapse extractCodexThreadId() to undefined for the WHOLE batch, so the
     // transport ran without runWithLiziMcpSessionContext. Providers reading the
-    // context (cindy_browser's __mcpSessionId) then fell back to host-side
+    // context (umeda_browser's __mcpSessionId) then fell back to host-side
     // UI-focus inference — the cross-session routing bug, via batches.
     bridge = await startCodexHttpBridge({
       serverFactories: { cindy_test: createTestServer },
@@ -1149,8 +1149,8 @@ describe('codexHttpBridge', () => {
   it('keeps legacy ?session= routing compatible without exposing the Session instance', async () => {
     bridge = await startCodexHttpBridge({
       // remote cc 走 persistent token, 仅限协同白名单 — 用白名单内的
-      // cindy_orca 模拟真实 cc 流量 (scope 收窄后 cindy_test 会被 403)。
-      serverFactories: { cindy_orca: createTestServer },
+      // umeda_orca 模拟真实 cc 流量 (scope 收窄后 cindy_test 会被 403)。
+      serverFactories: { umeda_orca: createTestServer },
       additionalBearerTokens: () => ['remote-persistent-token'],
       logger: noopLogger(),
     });
@@ -1167,7 +1167,7 @@ describe('codexHttpBridge', () => {
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
     };
-    const sessionUrl = `${bridge.url('cindy_orca')}?session=cc-session-1`;
+    const sessionUrl = `${bridge.url('umeda_orca')}?session=cc-session-1`;
     const initBody = (id: number) =>
       JSON.stringify({
         jsonrpc: '2.0',
@@ -1233,7 +1233,7 @@ describe('codexHttpBridge', () => {
 
   it('requires remote Claude and Pi routes to match both session and instance', async () => {
     bridge = await startCodexHttpBridge({
-      serverFactories: { cindy_orca: createTestServer },
+      serverFactories: { umeda_orca: createTestServer },
       additionalBearerTokens: () => ['remote-persistent-token'],
       logger: noopLogger(),
     });
@@ -1260,7 +1260,7 @@ describe('codexHttpBridge', () => {
         clientInfo: { name: 'test-client', version: '1.0.0' },
       },
     });
-    const activeUrl = withMcpRouteIdentity(bridge.url('cindy_orca'), {
+    const activeUrl = withMcpRouteIdentity(bridge.url('umeda_orca'), {
       sessionId: 'remote-session',
       sessionInstanceId: 'remote-instance-current',
     });
@@ -1284,7 +1284,7 @@ describe('codexHttpBridge', () => {
       result: { content: [{ type: 'text', text: 'remote-instance-current' }] },
     });
 
-    const staleUrl = withMcpRouteIdentity(bridge.url('cindy_orca'), {
+    const staleUrl = withMcpRouteIdentity(bridge.url('umeda_orca'), {
       sessionId: 'remote-session',
       sessionInstanceId: 'remote-instance-stale',
     });
@@ -1299,7 +1299,7 @@ describe('codexHttpBridge', () => {
   // same Session must not, and local Codex sessions (no ?session=) are never owned.
   it('closes MCP sessions owned by a Session once its registration really ends', async () => {
     bridge = await startCodexHttpBridge({
-      serverFactories: { cindy_orca: createTestServer },
+      serverFactories: { umeda_orca: createTestServer },
       logger: noopLogger(),
     });
     const initBody = JSON.stringify({
@@ -1310,7 +1310,7 @@ describe('codexHttpBridge', () => {
     });
     const accept = { accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
 
-    const codexInit = await fetch(bridge.url('cindy_orca'), {
+    const codexInit = await fetch(bridge.url('umeda_orca'), {
       method: 'POST',
       headers: { ...accept, authorization: `Bearer ${bridge.token}` },
       body: initBody,
@@ -1321,7 +1321,7 @@ describe('codexHttpBridge', () => {
     const ctx = { agentKind: 'pi' as const, sessionId: 'pi-session', sessionInstanceId: 'pi-instance', workingDir: '/repo', vendorOptions: {} };
     bridge.registerSessionCtx('pi-session', ctx);
     bridge.registerSessionToken('pi-session', 'pi-token');
-    const piUrl = withMcpRouteIdentity(bridge.url('cindy_orca'), { sessionId: 'pi-session', sessionInstanceId: 'pi-instance' });
+    const piUrl = withMcpRouteIdentity(bridge.url('umeda_orca'), { sessionId: 'pi-session', sessionInstanceId: 'pi-instance' });
     const piHeaders = { ...accept, authorization: 'Bearer pi-token' };
     const piInit = await fetch(piUrl, { method: 'POST', headers: piHeaders, body: initBody });
     expect(piInit.status).toBe(200);
@@ -1352,7 +1352,7 @@ describe('codexHttpBridge', () => {
     const ctx = { agentKind: 'pi' as const, sessionId: 'pi-session', sessionInstanceId: 'pi-instance', workingDir: '/repo', vendorOptions: {} };
     bridge = await startCodexHttpBridge({
       serverFactories: {
-        cindy_orca: () => {
+        umeda_orca: () => {
           bridge?.unregisterSessionCtx('pi-session', ctx);
           return createTestServer();
         },
@@ -1362,7 +1362,7 @@ describe('codexHttpBridge', () => {
     bridge.registerSessionCtx('pi-session', ctx);
     bridge.registerSessionToken('pi-session', 'pi-token');
     const init = await fetch(
-      withMcpRouteIdentity(bridge.url('cindy_orca'), { sessionId: 'pi-session', sessionInstanceId: 'pi-instance' }),
+      withMcpRouteIdentity(bridge.url('umeda_orca'), { sessionId: 'pi-session', sessionInstanceId: 'pi-instance' }),
       {
         method: 'POST',
         headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', authorization: 'Bearer pi-token' },
@@ -1420,10 +1420,10 @@ describe('codexHttpBridge', () => {
 
   it('applies the frozen plugin policy to ?session= ctx tool calls (remote cc)', async () => {
     bridge = await startCodexHttpBridge({
-      // server 名用白名单内的 cindy_orca 模拟真实 remote cc 流量
+      // server 名用白名单内的 umeda_orca 模拟真实 remote cc 流量
       // (persistent token scope 收窄后非白名单 server 会被 403)。
-      serverFactories: { cindy_orca: createTestServer },
-      pluginIdByServerName: { cindy_orca: 'ssh' },
+      serverFactories: { umeda_orca: createTestServer },
+      pluginIdByServerName: { umeda_orca: 'ssh' },
       additionalBearerTokens: () => ['remote-persistent-token'],
       logger: noopLogger(),
     });
@@ -1443,7 +1443,7 @@ describe('codexHttpBridge', () => {
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
     };
-    const sessionUrl = `${bridge.url('cindy_orca')}?session=cc-disabled`;
+    const sessionUrl = `${bridge.url('umeda_orca')}?session=cc-disabled`;
     const initResp = await fetch(sessionUrl, {
       method: 'POST',
       headers,
@@ -1483,10 +1483,10 @@ describe('codexHttpBridge', () => {
     // threadId 时, policy 判定不得按那个 thread ctx 放行 —— 执行态身份与
     // policy ctx 都必须是 ?session= 强优先。
     bridge = await startCodexHttpBridge({
-      // server 名用白名单内的 cindy_orca 模拟真实 remote cc 流量
+      // server 名用白名单内的 umeda_orca 模拟真实 remote cc 流量
       // (persistent token scope 收窄后非白名单 server 会被 403)。
-      serverFactories: { cindy_orca: createTestServer },
-      pluginIdByServerName: { cindy_orca: 'ssh' },
+      serverFactories: { umeda_orca: createTestServer },
+      pluginIdByServerName: { umeda_orca: 'ssh' },
       additionalBearerTokens: () => ['remote-persistent-token'],
       logger: noopLogger(),
     });
@@ -1511,7 +1511,7 @@ describe('codexHttpBridge', () => {
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
     };
-    const sessionUrl = `${bridge.url('cindy_orca')}?session=cc-disabled`;
+    const sessionUrl = `${bridge.url('umeda_orca')}?session=cc-disabled`;
     const initResp = await fetch(sessionUrl, {
       method: 'POST',
       headers,

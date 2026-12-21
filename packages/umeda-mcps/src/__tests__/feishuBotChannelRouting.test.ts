@@ -1,5 +1,5 @@
 /**
- * cindy_feishu_bot 渠道路由提示的回归测试。
+ * umeda_feishu_bot 渠道路由提示的回归测试。
  *
  * 背景(2026-07-16 实踩):hook 会话里模型把「把文件发给我」路由到了飞书通道
  * 并失败。修复方式是构建期按 sessionSource 给飞书侧全部工具描述追加路由提示
@@ -73,7 +73,7 @@ const ALL_TOOL_KEYS = [
   'registry:send_message_to_user',
 ] as const;
 
-describe('cindy_feishu_bot channel routing note', () => {
+describe('umeda_feishu_bot channel routing note', () => {
   it('X note names the channel and counters the 280-character prior', () => {
     expect(X_HOOK_SESSION_CHANNEL_NOTE).toContain('当前是 X 会话');
     expect(X_HOOK_SESSION_CHANNEL_NOTE).toContain('当前 X 会话');

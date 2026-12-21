@@ -56,7 +56,7 @@ it.skipIf(!binaryPath)('discovers GPT-6.1 Ultra/Fast on the API route and passes
         '-c', `model_providers.cindy_custom_probe={name="OpenAI",base_url="http://127.0.0.1:${address.port}/v1",wire_api="responses",requires_openai_auth=false,env_key="CINDY_TEST_KEY",request_max_retries=0,supports_websockets=false}`,
         '-c', 'check_for_update_on_startup=false', '-c', 'analytics.enabled=false',
         '-c', 'features.code_mode_only=true',
-        '-c', 'mcp_servers.cindy_memory={command="false",enabled=false}',
+        '-c', 'mcp_servers.umeda_memory={command="false",enabled=false}',
       ],
       extraEnv: { CINDY_TEST_KEY: 'fixture-only' },
       codexProxyActive: true, codexOpenAiWebSocketsEnabled: false,

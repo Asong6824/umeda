@@ -14,7 +14,7 @@ const CODEX_COMPUTER_USE_REPLACEMENT_ROUTE = {
   invocation: 'disabled',
   replacement: {
     kind: 'cindy-host',
-    id: 'cindy_computer',
+    id: 'umeda_computer',
   },
   reason: 'Cindy owns desktop-control enablement, permissions, and execution.',
 } as const satisfies CapabilityRouteOverride;
@@ -28,7 +28,7 @@ const CODEX_COMPUTER_USE_REPLACEMENT_ROUTE = {
  *    校验、安全输入框拒绝、有人操作时让出前台与结果核验(与用户自装 `cua-driver`
  *    MCP 被禁是同一条边界)。
  * 因此不加 replacement、也不看运行时是否可用:任何宿主上一律禁用,唯一入口是
- * `cindy_computer`。
+ * `umeda_computer`。
  */
 const CODEX_UNIFIED_COMPUTER_USE_UNAVAILABLE_OVERRIDE = {
   capabilityId: 'computer-use',
@@ -44,7 +44,7 @@ const CODEX_UNIFIED_COMPUTER_USE_UNAVAILABLE_OVERRIDE = {
 } as const satisfies CapabilityRouteOverride;
 
 /**
- * The user's own registrations of the same desktop driver that `cindy_computer`
+ * The user's own registrations of the same desktop driver that `umeda_computer`
  * wraps. Claude Code reads them from `~/.claude.json`; left visible they win the
  * model's choice (long server instructions) and skip every Cindy guard: target
  * window, secure fields, remote-input and user-activity yield, result
@@ -67,9 +67,9 @@ const CLAUDE_USER_DESKTOP_DRIVER_ROUTES = CLAUDE_USER_DESKTOP_DRIVER_SERVER_IDS.
   invocation: 'disabled',
   replacement: {
     kind: 'cindy-host',
-    id: 'cindy_computer',
+    id: 'umeda_computer',
   },
-  reason: 'cindy_computer drives the same desktop driver with Cindy\'s session, guards and verification.',
+  reason: 'umeda_computer drives the same desktop driver with Cindy\'s session, guards and verification.',
 } as const satisfies CapabilityRouteOverride));
 
 const HARNESS_OUTPUT_UNAVAILABLE_REASON =

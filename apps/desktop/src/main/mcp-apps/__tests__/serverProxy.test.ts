@@ -843,7 +843,7 @@ describe('Codex acknowledged user stop', () => {
               sessionInstanceId: active.sessionInstanceId, vendorOptions: active.vendorOptions } : undefined;
           },
         }),
-        cindy_helper: createPlainServer,
+        umeda_helper: createPlainServer,
       },
     });
     cleanup.push(() => bridge.shutdown());

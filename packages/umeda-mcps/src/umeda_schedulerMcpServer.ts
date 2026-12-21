@@ -9,7 +9,7 @@
  *  - fine-grained tools live in scheduler/*.ts and register on a registry
  *
  * Phase 5 hard rules satisfied here:
- *  - server name is **cindy_scheduler**（独立，不复用 cindy_feishu_bot）
+ *  - server name is **umeda_scheduler**（独立，不复用 umeda_feishu_bot）
  *  - 没有 import any maker-core agent code（cc/codex 文件零修改 — 加 provider
  *    自动被 host:63&73 注入）
  *  - 只通过 `deps.getScheduler()` 操作，不直接 new 引擎类
@@ -65,19 +65,19 @@ export interface SchedulerMcpSessionCtx {
 // ── Entry-tool descriptions ─────────────────────────────────────────────────
 //
 // 内嵌 string，不走 prompts/*.md ?raw 模板：scheduler 工具家族短小，没有共享
-// rules 文档需要 bundle，inline 比额外建 prompts 目录更轻。cindy_feishu_bot 的
+// rules 文档需要 bundle，inline 比额外建 prompts 目录更轻。umeda_feishu_bot 的
 // markdown 模板是为了未来扩 chat_meta / reaction 等家族留 slot，scheduler 暂
 // 不需要。
 
 const D_LIST_TOOLS =
-  '只读查询 cindy_scheduler 的工具元数据，不创建或运行调度、不发送通知。工具发现本身不需要创建调度的授权。' +
+  '只读查询 umeda_scheduler 的工具元数据，不创建或运行调度、不发送通知。工具发现本身不需要创建调度的授权。' +
   '定时任务保存在各自的电脑上：工具默认只作用于本机，查询与管理其它电脑上的定时任务须传 device。' +
   '不传 category → 返回类目、用途与作用范围、工具数量。' +
   '传 category=scheduler → 返回该类目下每个工具的名称和简介。' +
   '获取工具名后用 call_tool({name, args}) 执行；参数错误会返回完整 JSON Schema。';
 
 const D_CALL_TOOL =
-  '调用 cindy_scheduler 中的某个具体工具。先用 list_tools 拿工具名 + 简介，再用本工具执行。' +
+  '调用 umeda_scheduler 中的某个具体工具。先用 list_tools 拿工具名 + 简介，再用本工具执行。' +
   '错误码：' +
   '`SCHEDULER_NOT_READY` = scheduler 未启动（用户登出或切账号窗口期），可重试或提示用户登录；' +
   '`NOT_FOUND` = 指定 schedule id 在所查的电脑上不存在；' +

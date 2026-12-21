@@ -26,10 +26,10 @@ import { FeishuBotToolRegistry, type FeishuBotToolResult } from './umeda_feishuB
 import { registerFeishuLaneTools } from './umeda_feishuBotLaneTools.js';
 import type { FeishuBotLaneScope, FeishuBotMcpHostDeps } from './types.js';
 
-import descListTools from './prompts/cindy_feishu_bot/tools/list_tools.md?raw';
-import descCallTool from './prompts/cindy_feishu_bot/tools/call_tool.md?raw';
-import descSendFileToUser from './prompts/cindy_feishu_bot/tools/send_file_to_user.md?raw';
-import descSendMessageToUser from './prompts/cindy_feishu_bot/tools/send_message_to_user.md?raw';
+import descListTools from './prompts/umeda_feishu_bot/tools/list_tools.md?raw';
+import descCallTool from './prompts/umeda_feishu_bot/tools/call_tool.md?raw';
+import descSendFileToUser from './prompts/umeda_feishu_bot/tools/send_file_to_user.md?raw';
+import descSendMessageToUser from './prompts/umeda_feishu_bot/tools/send_message_to_user.md?raw';
 
 const D = {
   list_tools: descListTools.trim(),

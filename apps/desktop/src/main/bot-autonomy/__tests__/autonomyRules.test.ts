@@ -224,7 +224,7 @@ describe('waiting-row summary for a permission request', () => {
   it('shows an MCP tool as "server · tool" instead of the raw mcp__ identifier, and keeps other names', () => {
     // Seen in the dev build: the glance row title was `mcp__umeda_helper__call_tool` (programmer-speak on a user-facing row).
     const mcp = summarizeInteraction({ kind: 'permission', requestId: 'r1', toolName: 'mcp__umeda_helper__call_tool' });
-    expect(mcp).toEqual({ summary: 'cindy_helper · call_tool', waitingFor: 'permission', requestId: 'r1', interactionId: 'r1' });
+    expect(mcp).toEqual({ summary: 'umeda_helper · call_tool', waitingFor: 'permission', requestId: 'r1', interactionId: 'r1' });
     const bash = summarizeInteraction({ kind: 'permission', requestId: 'r2', title: 'bash' });
     expect(bash?.summary).toBe('bash');
   });

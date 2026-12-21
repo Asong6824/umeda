@@ -326,7 +326,7 @@ export function startLearnHost(deps: StartLearnHostDeps): LearnController {
   return controller;
 }
 
-/** null-safe 取单例 —— startLearnHost 之前调用返回 null(cindy_helper Learn 工具使用)。 */
+/** null-safe 取单例 —— startLearnHost 之前调用返回 null(umeda_helper Learn 工具使用)。 */
 export function getLearnController(): LearnController | null {
   return _controller;
 }

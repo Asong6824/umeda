@@ -254,7 +254,7 @@ async function probeCodexChrome(
   // The child emits diagnostics on stderr. Drain the pipe so a noisy failure
   // cannot block shutdown; the caller reports only the stable availability fact.
   transport.stderr?.on('data', () => undefined);
-  const client = new Client({ name: 'cindy-browser-preflight', version: '0.0.0' });
+  const client = new Client({ name: 'umeda-browser-preflight', version: '0.0.0' });
   const probeTimeoutMs = Math.min(companion.startupTimeoutMs, 10_000);
   try {
     return await withTimeout((async () => {
@@ -267,7 +267,7 @@ async function probeCodexChrome(
       const verifiedBrowserClient = companion.browserClientPath;
       const turnMetadata = {
         'x-codex-turn-metadata': {
-          session_id: `cindy-browser-preflight-${randomUUID()}`,
+          session_id: `umeda-browser-preflight-${randomUUID()}`,
           turn_id: randomUUID(),
         },
       };

@@ -94,7 +94,7 @@ describe('Host task action authorization', () => {
       expect(
         await withToolCallAuthority(
           h.authorize,
-          { ...call(tool), server: 'cindy_orca' },
+          { ...call(tool), server: 'umeda_orca' },
           async () => {
             queue.push('unauthorized');
           },
@@ -339,9 +339,9 @@ const ownerWrites = [
   ['umeda_helper', 'continue_workbench_task'],
   ['umeda_helper', 'set_workbench_task_responsibility'],
   ['umeda_helper', 'set_session_runtime'],
-  ['cindy_orca', 'create_worker'],
-  ['cindy_orca', 'send_to_worker'],
-  ['cindy_orca', 'switch_focus'],
+  ['umeda_orca', 'create_worker'],
+  ['umeda_orca', 'send_to_worker'],
+  ['umeda_orca', 'switch_focus'],
 ] as const;
 
 // Regression #6399 / maker-core-and-agent-behavior.md "同范围自动跟进":
@@ -826,23 +826,23 @@ describe('Existing execution authority', () => {
       expect(
         await withToolCallAuthority(
           h.authorize,
-          { ...call(tool), server: 'cindy_orca' },
+          { ...call(tool), server: 'umeda_orca' },
           async () => 'continued',
         ),
       ).toBe('continued');
     }
     expect(await h.authorize(call('send_to_session'))).toMatchObject({ ok: false });
-    const decision = await h.authorize({ ...call('send_to_worker'), server: 'cindy_orca' });
+    const decision = await h.authorize({ ...call('send_to_worker'), server: 'umeda_orca' });
     h.rows.team = null; // closed team or a sender not in this Lead's active team
     if (!decision.ok || !decision.run) throw new Error('missing scoped admission');
     const write = vi.fn(async () => 'changed');
     await expect(decision.run(write)).rejects.toThrow('AUTHORIZATION_EXPIRED');
-    expect(await h.authorize({ ...call('create_worker'), server: 'cindy_orca' })).toMatchObject({
+    expect(await h.authorize({ ...call('create_worker'), server: 'umeda_orca' })).toMatchObject({
       ok: false,
     });
     h.rows.team = { id: 'owned-active-team' };
     h.activeInput.orcaSenderSessionId = undefined; // scheduler/forwarded input, not a Worker report
-    expect(await h.authorize({ ...call('create_worker'), server: 'cindy_orca' })).toMatchObject({
+    expect(await h.authorize({ ...call('create_worker'), server: 'umeda_orca' })).toMatchObject({
       ok: false,
     });
     expect(write).not.toHaveBeenCalled();
@@ -871,7 +871,7 @@ describe('teammate turn principal', () => {
   it.each(['bypassPermissions', 'auto', 'ask'])('uses ordinary permissions without an extra provenance gate under %s', async mode => {
     const h = desktopFixture('automatic');
     live(h, mode);
-    for (const request of [...ownerTaskWrites, { ...call('create_worker'), server: 'cindy_orca' as const }]) {
+    for (const request of [...ownerTaskWrites, { ...call('create_worker'), server: 'umeda_orca' as const }]) {
       const effect = vi.fn(async () => 'changed');
       const result = await withToolCallAuthority(h.authorize, request, effect);
       expect(result).toBe('changed');
@@ -906,7 +906,7 @@ describe('teammate turn principal', () => {
     live(h);
     h.activeInput.orcaSenderSessionId = 'worker-session';
     h.rows.team = { id: 'team' };
-    const orca = (tool: string) => ({ ...call(tool), server: 'cindy_orca' as const });
+    const orca = (tool: string) => ({ ...call(tool), server: 'umeda_orca' as const });
     expect(await withToolCallAuthority(h.authorize, orca('send_to_worker'), async () => 'changed')).toBe('changed');
     expect(await withToolCallAuthority(h.authorize, orca('start_team'), async () => 'changed')).toBe('changed');
     expect(h.confirm).not.toHaveBeenCalled();
@@ -957,7 +957,7 @@ describe('teammate turn principal', () => {
   it.each(['schedule_update', 'schedule_delete', 'schedule_run_now', 'schedule_set_pre_run_hook',
     'schedule_pause', 'schedule_resume', 'schedule_create', 'routine_save', 'routine_run_now', 'routine_delete',
     'schedule_webhook_release', 'schedule_webhook_restore'])(
-    'uses the same risk policy for cindy_scheduler %s', async tool => {
+    'uses the same risk policy for umeda_scheduler %s', async tool => {
       const h = desktopFixture('automatic');
       live(h);
       const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool,
@@ -1015,7 +1015,7 @@ describe('teammate turn principal', () => {
   });
 
   it.each(['schedule_list', 'schedule_get', 'schedule_list_runs', 'schedule_notify_current_run', 'routine_list'])(
-    'keeps cindy_scheduler %s available on its own initiative', async tool => {
+    'keeps umeda_scheduler %s available on its own initiative', async tool => {
       const h = desktopFixture('automatic');
       live(h);
       const request = { sessionId: 'companion', server: 'umeda_scheduler' as const, tool, args: {} };

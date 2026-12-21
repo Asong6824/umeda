@@ -1163,7 +1163,7 @@ describe('Orca task authority is independent of task creator', () => {
       getActiveTeamByLead: vi.fn(async () => { current = false; return action === 'createWorker' ? activeTeam() : null; }),
     });
     const decision = await admitTaskAction({
-      sessionId: 'lead-1', server: 'cindy_orca', tool: action === 'startTeam' ? 'start_team' : 'create_worker', args: {},
+      sessionId: 'lead-1', server: 'umeda_orca', tool: action === 'startTeam' ? 'start_team' : 'create_worker', args: {},
     }, { key: 'owner', ownerInput: true, delegated: false,
       assertCurrent: async () => { if (!current) throw new Error('TASK_ACTION_AUTHORIZATION_EXPIRED'); } });
     if (!decision.ok || !decision.run) throw new Error('missing admission');

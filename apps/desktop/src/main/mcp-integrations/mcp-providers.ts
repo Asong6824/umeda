@@ -566,7 +566,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
           assertCurrent();
           return await im.sendFile(chatId, absPath, displayName);
         } catch (err) {
-          createLogger('mcp/cindy_feishu_bot').warn(
+          createLogger('mcp/umeda_feishu_bot').warn(
             'sendFile failed target=...%s detail=%s',
             chatId.slice(-8),
             err instanceof Error ? err.message : String(err),
@@ -599,7 +599,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
             : err instanceof Error
               ? err.message
               : String(err);
-          createLogger('mcp/cindy_feishu_bot').warn(
+          createLogger('mcp/umeda_feishu_bot').warn(
             'sendMessage failed target=...%s detail=%s',
             chatId.slice(-8),
             detail,
@@ -607,7 +607,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
           return { ok: false, reason: 'SEND_FAIL' };
         }
       },
-      logger: createLogger('mcp/cindy_feishu_bot'),
+      logger: createLogger('mcp/umeda_feishu_bot'),
     },
     wechatBot: {
       getActivePeerIdForSession: (sessionId) =>
@@ -618,7 +618,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
           const { messageId } = await wechatIm.sendText(peerId, text);
           return { ok: true, messageId };
         } catch (error) {
-          createLogger('mcp/cindy_wechat').warn(
+          createLogger('mcp/umeda_wechat').warn(
             'sendMessage failed target=...%s detail=%s',
             peerId.slice(-8),
             error instanceof Error ? error.message : String(error),
@@ -629,7 +629,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       sendFile: async (peerId, absPath, displayName) => {
         const result = await wechatIm.sendFile(peerId, absPath, displayName);
         if (!result.ok) {
-          createLogger('mcp/cindy_wechat').warn(
+          createLogger('mcp/umeda_wechat').warn(
             'sendFile failed target=...%s reason=%s',
             peerId.slice(-8),
             result.reason ?? 'unknown',
@@ -637,16 +637,16 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
         }
         return result;
       },
-      logger: createLogger('mcp/cindy_wechat'),
+      logger: createLogger('mcp/umeda_wechat'),
     },
-    // cindy_slack(2026-07-19): Slack 网关工具。桥经 hook-control 的零依赖
+    // umeda_slack(2026-07-19): Slack 网关工具。桥经 hook-control 的零依赖
     // 注册表取用(静态 import ipc.ts 会与 maker-host 闭环, 见 slackToolBridge
     // 模块头); 未注册 = null, provider isEnabled fail-closed。
     slackHook: {
       compressInlineImage,
       withAccountDataAccess,
       getBridge: () => getSlackToolBridge(),
-      logger: createLogger('mcp/cindy_slack'),
+      logger: createLogger('mcp/umeda_slack'),
     },
     scheduler: {
       withAccountDataAccess,
@@ -721,7 +721,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
             {
               maker,
               fallbackDir: pathJoin(app.getPath('userData'), 'schedule-hooks'),
-              logger: createLogger('mcp/cindy_scheduler:hook-script'),
+              logger: createLogger('mcp/umeda_scheduler:hook-script'),
             },
             input,
           );
@@ -729,9 +729,9 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       },
       // 运行位置与模型:与协同 Worker 的 list_available_models 同一份 host 实现。
       listModels: wrap((s, params) => s.listAvailableModels(params)),
-      logger: createLogger('mcp/cindy_scheduler'),
+      logger: createLogger('mcp/umeda_scheduler'),
     },
-    // cindy_ssh: agent 直接在已配置 SSH 主机上执行命令(远端零安装)。
+    // umeda_ssh: agent 直接在已配置 SSH 主机上执行命令(远端零安装)。
     // ⚠️ 必须 lazy await import():静态 import remote-ssh 会形成
     // mcp-providers → remote-ssh/index.ts(imports maker-host) →
     // maker-host/index.ts(imports createDesktopMcpProviders) → mcp-providers 环
@@ -760,7 +760,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       },
       // 普通工具策略在 Claude runtime / Codex thread 创建时冻结。不要在 tool-call
       // 时重新读取 registry，否则运行中的工具清单与执行权限会随 Settings 分叉。
-      logger: createLogger('mcp/cindy_ssh'),
+      logger: createLogger('mcp/umeda_ssh'),
     },
     memory: {
       withAccountDataAccess,
@@ -773,7 +773,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
         const dbClient = tryGetDbClient();
         if (!dbClient || isAppSessionBoundaryPending() || !opts.callerSessionId)
           throw new Error('Task history caller unavailable');
-        // session_search bypasses cindy_helper, so share its account-data surface.
+        // session_search bypasses umeda_helper, so share its account-data surface.
         if (await resolveHelperSurface(dbClient, opts.callerSessionId) === 'restricted')
           throw new Error('Task history search is unavailable for this task');
         if (isAppSessionBoundaryPending() || dbClient !== tryGetDbClient())
@@ -789,20 +789,20 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
           throw new Error('Task history caller unavailable');
         return hits;
       },
-      logger: createLogger('mcp/cindy_memory'),
+      logger: createLogger('mcp/umeda_memory'),
     },
     lsp: {
       pool: deps.lspPool,
-      logger: createLogger('mcp/cindy_lsp'),
+      logger: createLogger('mcp/umeda_lsp'),
       isUserEnabled: () => readLspModeSettings().enabled,
     },
-    // cindy_docs(文档工坊): docx / pptx / xlsx / csv 全在 @umeda/mcps 内用纯 JS 库实现,
+    // umeda_docs(文档工坊): docx / pptx / xlsx / csv 全在 @umeda/mcps 内用纯 JS 库实现,
     // 这里只补上包里做不到的三件事 —— 都需要 electron:
     //   writeDocsOutput: 最终落盘靠 cwd 绑定的单次 utility process;
     //   renderHtmlToPdf: HTML → PDF 靠 Chromium printToPDF(隐藏窗即用即毁);
     //   inspectPdf:     回读 PDF 结构靠一次性 utility process 里的 pdfjs。
     docs: {
-      logger: createLogger('mcp/cindy_docs'),
+      logger: createLogger('mcp/umeda_docs'),
       writeDocsOutput,
       renderHtmlToPdf,
       inspectPdf,
@@ -839,7 +839,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
       getSessionProject: readCurrentSessionProject,
       runtimeCapabilities: deps.runtimeCapabilities,
       productHelpDocs: HELP_KNOWLEDGE,
-      logger: createLogger('mcp/cindy_helper'),
+      logger: createLogger('mcp/umeda_helper'),
       // 代输入: Host-owned card; values never return through this tool.
       inputHandoff: {
         start: async (context, request) => {
@@ -867,7 +867,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
             sessionInstanceId: context.sessionInstanceId,
             workingDir: context.workingDir ?? '',
             path: absPath,
-            toolName: 'cindy_helper.ask_owner',
+            toolName: 'umeda_helper.ask_owner',
             operation: 'read',
           }, deps.getLiveSessionGrantState));
           if (!picture.ok) return picture;
@@ -1631,7 +1631,7 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
         captureCommand: deps.captureSharedTaskCommand,
       }) } : {}),
     },
-    // cindy_orca: 多 worker 协同 team 工具集。创建权限由 Main handler 实时校验。
+    // umeda_orca: 多 worker 协同 team 工具集。创建权限由 Main handler 实时校验。
     orca: {
       authorizeCall: authorizeTaskToolCall,
       startTeam: wrap((s, params) => s.startTeam(params)),
@@ -1728,11 +1728,11 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
   // plugin gate——工具面恒定是缓存前缀稳定的前提,"没装任何意识"表现为
   // ghost_list 返回空清单而非 server 消失,LLM 不困惑、老会话即时生效。
   gated.push({
-    name: 'cindy_group_history',
+    name: 'umeda_group_history',
     isEnabled: () => true,
     toClaudeSdkConfig: (ctx) => ({
       type: 'sdk',
-      name: 'cindy_group_history',
+      name: 'umeda_group_history',
       instance: createGroupHistoryMcpServer({
         getSessionContext: () => resolveLiziMcpSessionContext(ctx),
       }),
@@ -1740,14 +1740,14 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
   });
 
   gated.push({
-    name: 'cindy_imessage',
+    name: 'umeda_imessage',
     isEnabled: ctx => hasImChannelVendorOptions(ctx.vendorOptions, 'imessage')
       || ((ctx.agentKind === 'codex' || ctx.agentKind === 'pi') && !ctx.workingDir),
-    toClaudeSdkConfig: ctx => ({ type: 'sdk', name: 'cindy_imessage',
+    toClaudeSdkConfig: ctx => ({ type: 'sdk', name: 'umeda_imessage',
       instance: createIMessageMcpServer({ getSessionContext: () => resolveLiziMcpSessionContext(ctx) }) }),
   });
 
-  // cindy_telegram_bot: 个人 / 伙伴 Telegram bot 轮次里的 Bot API 直通。只挂在带 Telegram 渠道
+  // umeda_telegram_bot: 个人 / 伙伴 Telegram bot 轮次里的 Bot API 直通。只挂在带 Telegram 渠道
   // vendorOptions 的会话上: 专线 / 个人 bot 会话由 adapter.buildVendorOptions 写 telegramChatId,
   // 伙伴主任务由 botProfileRuntime 写「绑了哪些渠道」标记(官方 hook 会话不写, 桌面任务也没有),
   // 别处看不到这组工具。真正能不能动哪个 chat 由逐轮作用域租约(im/shared/channelToolScope.ts)
@@ -1756,13 +1756,13 @@ export function createDesktopMcpProviders(deps: DesktopMcpProvidersDeps): LiziMc
   // 清单, 这里不注册它就永远挂不上; 所以空 workdir 快照先放行, 逐会话可见性由
   // codexEnvironment.buildSessionMcpConfig / piEnvironment capabilityGated 按同一份标记决定。
   gated.push({
-    name: 'cindy_telegram_bot',
+    name: 'umeda_telegram_bot',
     isEnabled: (ctx) =>
       hasImChannelVendorOptions(ctx.vendorOptions, 'telegram')
       || ((ctx.agentKind === 'codex' || ctx.agentKind === 'pi') && !ctx.workingDir),
     toClaudeSdkConfig: (ctx) => ({
       type: 'sdk',
-      name: 'cindy_telegram_bot',
+      name: 'umeda_telegram_bot',
       instance: createTelegramBotMcpServer({
         getSessionContext: () => resolveLiziMcpSessionContext(ctx),
       }),

@@ -62,7 +62,7 @@ export function registerSshAddHostTool(
         });
       } catch (err) {
         const { code, detail } = splitIpcError(err);
-        deps.logger?.warn?.(`[cindy_ssh] ssh_add_host "${alias}" failed: ${code ?? 'UNKNOWN'}`);
+        deps.logger?.warn?.(`[umeda_ssh] ssh_add_host "${alias}" failed: ${code ?? 'UNKNOWN'}`);
         switch (code) {
           case 'ALREADY_EXISTS':
             return errorPayload('HOST_ALREADY_EXISTS', `别名 "${alias}" 已存在。用 ssh_list_hosts 查看，或换一个别名。`);

@@ -20,7 +20,7 @@
 
 1. **先探测状态,别盲目开始**
    - `action: "status"` —— 浏览器是否可用、是否已启动;同时读结果里的 `data.backend` 认环境(见「两种浏览器模式」);不可用先看下面的「环境」。
-   - 用户明确指定内置或外置浏览器时,模式不匹配就调用 `action: "setBackend", backend: "rsb-webview"`(内置)或 `"external"`(外置),成功后重新查询 `status`。`start` 只启动当前模式,不会切换模式;工具名 `cindy_browser` 不代表内置浏览器。
+   - 用户明确指定内置或外置浏览器时,模式不匹配就调用 `action: "setBackend", backend: "rsb-webview"`(内置)或 `"external"`(外置),成功后重新查询 `status`。`start` 只启动当前模式,不会切换模式;工具名 `umeda_browser` 不代表内置浏览器。
    - `action: "tabs"` —— 列已有标签页,**复用**自己开过的页而不是无脑开新页(否则一屏堆满窗口);「我的浏览器」里用户自己的页签不复用,见下文。
    - 怀疑环境异常时 `action: "doctor"` 自检。
 

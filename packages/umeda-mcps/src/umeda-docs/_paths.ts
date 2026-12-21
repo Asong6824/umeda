@@ -1,7 +1,7 @@
 /**
  * cindy-docs/_paths.ts —— 文档工具的路径边界与输出落盘前置。
  *
- * 归属判据与 cindy_slack 的 out_file 泄洪同款:**当前 tool-call 的 session ctx
+ * 归属判据与 umeda_slack 的 out_file 泄洪同款:**当前 tool-call 的 session ctx
  * 才是权威**(resolveLiziMcpSessionContext:Claude 走闭包、Codex/Pi 走
  * AsyncLocalStorage;解析不出归属时它会把 workingDir 抹成空串)。所有
  * 模型给的路径先经 resolvePathInsideRoot 做「.. 穿越 + symlink 逃逸 + 绝对路径

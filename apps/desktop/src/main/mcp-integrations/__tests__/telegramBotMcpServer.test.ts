@@ -138,7 +138,7 @@ afterEach(() => {
   resetChannelToolScopeForTests();
 });
 
-describe('cindy_telegram_bot scope gate', () => {
+describe('umeda_telegram_bot scope gate', () => {
   it('fails closed without an active scope, and when the session instance changed', async () => {
     await withServer(null, async (call) => {
       const r = await call('send_text', { text: 'hi' });
@@ -179,7 +179,7 @@ describe('cindy_telegram_bot scope gate', () => {
   });
 });
 
-describe('cindy_telegram_bot sends into the current lane', () => {
+describe('umeda_telegram_bot sends into the current lane', () => {
   it('send_text targets the lane, honours reply / parse_mode, and echoes into the group window', async () => {
     const t = fakeTransport();
     await withServer(groupScope(t), async (call) => {
@@ -329,7 +329,7 @@ describe('cindy_telegram_bot sends into the current lane', () => {
   });
 });
 
-describe('cindy_telegram_bot owner-only and call_api boundaries', () => {
+describe('umeda_telegram_bot owner-only and call_api boundaries', () => {
   it('pin / delete need an owner-triggered turn', async () => {
     const t = fakeTransport();
     await withServer(groupScope(t), async (call) => {

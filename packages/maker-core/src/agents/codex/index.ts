@@ -3669,7 +3669,7 @@ assertRouteCurrent();
     const makerMemory = this.deps.makerMemory;
     const makerMemoryEnabled = makerMemoryFlag === true && !!makerMemory;
     // A memory override is only meaningful when this host actually bridged the
-    // cindy_memory server; a bare entry makes Codex reject the thread.
+    // umeda_memory server; a bare entry makes Codex reject the thread.
     const memoryBridgeAvailable = (this.deps.mcpProviders ?? [])
       .some((provider) => provider.name === 'umeda_memory');
     // SSH remote 的 workingDir 是远端路径 — store 定位统一经 scope key;
@@ -5568,7 +5568,7 @@ assertRouteCurrent();
       if (hosted) return readHostedMcpConfig();
       const config = host.getSessionMcpConfig(opts.sessionInstanceId, { vendorOptions: vo });
       if (opts.remoteHostId && opts.botRuntimeProfile?.mcpPolicy
-        && typeof config['mcp_servers.cindy_helper.url'] !== 'string') {
+        && typeof config['mcp_servers.umeda_helper.url'] !== 'string') {
         throw new Error('Remote Codex Bot tools are not ready. Retry after the active remote task finishes.');
       }
       return config;
@@ -5605,10 +5605,10 @@ assertRouteCurrent();
         botMcpConfig = buildCodexBotMcpConfigOverrides(opts.botRuntimeProfile.mcpPolicy, transports);
         // Remote daemons keep this shared transport disabled for ordinary tasks.
         if (opts.remoteHostId && transports.has('umeda_helper')) {
-          botMcpConfig['mcp_servers.cindy_helper.enabled'] = true;
+          botMcpConfig['mcp_servers.umeda_helper.enabled'] = true;
         }
         if (!makerMemoryEnabled && transports.has('umeda_memory')) {
-          botMcpConfig['mcp_servers.cindy_memory.enabled'] = false;
+          botMcpConfig['mcp_servers.umeda_memory.enabled'] = false;
         }
       } catch (error) {
         releaseHostBindingLeaseIfNeeded();
@@ -6617,13 +6617,13 @@ assertRouteCurrent();
         // Review disables only transport-bearing entries discovered above.
         // Its host omits Cindy's MCP bridge, so a bare memory override would
         // create an invalid transport even though the entry is disabled.
-        // 设备托管：只停用本机确实配置了的 cindy_memory(没有传输配置的空条目会让 Codex 拒绝配置)。
+        // 设备托管：只停用本机确实配置了的 umeda_memory(没有传输配置的空条目会让 Codex 拒绝配置)。
         // A bare `enabled` override for a server the host never bridged makes Codex
-        // reject the whole thread ("invalid transport in mcp_servers.cindy_memory").
+        // reject the whole thread ("invalid transport in mcp_servers.umeda_memory").
         // Hosts without the memory bridge (for example cindy-host) must omit it.
         ...(!reviewMode && !opts[LOCAL_AGENT_CLIENT] && !makerMemoryEnabled && !opts.botRuntimeProfile
           && (hostedLocalMcpNames.includes('umeda_memory') || memoryBridgeAvailable)
-          ? { 'mcp_servers.cindy_memory.enabled': false }
+          ? { 'mcp_servers.umeda_memory.enabled': false }
           : {}),
         // Local custom-context hosts carry per-model budgets in their catalog.
         // Global overrides hide the previous model's larger window from native
@@ -7754,9 +7754,9 @@ assertRouteCurrent();
     const ensureSchedulerMcpForResumedThread = (): Promise<void> | null => {
       if (reviewMode || !threadMayHaveRollout) return null;
       const config = currentThreadWorkspaceConfig().config;
-      if ((typeof config?.['mcp_servers.cindy_scheduler.url'] !== 'string' &&
-          typeof config?.['mcp_servers.cindy_scheduler.command'] !== 'string') ||
-        config?.['mcp_servers.cindy_scheduler.enabled'] === false) return null;
+      if ((typeof config?.['mcp_servers.umeda_scheduler.url'] !== 'string' &&
+          typeof config?.['mcp_servers.umeda_scheduler.command'] !== 'string') ||
+        config?.['mcp_servers.umeda_scheduler.enabled'] === false) return null;
 
       const verifyAndRecover = async (): Promise<void> => {
         const hasScheduler = async (deadline: number): Promise<boolean> => {

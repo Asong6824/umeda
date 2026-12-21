@@ -70,7 +70,7 @@ it.skipIf(!binaryPath)('keeps Cindy AI, subscription and custom routes usable ac
         '-c', 'model_provider="cindy_gateway"',
         ...providers.flatMap((id) => ['-c', `model_providers.${id}={name="${['cindy_codex', 'cindy_openai'].includes(id) ? 'OpenAI' : 'Fixture'}",base_url="http://127.0.0.1:${address.port}/${id}/v1",wire_api="responses",requires_openai_auth=false,request_max_retries=0,supports_websockets=false}`]),
         '-c', 'check_for_update_on_startup=false', '-c', 'analytics.enabled=false',
-        '-c', 'mcp_servers.cindy_memory={command="false",enabled=false}',
+        '-c', 'mcp_servers.umeda_memory={command="false",enabled=false}',
       ],
       extraEnv: {}, codexProxyActive: true, codexOpenAiWebSocketsEnabled: false,
       codexDefaultModelProviderId: 'cindy_gateway', codexRemoteCompactionProviderId: 'cindy_openai',

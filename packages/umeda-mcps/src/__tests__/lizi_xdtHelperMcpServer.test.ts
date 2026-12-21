@@ -263,7 +263,7 @@ function parsePayload(result: unknown): Record<string, unknown> {
   return JSON.parse(first.text) as Record<string, unknown>;
 }
 
-describe("cindy_helper MCP server", () => {
+describe("umeda_helper MCP server", () => {
   // Unit through real MCP wire. Shared-task mode requires an authoritative current
   // task, never a selected window or caller-supplied target. Existing control tests
   // did not cover invitation discovery, live context loss or transferable receipts.

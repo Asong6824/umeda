@@ -382,7 +382,7 @@ describe('PluginRegistry — scoped priority', () => {
     }
   });
 
-  // 文档工坊(cindy_docs)的归置裁决:不是基础设施(不做文档的用户应该能关掉,
+  // 文档工坊(umeda_docs)的归置裁决:不是基础设施(不做文档的用户应该能关掉,
   // 省下两个入口工具的上下文),也没有专属设置页,所以它必须出现在通用「内置工具」
   // 列表里、默认开启、可由用户在项目或用户默认作用域里关掉。
   it('exposes the document toolkit as a user-toggleable builtin, enabled by default', async () => {
@@ -505,7 +505,7 @@ describe('isEnabled wrap integration (provider → registry gate)', () => {
     return registry.isEnabled(pluginId, workingDir);
   }
 
-  it('provider cindy_ssh disabled via project override → isEnabled false', () => {
+  it('provider umeda_ssh disabled via project override → isEnabled false', () => {
     writeProjectSettings(workingDir, { ssh: false });
     registry = createRegistry();
 
@@ -517,7 +517,7 @@ describe('isEnabled wrap integration (provider → registry gate)', () => {
     expect(pluginIdForKnownProviderName('umeda_ssh')).toBe('ssh');
   });
 
-  it('provider cindy_feishu_bot → feishu_bot mapping works', () => {
+  it('provider umeda_feishu_bot → feishu_bot mapping works', () => {
     writeProjectSettings(workingDir, { feishu_bot: false });
     registry = createRegistry();
 
@@ -565,7 +565,7 @@ describe('isEnabled wrap integration (provider → registry gate)', () => {
     }
   });
 
-  it('all active builtin MCP providers use the cindy namespace', () => {
-    expect(realBuiltinProviderNames().every((name) => name.startsWith('cindy_'))).toBe(true);
+  it('all active builtin MCP providers use the umeda namespace', () => {
+    expect(realBuiltinProviderNames().every((name) => name.startsWith('umeda_'))).toBe(true);
   });
 });

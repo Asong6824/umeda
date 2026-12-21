@@ -1,5 +1,5 @@
 /**
- * cindy_slack MCP server tests: 真 McpServer + InMemoryTransport 驱动三个网关
+ * umeda_slack MCP server tests: 真 McpServer + InMemoryTransport 驱动三个网关
  * 工具, 假 SlackToolBridge 注入。覆盖:
  *   - slack_status: 本地不可用视角 / server status 合并 / 桥错误透传
  *   - slack_list_tools / slack_call_tool: 透传 + 参数组装
@@ -72,7 +72,7 @@ function tmpWorkdir(): string {
   return d;
 }
 
-describe('cindy_slack MCP server', () => {
+describe('umeda_slack MCP server', () => {
   // #7756 review: partial image filtering previously claimed an intact result.
   // Unit MCP call: mixed valid/unsupported/over-count blocks expose omissions;
   // large valid blocks share the existing inline budget. Existing test has one small image.
