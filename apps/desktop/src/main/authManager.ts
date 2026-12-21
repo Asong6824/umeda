@@ -5517,7 +5517,7 @@ async function finishFreshLogin(
     });
     return loginFlowState;
   }
-  return (completeLogin(outcome as any, expectedLoginFlowEpoch);
+  return (completeLogin as any)(outcome, expectedLoginFlowEpoch);
 }
 
 async function runLoginAction(

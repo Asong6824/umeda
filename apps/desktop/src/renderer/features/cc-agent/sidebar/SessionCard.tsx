@@ -235,7 +235,7 @@ export const SessionCard = withSidebarNavigation<SessionCardProps>(function Sess
   const displayTitle = getSessionDisplayTitle(
     session,
     t(
-      session.(source as string) === CINDY_MAKE_SESSION_SOURCE
+      (session.source as string) === CINDY_MAKE_SESSION_SOURCE
         ? 'cindyMake.code.taskName'
         : 'ccAgent.common.unnamedSession',
     ),
