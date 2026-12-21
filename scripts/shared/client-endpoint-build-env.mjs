@@ -22,10 +22,8 @@ export function resolveClientBuildRegion(authRegion) {
 }
 
 /** 返回 region 对应的仓内端点清单正本路径。 */
-export function clientEndpointManifestPath(authRegion, repoRoot = REPO_ROOT) {
-  const region = resolveClientBuildRegion(authRegion);
-  const fileByRegion = { cn: 'endpoint.json', global: 'endpoint.global.json', dev: 'endpoint.dev.json' };
-  return path.join(repoRoot, 'config', fileByRegion[region]);
+export function clientEndpointManifestPath(_authRegion, repoRoot = REPO_ROOT) {
+  return path.join(repoRoot, 'config', 'endpoint.global.json');
 }
 
 /**
@@ -77,9 +75,8 @@ export function loadEndpointManifestBaseUrl(options = {}) {
  * dev 以 CN 身份运行，仍只把 Global 作为对端。
  */
 export function loadPeerEndpointManifestBaseUrl(options = {}) {
-  const region = resolveClientBuildRegion(options.authRegion);
   return loadEndpointManifestBaseUrl({
-    authRegion: region === 'global' ? 'cn' : 'global',
+    authRegion: 'global',
     repoRoot: options.repoRoot,
   });
 }
