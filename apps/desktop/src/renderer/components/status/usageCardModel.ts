@@ -16,6 +16,12 @@ import {
   isXaiWeeklyUsageCurrent,
   type XaiSubscriptionUsageSnapshot,
 } from '../../../shared/xaiSubscriptionUsage';
+import {
+  matchAntigravityGroupForModel,
+  selectAntigravityGroupWindows,
+  type AntigravitySubscriptionUsageSnapshot,
+  type AntigravityUsageGroup,
+} from '../../../shared/antigravityUsage';
 import { formatCompactTokens } from '@/lib/usageFormat';
 import {
   formatClaudeSubscriptionPlanLabel,
@@ -450,5 +456,70 @@ export function buildOpenCodeGoUsageCard(snapshot: OpenCodeGoUsageSnapshot | nul
     updatedAt: snapshot?.fetchedAt,
     emptyText: windows.length ? undefined : t(snapshot ? 'quotaCard.noWindows' : 'quotaCard.waiting'),
     notices: snapshot?.windows.some(window => window.limited) ? [{ text: t('quotaCard.limitRejected'), tone: 'crit' }] : [],
+  };
+}
+
+function compactAntigravityGroupName(name: string): string {
+  const cleaned = name.trim().replace(/\s+models$/i, '').trim();
+  return cleaned || name.trim();
+}
+
+/** Antigravity CLI (`agy usage --json`) quota groups: 5h & weekly meters per model group. */
+export function buildAntigravityUsageCard(
+  snapshot: AntigravitySubscriptionUsageSnapshot | null,
+  t: TFunction,
+  options?: { modelId?: string | null },
+): UsageCardAccount {
+  if (!snapshot) {
+    return { title: 'Antigravity', windows: [], emptyText: t('quotaCard.waiting') };
+  }
+  const activeGroup = options?.modelId
+    ? matchAntigravityGroupForModel(snapshot, options.modelId)
+    : null;
+  const orderedGroups: AntigravityUsageGroup[] = activeGroup
+    ? [activeGroup, ...snapshot.groups.filter((g) => g !== activeGroup)]
+    : snapshot.groups;
+  const multipleGroups = orderedGroups.length > 1;
+  const windows: UsageCardWindow[] = [];
+
+  for (const [groupIndex, group] of orderedGroups.entries()) {
+    const groupLabel = compactAntigravityGroupName(group.name);
+    const { fiveHour, weekly, others } = selectAntigravityGroupWindows(group);
+    const prefix = multipleGroups ? `${groupLabel} · ` : '';
+
+    if (fiveHour && Number.isFinite(fiveHour.usedPercent)) {
+      windows.push({
+        key: `${groupIndex}:${fiveHour.id}`,
+        title: `${prefix}${t('quotaCard.fiveHourLabel')}`,
+        showRemaining: true,
+        window: { utilization: fiveHour.usedPercent, resetsAt: fiveHour.resetsAt },
+      });
+    }
+    if (weekly && Number.isFinite(weekly.usedPercent)) {
+      windows.push({
+        key: `${groupIndex}:${weekly.id}`,
+        title: `${prefix}${t('quotaCard.weeklyLabel')}`,
+        showRemaining: true,
+        window: { utilization: weekly.usedPercent, resetsAt: weekly.resetsAt },
+        paceWindowMinutes: 10_080,
+      });
+    }
+    for (const extra of others) {
+      if (!Number.isFinite(extra.usedPercent)) continue;
+      windows.push({
+        key: `${groupIndex}:${extra.id}`,
+        title: `${prefix}${extra.name}`,
+        showRemaining: true,
+        window: { utilization: extra.usedPercent, resetsAt: extra.resetsAt },
+      });
+    }
+  }
+
+  return {
+    title: 'Antigravity',
+    planLabel: snapshot.tierName ?? undefined,
+    windows,
+    updatedAt: snapshot.updatedAt,
+    emptyText: windows.length ? undefined : t('quotaCard.noWindows'),
   };
 }

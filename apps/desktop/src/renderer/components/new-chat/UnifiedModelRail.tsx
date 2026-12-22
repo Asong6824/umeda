@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
-const useProviderShareWeeklyQuota = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const useProviderShareWeeklyQuota = (..._a: unknown[]): null => null;
 import { History, LayoutGrid, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 

@@ -54,8 +54,10 @@ export async function downloadToFile(options: {
     await response.body?.cancel().catch(() => undefined);
     throw new ZlibraryError('ZLIB_BOT_PROTECTION');
   }
+  const contentEncoding = response.headers.get('content-encoding')?.trim() ?? '';
+  const decompressedByTransport = !!contentEncoding && !/^identity$/i.test(contentEncoding);
   const declared = Number(response.headers.get('content-length') ?? 0);
-  if (declared > options.maxBytes) throw new ZlibraryError('ZLIB_REJECTED', 'file too large');
+  if (!decompressedByTransport && declared > options.maxBytes) throw new ZlibraryError('ZLIB_REJECTED', 'file too large');
   const reader = response.body?.getReader();
   if (!reader) throw new ZlibraryError('ZLIB_INVALID_RESPONSE', 'empty body');
   const digest = createHash('sha256');
@@ -78,7 +80,7 @@ export async function downloadToFile(options: {
     throw error;
   }
   await file.close();
-  if (declared && declared !== size) {
+  if (!decompressedByTransport && declared && declared !== size) {
     await fs.rm(options.target, { force: true }).catch(() => undefined);
     throw new ZlibraryError('ZLIB_INVALID_RESPONSE', 'size mismatch');
   }

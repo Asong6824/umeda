@@ -9,10 +9,11 @@
  *    `antigravity` provider so ModelSelector / capabilities / session persistence work seamlessly
  */
 
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import {
   AntigravityAgent,
@@ -31,7 +32,15 @@ import type { CatalogModel } from '@umeda/model-providers';
 
 import { getPiExtraSpawnConfig } from '../mcp-integrations/piEnvironment.js';
 import { createLogger } from '../logger.js';
+import {
+  parseAgyUsageJson,
+  type AntigravitySubscriptionUsageSnapshot,
+} from '../../shared/antigravityUsage.js';
 import { setAntigravityModels } from './active-catalog.js';
+
+const execFileAsync = promisify(execFile);
+const AGY_USAGE_TIMEOUT_MS = 15_000;
+const AGY_USAGE_MAX_BUFFER_BYTES = 1024 * 1024;
 
 const log = createLogger('antigravity-host');
 
@@ -67,6 +76,53 @@ export function getAntigravityHostStatus(): AntigravityHostStatus {
     version: cachedAgentVersion,
     tier: cachedTier,
   };
+}
+
+/**
+ * 调用本机 `agy usage --json` 读取 Antigravity 账号配额快照。
+ * - 返回 `'empty'` 表示 CLI 明确报告当前无配额组；
+ * - 未安装 / 未登录 / 命令失败 / 输出无法识别时抛出错误，由上层 reader 退避并保留缓存。
+ */
+export async function readAntigravityCliUsage(): Promise<
+  AntigravitySubscriptionUsageSnapshot | 'empty'
+> {
+  const binaryPath = cachedBinaryPath ?? resolveAntigravityBinaryPath();
+  if (!binaryPath || !isExecutableFile(binaryPath)) {
+    throw new Error('Antigravity CLI (agy) binary not found');
+  }
+  const { stdout } = await execFileAsync(binaryPath, ['usage', '--json'], {
+    cwd: os.homedir(),
+    timeout: AGY_USAGE_TIMEOUT_MS,
+    maxBuffer: AGY_USAGE_MAX_BUFFER_BYTES,
+    windowsHide: true,
+  });
+  const text = typeof stdout === 'string' ? stdout.trim() : '';
+  if (!text) {
+    throw new Error('agy usage --json returned empty stdout');
+  }
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(text);
+  } catch {
+    throw new Error('agy usage --json returned non-JSON output');
+  }
+  const snapshot = parseAgyUsageJson(parsedJson, Date.now(), {
+    tierName: cachedTier?.name ?? null,
+  });
+  if (snapshot) return snapshot;
+  const status =
+    parsedJson && typeof parsedJson === 'object' && 'status' in parsedJson
+      ? String((parsedJson as { status?: unknown }).status ?? '').toUpperCase()
+      : '';
+  const groups =
+    parsedJson && typeof parsedJson === 'object'
+      ? ((parsedJson as { command?: { data?: { groups?: unknown } }; data?: { groups?: unknown } }).command?.data?.groups
+        ?? (parsedJson as { data?: { groups?: unknown } }).data?.groups)
+      : undefined;
+  if (status === 'SUCCESS' && Array.isArray(groups) && groups.length === 0) {
+    return 'empty';
+  }
+  throw new Error('agy usage --json returned unrecognized usage payload');
 }
 
 /** Reset cached Antigravity host state (used in unit tests). */

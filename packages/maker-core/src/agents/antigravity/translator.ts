@@ -40,9 +40,17 @@ interface ActiveToolCall {
 export interface AcpTranslatorState {
   contextWindow: number;
   tokenUsage: number;
+  completedTokenUsage: number;
   contextTokens: number;
   costUsd: number;
+  turnStartedAt: number;
+  turnHasExplicitUsed: boolean;
+  turnInputTokens: number;
   turnOutputTokens: number;
+  turnCacheReadTokens: number;
+  turnCacheCreateTokens: number;
+  turnThoughtTokens: number;
+  turnTotalTokens: number;
   currentText: string;
   activeThinkingBlockId: string | null;
   thinkingStartedAt: number;
@@ -56,9 +64,17 @@ export function createAcpTranslatorState(contextWindow = 1_000_000): AcpTranslat
   return {
     contextWindow,
     tokenUsage: 0,
+    completedTokenUsage: 0,
     contextTokens: 0,
     costUsd: 0,
+    turnStartedAt: 0,
+    turnHasExplicitUsed: false,
+    turnInputTokens: 0,
     turnOutputTokens: 0,
+    turnCacheReadTokens: 0,
+    turnCacheCreateTokens: 0,
+    turnThoughtTokens: 0,
+    turnTotalTokens: 0,
     currentText: '',
     activeThinkingBlockId: null,
     thinkingStartedAt: 0,
@@ -71,7 +87,14 @@ export function createAcpTranslatorState(contextWindow = 1_000_000): AcpTranslat
 
 export function resetTranslatorTurn(state: AcpTranslatorState): void {
   state.currentText = '';
+  state.turnStartedAt = Date.now();
+  state.turnHasExplicitUsed = false;
+  state.turnInputTokens = 0;
   state.turnOutputTokens = 0;
+  state.turnCacheReadTokens = 0;
+  state.turnCacheCreateTokens = 0;
+  state.turnThoughtTokens = 0;
+  state.turnTotalTokens = 0;
   state.activeThinkingBlockId = null;
   state.thinkingStartedAt = 0;
   state.toolCalls.clear();
@@ -184,17 +207,46 @@ function closeActiveThinking(state: AcpTranslatorState, out: AgentEvent[]): void
   });
 }
 
-function applyUsage(state: AcpTranslatorState, usage: AcpUsage | null | undefined): boolean {
+function sanitizeTokenCount(value: unknown): number {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+function extractUpdateTurnUsage(update: AcpSessionUpdate): AcpUsage | null | undefined {
+  if (update.usage && typeof update.usage === 'object') return update.usage;
+  const agy = update._meta?.antigravity;
+  if (agy && typeof agy === 'object' && agy.turnUsage && typeof agy.turnUsage === 'object') {
+    return agy.turnUsage;
+  }
+  return undefined;
+}
+
+function applyTurnUsage(
+  state: AcpTranslatorState,
+  usage: AcpUsage | null | undefined,
+  options?: { updateContextTokens?: boolean },
+): boolean {
   if (!usage || typeof usage !== 'object') return false;
-  const input = Number(usage.inputTokens ?? usage.input_tokens ?? 0) || 0;
-  const output = Number(usage.outputTokens ?? usage.output_tokens ?? 0) || 0;
-  const cachedRead = Number(usage.cachedReadTokens ?? usage.cached_read_tokens ?? 0) || 0;
-  const cachedWrite = Number(usage.cachedWriteTokens ?? usage.cached_write_tokens ?? 0) || 0;
-  const total = Number(usage.totalTokens ?? usage.total_tokens ?? 0) || (input + output);
-  if (input <= 0 && output <= 0 && total <= 0 && cachedRead <= 0) return false;
-  state.turnOutputTokens += output;
-  state.tokenUsage += total;
-  if (input + cachedRead + cachedWrite > 0) {
+  const input = sanitizeTokenCount(usage.inputTokens ?? usage.input_tokens);
+  const output = sanitizeTokenCount(usage.outputTokens ?? usage.output_tokens);
+  const cachedRead = sanitizeTokenCount(usage.cachedReadTokens ?? usage.cached_read_tokens);
+  const cachedWrite = sanitizeTokenCount(usage.cachedWriteTokens ?? usage.cached_write_tokens);
+  const thought = sanitizeTokenCount(usage.thoughtTokens ?? usage.thought_tokens);
+  const rawTotal = sanitizeTokenCount(usage.totalTokens ?? usage.total_tokens);
+  // `agy` reports `inputTokens` excluding `cachedReadTokens` and `outputTokens` already
+  // including `thoughtTokens`, so `totalTokens === input + output + cachedRead + cachedWrite`.
+  const total = rawTotal > 0 ? rawTotal : input + output + cachedRead + cachedWrite;
+  if (input <= 0 && output <= 0 && total <= 0 && cachedRead <= 0 && cachedWrite <= 0) return false;
+  // Both `usage_update._meta.antigravity.turnUsage` and `session/prompt` `result.usage`
+  // report per-turn totals. Replace (never `+=`) to avoid double counting a turn.
+  state.turnInputTokens = input;
+  state.turnOutputTokens = output;
+  state.turnCacheReadTokens = cachedRead;
+  state.turnCacheCreateTokens = cachedWrite;
+  state.turnThoughtTokens = thought;
+  state.turnTotalTokens = total;
+  state.tokenUsage = state.completedTokenUsage + state.turnTotalTokens;
+  if (options?.updateContextTokens !== false && input + cachedRead + cachedWrite > 0) {
     state.contextTokens = input + cachedRead + cachedWrite;
   }
   return true;
@@ -342,8 +394,11 @@ export function translateAcpSessionUpdate(
   }
 
   if (kind === 'usage_update') {
+    let hasExplicitUsed = false;
     if (typeof update.used === 'number' && Number.isFinite(update.used) && update.used >= 0) {
       state.contextTokens = update.used;
+      state.turnHasExplicitUsed = true;
+      hasExplicitUsed = true;
     }
     if (typeof update.size === 'number' && Number.isFinite(update.size) && update.size > 0) {
       state.contextWindow = update.size;
@@ -351,7 +406,9 @@ export function translateAcpSessionUpdate(
     if (update.cost && typeof update.cost.amount === 'number' && Number.isFinite(update.cost.amount)) {
       state.costUsd = update.cost.amount;
     }
-    applyUsage(state, update.usage);
+    applyTurnUsage(state, extractUpdateTurnUsage(update), {
+      updateContextTokens: !hasExplicitUsed,
+    });
     out.push({
       type: 'status',
       source: 'antigravity',
@@ -373,7 +430,22 @@ export function translateAcpTurnCompleted(
 ): AgentEvent[] {
   const out: AgentEvent[] = [];
   closeActiveThinking(state, out);
-  applyUsage(state, result.usage);
+  applyTurnUsage(state, result.usage, {
+    updateContextTokens: !state.turnHasExplicitUsed,
+  });
+  const turnDurationMs =
+    state.turnStartedAt > 0 ? Math.max(0, Date.now() - state.turnStartedAt) : undefined;
+  const turnUsage = {
+    inputTokens: state.turnInputTokens,
+    outputTokens: state.turnOutputTokens,
+    cacheReadTokens: state.turnCacheReadTokens,
+    cacheCreationTokens: state.turnCacheCreateTokens,
+    ...(state.turnThoughtTokens > 0 ? { thoughtTokens: state.turnThoughtTokens } : {}),
+    totalTokens: state.turnTotalTokens,
+    ...(turnDurationMs !== undefined ? { turnDurationMs } : {}),
+  };
+  state.completedTokenUsage += state.turnTotalTokens;
+  state.tokenUsage = state.completedTokenUsage;
 
   if (state.currentText.length > 0) {
     out.push({
@@ -388,7 +460,7 @@ export function translateAcpTurnCompleted(
     type: 'status',
     source: 'antigravity',
     data: {
-      status: 'Idle',
+      status: 'Done',
       isRunning: false,
       ...usage,
     },
@@ -403,7 +475,10 @@ export function translateAcpTurnCompleted(
       status: cancelled ? 'cancelled' : 'completed',
       stopReason: result.stopReason,
       result: state.currentText,
-      usage,
+      usage: {
+        ...usage,
+        ...turnUsage,
+      },
     },
   });
 

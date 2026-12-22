@@ -110,6 +110,10 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
     return () => { alive = false; };
   }, [store, vaultId]);
   useEffect(() => { if (activePath) void store.savePreference(`active-whiteboard:${vaultId}`, activePath).catch(() => setNotice(t('saveError'))); }, [store, vaultId, activePath]);
+  useEffect(() => {
+    if (view !== 'whiteboards' || !activePath) return;
+    boardDirectory.current?.querySelector<HTMLElement>('.whiteboard-entry[data-active]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [view, activePath]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(timer); }, [notice]);
   useEffect(() => {
     setSearchPaths(null); if (!query.trim()) return;
@@ -269,7 +273,11 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
 
     {/* Compact single-row Whiteboard Switcher Strip when on Whiteboards view */}
     <div ref={boardDirectory} className="whiteboard-directory whiteboard-strip" hidden={view !== 'whiteboards' && !createBoard}>
-      <div className="whiteboard-strip-list">
+      <div className="whiteboard-strip-list" onWheel={event => {
+        const list = event.currentTarget;
+        if (list.scrollWidth <= list.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || !event.deltaY) return;
+        list.scrollLeft += event.deltaY;
+      }}>
         {boards.map(file => {
           const active = view === 'whiteboards' && file.path === activePath;
           return <WhiteboardEntry key={file.documentId ?? file.path} file={file} active={active} canManage={canManageBoards} portalTarget={shell}

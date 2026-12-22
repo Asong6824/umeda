@@ -17,6 +17,7 @@
     "./dashboard.css": "./src/ui/dashboard.css",
     "./cards/provenance": "./src/cards/provenance.ts",
     "./ui/KnowledgeApp": "./src/ui/KnowledgeApp.tsx",
+    "./ui/LiveMarkdownEditor": "./src/ui/LiveMarkdownEditor.tsx",
     "./host": "./src/host.ts",
     "./messages": "./src/messages.ts",
     "./ui/scopeCss": "./src/ui/scopeCss.ts",

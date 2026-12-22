@@ -1947,7 +1947,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "Valor da assinatura = quanto o uso custaria pelos preços de referência da API. Não é uma cobrança.",
@@ -2021,7 +2022,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "Média diária",
       "paid": "Pago",
@@ -4036,7 +4038,8 @@
         "modelLabel": "Modelos Antigravity",
         "runtimeLabel": "CLI local",
         "tierLabel": "Plano da conta",
-        "relogin": "Entrar novamente"
+        "relogin": "Entrar novamente",
+        "refreshQuota": "Atualizar cota"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20346,7 +20349,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "Modelos"
     },
     "kind": {
       "all": "All",
@@ -20422,7 +20426,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "Modelo vinculado",
+      "previousTemplate": "Modelo anterior (ex. V1→V2)",
+      "none": "Nenhum"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20459,7 +20466,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "Tempo médio",
+      "twoSecBounce": "Rejeição 2s",
+      "fiveSecCompletion": "Retenção 5s",
+      "feedRatio": "Participação feed",
+      "twoSecBouncePlaceholder": "Rejeição 2s % (ex. 48.5)",
+      "fiveSecCompletionPlaceholder": "Retenção 5s % (ex. 23.7)",
+      "feedRatioPlaceholder": "Participação feed % (ex. 73.5)"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20474,7 +20488,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "Todos os modelos",
+      "templateCol": "Modelo",
+      "episodesCol": "Episódios",
+      "episodeAndTemplate": "Episódio / Modelo",
+      "publishAge": "Tempo no ar",
+      "favsLikesCol": "Salvos / Curtidas",
+      "unlinkedTemplate": "Sem modelo",
+      "bindTemplateInline": "Vincular modelo",
+      "openTemplate": "Abrir modelo",
+      "clearTemplateFilter": "Limpar filtro de modelo",
+      "tableViewMode": "Modo da tabela",
+      "episodeDetailTable": "Por episódio",
+      "versionSummaryTable": "Por modelo",
+      "sampleEpisodes": "{{count}} ep.",
+      "versionScorecardTitle": "Comparativo por versão de modelo",
+      "versionScorecardHint": "Clique em um cartão para filtrar gráficos e linhas; os deltas comparam com a versão anterior.",
+      "evolutionChartTitle": "Evolução dos modelos",
+      "evolutionEpisodesHint": "Episódios por data com marcos de troca de modelo.",
+      "evolutionVersionsHint": "Médias por versão para avaliar cada iteração.",
+      "byEpisode": "Por episódio",
+      "byVersion": "Por versão",
+      "lowerIsBetter": "Menor é melhor",
+      "higherIsBetter": "Maior é melhor",
+      "avgLine": "Média {{value}}",
+      "funnelTitle": "Funil de retenção e diagnóstico inicial",
+      "funnelSubtitle": "Cada etapa escala pelo pico do grupo para destacar diferenças em 2s, 5s e conclusão.",
+      "funnel2sRetention": "Retenção 2s",
+      "funnel2sHint": "100% - rejeição 2s · Gancho inicial",
+      "funnel5sHint": "Retenção nos primeiros 5s",
+      "funnelWatchRatio": "Percentual assistido",
+      "funnelWatchHint": "Tempo médio / duração total",
+      "funnelCompletionHint": "Conclusão completa",
+      "funnelEngagementHint": "Interações / visualizações",
+      "bestInStage": "Melhor da etapa",
+      "scatterMode": "Modo dispersão",
+      "modeVelocity": "Ritmo",
+      "modeQuadrant": "Quadrante 5s",
+      "velocityTitle": "Ritmo de crescimento (Horas × Visualizações)",
+      "velocityHint": "Remove o viés de tempo publicado; acima da mediana indica ritmo superior.",
+      "medianPace": "Mediana {{rate}}/h",
+      "xAxisPublishAge": "Horas desde publicação",
+      "quadrantTitle": "Quadrante de abertura (Rejeição 2s × Retenção 5s)",
+      "quadrantHint": "Eixo X invertido: mais à direita = menor rejeição 2s; mais acima = maior retenção 5s.",
+      "xAxisBounceReversed": "Rejeição 2s (menor à direita →)",
+      "quadStrongHook": "Gancho forte",
+      "quadSlowBurn": "Início lento (0–2s)",
+      "quadDrop2to5": "Queda 2–5s",
+      "quadRework": "Refazer abertura"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20491,6 +20553,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "Modelos e evolução",
+      "subtitle": "Gerencie roteiros versionados e SOPs com o editor Markdown do KOS vinculados às métricas reais.",
+      "new": "Novo modelo",
+      "created": "Modelo criado",
+      "saved": "Modelo salvo",
+      "autosaved": "Salvo automaticamente",
+      "saving": "Salvando…",
+      "unsaved": "Não salvo",
+      "deleted": "Modelo excluído",
+      "forkVersion": "Derivar versão",
+      "forked": "Nova versão {{version}} criada",
+      "newWorkWithTemplate": "Nova obra com modelo",
+      "viewInAnalytics": "Comparar métricas",
+      "workLinked": "Vinculado ao modelo",
+      "searchPlaceholder": "Buscar versão, título, alterações ou texto…",
+      "emptyTitle": "Ainda sem modelos",
+      "emptyHint": "Salve aqui seus modelos de vídeo curto (V1→V3.2) para comparar com o desempenho real.",
+      "selectHint": "Selecione um modelo à esquerda para editar",
+      "versionLabel": "Versão",
+      "versionPlaceholder": "Versão (ex. V3.2)",
+      "titleLabel": "Nome do modelo",
+      "titlePlaceholder": "Nome do modelo",
+      "kindLabel": "Tipo",
+      "summaryLabel": "Resumo das alterações",
+      "summaryPlaceholder": "Resumo em uma linha do que mudou em relação à versão anterior",
+      "seriesLabel": "Série",
+      "seriesTitleShort": "Nome da série",
+      "parentLabel": "Derivado de",
+      "noParent": "Versão inicial",
+      "evolveFrom": "De {{version}}",
+      "codeRefsLabel": "Ref. código/presets",
+      "tagsLabel": "Tags",
+      "editorTitle": "Conteúdo (KOS Markdown)",
+      "editorHint": "Suporta [[links]], tabelas ao vivo, checklists e Cmd/Ctrl+S",
+      "editorPlaceholder": "Planeje o gancho de 5s, tabela de capítulos, áudio/capa e SOP. Digite [[ para vincular cards KOS…",
+      "insertSkeleton": "Inserir estrutura base de vídeo",
+      "linkedPerformanceTitle": "Desempenho real desta versão",
+      "linkedPerformanceHint": "Obras criadas com este modelo e suas últimas métricas.",
+      "deltaHint": "Variações comparadas automaticamente com a versão {{version}}.",
+      "attachWork": "Vincular obra",
+      "attachWorkPlaceholder": "Associar obra existente…",
+      "noLinkedWorks": "Nenhuma obra vinculada a este modelo.",
+      "noMetricsYet": "Sem registros",
+      "workCount": "{{count}} obras",
+      "avgViews": "Média visualizações",
+      "avgViewsShort": "Média {{views}}",
+      "selectTemplateLabel": "Modelo de criação",
+      "selectTemplatePlaceholder": "Escolher modelo (opcional)",
+      "deleteConfirmTitle": "Excluir modelo",
+      "deleteConfirmDesc": "Excluir o modelo \"{{title}}\"? As obras e métricas serão preservadas.",
+      "status": {
+        "active": "Ativo",
+        "draft": "Rascunho",
+        "archived": "Arquivado"
+      }
     }
   },
   "umedaCloudStorage": {

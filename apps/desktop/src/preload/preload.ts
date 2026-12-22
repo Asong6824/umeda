@@ -902,6 +902,9 @@ const fanOutMakerUsageXaiProviderRateLimit = createIpcFanOut(
 const fanOutMakerUsageXaiRateLimit = createIpcFanOut('usage:xai-rate-limit-changed'); // xAI bridge 限流快照
 const fanOutMakerUsageClaudeSubscription = createIpcFanOut('usage:claude-subscription-changed'); // Claude 订阅余量
 const fanOutMakerUsageXaiSubscription = createIpcFanOut('usage:xai-subscription-changed'); // SuperGrok 周用量
+const fanOutMakerUsageAntigravitySubscription = createIpcFanOut(
+  'usage:antigravity-subscription-changed',
+); // Antigravity CLI 账号配额
 // 跨 Agent 工作区互转 — 转换进度 push (per step)
 const fanOutCrossAgentStep = createIpcFanOut('maker:cross-agent:step');
 // Scheduler (Phase 4) — 4 个 SchedulerEvent 类型 ('fired'|'completed'|'failed'|'changed')
@@ -8302,6 +8305,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.invoke('maker:usage:claude-subscription', providerId),
       getXaiSubscription: (providerId?: string): Promise<unknown | null> =>
         ipcRenderer.invoke('maker:usage:xai-subscription', providerId),
+      getAntigravitySubscription: (opts?: { forceRefresh?: boolean }): Promise<unknown | null> =>
+        ipcRenderer.invoke('maker:usage:antigravity-subscription', opts),
       /** Cindy AI /models 下发的 XD 原生报价。 */
       getModelPricing: (): Promise<unknown | null> =>
         ipcRenderer.invoke('maker:usage:model-pricing-v2'),
@@ -8367,6 +8372,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
               const scoped = payload as { providerId?: string; snapshot?: unknown };
               if (scoped?.providerId === providerId) cb(scoped.snapshot);
             }),
+      onAntigravitySubscriptionChanged: fanOutMakerUsageAntigravitySubscription,
     },
 
     // ── Scheduler (Phase 4) ────────────────────────────────────────────────

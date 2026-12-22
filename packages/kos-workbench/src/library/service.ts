@@ -30,6 +30,20 @@ const emptyCatalog = (): Catalog => ({ vaults: [], files: Object.create(null), c
 const digest = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
 const textFile = (path: string) => /\.(md|txt|json|ya?ml|csv|canvas)$/i.test(path);
 const monotonicNow = () => globalThis.performance?.now?.() ?? Date.now();
+const LOCAL_REVISION_WINDOW_MS = 30_000;
+const MAX_TRACKED_LOCAL_REVISIONS = 64;
+const CONFLICT_SUFFIX_RE = /(?:\.sync-conflict-[A-Za-z0-9-]+)+$/;
+function conflictCopyPath(filePath: string, editId: string): string {
+  const extension = /\.[^/.]+$/.exec(filePath)?.[0] ?? '';
+  const withoutExt = filePath.slice(0, extension ? -extension.length : undefined);
+  const stripped = withoutExt.replace(CONFLICT_SUFFIX_RE, '');
+  const base = stripped && !stripped.endsWith('/') ? stripped : withoutExt;
+  return `${base}.sync-conflict-${editId}${extension}`;
+}
+export interface SaveTextOptions {
+  /** Pending local create edit id (`baseRevision === 0`) when updating a file whose creation has not yet appeared as a positive revision in the caller's snapshot. */
+  fromEditId?: string;
+}
 function safeKey(value: string) {
   return encodeURIComponent(value);
 }
@@ -53,7 +67,7 @@ export class LibraryService {
   private refreshPromise: Promise<void> | null = null;
   private refreshAgain = false;
   private liveStops = new Set<() => void>();
-  private sending: string | null = null;
+  private sending = new Set<string>();
   private disposed = false;
   private initialized = false;
   private localReadyPromise: Promise<void> | null = null;
@@ -66,8 +80,26 @@ export class LibraryService {
   private parsedLinksCache = new Map<string, IndexedLinkRef[]>();
   private moving: string | null = null;
   private deleting = new Set<string>();
-  /** Short-lived single-step record of our own just-accepted write so a view-snapshot-lagged follow-up does not self-conflict. */
-  private localRevisions = new Map<string, { fromRevision: number; toRevision: number; acceptedAt: number }>();
+  /** Bounded chain of this service's own consecutive accepted writes so delayed caller snapshots do not self-conflict. */
+  private localRevisions = new Map<string, { head: number; ancestors: Map<number, number>; createIds: Map<string, number> }>();
+  private pruneLocalRevision(tracked: { head: number; ancestors: Map<number, number>; createIds: Map<string, number> }, now: number) {
+    for (const [rev, replacedAt] of tracked.ancestors) {
+      if (now - replacedAt > LOCAL_REVISION_WINDOW_MS) tracked.ancestors.delete(rev);
+    }
+    for (const [id, acceptedAt] of tracked.createIds) {
+      if (now - acceptedAt > LOCAL_REVISION_WINDOW_MS) tracked.createIds.delete(id);
+    }
+    while (tracked.ancestors.size > MAX_TRACKED_LOCAL_REVISIONS) {
+      const oldest = tracked.ancestors.keys().next().value;
+      if (oldest === undefined) break;
+      tracked.ancestors.delete(oldest);
+    }
+    while (tracked.createIds.size > MAX_TRACKED_LOCAL_REVISIONS) {
+      const oldest = tracked.createIds.keys().next().value;
+      if (oldest === undefined) break;
+      tracked.createIds.delete(oldest);
+    }
+  }
   private bookIndexes: Record<string, BookIndex> = {};
   private bookSummary() { return Object.fromEntries(Object.entries(this.bookIndexes).map(([key, index]) => [key, { count: index.parts.length, complete: index.complete, bytes: index.bytes }])); }
   private downloading: Promise<void> | null = null;
@@ -282,7 +314,7 @@ export class LibraryService {
               if (file.movedTo) deleted.delete(file.path); else deleted.set(file.path, file);
             } else if (JSON.stringify(files.get(file.path)) !== JSON.stringify(file)) {
               const tracked = this.localRevisions.get(`${vault.id}\0${file.path}`);
-              if (tracked && file.revision !== tracked.toRevision) {
+              if (tracked && file.revision !== tracked.head) {
                 this.localRevisions.delete(`${vault.id}\0${file.path}`);
               }
               deleted.delete(file.path);
@@ -441,11 +473,11 @@ export class LibraryService {
     if (!localOnly) await this.set(key, encoded);
     return encoded;
   }
-  async saveText(vaultId: string, path: string, text: string, baseRevision: number): Promise<void> {
+  async saveText(vaultId: string, path: string, text: string, baseRevision: number, options?: SaveTextOptions): Promise<void> {
     await this.ready();
     if (!isVaultId(vaultId) || !isVaultPath(path) || encodeText(text).length > EDIT_MAX_BYTES)
       throw new Error('文档过大或路径无效，内容已保留在编辑器中。');
-    await this.mutate(() => this.queueText(vaultId, path, text, baseRevision));
+    await this.mutate(() => this.queueText(vaultId, path, text, baseRevision, options));
     void this.refresh(true);
   }
   async saveWebClip(input: unknown, selectedVault?: string, isCurrent?: () => boolean): Promise<WebClipResult> {
@@ -496,29 +528,36 @@ export class LibraryService {
     if (result.outcome !== 'existing') void this.refresh(true);
     return result;
   }
-  private async queueText(vaultId: string, path: string, text: string, baseRevision: number) {
+  private async queueText(vaultId: string, path: string, text: string, baseRevision: number, options?: SaveTextOptions) {
     if (this.deleting.has(vaultId + '/' + path)) throw Object.assign(new Error('WHITEBOARD_DELETE_IN_PROGRESS'), { status: 423 });
     const move = this.snapshot.moves?.find(move => move.vaultId === vaultId && (move.from === path || move.to === path));
     if (move?.attempted) throw Object.assign(new Error('请先完成移动同步，编辑草稿仍保留。'), { status: 423 });
     if (move?.status === 'pending') path = move.from;
     const pending = [...this.snapshot.pending],
       last = pending.findLastIndex(
-        (edit) => edit.vaultId === vaultId && edit.path === path && edit.id !== this.sending,
+        (edit) => edit.vaultId === vaultId && edit.path === path && !this.sending.has(edit.id),
       );
     if (last >= 0) pending[last] = { ...pending[last], text };
     else {
-      // Only rebase a positive baseRevision that matches this service's single most recent
-      // accepted write within a brief snapshot-delivery window (never rebase create-if-absent `0`).
+      // Only rebase onto our own uninterrupted accepted head within the local window:
+      // - positive baseRevision present in this service's recent ancestor chain, or
+      // - baseRevision === 0 carrying the exact pending create edit id we just accepted
+      //   (never rebase bare create-if-absent `0`).
       const key = `${vaultId}\0${path}`;
-      const tracked = baseRevision > 0 ? this.localRevisions.get(key) : undefined;
+      const tracked = this.localRevisions.get(key);
       const catalogRev = (Object.hasOwn(this.snapshot.catalog.files, vaultId) ? this.snapshot.catalog.files[vaultId] : [])
         .find((item) => item.path === path && !item.deleted)?.revision;
-      const withinWindow = !!tracked && Date.now() - tracked.acceptedAt <= 3_000;
-      const effectiveBase =
-        tracked && withinWindow && catalogRev === tracked.toRevision && baseRevision === tracked.fromRevision
-          ? tracked.toRevision
-          : baseRevision;
-      pending.push({ id: uniqueId(), vaultId, path, text, baseRevision: effectiveBase, createdAt: Date.now() });
+      const now = Date.now();
+      let effectiveBase = baseRevision;
+      if (tracked && catalogRev === tracked.head) {
+        this.pruneLocalRevision(tracked, now);
+        if (baseRevision > 0 && tracked.ancestors.has(baseRevision)) {
+          effectiveBase = tracked.head;
+        } else if (baseRevision === 0 && options?.fromEditId && tracked.createIds.has(options.fromEditId)) {
+          effectiveBase = tracked.head;
+        }
+      }
+      pending.push({ id: uniqueId(), vaultId, path, text, baseRevision: effectiveBase, createdAt: now });
     }
     await this.persist(false, true, { ...this.snapshot, pending });
     this.publish({ pending });
@@ -606,11 +645,18 @@ export class LibraryService {
     return this.readBookshelf();
   }
   private async flush(): Promise<void> {
-    while (this.snapshot.pending.length && !this.disposed) {
-      const edit = { ...this.snapshot.pending[0] };
-      this.sending = edit.id;
+    const deferredOnConflict = new Set<string>();
+    while (!this.disposed) {
+      const nextPending = this.snapshot.pending.find(
+        (item) => !deferredOnConflict.has(`${item.vaultId}\0${item.path}`),
+      );
+      if (!nextPending) break;
+      const edit = { ...nextPending };
+      const revKey = `${edit.vaultId}\0${edit.path}`;
+      this.sending = new Set<string>([edit.id]);
       let text = edit.text,
         revision = edit.baseRevision;
+      const consumedTexts = new Map<string, string>([[edit.id, edit.text]]);
       const write = (path: string, base: number) =>
         this.http<VaultFile>(
           `/api/vaults/${edit.vaultId}/file?path=${encodeURIComponent(path)}`,
@@ -658,8 +704,23 @@ export class LibraryService {
           } catch (error) {
             if ((error as { status?: number }).status !== 409) throw error;
             if (structured && !incompatible && attempt < 2) continue;
-            const extension = /\.[^/.]+$/.exec(edit.path)?.[0] ?? '';
-            const conflict = `${edit.path.slice(0, extension ? -extension.length : undefined)}.sync-conflict-${edit.id}${extension}`;
+            let conflictId = edit.id;
+            if (!structured) {
+              // Fold queued follow-ups built on the same stale base into one conflict copy carrying the newest local text.
+              const sameBase = this.snapshot.pending.filter(
+                (item) => item.id !== edit.id && item.vaultId === edit.vaultId && item.path === edit.path && item.baseRevision === edit.baseRevision,
+              );
+              if (sameBase.length) {
+                const latest = sameBase[sameBase.length - 1];
+                text = latest.text;
+                conflictId = latest.id;
+                for (const item of sameBase) {
+                  this.sending.add(item.id);
+                  consumedTexts.set(item.id, item.text);
+                }
+              }
+            }
+            const conflict = conflictCopyPath(edit.path, conflictId);
             file = await write(conflict, 0);
             conflicted = true;
             this.publish({ conflicts: [...this.snapshot.conflicts, conflict] });
@@ -671,26 +732,46 @@ export class LibraryService {
           throw new Error('保存回执与原文不一致，本机草稿已保留。');
         await this.mutate(async () => {
         const accepted = file!;
-        const revKey = `${edit.vaultId}\0${edit.path}`;
-        if (conflicted || edit.baseRevision <= 0) {
+        const now = Date.now();
+        let trackedForRebase: { head: number; ancestors: Map<number, number>; createIds: Map<string, number> } | undefined;
+        if (conflicted) {
           this.localRevisions.delete(revKey);
         } else {
-          this.localRevisions.set(revKey, {
-            fromRevision: edit.baseRevision,
-            toRevision: accepted.revision,
-            acceptedAt: Date.now(),
-          });
+          const prev = this.localRevisions.get(revKey);
+          const continuous = !!prev && (
+            prev.head === edit.baseRevision
+            || (edit.baseRevision > 0 && prev.ancestors.has(edit.baseRevision))
+          );
+          const ancestors = continuous ? prev.ancestors : new Map<number, number>();
+          const createIds = continuous ? prev.createIds : new Map<string, number>();
+          if (edit.baseRevision > 0) {
+            ancestors.set(edit.baseRevision, now);
+            if (continuous && prev.head !== accepted.revision) ancestors.set(prev.head, now);
+          } else {
+            createIds.set(edit.id, now);
+            for (const item of this.snapshot.pending) {
+              if (item.id !== edit.id && item.vaultId === edit.vaultId && item.path === edit.path && item.baseRevision === 0) {
+                createIds.set(item.id, now);
+              }
+            }
+          }
+          const nextTracked = { head: accepted.revision, ancestors, createIds };
+          this.pruneLocalRevision(nextTracked, now);
+          this.localRevisions.set(revKey, nextTracked);
+          trackedForRebase = nextTracked;
         }
         const pending = this.snapshot.pending
-          .filter((item) => item.id !== edit.id)
-          .map((item) =>
-            !conflicted &&
-            item.vaultId === edit.vaultId &&
-            item.path === edit.path &&
-            item.baseRevision === edit.baseRevision
-              ? { ...item, baseRevision: accepted.revision }
-              : item,
-          );
+          .filter((item) => !(consumedTexts.has(item.id) && consumedTexts.get(item.id) === item.text))
+          .map((item) => {
+            if (conflicted || item.vaultId !== edit.vaultId || item.path !== edit.path) return item;
+            if (
+              item.baseRevision === edit.baseRevision
+              || (item.baseRevision > 0 && trackedForRebase?.ancestors.has(item.baseRevision))
+            ) {
+              return { ...item, baseRevision: accepted.revision };
+            }
+            return item;
+          });
         await this.set(`text:${edit.vaultId}:${accepted.hash}`, text);
         const nextFiles = new Map(
           (Object.hasOwn(this.snapshot.catalog.files, edit.vaultId) ? this.snapshot.catalog.files[edit.vaultId] : []).map((item) => [item.path, item]),
@@ -709,8 +790,15 @@ export class LibraryService {
         await this.persist(true, true, { ...this.snapshot, pending, catalog, moves });
         this.publish({ pending, catalog, moves });
         });
+        if (conflicted) {
+          // Let refreshNow() pull the latest remote revision from /index before flushing any newer edits for this path.
+          deferredOnConflict.add(revKey);
+          if (this.snapshot.pending.some((item) => `${item.vaultId}\0${item.path}` === revKey)) {
+            this.refreshAgain = true;
+          }
+        }
       } finally {
-        this.sending = null;
+        this.sending.clear();
       }
     }
   }

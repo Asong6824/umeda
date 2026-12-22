@@ -15,6 +15,11 @@ import {
 } from '@/hooks/useAccountUsage';
 import { useClaudeSubscriptionUsage } from '@/hooks/useClaudeSubscriptionUsage';
 import { useXaiSubscriptionUsage } from '@/hooks/useXaiSubscriptionUsage';
+import { useAntigravitySubscriptionUsage } from '@/hooks/useAntigravitySubscriptionUsage';
+import {
+  primaryAntigravityWeeklyBucket,
+  type AntigravitySubscriptionUsageSnapshot,
+} from '../../../shared/antigravityUsage';
 import { useRemoteClaudeSubscriptionUsage } from '@/hooks/useRemoteClaudeSubscriptionUsage';
 import {
   useRemoteCodexAccountUsage,
@@ -138,12 +143,13 @@ export function codexWeeklyQuota(
 export { providerWeeklyQuotaSource };
 
 export interface ProviderUsageSnapshots {
-  source: 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | null;
+  source: 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | 'antigravity' | null;
   kimi?: KimiCodingUsageSnapshot | null;
   opencodeGo?: OpenCodeGoUsageSnapshot | null;
   codex: CodexQuotaView | null;
   claude: ClaudeSubscriptionUsageSnapshot | null;
   xai: XaiSubscriptionUsageSnapshot | null;
+  antigravity?: AntigravitySubscriptionUsageSnapshot | null;
 }
 
 /**
@@ -177,6 +183,7 @@ export function useProviderUsageSnapshots(
   );
   const localClaude = useClaudeSubscriptionUsage(local && source === 'claude', provider.id);
   const localXai = useXaiSubscriptionUsage(local && source === 'xai', provider.id);
+  const localAntigravity = useAntigravitySubscriptionUsage(local && source === 'antigravity');
   const remoteCodex = useRemoteCodexAccountUsage(
     source === 'codex' ? remoteDeviceId : null,
     provider.id,
@@ -208,6 +215,7 @@ export function useProviderUsageSnapshots(
     codex,
     claude: source === 'claude' ? (local ? localClaude : remoteClaude) : null,
     xai: source === 'xai' ? (local ? localXai : remoteXai) : null,
+    antigravity: source === 'antigravity' && local ? localAntigravity : null,
   };
 }
 
@@ -215,7 +223,7 @@ export function useProviderWeeklyQuota(
   provider: ProviderView,
   scope: ProviderUsageScope,
 ): ProviderWeeklyQuota | null {
-  const { source, codex, claude, xai, kimi, opencodeGo } = useProviderUsageSnapshots(provider, scope);
+  const { source, codex, claude, xai, kimi, opencodeGo, antigravity } = useProviderUsageSnapshots(provider, scope);
   const [nowMs, setNowMs] = useState(Date.now);
   // Local display clock only; fetching and cached-first updates remain in the
   // existing hooks. Hide expired windows even when the panel is left open.
@@ -237,5 +245,9 @@ export function useProviderWeeklyQuota(
     return weeklyQuota(claude?.sevenDay?.utilization, claude?.sevenDay?.resetsAt, nowMs);
   if (source === 'xai' && isXaiWeeklyUsageCurrent(xai, nowMs))
     return weeklyQuota(xai?.creditUsagePercent, xai?.resetsAt, nowMs);
+  if (source === 'antigravity') {
+    const picked = primaryAntigravityWeeklyBucket(antigravity);
+    return weeklyQuota(picked?.bucket.usedPercent, picked?.bucket.resetsAt, nowMs);
+  }
   return null;
 }

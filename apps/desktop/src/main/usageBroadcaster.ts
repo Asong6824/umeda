@@ -35,6 +35,10 @@ import {
   type ClaudeSubscriptionUsageSnapshot,
 } from '../shared/claudeSubscriptionUsage';
 import type { XaiSubscriptionUsageSnapshot } from '../shared/xaiSubscriptionUsage';
+import {
+  isAntigravitySubscriptionUsageSnapshot,
+  type AntigravitySubscriptionUsageSnapshot,
+} from '../shared/antigravityUsage';
 import type { AgentKind } from '@umeda/maker-core';
 
 import {
@@ -68,6 +72,8 @@ export const USAGE_XAI_PROVIDER_RATE_LIMIT_CHANGED = 'usage:xai-provider-rate-li
 export const USAGE_CLAUDE_SUBSCRIPTION_CHANGED = 'usage:claude-subscription-changed';
 /** IPC channel: main → renderer 推 SuperGrok 账号周用量快照。 */
 export const USAGE_XAI_SUBSCRIPTION_CHANGED = 'usage:xai-subscription-changed';
+/** IPC channel: main → renderer 推 Antigravity CLI 账号配额快照。 */
+export const USAGE_ANTIGRAVITY_SUBSCRIPTION_CHANGED = 'usage:antigravity-subscription-changed';
 
 export interface TodaySpendPayload {
   /** 本地时区 YYYY-MM-DD。 */
@@ -1190,10 +1196,157 @@ export async function readXaiSubscriptionUsageSnapshot(): Promise<XaiSubscriptio
   return xaiSubscriptionUsageServable ? xaiSubscriptionUsageSnapshot : null;
 }
 
+// ── Antigravity CLI subscription usage (persisted latest snapshot) ──────────
+// agent_kind='antigravity'。由 `agy usage --json` 全量刷新，保留上次已知 tierName 兜底。
+
+const ANTIGRAVITY_SUBSCRIPTION_USAGE_KIND = 'antigravity';
+
+let antigravitySubscriptionUsageOwnerInitialized = false;
+let antigravitySubscriptionUsageOwner: string | null = null;
+let antigravitySubscriptionUsageHydrated = false;
+let antigravitySubscriptionUsageSnapshot: AntigravitySubscriptionUsageSnapshot | null = null;
+let antigravitySubscriptionUsageLoadPromise: Promise<void> | null = null;
+let antigravitySubscriptionUsageGeneration = 0;
+
+function resetAntigravitySubscriptionUsageCacheIfOwnerChanged(): void {
+  const owner = currentAccountUsageOwner();
+  if (
+    antigravitySubscriptionUsageOwnerInitialized &&
+    owner === antigravitySubscriptionUsageOwner
+  ) {
+    return;
+  }
+  const isFirstInit = !antigravitySubscriptionUsageOwnerInitialized;
+  antigravitySubscriptionUsageOwnerInitialized = true;
+  antigravitySubscriptionUsageOwner = owner;
+  if (isFirstInit) return;
+  antigravitySubscriptionUsageHydrated = false;
+  antigravitySubscriptionUsageSnapshot = null;
+  antigravitySubscriptionUsageGeneration += 1;
+}
+
+async function ensureAntigravitySubscriptionUsageLoaded(): Promise<void> {
+  resetAntigravitySubscriptionUsageCacheIfOwnerChanged();
+  if (antigravitySubscriptionUsageHydrated) return;
+  if (!antigravitySubscriptionUsageLoadPromise) {
+    const generation = antigravitySubscriptionUsageGeneration;
+    antigravitySubscriptionUsageLoadPromise = (async () => {
+      try {
+        if (!antigravitySubscriptionUsageOwner) return;
+        const row = await getDbClient().queryOne<{ snapshot?: string | null }>(
+          'SELECT snapshot FROM account_usage_snapshots WHERE agent_kind = ?',
+          [ANTIGRAVITY_SUBSCRIPTION_USAGE_KIND],
+        );
+        if (generation !== antigravitySubscriptionUsageGeneration) return;
+        antigravitySubscriptionUsageHydrated = true;
+        if (!row?.snapshot) return;
+        const parsed = JSON.parse(row.snapshot);
+        if (isAntigravitySubscriptionUsageSnapshot(parsed)) {
+          if (
+            !antigravitySubscriptionUsageSnapshot ||
+            parsed.updatedAt > antigravitySubscriptionUsageSnapshot.updatedAt
+          ) {
+            antigravitySubscriptionUsageSnapshot = parsed;
+          }
+        }
+      } catch (err) {
+        log.warn(
+          'readAntigravitySubscriptionUsageSnapshot failed:',
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+    })();
+  }
+  try {
+    await antigravitySubscriptionUsageLoadPromise;
+  } finally {
+    antigravitySubscriptionUsageLoadPromise = null;
+  }
+}
+
+export async function recordAntigravitySubscriptionUsageSnapshot(
+  snapshot: unknown,
+): Promise<void> {
+  if (!isAntigravitySubscriptionUsageSnapshot(snapshot)) return;
+
+  const generation = antigravitySubscriptionUsageGeneration;
+  await ensureAntigravitySubscriptionUsageLoaded();
+  if (generation !== antigravitySubscriptionUsageGeneration) return;
+
+  const previous = antigravitySubscriptionUsageSnapshot;
+  const next: AntigravitySubscriptionUsageSnapshot = {
+    ...snapshot,
+    ...(snapshot.tierName || previous?.tierName
+      ? { tierName: snapshot.tierName ?? previous?.tierName ?? null }
+      : {}),
+  };
+  antigravitySubscriptionUsageSnapshot = next;
+  broadcastAntigravitySubscriptionUsage(next);
+
+  if (!antigravitySubscriptionUsageHydrated) {
+    log.warn('skip persisting antigravity subscription usage snapshot: hydration unavailable');
+    return;
+  }
+
+  try {
+    await getDbClient().exec(
+      `INSERT INTO account_usage_snapshots (agent_kind, snapshot, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(agent_kind) DO UPDATE SET
+         snapshot = excluded.snapshot,
+         updated_at = excluded.updated_at`,
+      [ANTIGRAVITY_SUBSCRIPTION_USAGE_KIND, JSON.stringify(next), Date.now()],
+    );
+    if (generation !== antigravitySubscriptionUsageGeneration) {
+      await getDbClient().exec(
+        'DELETE FROM account_usage_snapshots WHERE agent_kind = ?',
+        [ANTIGRAVITY_SUBSCRIPTION_USAGE_KIND],
+      );
+    }
+  } catch (err) {
+    log.warn(
+      'recordAntigravitySubscriptionUsageSnapshot failed:',
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}
+
+export async function clearAntigravitySubscriptionUsageSnapshot(): Promise<void> {
+  resetAntigravitySubscriptionUsageCacheIfOwnerChanged();
+  antigravitySubscriptionUsageHydrated = true;
+  antigravitySubscriptionUsageSnapshot = null;
+  antigravitySubscriptionUsageGeneration += 1;
+  broadcastAntigravitySubscriptionUsage(null);
+
+  try {
+    await getDbClient().exec(
+      'DELETE FROM account_usage_snapshots WHERE agent_kind = ?',
+      [ANTIGRAVITY_SUBSCRIPTION_USAGE_KIND],
+    );
+  } catch (err) {
+    log.warn(
+      'clearAntigravitySubscriptionUsageSnapshot failed:',
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}
+
+export async function readAntigravitySubscriptionUsageSnapshot(): Promise<AntigravitySubscriptionUsageSnapshot | null> {
+  await ensureAntigravitySubscriptionUsageLoaded();
+  return antigravitySubscriptionUsageSnapshot;
+}
+
 // ── 内部广播 ─────────────────────────────────────────────────────────────────
 
 /** What changed, for in-process observers such as the macOS menu bar. */
-export type UsageChangeKind = 'spend' | 'tokens' | 'codex' | 'claude' | 'xai' | 'subscription';
+export type UsageChangeKind =
+  | 'spend'
+  | 'tokens'
+  | 'codex'
+  | 'claude'
+  | 'xai'
+  | 'antigravity'
+  | 'subscription';
 
 const usageChangeObservers = new Set<(kind: UsageChangeKind) => void>();
 
@@ -1274,4 +1427,15 @@ function broadcastXaiSubscriptionUsage(payload: XaiSubscriptionUsageSnapshot | n
   }
   // device-link:控制端远程 xai 形态会话 chip 镜像被控端周用量(账号级,低频)。
   tapWindowBroadcast(USAGE_XAI_SUBSCRIPTION_CHANGED, payload);
+}
+
+function broadcastAntigravitySubscriptionUsage(
+  payload: AntigravitySubscriptionUsageSnapshot | null,
+): void {
+  notifyUsageObservers('antigravity');
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!isTrustedAppRendererWindow(win)) continue;
+    win.webContents.send(USAGE_ANTIGRAVITY_SUBSCRIPTION_CHANGED, payload);
+  }
+  tapWindowBroadcast(USAGE_ANTIGRAVITY_SUBSCRIPTION_CHANGED, payload);
 }

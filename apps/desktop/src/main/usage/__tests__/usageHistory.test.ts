@@ -1273,4 +1273,68 @@ todayKey: () => TODAY,
     expect(third.totals.todayTokens).toBe(25);
     expect(vi.mocked(getAllSpendDays).mock.calls.length).toBeGreaterThan(aggregations);
   });
+
+  // 测试价值：验证 antigravity 用量行在 readUsageHistoryWith 聚合与跨设备 sanitize 中保持独立 agentKind，
+  // 不被错误归一化为 claude-code，且无参考价的模型仅统计 token 不伪造金额。
+  it('preserves antigravity agentKind in usage history aggregation and cross-device row sync', async () => {
+    const TODAY = '2026-06-11';
+    const zeroUnpriced = {
+      amount: 0,
+      currency: 'USD' as const,
+      approximate: true,
+      kind: 'value-estimate' as const,
+      estimateReasons: ['subscription-value' as const],
+    };
+    const deps: UsageHistoryDeps = {
+      getAllSpendDays: async () => [],
+      getModelUsageSince: async () => [
+        {
+          day: TODAY,
+          agentKind: 'antigravity',
+          model: 'gemini-4-neon#billing=subscription',
+          money: zeroUnpriced,
+          inputTokens: 2289,
+          outputTokens: 17,
+          cacheReadTokens: 15963,
+          cacheCreateTokens: 0,
+        },
+      ],
+      getGatewayModelPricing: async () => null,
+      getReferenceModelPricing: () => ({}),
+      getModelPriceOverridesSnapshot: () => ({}),
+      isModelPricingRefreshInFlight: () => false,
+      todayKey: () => TODAY,
+    };
+
+    const history = await readUsageHistoryWith(deps);
+    expect(history.totals.todayTokens).toBe(18269);
+    expect(history.models).toEqual([
+      expect.objectContaining({
+        agentKind: 'antigravity',
+        model: 'gemini-4-neon',
+        estimatedMoney: null,
+        inputTokens: 2289,
+        outputTokens: 17,
+        cacheReadTokens: 15963,
+      }),
+    ]);
+    expect(history.modelDaily[0]).toMatchObject({
+      day: TODAY,
+      agentKind: 'antigravity',
+      model: 'gemini-4-neon',
+      tokens: 18269,
+    });
+
+    const wire = await readUsageDeviceRows(
+      {
+        getAllSpendDays: async () => [],
+        getModelUsageSince: deps.getModelUsageSince,
+        getSessionUsageSince: async () => ({ rows: [], tasks: [] }),
+        remoteVisibleTaskIds: async (ids) => new Set(ids),
+        todayKey: () => TODAY,
+      },
+      { sinceDay: null },
+    );
+    expect('rowsGz' in wire && wire.rowsGz).toBeTruthy();
+  });
 });

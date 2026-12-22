@@ -453,23 +453,25 @@ describe('UserInfoSection mobile download entry', () => {
     expect(screen.queryByRole('menuitem', { name: /Cindy user/ })).toBeNull();
   });
 
-  // Personal mode has settings but no account onboarding or account-directory request (unit).
-  it('opens settings without exposing account sign-in in local mode', async () => {
+  // Personal mode renders a direct Settings button with no account menu or directory requests (unit).
+  it.each([
+    ['expanded', false],
+    ['collapsed', true],
+  ])('opens settings directly on click without account menu in local mode (%s)', async (_label, isCollapsed) => {
     authState.user = null;
     authState.mode = 'local';
 
-    render(<UserInfoSection isCollapsed={false} />);
+    render(<UserInfoSection isCollapsed={isCollapsed} onOpenUpdateNotice={() => {}} />);
     expect(screen.queryByRole('button', { name: 'sidebar.user.downloadMobile' })).toBeNull();
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'sidebar.user.moreLabel' }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    expect(screen.queryByRole('button', { name: 'sidebar.user.viewReleaseNotes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'sidebar.user.moreLabel' })).toBeNull();
 
-    const settings = await screen.findByRole('menuitem', { name: 'sidebar.user.menuSettings' });
-    expect(screen.queryByRole('menuitem', { name: 'login.signIn' })).toBeNull();
+    const settingsBtn = screen.getByRole('button', { name: /sidebar\.user\.menuSettings/ });
+    await userEvent.click(settingsBtn);
+
+    expect(screen.queryByRole('menu')).toBeNull();
     expect(listAccounts).not.toHaveBeenCalled();
     expect(syncAccounts).not.toHaveBeenCalled();
-    await userEvent.click(settings);
     expect(navigate).toHaveBeenCalledWith('/settings');
     expect(toast.loading).not.toHaveBeenCalled();
   });

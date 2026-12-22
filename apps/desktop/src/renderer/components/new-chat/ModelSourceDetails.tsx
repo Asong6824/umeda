@@ -15,6 +15,10 @@ import {
 } from '@/lib/subscriptionPlanLabel';
 import { matchScopedWindowForModel } from '../../../shared/claudeSubscriptionUsage';
 import { isXaiWeeklyUsageCurrent } from '../../../shared/xaiSubscriptionUsage';
+import {
+  matchAntigravityGroupForModel,
+  selectAntigravityGroupWindows,
+} from '../../../shared/antigravityUsage';
 const isProviderShareAgentDeviceId = (..._a: unknown[]): boolean => false;
 import { CHATGPT_MODEL_PREFIX } from '../../../shared/subscriptionModels';
 import { RESET_PENDING_MAX_MS } from '../status/quotaResetRollup';
@@ -49,13 +53,13 @@ function SourceUsageProvider({
   children: ReactNode;
 }) {
   const parent = useContext(UsageContext);
-  const { source, codex, claude, xai, kimi, opencodeGo } = useProviderUsageSnapshots(provider, scope, { web: true });
+  const { source, codex, claude, xai, kimi, opencodeGo, antigravity } = useProviderUsageSnapshots(provider, scope, { web: true });
   const value = useMemo(() => {
     if (!source) return parent;
     const next = new Map(parent);
-    next.set(usageKey, { source, codex, claude, xai, kimi, opencodeGo });
+    next.set(usageKey, { source, codex, claude, xai, kimi, opencodeGo, antigravity });
     return next;
-  }, [parent, usageKey, source, codex, claude, xai, kimi, opencodeGo]);
+  }, [parent, usageKey, source, codex, claude, xai, kimi, opencodeGo, antigravity]);
   return <UsageContext.Provider value={value}>{children}</UsageContext.Provider>;
 }
 
@@ -97,7 +101,13 @@ export function ModelSourceUsageProvider({
         const readerDeviceId =
           group?.kind === 'running' && group.usage ? group.usage.scope.deviceId : deviceId;
         const source = providerWeeklyQuotaSource(provider);
-        if (provider.auth?.method !== 'oauth' && source !== 'kimi' && source !== 'opencode-go') return content;
+        if (
+          provider.auth?.method !== 'oauth' &&
+          source !== 'kimi' &&
+          source !== 'opencode-go' &&
+          source !== 'antigravity'
+        )
+          return content;
         if (!source || provider.subscriptionAccount?.reconnectRequired) return content;
         return (
           <SourceUsageProvider
@@ -188,6 +198,28 @@ function modelSourceQuota(
           resetsAt: window.resetsAt,
           windowMinutes,
         })),
+    };
+  }
+  if (usage.source === 'antigravity') {
+    const data = usage.antigravity;
+    const group = matchAntigravityGroupForModel(data, modelId);
+    const { fiveHour, weekly } = selectAntigravityGroupWindows(group);
+    return {
+      plan: data?.tierName ?? null,
+      windows: [
+        fiveHour && {
+          labelKey: 'quotaCard.fiveHourLabel',
+          usedPercent: fiveHour.usedPercent,
+          resetsAt: fiveHour.resetsAt,
+          windowMinutes: FIVE_HOUR_WINDOW_MINUTES,
+        },
+        weekly && {
+          labelKey: 'quotaCard.weeklyLabel',
+          usedPercent: weekly.usedPercent,
+          resetsAt: weekly.resetsAt,
+          windowMinutes: WEEKLY_WINDOW_MINUTES,
+        },
+      ].filter((w): w is NonNullable<typeof w> => !!w),
     };
   }
   const data = usage.xai;

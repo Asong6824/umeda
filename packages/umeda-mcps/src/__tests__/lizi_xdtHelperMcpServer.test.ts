@@ -88,7 +88,18 @@ it('exposes creation studio tools on demand and validates metric snapshot payloa
     expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'creation' })]));
     const listed = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'creation' } }));
     expect((listed.tools as Array<{ name: string }>).map((t) => t.name)).toEqual(
-      expect.arrayContaining(['list_creation_works', 'upsert_creation_work', 'upsert_creation_publication', 'record_creation_metrics', 'query_creation_metrics', 'upsert_creation_asset']),
+      expect.arrayContaining([
+        'list_creation_works',
+        'upsert_creation_work',
+        'upsert_creation_publication',
+        'record_creation_metrics',
+        'query_creation_metrics',
+        'upsert_creation_asset',
+        'list_creation_templates',
+        'get_creation_template',
+        'upsert_creation_template',
+        'delete_creation_template',
+      ]),
     );
     expect(creationStudio).not.toHaveBeenCalled();
 
@@ -116,6 +127,21 @@ it('exposes creation studio tools on demand and validates metric snapshot payloa
     expect(creationStudio).toHaveBeenLastCalledWith(
       expect.objectContaining({ sessionId: 'execution' }),
       { operation: 'record_metrics', entries: [{ work_id: 'naval/ep01', platform: 'douyin', views: 5000, completion_rate: 30, source: 'agent_capture' }] },
+    );
+
+    expect(await call('upsert_creation_template', {
+      id: 'naval/v3.2',
+      series_id: 'naval',
+      version: 'V3.2',
+      title: '4章瘦身版',
+      content_md: '## V3.2',
+    })).toMatchObject({ ok: true });
+    expect(creationStudio).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'execution' }),
+      {
+        operation: 'upsert_template',
+        template: { id: 'naval/v3.2', series_id: 'naval', version: 'V3.2', title: '4章瘦身版', content_md: '## V3.2' },
+      },
     );
 
     // Invalid completion_rate > 100 must be rejected at schema boundary

@@ -75,7 +75,10 @@ export class VaultFolder implements VaultDisk {
   }
   async preserveConflict(relative: string, bytes: Uint8Array, hash: string): Promise<string> {
     const extension = path.posix.extname(relative);
-    const name = `${relative.slice(0, extension ? -extension.length : undefined)}.sync-conflict-${hash.slice(0, 16)}${extension}`;
+    const withoutExt = relative.slice(0, extension ? -extension.length : undefined);
+    const stripped = withoutExt.replace(/(?:\.sync-conflict-[A-Za-z0-9-]+)+$/, '');
+    const base = stripped && !stripped.endsWith('/') ? stripped : withoutExt;
+    const name = `${base}.sync-conflict-${hash.slice(0, 16)}${extension}`;
     const target = await this.target(name, true);
     try { await fs.writeFile(target, bytes, { flag: 'wx' }); }
     catch (e) {

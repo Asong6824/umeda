@@ -1891,7 +1891,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "サブスク換算 = サブスクで使った分を API の参考価格で換算した額で、請求額ではありません。",
@@ -1960,7 +1961,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "1 日平均",
       "paid": "支払額",
@@ -3940,7 +3942,8 @@
         "modelLabel": "Antigravity モデル",
         "runtimeLabel": "ローカル CLI",
         "tierLabel": "アカウントプラン",
-        "relogin": "再サインイン"
+        "relogin": "再サインイン",
+        "refreshQuota": "クォータを更新"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20081,7 +20084,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "テンプレート"
     },
     "kind": {
       "all": "All",
@@ -20157,7 +20161,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "紐付けテンプレート",
+      "previousTemplate": "旧版テンプレート（例：V1→V2 リメイク）",
+      "none": "なし"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20194,7 +20201,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "平均視聴",
+      "twoSecBounce": "2秒離脱率",
+      "fiveSecCompletion": "5秒維持率",
+      "feedRatio": "おすすめ比率",
+      "twoSecBouncePlaceholder": "2秒離脱率 %（例：48.5）",
+      "fiveSecCompletionPlaceholder": "5秒維持率 %（例：23.7）",
+      "feedRatioPlaceholder": "おすすめ比率 %（例：73.5）"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20209,7 +20223,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "すべてのテンプレート",
+      "templateCol": "テンプレート",
+      "episodesCol": "対象エピソード",
+      "episodeAndTemplate": "回 / テンプレート",
+      "publishAge": "経過時間",
+      "favsLikesCol": "保存 / いいね",
+      "unlinkedTemplate": "未紐付け",
+      "bindTemplateInline": "テンプレートを紐付け",
+      "openTemplate": "テンプレートを開く",
+      "clearTemplateFilter": "テンプレート絞り込みを解除",
+      "tableViewMode": "比較テーブル表示",
+      "episodeDetailTable": "エピソード別",
+      "versionSummaryTable": "バージョン別集計",
+      "sampleEpisodes": "{{count}} 本",
+      "versionScorecardTitle": "テンプレート版別スコアカード",
+      "versionScorecardHint": "カードをクリックすると下のグラフと表を絞り込めます。差分は親バージョンとの比較です。",
+      "evolutionChartTitle": "テンプレート改善推移",
+      "evolutionEpisodesHint": "公開順の推移とテンプレート切替ラインを表示。点をクリックすると作品詳細を開きます。",
+      "evolutionVersionsHint": "テンプレート版ごとの平均推移で改善効果を把握します。",
+      "byEpisode": "エピソード順",
+      "byVersion": "バージョン平均",
+      "lowerIsBetter": "低いほど良好",
+      "higherIsBetter": "高いほど良好",
+      "avgLine": "平均 {{value}}",
+      "funnelTitle": "維持率ファネルと冒頭診断",
+      "funnelSubtitle": "各段階の最大値基準で正規化表示し、2秒フック・5秒維持・完走率の差を可視化します。",
+      "funnel2sRetention": "2秒残存率",
+      "funnel2sHint": "100% - 2秒離脱率 · 初動フック",
+      "funnel5sHint": "冒頭5秒の引き込み",
+      "funnelWatchRatio": "平均視聴割合",
+      "funnelWatchHint": "平均視聴時間 / 動画尺",
+      "funnelCompletionHint": "フル完走率",
+      "funnelEngagementHint": "(反応合計) / 再生数",
+      "bestInStage": "段階トップ",
+      "scatterMode": "散布図モード",
+      "modeVelocity": "伸び速度",
+      "modeQuadrant": "冒頭4象限",
+      "velocityTitle": "公開経過 × 再生数（同条件比較）",
+      "velocityHint": "公開時間の差を補正。破線は中央値ペース、上側のバブルほど高効率に再生されています。",
+      "medianPace": "中央値 {{rate}}/h",
+      "xAxisPublishAge": "公開からの経過時間 (h)",
+      "quadrantTitle": "冒頭品質4象限（2秒離脱 × 5秒維持）",
+      "quadrantHint": "横軸反転：右ほど2秒離脱が低く、上ほど5秒維持が高い。円の大きさは再生数です。",
+      "xAxisBounceReversed": "2秒離脱率（右ほど低い →）",
+      "quadStrongHook": "強い冒頭（低離脱・高維持）",
+      "quadSlowBurn": "スロースタート（0–2秒改善）",
+      "quadDrop2to5": "2–5秒離脱（繋ぎ改善）",
+      "quadRework": "冒頭を再設計"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20226,6 +20288,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "テンプレートとバージョン管理",
+      "subtitle": "KOS Markdown で動画構成や公開 SOP を版管理し、再生データと紐付けて検証します。",
+      "new": "新規テンプレート",
+      "created": "テンプレートを作成しました",
+      "saved": "テンプレートを保存しました",
+      "autosaved": "自動保存済み",
+      "saving": "保存中…",
+      "unsaved": "未保存",
+      "deleted": "テンプレートを削除しました",
+      "forkVersion": "新版を派生",
+      "forked": "新バージョン {{version}} を派生しました",
+      "newWorkWithTemplate": "このテンプレートで作品登録",
+      "viewInAnalytics": "データ比較を見る",
+      "workLinked": "テンプレートに紐付けました",
+      "searchPlaceholder": "版・タイトル・変更点・本文を検索…",
+      "emptyTitle": "テンプレートがまだありません",
+      "emptyHint": "ショート動画の構成テンプレートや V1→V3.2 の改善履歴をここで管理し、再生実績と連動できます。",
+      "selectHint": "左のリストからテンプレートを選択してください",
+      "versionLabel": "バージョン",
+      "versionPlaceholder": "バージョン（例：V3.2）",
+      "titleLabel": "テンプレート名",
+      "titlePlaceholder": "テンプレート名",
+      "kindLabel": "種別",
+      "summaryLabel": "主な変更点",
+      "summaryPlaceholder": "前バージョンからの変更点を1行で記録（一覧やグラフに表示）",
+      "seriesLabel": "シリーズ",
+      "seriesTitleShort": "シリーズ名",
+      "parentLabel": "派生元バージョン",
+      "noParent": "初期バージョン（親なし）",
+      "evolveFrom": "{{version}} から派生",
+      "codeRefsLabel": "コード/プリセット参照",
+      "tagsLabel": "タグ",
+      "editorTitle": "テンプレート本文（KOS Markdown）",
+      "editorHint": "[[双方向リンク]]・ライブ表・チェックリスト・Cmd/Ctrl+S に対応",
+      "editorPlaceholder": "冒頭5秒フック、構成テーブル、音声/サムネ設定、公開 SOP を記述。[[ で KOS カードを参照…",
+      "insertSkeleton": "動画テンプレート雛形を挿入",
+      "linkedPerformanceTitle": "このバージョンの実績レビュー",
+      "linkedPerformanceHint": "このテンプレートを使用している作品と最新の実測データを表示します。",
+      "deltaHint": "親バージョン {{version}} との差分を自動計算しています。",
+      "attachWork": "作品を紐付け",
+      "attachWorkPlaceholder": "既存作品をこのテンプレートに紐付け…",
+      "noLinkedWorks": "紐付けられた作品はまだありません。上から既存作品を紐付けるか新規作成してください。",
+      "noMetricsYet": "スナップショットなし",
+      "workCount": "{{count}} 本で使用",
+      "avgViews": "平均再生",
+      "avgViewsShort": "平均 {{views}}",
+      "selectTemplateLabel": "紐付けテンプレート",
+      "selectTemplatePlaceholder": "テンプレートを選択（任意）",
+      "deleteConfirmTitle": "テンプレートを削除",
+      "deleteConfirmDesc": "テンプレート「{{title}}」を削除し作品との紐付けを解除します（作品と再生データは残ります）。",
+      "status": {
+        "active": "運用中",
+        "draft": "下書き",
+        "archived": "過去版"
+      }
     }
   },
   "umedaCloudStorage": {

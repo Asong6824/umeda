@@ -3,6 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils';
 import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@umeda/device-link';
 import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageCleanupResult, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
+import type { SaveTextOptions } from './service';
 import type { LibraryRequest } from './rpc';
 import type { WorkbenchHost } from './ports';
 import type { BookshelfClassification, ShelfEdit } from '../bookshelf/state';
@@ -46,8 +47,12 @@ export class LibraryClient implements LibraryModel {
   async refresh() { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('refresh')); }
   files(vaultId: string) { return filesFromSnapshot(this.view, vaultId); }
   async readText(vaultId: string, file: VaultSummary) { await this.ready(); return this.command<string>('readText', { vaultId, file }); }
-  async saveText(vaultId: string, path: string, text: string, baseRevision: number) {
-    await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('saveText', { vaultId, path, text, baseRevision }));
+  async saveText(vaultId: string, path: string, text: string, baseRevision: number, options?: SaveTextOptions) {
+    await this.ready();
+    this.accept(await this.command<WorkbenchSnapshot>('saveText', {
+      vaultId, path, text, baseRevision,
+      ...(options?.fromEditId ? { fromEditId: options.fromEditId } : {}),
+    }));
   }
   async preference<T>(key: string, fallback: T) { await this.ready(); return this.command<T>('preference', { key, fallback }); }
   async savePreference(key: string, value: unknown) { await this.ready(); await this.command<void>('savePreference', { key, value }); }

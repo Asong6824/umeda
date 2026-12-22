@@ -4,13 +4,16 @@ import { useTranslation } from 'react-i18next';
 import {
   formatCompactMetric,
   formatDurationSeconds,
+  formatTemplateVersionPair,
   platformDisplayLabel,
   platformsForKind,
   type CreationKind,
   type CreationLocalArtifactInput,
+  type CreationMetricComparisonRow,
   type CreationOverviewStats,
   type CreationSettings,
   type CreationStage,
+  type CreationTemplate,
   type CreationWorkDetail as CreationWorkDetailData,
   type CreationWorkWithPublications,
 } from '@umeda/maker-shared/creation-studio';
@@ -28,9 +31,11 @@ import { cn } from '@/lib/utils';
 import { requestCreation, useCreationAvailability } from './client';
 import { CreationAnalyticsView } from './CreationAnalyticsView';
 import { CreationAssetsView } from './CreationAssetsView';
+import { CreationTemplatesView } from './CreationTemplatesView';
 import { CreationWorkDetail } from './CreationWorkDetail';
+import { orderTemplatesForEvolution, templateColorVar } from './creationPalette';
 
-type StudioTab = 'works' | 'analytics' | 'assets';
+type StudioTab = 'works' | 'templates' | 'analytics' | 'assets';
 
 const DETAIL_MIN_WIDTH = 360;
 const DETAIL_DEFAULT_WIDTH = 520;
@@ -46,10 +51,13 @@ export function CreationRoute() {
   const [tab, setTab] = useState<StudioTab>('works');
   const [kindFilter, setKindFilter] = useState<CreationKind | 'all'>('all');
   const [seriesFilter, setSeriesFilter] = useState<string>('all');
+  const [templateFilter, setTemplateFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
 
   const [works, setWorks] = useState<CreationWorkWithPublications[]>([]);
+  const [templates, setTemplates] = useState<CreationTemplate[]>([]);
+  const [templateComparisons, setTemplateComparisons] = useState<CreationMetricComparisonRow[]>([]);
   const [stats, setStats] = useState<CreationOverviewStats | null>(null);
   const [settings, setSettings] = useState<CreationSettings | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,6 +65,8 @@ export function CreationRoute() {
   const [version, setVersion] = useState(0);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [analyticsTemplateFilter, setAnalyticsTemplateFilter] = useState<string | null>(null);
   const [detail, setDetail] = useState<CreationWorkDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -70,6 +80,7 @@ export function CreationRoute() {
   const [newSeriesId, setNewSeriesId] = useState('');
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
+  const [newTemplateId, setNewTemplateId] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newArtifacts, setNewArtifacts] = useState<CreationLocalArtifactInput[]>([]);
   const [creating, setCreating] = useState(false);
@@ -136,12 +147,35 @@ export function CreationRoute() {
   useEffect(() => {
     if (!available) return;
     let alive = true;
+    void requestCreation({ operation: 'list_templates' })
+      .then((res) => {
+        if (alive) setTemplates(res.templates ?? []);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [available, version]);
+
+  useEffect(() => {
+    if (!available || tab !== 'templates') return;
+    let alive = true;
+    void requestCreation({ operation: 'query_metrics', mode: 'latest', limit: 200 })
+      .then((res) => {
+        if (alive) setTemplateComparisons(res.comparisons ?? []);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [available, tab, version]);
+
+  useEffect(() => {
+    if (!available) return;
+    let alive = true;
     setLoading(true);
     setError('');
     void requestCreation({
       operation: 'list_works',
       ...(kindFilter !== 'all' ? { kind: kindFilter } : {}),
       ...(seriesFilter !== 'all' ? { series_id: seriesFilter } : {}),
+      ...(templateFilter !== 'all' ? { template_id: templateFilter } : {}),
       ...(deferredQuery.trim() ? { query: deferredQuery.trim() } : {}),
     }).then((res) => {
       if (!alive) return;
@@ -154,7 +188,7 @@ export function CreationRoute() {
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [available, kindFilter, seriesFilter, deferredQuery, version, t]);
+  }, [available, kindFilter, seriesFilter, templateFilter, deferredQuery, version, t]);
 
   useEffect(() => {
     if (!available || !selectedId) {
@@ -176,6 +210,10 @@ export function CreationRoute() {
       });
     return () => { alive = false; };
   }, [available, selectedId, version]);
+
+  const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
+  const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
+  const templateById = useMemo(() => new Map(orderedTemplates.map((tpl) => [tpl.id, tpl])), [orderedTemplates]);
 
   const seriesOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -238,6 +276,7 @@ export function CreationRoute() {
           series_id: seriesId ?? null,
           series_title: newSeriesTitle.trim() || seriesId || null,
           slug: slug ?? null,
+          template_id: newTemplateId.trim() || null,
           summary: newSummary,
           stage: (newKind === 'video' ? (hasVideoArtifact ? 'rendered' : 'planned') : 'drafting') as CreationStage,
           artifacts: newArtifacts,
@@ -248,6 +287,7 @@ export function CreationRoute() {
       setNewSeriesId('');
       setNewSeriesTitle('');
       setNewSlug('');
+      setNewTemplateId('');
       setNewSummary('');
       setNewArtifacts([]);
       if (res.work) {
@@ -290,6 +330,7 @@ export function CreationRoute() {
             onValueChange={(value) => setTab(value as StudioTab)}
             options={[
               { value: 'works', label: t('umedaCreation.tabs.works') },
+              { value: 'templates', label: t('umedaCreation.tabs.templates') },
               { value: 'analytics', label: t('umedaCreation.tabs.analytics') },
               { value: 'assets', label: t('umedaCreation.tabs.assets') },
             ]}
@@ -301,6 +342,7 @@ export function CreationRoute() {
               onValueChange={(value) => {
                 setKindFilter(value as CreationKind | 'all');
                 setSeriesFilter('all');
+                setTemplateFilter('all');
               }}
               options={[
                 { value: 'all', label: t('umedaCreation.kind.all') },
@@ -376,8 +418,31 @@ export function CreationRoute() {
                   onChange={setNewSeriesTitle}
                   placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
                 />
+                {orderedTemplates.length > 0 && (
+                  <select
+                    aria-label={t('umedaCreation.templates.selectTemplateLabel')}
+                    value={newTemplateId}
+                    onChange={(e) => {
+                      const tplId = e.target.value;
+                      setNewTemplateId(tplId);
+                      const tpl = templateById.get(tplId);
+                      if (tpl) {
+                        if (!newSeriesId && tpl.series_id) setNewSeriesId(tpl.series_id);
+                        if (!newSeriesTitle && tpl.series_title) setNewSeriesTitle(tpl.series_title);
+                      }
+                    }}
+                    className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-3 text-12 text-[var(--text-primary)] sm:col-span-2"
+                  >
+                    <option value="">{t('umedaCreation.templates.selectTemplatePlaceholder')}</option>
+                    {orderedTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.version} · {tpl.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Textarea
-                  className="sm:col-span-2"
+                  className={orderedTemplates.length > 0 ? 'sm:col-span-4' : 'sm:col-span-2'}
                   rows={1}
                   value={newSummary}
                   onChange={setNewSummary}
@@ -424,16 +489,51 @@ export function CreationRoute() {
             </div>
           )}
 
-          {tab === 'analytics' ? (
+          {tab === 'templates' ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <CreationTemplatesView
+                templates={templates}
+                works={works}
+                comparisons={templateComparisons}
+                kindFilter={kindFilter}
+                selectedTemplateId={selectedTemplateId}
+                onSelectTemplate={setSelectedTemplateId}
+                onChanged={() => setVersion((v) => v + 1)}
+                onSelectWork={(workId) => {
+                  setSelectedId(workId);
+                  setTab('works');
+                }}
+                onCreateWorkFromTemplate={(tpl) => {
+                  setNewKind(tpl.kind === 'article' ? 'article' : 'video');
+                  setNewSeriesId(tpl.series_id ?? '');
+                  setNewSeriesTitle(tpl.series_title ?? '');
+                  setNewTemplateId(tpl.id);
+                  setCreateOpen(true);
+                  setTab('works');
+                }}
+                onOpenAnalyticsForTemplate={(tplId) => {
+                  setAnalyticsTemplateFilter(tplId);
+                  setTab('analytics');
+                }}
+              />
+            </div>
+          ) : tab === 'analytics' ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <CreationAnalyticsView
                 stats={stats}
+                templates={templates}
                 kindFilter={kindFilter}
+                initialTemplateFilter={analyticsTemplateFilter}
                 version={version}
                 onSelectWork={(workId) => {
                   setSelectedId(workId);
                   setTab('works');
                 }}
+                onOpenTemplate={(tplId) => {
+                  setSelectedTemplateId(tplId);
+                  setTab('templates');
+                }}
+                onChanged={() => setVersion((v) => v + 1)}
               />
             </div>
           ) : tab === 'assets' ? (
@@ -465,6 +565,21 @@ export function CreationRoute() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {orderedTemplates.length > 0 && (
+                      <select
+                        aria-label={t('umedaCreation.analytics.templateCol')}
+                        value={templateFilter}
+                        onChange={(e) => setTemplateFilter(e.target.value)}
+                        className="h-7 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 text-11 text-[var(--text-primary)]"
+                      >
+                        <option value="all">{t('umedaCreation.analytics.allTemplates')}</option>
+                        {orderedTemplates.map((tpl) => (
+                          <option key={tpl.id} value={tpl.id}>
+                            {tpl.version} · {tpl.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     {seriesOptions.length > 1 && (
                       <>
                         <button
@@ -542,6 +657,10 @@ export function CreationRoute() {
                             const duration = typeof work.production_meta?.duration_sec === 'number'
                               ? work.production_meta.duration_sec
                               : artifacts.find((a) => typeof a.duration_sec === 'number')?.duration_sec;
+                            const currTpl = work.template_id ? templateById.get(work.template_id) : undefined;
+                            const prevTpl = work.previous_template_id ? templateById.get(work.previous_template_id) : undefined;
+                            const tplPair = formatTemplateVersionPair(currTpl?.version, prevTpl?.version);
+                            const tplColor = templateColorVar(work.template_id, orderedTemplateIds);
 
                             return (
                               <li
@@ -564,8 +683,14 @@ export function CreationRoute() {
                                         {work.kind === 'video' ? <Film size={14} /> : <FileText size={14} />}
                                       </span>
                                       {work.slug && (
-                                        <span className="shrink-0 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
+                                        <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
                                           {work.slug}
+                                        </span>
+                                      )}
+                                      {tplPair && (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2 py-0.5 text-10 font-medium text-[var(--text-primary)] tabular-nums">
+                                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tplColor }} aria-hidden="true" />
+                                          {tplPair}
                                         </span>
                                       )}
                                       <span className="truncate text-14 font-medium text-[var(--text-primary)]">{work.title}</span>
@@ -653,9 +778,14 @@ export function CreationRoute() {
                     <CreationWorkDetail
                       detail={detail}
                       settings={settings}
+                      templates={orderedTemplates}
                       workProjects={workProjects}
                       workTasks={workTasks}
                       onCloseMobile={() => setSelectedId(null)}
+                      onOpenTemplate={(tplId) => {
+                        setSelectedTemplateId(tplId);
+                        setTab('templates');
+                      }}
                       onUpdated={async () => { setVersion((v) => v + 1); }}
                       onDeleteWork={(id, title) => setDeleteTarget({ id, title })}
                     />

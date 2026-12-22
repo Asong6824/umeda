@@ -1,5 +1,5 @@
 import { isVaultId, isVaultPath, type VaultPurgeRequest, type VaultSummary } from '@umeda/device-link';
-import type { LibraryService } from './service';
+import type { LibraryService, SaveTextOptions } from './service';
 import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';
 import type { WorkRetirementItem } from './workRetirement';
@@ -123,8 +123,12 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   }
   if (command === 'saveText') {
     if (!isVaultPath(args.path) || typeof args.text !== 'string'
-      || !Number.isSafeInteger(args.baseRevision) || (args.baseRevision as number) < 0) throw new Error('INVALID_LIBRARY_EDIT');
-    await service.saveText(args.vaultId, args.path, args.text, args.baseRevision as number); return service.getSnapshot();
+      || !Number.isSafeInteger(args.baseRevision) || (args.baseRevision as number) < 0
+      || (args.fromEditId !== undefined && (typeof args.fromEditId !== 'string' || !args.fromEditId || args.fromEditId.length > 160)))
+      throw new Error('INVALID_LIBRARY_EDIT');
+    const options: SaveTextOptions | undefined = typeof args.fromEditId === 'string' ? { fromEditId: args.fromEditId } : undefined;
+    await service.saveText(args.vaultId, args.path, args.text, args.baseRevision as number, options);
+    return service.getSnapshot();
   }
   if (command === 'capture') {
     if (typeof args.title !== 'string' || args.title.length > 1000 || typeof args.body !== 'string') throw new Error('INVALID_LIBRARY_EDIT');

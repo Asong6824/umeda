@@ -1219,6 +1219,132 @@ describe('portable KOS workbench', () => {
     expect(await store.readText('notes', conflict!)).toContain('"v3-local"');
     store.dispose();
   });
+
+  // 测试价值
+  // - 生产入口与可观察结果：CardRepository.createBoard/saveBoard → LibraryClient → dispatchLibrary →
+  //   LibraryService → CloudVault；验证新建白板立即续写、多步快照滞后、409 队列合并及冲突副本再冲突命名。
+  // - Bug／规则依据：白板频繁保存反复产生冲突副本与链式 `.sync-conflict-A.sync-conflict-B` 套娃副本回归修复。
+  // - 现有覆盖缺口：既有单测只测了正版本号单步 rebase，未覆盖建板后 baseRevision=0 竞态、多步版本链、
+  //   409 时同基准排队编辑雪崩及冲突副本二次冲突不叠后缀。
+  // - 最小失败输入：延迟广播的 LibraryClient 建板后立刻 saveBoard；连续 2 步保存后再传 2 步前旧 revision；
+  //   in-flight PUT 期间入队同基准编辑并遇远端 409；在已生成的冲突副本上再触发一次真实 409。
+  // - tier：unit；纯内存 CloudVault + 真实 LibraryService/LibraryClient/CardRepository，无网络或真实等待。
+  it('prevents new-board, multi-step, snowball, and chained whiteboard sync conflicts while keeping real conflicts intact', async () => {
+    const data = fixture(); await data.initialize();
+
+    // 1. New board edited through a delayed-broadcast LibraryClient (still seeing revision=0 + pending create edit)
+    //    right after Main already flushed createBoard to rev > 0 must rebase via fromEditId with zero conflict copy.
+    const service = new LibraryService(data.host);
+    await service.initialize();
+    const client = new LibraryClient(
+      { call: (_op, payload) => dispatchLibrary(service, payload) as Promise<never> },
+      () => () => {},
+    );
+    await client.initialize();
+    const repo = new CardRepository(client, 'notes');
+    const created = await repo.createBoard('test');
+    expect(created.revision).toBe(0);
+    // Main finishes uploading createBoard while Renderer has not yet received the debounced IPC broadcast.
+    await service.refresh(true);
+    expect(service.files('notes').find(f => f.path === created.path)!.revision).toBeGreaterThan(0);
+    expect(client.files('notes').find(f => f.path === created.path)!.revision).toBe(0);
+
+    await repo.saveBoard(created, {
+      version: 1,
+      items: [{ id: 'n1', kind: 'text', text: 'first edit after create', x: 10, y: 20, width: 160, height: 80 }],
+      links: [],
+    });
+    await service.refresh(true);
+    expect(service.files('notes').some(f => f.path.includes('.sync-conflict-'))).toBe(false);
+    const savedBoard = service.files('notes').find(f => f.path === created.path)!;
+    expect(await service.readText('notes', savedBoard)).toContain('first edit after create');
+
+    // Bare create-if-absent (baseRevision=0 without fromEditId) on an existing board MUST still conflict.
+    await service.saveText('notes', created.path, '{"nodes":[{"id":"dup","type":"text","text":"dup","x":0,"y":0,"width":80,"height":40}],"edges":[]}', 0);
+    await service.refresh(true);
+    const dupConflict = service.files('notes').find(f => f.path.includes('.sync-conflict-'));
+    expect(dupConflict).toBeDefined();
+
+    // 2. Multi-step local revision chain: advancing N -> N+1 -> N+2 still rebases a stale follow-up carrying rev N.
+    await data.seed('whiteboards/chain.canvas', '{"nodes":[],"edges":[]}');
+    await service.refresh(true);
+    const chain0 = service.files('notes').find(f => f.path === 'whiteboards/chain.canvas')!;
+    await service.saveText('notes', chain0.path, '{"nodes":[{"id":"c1","type":"text","text":"step1","x":0,"y":0,"width":100,"height":80}],"edges":[]}', chain0.revision);
+    await service.refresh(true);
+    const chain1 = service.files('notes').find(f => f.path === chain0.path)!;
+    await service.saveText('notes', chain0.path, '{"nodes":[{"id":"c1","type":"text","text":"step2","x":10,"y":0,"width":100,"height":80}],"edges":[]}', chain1.revision);
+    await service.refresh(true);
+    await service.saveText('notes', chain0.path, '{"nodes":[{"id":"c1","type":"text","text":"step3-stale","x":20,"y":0,"width":100,"height":80}],"edges":[]}', chain0.revision);
+    await service.refresh(true);
+    expect(service.files('notes').filter(f => f.path.startsWith('whiteboards/chain.sync-conflict-'))).toHaveLength(0);
+    expect(await service.readText('notes', service.files('notes').find(f => f.path === chain0.path)!)).toContain('step3-stale');
+
+    // 3. Real 409 with two queued same-base edits folds into ONE conflict copy holding the newest text (no snowball),
+    //    and a concurrent edit arriving during the conflict PUT is NOT lost.
+    await data.seed('whiteboards/snowball.canvas', '{"nodes":[],"edges":[]}');
+    let holdFirstPut: (() => void) | null = null;
+    let firstPutStarted: (() => void) | null = null;
+    const firstPutArrived = new Promise<void>(resolve => { firstPutStarted = resolve; });
+    let holdConflictPut: (() => void) | null = null;
+    let conflictPutStarted: (() => void) | null = null;
+    const conflictPutArrived = new Promise<void>(resolve => { conflictPutStarted = resolve; });
+    let holdFirst = true;
+    let holdConflict = true;
+    const gatedHost: WorkbenchHost = {
+      async call<T>(operation: string, raw?: unknown): Promise<T> {
+        const payload = raw as Record<string, unknown> | undefined;
+        if (operation === 'http' && payload?.method === 'PUT' && typeof payload.path === 'string') {
+          if (holdFirst && payload.path.includes('snowball.canvas')) {
+            holdFirst = false;
+            firstPutStarted?.();
+            await new Promise<void>(resolve => { holdFirstPut = resolve; });
+          } else if (holdConflict && payload.path.includes('snowball.sync-conflict-')) {
+            holdConflict = false;
+            conflictPutStarted?.();
+            await new Promise<void>(resolve => { holdConflictPut = resolve; });
+          }
+        }
+        return data.host.call<T>(operation, raw);
+      },
+    };
+    const gated = new LibraryService(gatedHost);
+    await gated.initialize();
+    const snow0 = gated.files('notes').find(f => f.path === 'whiteboards/snowball.canvas')!;
+    // E1 enters flight on base rev0.
+    await gated.saveText('notes', snow0.path, '{"nodes":[{"id":"s","type":"text","text":"local-v1","x":0,"y":0,"width":100,"height":80}],"edges":[]}', snow0.revision);
+    await firstPutArrived;
+    // While E1 is in-flight, another device updates snowball.canvas AND user queues E2 (same base rev0).
+    await data.seed(snow0.path, '{"nodes":[{"id":"r","type":"text","text":"remote-win","x":0,"y":0,"width":100,"height":80}],"edges":[]}', snow0.revision);
+    await gated.saveText('notes', snow0.path, '{"nodes":[{"id":"s","type":"text","text":"local-v2-latest","x":10,"y":0,"width":100,"height":80}],"edges":[]}', snow0.revision);
+    holdFirstPut!();
+    await conflictPutArrived;
+    // While the folded conflict PUT (uploading local-v2-latest) is in-flight, E3 arrives — must NOT be silently dropped.
+    await gated.saveText('notes', snow0.path, '{"nodes":[{"id":"s","type":"text","text":"local-v3-during-conflict","x":20,"y":0,"width":100,"height":80}],"edges":[]}', snow0.revision);
+    holdConflictPut!();
+    await gated.refresh(true);
+    const snowConflicts = gated.files('notes').filter(f => f.path.startsWith('whiteboards/snowball.sync-conflict-'));
+    // E1 + E2 folded into 1 copy (local-v2-latest), and E3 (arrived mid-flight) was preserved as a separate copy rather than lost; E1's stale v1 was NOT duplicated.
+    const snowBodies = await Promise.all(snowConflicts.map(f => gated.readText('notes', f)));
+    expect(snowBodies.some(body => body.includes('local-v1'))).toBe(false);
+    expect(snowBodies.some(body => body.includes('local-v2-latest'))).toBe(true);
+    expect(snowBodies.some(body => body.includes('local-v3-during-conflict'))).toBe(true);
+
+    // 4. Editing a conflict copy itself and hitting a real 409 must strip the old suffix instead of chaining `.sync-conflict-A.sync-conflict-B`.
+    const firstConflict = snowConflicts[0];
+    data.setOffline(true);
+    await gated.saveText('notes', firstConflict.path, '{"nodes":[{"id":"x","type":"text","text":"conflict-local","x":0,"y":0,"width":100,"height":80}],"edges":[]}', firstConflict.revision);
+    await gated.refresh(true);
+    await data.seed(firstConflict.path, '{"nodes":[{"id":"x","type":"text","text":"conflict-remote","x":0,"y":0,"width":100,"height":80}],"edges":[]}', firstConflict.revision);
+    data.setOffline(false);
+    await gated.refresh(true);
+    const allSnowConflicts = gated.files('notes').filter(f => f.path.includes('snowball.sync-conflict-'));
+    expect(allSnowConflicts.length).toBeGreaterThan(snowConflicts.length);
+    expect(allSnowConflicts.every(f => (f.path.match(/\.sync-conflict-/g) ?? []).length === 1)).toBe(true);
+
+    client.dispose();
+    service.dispose();
+    gated.dispose();
+  });
   it('shows explicitly scheduled actions today and reads multi-range attachments from cache offline', async () => {
     const data = fixture(); await data.initialize();
     await data.seed('action.md', patchMarkdown('', { type: 'task', title: 'Scheduled', status: 'todo', priority: 'P2', scheduled_for: '2026-11-20', created: '2026-11-20', projects: [] }, '# Scheduled'));

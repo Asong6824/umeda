@@ -104,9 +104,27 @@ export function buildUsageWidgetSnapshot(
       daily: count > 0 && data ? data.daily.slice(-count).map((day, i) => {
         const models = seriesDaily?.[i];
         const modelTokens = seriesTokens?.[i];
-        return { money: day.money, paid: day.paid, tokens: day.tokens, ...(models && modelTokens ? { models, modelTokens } : {}) };
+        // Mobile wire v1 expects 3-tuple [claude-code, codex, pi]; fold any extra harness slot into slot 2 so totals stay exact.
+        const money: [number, number, number] = [
+          day.money[0] ?? 0,
+          day.money[1] ?? 0,
+          (day.money[2] ?? 0) + (day.money[3] ?? 0),
+        ];
+        const tokens: [number, number, number] = [
+          day.tokens[0] ?? 0,
+          day.tokens[1] ?? 0,
+          (day.tokens[2] ?? 0) + (day.tokens[3] ?? 0),
+        ];
+        return { money, paid: day.paid, tokens, ...(models && modelTokens ? { models, modelTokens } : {}) };
       }) : [],
-      ...(seriesDaily ? { models: series!.models } : {}),
+      ...(seriesDaily
+        ? {
+            models: series!.models.map((m) => ({
+              name: m.name,
+              harness: m.harness === 'antigravity' ? 'pi' : m.harness,
+            })),
+          }
+        : {}),
     },
     strings,
   };

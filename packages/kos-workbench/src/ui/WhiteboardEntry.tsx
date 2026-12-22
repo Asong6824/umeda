@@ -117,7 +117,7 @@ export function WhiteboardEntry({ file, active, canManage, portalTarget, open, r
         <button type="submit" className="primary" disabled={busy || !title.trim()}>{busy ? t('processing') : t('saveBoardName')}</button>
       </div>
       {error && <p id={menuId + '-error'} role="alert">{t(error)}</p>}
-    </form> : <button ref={main} aria-current={active ? 'page' : undefined} onClick={open}><span>{displayTitle(file)}</span>{file.path.includes('.sync-conflict-') && <span className="conflict-badge">{t('conflictCopy')}</span>}</button>}
+    </form> : <button ref={main} aria-current={active ? 'page' : undefined} title={displayTitle(file)} onClick={open}><span>{displayTitle(file)}</span>{file.path.includes('.sync-conflict-') && <span className="conflict-badge">{t('conflictCopy')}</span>}</button>}
     {canManage && !renaming && <div className="whiteboard-actions">
       <button ref={trigger} type="button" className="whiteboard-actions-trigger" aria-label={t('boardActions')} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined}
         onClick={() => setMenuOpen(value => !value)} onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setMenuOpen(true); } }}><Icon name="more" width={16} height={16} /></button>

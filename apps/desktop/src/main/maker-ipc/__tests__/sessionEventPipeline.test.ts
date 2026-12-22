@@ -111,6 +111,7 @@ vi.mock('../usage.js', () => ({
   triggerClaudeSubscriptionUsageRefresh: effects.fn('triggerClaudeSubscriptionUsageRefresh'),
   triggerCodexAccountUsageRefresh: effects.fn('triggerCodexAccountUsageRefresh'),
   triggerXaiSubscriptionUsageRefresh: effects.fn('triggerXaiSubscriptionUsageRefresh'),
+  triggerAntigravitySubscriptionUsageRefresh: effects.fn('triggerAntigravitySubscriptionUsageRefresh'),
 }));
 vi.mock('../../usageBroadcaster.js', () => ({
   rebroadcastTodaySpend: effects.fn('rebroadcastTodaySpend'),
@@ -2913,5 +2914,87 @@ describe('Codex generated images through the production event pipeline', () => {
       expect(seen).toEqual(['image', 'done']);
       expect(h.deps.deliverCodexGeneratedImage).not.toHaveBeenCalled();
     } finally { close(); offSeen(); offWire(); await session.close(); await h.dispose(); }
+  });
+
+  // 测试价值：验证 Antigravity turn 完成时通过真实 handleSessionEvent 入口记录会话 token、
+  // daily_model_usage (agentKind='antigravity')、消息 turnUsageDetails 并触发 CLI 配额刷新。
+  it('records Antigravity turn token usage, model history, message details, and quota refresh', async () => {
+    const h = harness();
+    h.deps.readSessionModelForUsage.mockResolvedValue('gemini-4-neon');
+    effects.fn('piUsageToTokens').mockImplementation((raw: {
+      inputTokens?: number;
+      outputTokens?: number;
+      cacheReadTokens?: number;
+      cacheCreationTokens?: number;
+    }) => ({
+      inputTokens: Number(raw.inputTokens) || 0,
+      outputTokens: Number(raw.outputTokens) || 0,
+      cacheReadTokens: Number(raw.cacheReadTokens) || 0,
+      cacheCreateTokens: Number(raw.cacheCreationTokens) || 0,
+    }));
+    effects.fn('getReferenceModelPricing').mockReturnValue({});
+    effects.fn('consumeLastAssistantPersistId').mockReturnValue('agy-reply-1');
+    effects.fn('consumeLastTopLevelAssistantPersistId').mockReturnValue('agy-reply-1');
+    try {
+      h.emit(event('status', { isRunning: true }, { source: 'antigravity' }));
+      h.emit(
+        event(
+          'status',
+          { isRunning: false, status: 'Done', contextTokens: 18252, contextWindow: 1_000_000 },
+          { source: 'antigravity' },
+        ),
+      );
+      h.emit(
+        event(
+          'done',
+          {
+            type: 'antigravity/turn_completed',
+            status: 'completed',
+            usage: {
+              inputTokens: 2289,
+              outputTokens: 17,
+              cacheReadTokens: 15963,
+              cacheCreationTokens: 0,
+              turnDurationMs: 1450,
+            },
+          },
+          { source: 'antigravity' },
+        ),
+      );
+      await microtasks();
+      expect(effects.fn('recordSessionContextSnapshot')).toHaveBeenCalledWith('task', 18252, 1_000_000);
+      expect(effects.fn('recordSessionTurnTokens')).toHaveBeenCalledWith('task', 18269);
+      expect(effects.fn('recordModelTurnUsage')).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: 'task',
+          agentKind: 'antigravity',
+          model: 'gemini-4-neon#billing=subscription',
+          inputTokensDelta: 2289,
+          outputTokensDelta: 17,
+          cacheReadTokensDelta: 15963,
+          cacheCreateTokensDelta: 0,
+        }),
+      );
+      expect(effects.fn('recordTurnUsageOnMessage')).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: 'task',
+          clientId: 'agy-reply-1',
+          turnUsageDetails: expect.objectContaining({
+            providerId: 'antigravity',
+            billingSource: 'subscription',
+            inputTokens: 2289,
+            outputTokens: 17,
+            cacheReadTokens: 15963,
+            totalTokens: 18269,
+            model: 'gemini-4-neon',
+            turnDurationMs: 1450,
+          }),
+        }),
+      );
+      expect(effects.fn('rebroadcastTodaySpend')).toHaveBeenCalled();
+      expect(effects.fn('triggerAntigravitySubscriptionUsageRefresh')).toHaveBeenCalledOnce();
+    } finally {
+      await h.dispose();
+    }
   });
 });

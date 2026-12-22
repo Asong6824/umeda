@@ -24,12 +24,13 @@ export function usageHistoryModelColor(rank: number, colorCount: number): string
   return `oklch(from ${base} l c calc(h + ${hueRotation.toFixed(3)}))`;
 }
 
-/** Claude/Codex use engine colors; pi uses the owner-chosen teal. Never follow rank. */
+/** Claude/Codex use engine colors; pi uses teal; antigravity uses violet. Never follow rank. */
 export function usageHistoryAgentColor(agentKind: UsageAgentKind): string {
   const colors: Record<UsageAgentKind, string> = {
     'claude-code': 'var(--engine-badge-cc)',
     codex: 'var(--engine-badge-codex)',
     pi: MODEL_COLORS[0],
+    antigravity: MODEL_COLORS[2],
     media: 'var(--text-secondary)',
   };
   return colors[agentKind];

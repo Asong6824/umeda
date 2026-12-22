@@ -78,6 +78,7 @@ export function familyLogo(family: MenubarFamily): string {
   if (family === 'kimi') return providerLogo('kimi-coding', 'Kimi Code');
   if (family === 'codex') return logoForKind('openai', 'Codex');
   if (family === 'opencode-go') return providerLogo('opencode-go', 'OpenCode Go');
+  if (family === 'antigravity') return logoForKind('antigravity', 'Antigravity');
   return logoForKind('xai', 'Grok');
 }
 
@@ -95,4 +96,5 @@ export const MENUBAR_HARNESS_LOGOS: Record<MenubarHarness, string> = {
       '<path d="M3.6 6.6h16.8"/><path d="M8.4 6.6v11.8"/><path d="M15.6 6.6v9.6c0 1.5.9 2.2 2.4 2.2"/>' +
       '</g>',
   ),
+  antigravity: BRAND_SVG.antigravity!,
 };

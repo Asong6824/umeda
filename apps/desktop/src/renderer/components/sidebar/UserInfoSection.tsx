@@ -32,6 +32,7 @@ import type { DesktopSavedAccount } from '@/lib/authService';
 import { CURRENT_CINDY_REGION } from '../../../shared/brandRegion';
 import { shouldLabelRegion } from '../../../shared/regionCode';
 import { MobileDownloadDialog } from './MobileDownloadDialog';
+import { SidebarIconButton } from './SidebarIconButton';
 
 interface UserInfoSectionProps {
   isCollapsed: boolean;
@@ -151,6 +152,8 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   const openSettings = () => {
     if (location.pathname !== '/settings') navigate('/settings');
   };
+  const isSettingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/');
+  const settingsLabel = t('sidebar.user.menuSettings');
 
   const refreshSavedAccounts = async () => {
     if (mode !== 'cloud') return;
@@ -330,6 +333,41 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
       </button>
     </Tip>
   );
+
+  if (isLocal) {
+    if (isCollapsed) {
+      return (
+        <div className="mt-auto flex h-[66px] flex-col items-center justify-center gap-1 px-3">
+          <SidebarIconButton
+            icon={Settings}
+            label={settingsLabel}
+            active={isSettingsActive}
+            onClick={openSettings}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-auto px-3 pb-3 pt-2">
+        <button
+          type="button"
+          onClick={openSettings}
+          aria-current={isSettingsActive ? 'page' : undefined}
+          className={cn(
+            'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+            isSettingsActive
+              ? 'bg-sidebar-item-active font-medium text-sidebar-item-active-foreground hover:bg-sidebar-item-active'
+              : 'text-[var(--sidebar-nav-text)] hover:bg-sidebar-item-hover',
+          )}
+        >
+          <Settings aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
+          <span className="truncate">{settingsLabel}</span>
+        </button>
+      </div>
+    );
+  }
 
   if (isCollapsed) {
     return (

@@ -20,6 +20,7 @@ import { requestCodexModelBackfill } from '../maker-host/index.js';
 import { syncOpenAiMediaAfterCodexAuthChange } from '../maker-host/model-discovery/openai-media.js';
 import { registerMakerAuthHandlers } from './authHandlers.js';
 import { createElectronIpcHandlerRegistry } from './electronIpcRegistry.js';
+import { syncAntigravitySubscriptionUsageForAuthChange } from './usage.js';
 
 const log = createLogger('maker-ipc:auth');
 
@@ -64,6 +65,10 @@ export function registerMakerAuthIpc(maker: Maker): void {
         await requestCodexModelBackfill();
       }
       syncOpenAiMediaAfterCodexAuthChange();
+    },
+    async (_authenticated, isCurrent) => {
+      if (!isCurrent()) return;
+      await syncAntigravitySubscriptionUsageForAuthChange();
     },
   );
 

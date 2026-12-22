@@ -2,20 +2,26 @@
  * 测试价值
  * - 生产入口与可观察结果：CreationStudioStore.execute（真实 SQLite + 实体文件绑定模型）：
  *   录入视频/写作作品时同步绑定实体文件路径（自动补齐体积与本机存在性）、跨设备缺失文件优雅降级（exists=false）、
- *   仅允许预览已绑定图片产物（不接受未绑定任意路径）、可复用内容资产 CRUD、多平台 1:N 分发与 24h/7d 指标窗口对比，
- *   以及已有 v1 数据库自动迁移到 v2 并在读取时平滑转换旧 `source_json`。
+ *   仅允许预览已绑定图片产物（不接受未绑定任意路径）、可复用内容资产 CRUD、多平台 1:N 分发与 24h/7d 指标窗口对比、
+ *   版本化 Markdown 创作模板 CRUD 与播放数据关联（含 V1→V2 重制标记、删除安全解绑与模板聚合复盘计算），
+ *   以及已有 v1 数据库自动迁移到 v4 并在读取时平滑转换旧 `source_json`。
  * - 规则依据：docs/dev-rules/electron-security-and-process-boundaries.md（仅按持久绑定 ID 读盘，不开放任意路径）、
  *   docs/dev-rules/umeda-client-architecture.md（逻辑身份独立于设备与目录）。
  * - 现有覆盖缺口：去除目录扫描器并升至 schema v2 后，需保护实体文件绑定、跨设备缺失文件降级、内容资产持久化与 v1→v2 迁移契约。
  * - 最小失败输入：绑定另一台设备不存在的路径时保存失败或崩溃；尝试打开未绑定/不存在的文件；在已有 v1 库上升级 v2 失败或丢数据。
  * - tier：unit（进程内真实 better-sqlite3 + os.tmpdir 临时文件，不访问用户真实目录）。
- * - 实测耗时：425 ms（3 cases，macOS 本机）。
+ * - 实测耗时：82 ms（4 cases，macOS 本机）。
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  computeTemplateAggregates,
+  formatTemplateVersionPair,
+  suggestNextTemplateVersion,
+} from '@umeda/maker-shared/creation-studio';
 import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../umeda-brain/libraryDbCore';
 import { LibrarySqlService } from '../../umeda-brain/librarySqlService';
 import { CreationStudioStore } from '../store';
@@ -290,5 +296,160 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
     });
     expect(asset.ok).toBe(true);
     expect((await migratedStore.execute({ operation: 'list_assets' })).assets).toHaveLength(1);
+
+    const tpl = await migratedStore.execute({
+      operation: 'upsert_template',
+      template: { id: 'naval/v2', series_id: 'naval', version: 'V2', title: '重制版模板', content_md: '# V2' },
+    });
+    expect(tpl.ok).toBe(true);
+    const linked = await migratedStore.execute({
+      operation: 'upsert_work',
+      work: { id: 'naval/ep01', template_id: 'naval/v2' },
+    });
+    expect(linked.work?.template_id).toBe('naval/v2');
+  });
+
+  it('manages versioned templates, links playback metrics with V1->V2 lineage, aggregates performance, and unlinks safely on delete', async () => {
+    const t1 = await store.execute({
+      operation: 'upsert_template',
+      template: {
+        id: 'naval/v2',
+        kind: 'video',
+        series_id: 'naval',
+        series_title: '纳瓦尔宝典',
+        version: 'V2',
+        title: '9:16 双画布重制版',
+        summary: '原生 9:16 双画布、4 组编辑插画',
+        content_md: '## V2 结构\n- 9:16 双画布',
+        status: 'archived',
+      },
+    });
+    expect(t1.ok).toBe(true);
+
+    const t2 = await store.execute({
+      operation: 'upsert_template',
+      template: {
+        id: 'naval/v3',
+        kind: 'video',
+        series_id: 'naval',
+        series_title: '纳瓦尔宝典',
+        version: 'V3',
+        title: '黄金 5 秒反差开场',
+        summary: '黄金 5 秒零术语反差开场、整集一次配音',
+        content_md: '## V3 黄金 5 秒\n- 零术语反差开场',
+        parent_template_id: 'naval/v2',
+        status: 'active',
+      },
+    });
+    expect(t2.ok).toBe(true);
+    expect(suggestNextTemplateVersion('V3')).toBe('V4');
+    expect(suggestNextTemplateVersion('V3.1')).toBe('V3.2');
+
+    // Create ep01 (V2) and ep04 (V3, remade from V2 -> "V2→V3")
+    await store.execute({
+      operation: 'upsert_work',
+      work: {
+        id: 'naval/ep01',
+        kind: 'video',
+        series_id: 'naval',
+        series_title: '纳瓦尔宝典',
+        slug: 'ep01',
+        title: '财富不等于金钱',
+        stage: 'published',
+        template_id: 'naval/v2',
+        production_meta: { duration_sec: 400 },
+      },
+    });
+    await store.execute({
+      operation: 'upsert_work',
+      work: {
+        id: 'naval/ep04',
+        kind: 'video',
+        series_id: 'naval',
+        series_title: '纳瓦尔宝典',
+        slug: 'ep04',
+        title: '杠杆的真相',
+        stage: 'published',
+        template_id: 'naval/v3',
+        previous_template_id: 'naval/v2',
+        production_meta: { duration_sec: 380 },
+      },
+    });
+
+    const pub1 = await store.execute({
+      operation: 'upsert_publication',
+      publication: { work_id: 'naval/ep01', platform: 'douyin', status: 'published', published_at: clock - 40 * 3_600_000 },
+    });
+    const pub4 = await store.execute({
+      operation: 'upsert_publication',
+      publication: { work_id: 'naval/ep04', platform: 'douyin', status: 'published', published_at: clock - 20 * 3_600_000 },
+    });
+
+    await store.execute({
+      operation: 'record_metrics',
+      entries: [
+        {
+          publication_id: pub1.publication!.id,
+          captured_at: clock,
+          views: 400,
+          likes: 18,
+          favorites: 2,
+          new_followers: 2,
+          avg_watch_sec: 12,
+          completion_rate: 0.88,
+          platform_extra: { two_sec_bounce_rate: 54.84, five_sec_completion_rate: 18.72 },
+        },
+        {
+          publication_id: pub4.publication!.id,
+          captured_at: clock,
+          views: 728,
+          likes: 19,
+          favorites: 9,
+          new_followers: 2,
+          avg_watch_sec: 21,
+          completion_rate: 0.8,
+          platform_extra: { two_sec_bounce_rate: 40.41, five_sec_completion_rate: 23.5, feed_ratio: 93.5 },
+        },
+      ],
+    });
+
+    const filteredWorks = await store.execute({ operation: 'list_works', template_id: 'naval/v3' });
+    expect(filteredWorks.works?.map((w) => w.id)).toEqual(['naval/ep04']);
+
+    const metrics = await store.execute({ operation: 'query_metrics', mode: 'latest', series_id: 'naval' });
+    const row4 = metrics.comparisons?.find((c) => c.work_id === 'naval/ep04');
+    expect(row4).toMatchObject({
+      template_id: 'naval/v3',
+      template_version: 'V3',
+      previous_template_id: 'naval/v2',
+      previous_template_version: 'V2',
+      duration_sec: 380,
+    });
+    expect(formatTemplateVersionPair(row4?.template_version, row4?.previous_template_version)).toBe('V2→V3');
+
+    const listedTemplates = (await store.execute({ operation: 'list_templates', series_id: 'naval' })).templates ?? [];
+    const aggs = computeTemplateAggregates(metrics.comparisons ?? [], listedTemplates);
+    expect(aggs).toHaveLength(2);
+    const v3Agg = aggs.find((a) => a.template_id === 'naval/v3');
+    expect(v3Agg).toMatchObject({
+      avg_views: 728,
+      avg_views_per_hour: 36.4,
+      avg_feed_ratio: 93.5,
+      avg_two_sec_bounce: 40.41,
+      avg_two_sec_retention: 59.59,
+      avg_five_sec_completion: 23.5,
+      avg_watch_sec: 21,
+    });
+    expect(v3Agg?.avg_watch_ratio).toBeCloseTo(5.53, 1);
+
+    // Deleting a template unlinks works & child templates safely without deleting works
+    await store.execute({ operation: 'delete_template', id: 'naval/v2' });
+    const afterWork1 = await store.execute({ operation: 'get_work', id: 'naval/ep01' });
+    const afterWork4 = await store.execute({ operation: 'get_work', id: 'naval/ep04' });
+    const afterT3 = await store.execute({ operation: 'get_template', id: 'naval/v3' });
+    expect(afterWork1.detail?.work.template_id).toBeNull();
+    expect(afterWork4.detail?.work.previous_template_id).toBeNull();
+    expect(afterWork4.detail?.work.template_id).toBe('naval/v3');
+    expect(afterT3.template?.parent_template_id).toBeNull();
   });
 });

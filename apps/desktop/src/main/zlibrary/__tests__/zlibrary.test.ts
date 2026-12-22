@@ -14,6 +14,7 @@
  * Tier: unit, real filesystem in a temp directory, no network and no real waits.
  */
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,6 +22,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseAllowedOrigin } from '../domains';
 import { createZlibraryClient, probeOrigin, ZlibraryError, type ZlibraryFetch } from '../client';
 import { downloadToFile } from '../download';
+import { createElectronZlibraryFetch } from '../electronFetch';
 import { importIntoVault, safeBookName } from '../import';
 import { createZlibraryService } from '../service';
 
@@ -239,5 +241,119 @@ describe('zlibrary mirror selection', () => {
     posted.length = 0; rejectPassword = true;
     await expect(service.call({ operation: 'login', email: 'reader@example.com', password: 'wrong' })).rejects.toMatchObject({ code: 'ZLIB_LOGIN_REJECTED' });
     expect(posted).toEqual(['https://z-library.im/eapi/user/login']);
+  });
+});
+
+/**
+ * 回归：2026-12-22 下载中文书时，Z-Library CDN 返回含原始 UTF-8 中文书名的
+ * `Content-Disposition: attachment; filename="高..."`（码点 39640 > 255）；
+ * Electron `net.fetch` 在 `ClientRequest` 的 `response` 回调里直接调 undici `Headers.set`，
+ * 抛出未捕获的 ByteString TypeError 导致主进程直接崩溃退出。
+ * 现有覆盖缺口：上述测试直接注入内存 `new Response(...)`，绕过了 Electron `net.request` 响应头组装。
+ * 最小失败输入：响应头带码点 > 255 的 `content-disposition` 或控制字符头、302 手动跳转带中文路径、以及流中断。
+ * Tier: unit（内存 EventEmitter fake，无真实网络与等待）。
+ */
+describe('zlibrary electron net.request adapter', () => {
+  let root = '';
+  beforeAll(async () => { root = await fs.mkdtemp(path.join(os.tmpdir(), 'zlib-efetch-')); });
+  afterAll(async () => { await fs.rm(root, { recursive: true, force: true }); });
+
+  class FakeClientRequest extends EventEmitter {
+    readonly headers = new Map<string, string>();
+    body: Buffer | undefined;
+    aborted = false;
+    constructor(readonly options: Electron.ClientRequestConstructorOptions) { super(); }
+    setHeader(name: string, value: string) { this.headers.set(name.toLowerCase(), value); }
+    end(chunk?: string | Buffer) {
+      if (chunk !== undefined) this.body = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk);
+      this.emit('__ended');
+      return this;
+    }
+    abort() { this.aborted = true; }
+  }
+
+  it('downloads books when CDN response headers contain non-Latin-1 UTF-8 filenames', async () => {
+    const payload = Buffer.from('PK\x03\x04epub-content-bytes');
+    const seen: FakeClientRequest[] = [];
+    const fetch = createElectronZlibraryFetch((options) => {
+      const req = new FakeClientRequest(options);
+      seen.push(req);
+      req.once('__ended', () => {
+        queueMicrotask(() => {
+          const incoming = Object.assign(new EventEmitter(), {
+            statusCode: 200,
+            headers: {
+              'content-type': 'application/epub+zip',
+              'content-length': String(payload.length),
+              // 真实崩溃现场：索引 22 处为「高」（U+9AD8 = 39640 > 255）
+              'content-disposition': 'attachment; filename="高效能人士的七个习惯.epub"',
+              'x-malformed': 'line1\r\nline2',
+            },
+          });
+          req.emit('response', incoming);
+          incoming.emit('data', payload.subarray(0, 6));
+          incoming.emit('data', payload.subarray(6));
+          incoming.emit('end');
+        });
+      });
+      return req as unknown as Electron.ClientRequest;
+    });
+
+    const target = path.join(root, 'book.epub');
+    const result = await downloadToFile({
+      url: `${origin}/dl/1`,
+      target,
+      credentials,
+      maxBytes: 1024,
+      fetch,
+    });
+    expect(seen[0].options).toMatchObject({ method: 'GET', redirect: 'manual', useSessionCookies: false });
+    expect(result.size).toBe(payload.length);
+    expect(result.hash).toBe(createHash('sha256').update(payload).digest('hex'));
+    expect(await fs.readFile(target)).toEqual(payload);
+  });
+
+  it('preserves POST bodies, manual redirects with non-ASCII locations, and mid-stream aborts', async () => {
+    const seen: FakeClientRequest[] = [];
+    let midStreamIncoming: EventEmitter | null = null;
+    const fetch = createElectronZlibraryFetch((options) => {
+      const req = new FakeClientRequest(options);
+      seen.push(req);
+      req.once('__ended', () => {
+        queueMicrotask(() => {
+          if (seen.length === 1) {
+            req.emit('redirect', 302, 'GET', 'https://cdn.example/书籍/高效.epub', {});
+            return;
+          }
+          const incoming = Object.assign(new EventEmitter(), {
+            statusCode: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
+          midStreamIncoming = incoming;
+          req.emit('response', incoming);
+          incoming.emit('data', Buffer.from('partial'));
+        });
+      });
+      return req as unknown as Electron.ClientRequest;
+    });
+
+    const redirectResponse = await fetch(`${origin}/eapi/book/search`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: 'remix_userkey=k' },
+      body: 'message=test',
+      redirect: 'manual',
+    });
+    expect(seen[0].options).toMatchObject({ method: 'POST', redirect: 'manual', useSessionCookies: false });
+    expect(seen[0].headers.get('cookie')).toBe('remix_userkey=k');
+    expect(seen[0].body?.toString('utf8')).toBe('message=test');
+    expect(seen[0].aborted).toBe(true);
+    expect(redirectResponse.status).toBe(302);
+    expect(redirectResponse.headers.get('location')).toBe('https://cdn.example/%E4%B9%A6%E7%B1%8D/%E9%AB%98%E6%95%88.epub');
+
+    const dropped = await fetch('https://cdn.example/drop', { redirect: 'manual' });
+    const reader = dropped.body!.getReader();
+    expect(Buffer.from((await reader.read()).value!).toString()).toBe('partial');
+    midStreamIncoming!.emit('aborted');
+    await expect(reader.read()).rejects.toThrow('Response aborted');
   });
 });

@@ -132,6 +132,11 @@ export function registerMakerAuthHandlers(
     liveModelsApplied: boolean,
     isCurrent: () => boolean,
   ) => void | Promise<void>,
+  /** Antigravity 登录/登出后的额外回调（如同步 `agy usage` 配额快照）。 */
+  onAntigravityAuthChange?: (
+    authenticated: boolean,
+    isCurrent: () => boolean,
+  ) => void | Promise<void>,
 ): void {
   const mutationGeneration = new Map<AgentKind, number>();
   const loginRequestGeneration = new Map<AgentKind, number>();
@@ -330,6 +335,8 @@ export function registerMakerAuthHandlers(
           `antigravity live model refresh threw during login: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
+      if (!isCurrent()) return invalidatedState();
+      await onAntigravityAuthChange?.(true, isCurrent);
       if (!isCurrent()) return invalidatedState();
       broadcast(MAKER_PUSH.PROVIDER_CHANGED, {});
     }
@@ -549,7 +556,11 @@ export function registerMakerAuthHandlers(
       if (!isCurrent()) return;
       if (kind === 'codex') await onCodexAuthChange?.(false, false, isCurrent);
       if (!isCurrent()) return;
-      if (kind === 'antigravity') broadcast(MAKER_PUSH.PROVIDER_CHANGED, {});
+      if (kind === 'antigravity') {
+        await onAntigravityAuthChange?.(false, isCurrent);
+        if (!isCurrent()) return;
+        broadcast(MAKER_PUSH.PROVIDER_CHANGED, {});
+      }
       broadcast(MAKER_PUSH.AUTH_STATE_CHANGED, { agentKind: kind, authenticated: false });
     })();
     logoutFinalizations.set(kind, finalization);

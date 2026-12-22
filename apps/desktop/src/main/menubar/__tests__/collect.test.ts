@@ -2,6 +2,7 @@ import type { ProviderView } from '@umeda/model-providers';
 import { describe, expect, it } from 'vitest';
 
 import {
+  antigravitySource,
   kimiSource,
   claudeSource,
   codexSource,
@@ -207,7 +208,7 @@ describe('collectMenubarInputs', () => {
 
     expect(collected.tasks.map((entry) => entry.sessionId)).toEqual(['ordinary']);
     expect(collected.tasks[0].tokensToday).toBe(99);
-    expect(collected.usage.scopes.local.daily.at(-1)).toEqual({ money: [0, 1, 0], paid: 1, tokens: [0, 1000, 0] });
+    expect(collected.usage.scopes.local.daily.at(-1)).toEqual({ money: [0, 1, 0, 0], paid: 1, tokens: [0, 1000, 0, 0] });
     expect(input.taskDaily).toHaveLength(2);
     expect(input.tasks).toHaveLength(2);
   });
@@ -436,4 +437,68 @@ it('labels usage with catalog display names and folds route variants together', 
   const series = usageScope(payload, days, [], names).modelSeries!;
   expect(series.models.map((m) => m.name)).toEqual(['Opus 5.5', 'GPT-6 Astra', 'mystery-1']);
   expect(series.tokens[0]).toEqual([200, 100, 100, 0]);
+});
+
+it('maps Antigravity CLI quota groups and tracks antigravity harness usage in slot 3', async () => {
+  const agyProvider = provider({
+    id: 'antigravity',
+    name: 'Antigravity',
+    auth: { method: 'none' },
+    access: { kind: 'subscription', product: 'Google AI Ultra' },
+  } as never);
+  const snapshot = {
+    tierName: 'Google AI Ultra',
+    source: 'agy-cli' as const,
+    updatedAt: NOW,
+    groups: [
+      {
+        name: 'Gemini Models',
+        models: ['Gemini Neon'],
+        buckets: [
+          { id: 'gemini-5h', name: '5h', window: '5h', usedPercent: 5, resetsAt: nowSec + 3600 },
+          { id: 'gemini-weekly', name: 'Weekly', window: 'weekly', usedPercent: 6, resetsAt: nowSec + 86_400 },
+        ],
+      },
+      {
+        name: 'Claude and GPT models',
+        models: ['Claude Opus 5.5'],
+        buckets: [
+          { id: '3p-weekly', name: 'Weekly', window: 'weekly', usedPercent: 12, resetsAt: null },
+        ],
+      },
+    ],
+  };
+  const source = antigravitySource(agyProvider, snapshot, NOW);
+  expect(source).toMatchObject({
+    family: 'antigravity',
+    brand: 'Antigravity',
+    plan: 'Google AI Ultra',
+  });
+  expect(source.windows.map((w) => [w.kind, w.label ?? null, w.usedPercent])).toEqual([
+    ['session', null, 5],
+    ['week', null, 6],
+    ['scoped', 'Claude and GPT', 12],
+  ]);
+
+  const money = { amount: 2, currency: 'USD', approximate: true, kind: 'value-estimate' } as const;
+  const days = dayKeysEndingAt('2026-10-11', 1);
+  const scope = usageScope(
+    {
+      todayKey: '2026-10-11',
+      modelDaily: [
+        {
+          day: '2026-10-11',
+          agentKind: 'antigravity',
+          model: 'gemini-4-neon',
+          tokens: 18_269,
+          money,
+          apiMoney: { ...money, amount: 0, kind: 'actual-cost', approximate: false },
+          subscriptionEstimateMoney: money,
+        },
+      ],
+    } as unknown as UsageHistoryPayload,
+    days,
+    [],
+  );
+  expect(scope.daily[0]).toEqual({ money: [0, 0, 0, 2], paid: 0, tokens: [0, 0, 0, 18_269] });
 });

@@ -24,6 +24,10 @@ import {
   CREATION_STAGES_BY_KIND,
   formatCompactMetric,
   formatDurationSeconds,
+  formatTemplateVersionPair,
+  getFeedRatio,
+  getFiveSecCompletionRate,
+  getTwoSecBounceRate,
   platformDisplayLabel,
   platformsForKind,
   type CreationArtifactRole,
@@ -33,6 +37,7 @@ import {
   type CreationPublicationWithLatest,
   type CreationSettings,
   type CreationStage,
+  type CreationTemplate,
   type CreationWorkDetail as CreationWorkDetailData,
 } from '@umeda/maker-shared/creation-studio';
 import type { WorkItemSummary, WorkKnowledgeLink } from '@umeda/maker-shared/work-management';
@@ -45,13 +50,16 @@ import { cn } from '@/lib/utils';
 import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
 import { CreationMetricChart } from './CreationMetricChart';
+import { templateColorVar } from './creationPalette';
 
 interface CreationWorkDetailProps {
   detail: CreationWorkDetailData;
   settings: CreationSettings | null;
+  templates?: CreationTemplate[];
   workProjects: WorkItemSummary[];
   workTasks: WorkItemSummary[];
   onCloseMobile: () => void;
+  onOpenTemplate?: (templateId: string) => void;
   onUpdated: () => Promise<void>;
   onDeleteWork: (workId: string, title: string) => void;
 }
@@ -67,9 +75,11 @@ function formatBytes(bytes: number | null | undefined): string {
 export function CreationWorkDetail({
   detail,
   settings,
+  templates = [],
   workProjects,
   workTasks,
   onCloseMobile,
+  onOpenTemplate,
   onUpdated,
   onDeleteWork,
 }: CreationWorkDetailProps) {
@@ -126,8 +136,17 @@ export function CreationWorkDetail({
   const [metricCompletion, setMetricCompletion] = useState('');
   const [metricAvgSec, setMetricAvgSec] = useState('');
   const [metricCtr, setMetricCtr] = useState('');
+  const [metricBounce2s, setMetricBounce2s] = useState('');
+  const [metricComp5s, setMetricComp5s] = useState('');
+  const [metricFeedRatio, setMetricFeedRatio] = useState('');
   const [metricNote, setMetricNote] = useState('');
   const [savingMetric, setSavingMetric] = useState(false);
+
+  const orderedTemplateIds = useMemo(() => templates.map((tpl) => tpl.id), [templates]);
+  const templateById = useMemo(() => new Map(templates.map((tpl) => [tpl.id, tpl])), [templates]);
+  const linkedTemplate = work.template_id ? templateById.get(work.template_id) : undefined;
+  const previousTemplate = work.previous_template_id ? templateById.get(work.previous_template_id) : undefined;
+  const templatePairLabel = formatTemplateVersionPair(linkedTemplate?.version, previousTemplate?.version);
 
   useEffect(() => {
     setTitleDraft(work.title);
@@ -348,7 +367,12 @@ export function CreationWorkDetail({
     }
   };
 
-  const handleWorkLinkChange = async (patch: { work_project_id?: string | null; work_task_id?: string | null }) => {
+  const handleWorkLinkChange = async (patch: {
+    work_project_id?: string | null;
+    work_task_id?: string | null;
+    template_id?: string | null;
+    previous_template_id?: string | null;
+  }) => {
     try {
       await requestCreation({ operation: 'upsert_work', work: { id: work.id, ...patch } });
       await onUpdated();
@@ -453,6 +477,9 @@ export function CreationWorkDetail({
     setMetricCompletion('');
     setMetricAvgSec('');
     setMetricCtr('');
+    setMetricBounce2s('');
+    setMetricComp5s('');
+    setMetricFeedRatio('');
     setMetricNote('');
   };
 
@@ -464,6 +491,13 @@ export function CreationWorkDetail({
       const n = Number(trimmed);
       return Number.isFinite(n) ? n : null;
     };
+    const extra: Record<string, number | string | null> = {};
+    const b2 = parseOptNum(metricBounce2s);
+    const c5 = parseOptNum(metricComp5s);
+    const feed = parseOptNum(metricFeedRatio);
+    if (b2 !== null) extra.two_sec_bounce_rate = b2;
+    if (c5 !== null) extra.five_sec_completion_rate = c5;
+    if (feed !== null) extra.feed_ratio = feed;
     setSavingMetric(true);
     try {
       await requestCreation({
@@ -480,6 +514,7 @@ export function CreationWorkDetail({
             completion_rate: parseOptNum(metricCompletion),
             avg_watch_sec: parseOptNum(metricAvgSec),
             ctr: parseOptNum(metricCtr),
+            ...(Object.keys(extra).length > 0 ? { platform_extra: extra } : {}),
             note: metricNote.trim(),
             source: 'manual',
           },
@@ -517,9 +552,23 @@ export function CreationWorkDetail({
               <span className="text-12 text-[var(--text-secondary)]">{work.series_title}</span>
             )}
             {work.slug && (
-              <code className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 text-[var(--text-tertiary)]">
+              <code className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 text-[var(--text-tertiary)]">
                 {work.slug}
               </code>
+            )}
+            {templatePairLabel && (
+              <button
+                type="button"
+                onClick={() => { if (work.template_id && onOpenTemplate) onOpenTemplate(work.template_id); }}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 py-0.5 text-11 font-medium text-[var(--text-primary)] hover:border-[var(--accent-emphasis)] tabular-nums"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: templateColorVar(work.template_id, orderedTemplateIds) }}
+                  aria-hidden="true"
+                />
+                {templatePairLabel}
+              </button>
             )}
           </div>
           {editingMeta ? (
@@ -773,12 +822,58 @@ export function CreationWorkDetail({
         )}
       </section>
 
-      {/* Work Management & KOS Integration */}
+      {/* Work Management, Template & KOS Integration */}
       <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
         <h3 className="mb-3 flex items-center gap-1.5 text-13 font-medium text-[var(--text-primary)]">
           <Link2 size={14} aria-hidden="true" />
           {t('umedaCreation.links.title')}
         </h3>
+        {templates.length > 0 && (
+          <div className="mb-3 grid grid-cols-1 gap-3 border-b border-[var(--border-default)] pb-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+                {t('umedaCreation.links.template')}
+              </label>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label={t('umedaCreation.links.template')}
+                  value={work.template_id ?? ''}
+                  onChange={(e) => { void handleWorkLinkChange({ template_id: e.target.value || null }); }}
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
+                >
+                  <option value="">{t('umedaCreation.links.unlinked')}</option>
+                  {templates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>{tpl.version} · {tpl.title}</option>
+                  ))}
+                </select>
+                {work.template_id && onOpenTemplate && (
+                  <Button size="xs" variant="secondary" onClick={() => onOpenTemplate(work.template_id!)}>
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+                {t('umedaCreation.links.previousTemplate')}
+              </label>
+              <select
+                aria-label={t('umedaCreation.links.previousTemplate')}
+                value={work.previous_template_id ?? ''}
+                onChange={(e) => { void handleWorkLinkChange({ previous_template_id: e.target.value || null }); }}
+                className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
+              >
+                <option value="">{t('umedaCreation.links.none')}</option>
+                {templates
+                  .filter((tpl) => tpl.id !== work.template_id)
+                  .map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>{tpl.version} · {tpl.title}</option>
+                  ))}
+              </select>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
@@ -996,30 +1091,44 @@ export function CreationWorkDetail({
                   {pub.notes && <p className="mt-1 text-12 text-[var(--text-secondary)]">{pub.notes}</p>}
 
                   {latest && (
-                    <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6 tabular-nums">
+                      <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
                         <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.views')}</div>
                         <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.views)}</div>
                       </div>
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                      {getTwoSecBounceRate(latest) !== null && (
+                        <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
+                          <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.twoSecBounce')}</div>
+                          <div className="text-13 font-semibold text-[var(--text-primary)]">{getTwoSecBounceRate(latest)}%</div>
+                        </div>
+                      )}
+                      {getFiveSecCompletionRate(latest) !== null && (
+                        <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
+                          <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.fiveSecCompletion')}</div>
+                          <div className="text-13 font-semibold text-[var(--text-primary)]">{getFiveSecCompletionRate(latest)}%</div>
+                        </div>
+                      )}
+                      {getFeedRatio(latest) !== null && (
+                        <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
+                          <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.feedRatio')}</div>
+                          <div className="text-13 font-semibold text-[var(--text-primary)]">{getFeedRatio(latest)}%</div>
+                        </div>
+                      )}
+                      <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
                         <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.completion')}</div>
                         <div className="text-13 font-semibold text-[var(--text-primary)]">
                           {latest.completion_rate !== null ? `${latest.completion_rate}%` : '—'}
                         </div>
                       </div>
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                      <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
                         <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.likes')}</div>
                         <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.likes)}</div>
                       </div>
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                      <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
                         <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.favorites')}</div>
                         <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.favorites)}</div>
                       </div>
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
-                        <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.comments')}</div>
-                        <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.comments)}</div>
-                      </div>
-                      <div className="rounded bg-[var(--surface-elevated)] px-2 py-1.5">
+                      <div className="rounded-lg bg-[var(--surface-elevated)] px-2 py-1.5">
                         <div className="text-10 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.newFollowers')}</div>
                         <div className="text-13 font-semibold text-[var(--text-primary)]">{formatCompactMetric(latest.new_followers)}</div>
                       </div>
@@ -1036,6 +1145,9 @@ export function CreationWorkDetail({
                         <Input value={metricFavorites} onChange={setMetricFavorites} placeholder={t('umedaCreation.metrics.favorites')} />
                         <Input value={metricShares} onChange={setMetricShares} placeholder={t('umedaCreation.metrics.shares')} />
                         <Input value={metricFollowers} onChange={setMetricFollowers} placeholder={t('umedaCreation.metrics.newFollowers')} />
+                        <Input value={metricBounce2s} onChange={setMetricBounce2s} placeholder={t('umedaCreation.metrics.twoSecBouncePlaceholder')} />
+                        <Input value={metricComp5s} onChange={setMetricComp5s} placeholder={t('umedaCreation.metrics.fiveSecCompletionPlaceholder')} />
+                        <Input value={metricFeedRatio} onChange={setMetricFeedRatio} placeholder={t('umedaCreation.metrics.feedRatioPlaceholder')} />
                         <Input value={metricCompletion} onChange={setMetricCompletion} placeholder={t('umedaCreation.metrics.completionPlaceholder')} />
                         <Input value={metricAvgSec} onChange={setMetricAvgSec} placeholder={t('umedaCreation.metrics.avgWatchPlaceholder')} />
                         <Input value={metricCtr} onChange={setMetricCtr} placeholder={t('umedaCreation.metrics.ctrPlaceholder')} />
@@ -1059,7 +1171,13 @@ export function CreationWorkDetail({
 
                   {snaps.length >= 2 && (
                     <div className="mt-3">
-                      <CreationMetricChart snapshots={snaps} viewsLabel={t('umedaCreation.metrics.viewsTrend')} />
+                      <CreationMetricChart
+                        snapshots={snaps}
+                        viewsLabel={t('umedaCreation.metrics.viewsTrend')}
+                        completionLabel={t('umedaCreation.metrics.completion')}
+                        fiveSecLabel={t('umedaCreation.metrics.fiveSecCompletion')}
+                        twoSecLabel={t('umedaCreation.metrics.twoSecBounce')}
+                      />
                     </div>
                   )}
 

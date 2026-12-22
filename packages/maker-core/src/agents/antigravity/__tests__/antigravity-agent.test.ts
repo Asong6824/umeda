@@ -753,4 +753,110 @@ describe('AntigravityAgent (ACP)', () => {
     ).rejects.toBeInstanceOf(AgentStartupStoppedError);
     expect(disposeFailed).toHaveBeenCalledTimes(1);
   });
+
+  // 测试价值：验证 `usage_update._meta.antigravity.turnUsage` 与 `session/prompt` `result.usage`
+  // 同为 per-turn 语义时不双倍计数，且终态 status 为 `Done`、done.data.usage 携带完整分项供宿主记账。
+  it('translates per-turn _meta.antigravity.turnUsage without double counting and emits Done status', async () => {
+    let promptCount = 0;
+    const fake = createFakeAcpTransport({
+      async onRequest(method, params, { sendNotification }) {
+        if (method === 'initialize') {
+          return { protocolVersion: 1, agentCapabilities: { sessionCapabilities: { close: {} } } };
+        }
+        if (method === 'session/new') {
+          return { sessionId: 'agy-usage-1' };
+        }
+        if (method === 'session/prompt') {
+          promptCount += 1;
+          const sessionId = String(params?.sessionId);
+          const turnUsage =
+            promptCount === 1
+              ? {
+                  inputTokens: 18155,
+                  outputTokens: 23,
+                  cachedReadTokens: 0,
+                  cachedWriteTokens: 0,
+                  thoughtTokens: 21,
+                  totalTokens: 18178,
+                }
+              : {
+                  inputTokens: 2289,
+                  outputTokens: 17,
+                  cachedReadTokens: 15963,
+                  cachedWriteTokens: 0,
+                  thoughtTokens: 15,
+                  totalTokens: 18269,
+                };
+          const used = promptCount === 1 ? 18155 : 18252;
+          sendNotification('session/update', {
+            sessionId,
+            update: {
+              sessionUpdate: 'usage_update',
+              used,
+              size: 1_000_000,
+              _meta: { antigravity: { turnUsage } },
+            },
+          });
+          sendNotification('session/update', {
+            sessionId,
+            update: {
+              sessionUpdate: 'agent_message_chunk',
+              content: { type: 'text', text: `Reply ${promptCount}` },
+            },
+          });
+          return { stopReason: 'end_turn', usage: turnUsage };
+        }
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+
+    const agent = new AntigravityAgent(createDeps(), {
+      createTransport: () => fake.transport,
+    });
+    const handle = await agent.startSession({ workingDir: '/tmp/project', model: 'gemini-4-neon' });
+
+    await handle.send({ type: 'user', content: 'Turn 1' });
+    const turn1 = await collectUntilDone(handle.events());
+    const status1 = turn1.filter((e) => e.type === 'status').at(-1)?.data as Record<string, unknown>;
+    const done1 = turn1.find((e) => e.type === 'done')?.data as { usage?: Record<string, unknown> };
+    expect(status1).toMatchObject({
+      status: 'Done',
+      isRunning: false,
+      contextTokens: 18155,
+      contextWindow: 1_000_000,
+      tokenUsage: 18178,
+    });
+    expect(done1?.usage).toMatchObject({
+      inputTokens: 18155,
+      outputTokens: 23,
+      cacheReadTokens: 0,
+      cacheCreationTokens: 0,
+      thoughtTokens: 21,
+      totalTokens: 18178,
+    });
+
+    await handle.send({ type: 'user', content: 'Turn 2' });
+    const turn2 = await collectUntilDone(handle.events());
+    const status2 = turn2.filter((e) => e.type === 'status').at(-1)?.data as Record<string, unknown>;
+    const done2 = turn2.find((e) => e.type === 'done')?.data as { usage?: Record<string, unknown> };
+    expect(status2).toMatchObject({
+      status: 'Done',
+      isRunning: false,
+      contextTokens: 18252,
+      contextWindow: 1_000_000,
+      tokenUsage: 18178 + 18269,
+    });
+    expect(done2?.usage).toMatchObject({
+      inputTokens: 2289,
+      outputTokens: 17,
+      cacheReadTokens: 15963,
+      cacheCreationTokens: 0,
+      thoughtTokens: 15,
+      totalTokens: 18269,
+    });
+    expect(handle.getUsageSnapshot().tokenUsage).toBe(18178 + 18269);
+
+    await handle.close();
+  });
 });

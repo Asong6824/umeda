@@ -1891,7 +1891,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "구독 환산 = 구독에서 쓴 양을 API 참고 가격으로 환산한 금액이며, 청구서가 아니에요.",
@@ -1960,7 +1961,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "하루 평균",
       "paid": "실제 결제",
@@ -3940,7 +3942,8 @@
         "modelLabel": "Antigravity 모델",
         "runtimeLabel": "로컬 CLI",
         "tierLabel": "계정 등급",
-        "relogin": "다시 로그인"
+        "relogin": "다시 로그인",
+        "refreshQuota": "할당량 새로 고침"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20081,7 +20084,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "템플릿"
     },
     "kind": {
       "all": "All",
@@ -20157,7 +20161,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "연결된 템플릿",
+      "previousTemplate": "이전 템플릿 (예: V1→V2 리메이크)",
+      "none": "없음"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20194,7 +20201,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "평균 시청",
+      "twoSecBounce": "2초 이탈률",
+      "fiveSecCompletion": "5초 유지율",
+      "feedRatio": "추천 피드 비중",
+      "twoSecBouncePlaceholder": "2초 이탈률 % (예: 48.5)",
+      "fiveSecCompletionPlaceholder": "5초 유지율 % (예: 23.7)",
+      "feedRatioPlaceholder": "추천 피드 비중 % (예: 73.5)"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20209,7 +20223,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "모든 템플릿",
+      "templateCol": "템플릿 버전",
+      "episodesCol": "포함 에피소드",
+      "episodeAndTemplate": "회차 / 템플릿",
+      "publishAge": "게시 경과",
+      "favsLikesCol": "저장 / 좋아요",
+      "unlinkedTemplate": "미연결",
+      "bindTemplateInline": "템플릿 연결",
+      "openTemplate": "템플릿 열기",
+      "clearTemplateFilter": "템플릿 필터 해제",
+      "tableViewMode": "비교 표 보기",
+      "episodeDetailTable": "에피소드별",
+      "versionSummaryTable": "버전별 요약",
+      "sampleEpisodes": "{{count}}편",
+      "versionScorecardTitle": "템플릿 버전 성과 비교",
+      "versionScorecardHint": "버전 카드를 클릭하면 아래 차트와 표가 연동 필터링되며 이전 버전 대비 증감이 표시됩니다.",
+      "evolutionChartTitle": "템플릿 진화 추이",
+      "evolutionEpisodesHint": "게시 순으로 각 회차를 나열하고 템플릿 변경 지점을 점선으로 표시합니다.",
+      "evolutionVersionsHint": "버전별 평균 지표 변화를 한눈에 비교합니다.",
+      "byEpisode": "에피소드별",
+      "byVersion": "버전 평균",
+      "lowerIsBetter": "낮을수록 좋음",
+      "higherIsBetter": "높을수록 좋음",
+      "avgLine": "평균 {{value}}",
+      "funnelTitle": "유지율 퍼널 및 오프닝 진단",
+      "funnelSubtitle": "단계별 최대치 기준으로 정규화해 2초 훅, 5초 유지, 완주율 차이를 또렷하게 비교합니다.",
+      "funnel2sRetention": "2초 잔존율",
+      "funnel2sHint": "100% - 2초 이탈률 · 첫 프레임 및 훅",
+      "funnel5sHint": "초반 5초 몰입도",
+      "funnelWatchRatio": "평균 시청 비율",
+      "funnelWatchHint": "평균 시청 시간 / 전체 길이",
+      "funnelCompletionHint": "전체 완주율",
+      "funnelEngagementHint": "(반응 합계) / 조회수",
+      "bestInStage": "단계 최고",
+      "scatterMode": "산점도 모드",
+      "modeVelocity": "성장 속도",
+      "modeQuadrant": "오프닝 4분면",
+      "velocityTitle": "게시 경과 대비 성장 효율 (경과 시간 × 조회수)",
+      "velocityHint": "게시 시점 차이를 보정합니다. 점선(중앙값 속도) 위 버블일수록 빠르게 성장 중입니다.",
+      "medianPace": "중앙값 {{rate}}/h",
+      "xAxisPublishAge": "게시 후 경과 시간 (h)",
+      "quadrantTitle": "오프닝 품질 4분면 (2초 이탈 × 5초 유지)",
+      "quadrantHint": "가로축 반전: 오른쪽일수록 2초 이탈이 낮고 위쪽일수록 5초 유지가 높습니다.",
+      "xAxisBounceReversed": "2초 이탈률 (오른쪽일수록 낮음 →)",
+      "quadStrongHook": "강한 오프닝 (저이탈·고유지)",
+      "quadSlowBurn": "슬로우 스타트 (0–2초 개선)",
+      "quadDrop2to5": "2–5초 이탈 (전환 개선)",
+      "quadRework": "오프닝 재설계"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20226,6 +20288,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "템플릿 및 버전 관리",
+      "subtitle": "KOS Markdown으로 회차 기획안과 배포 SOP를 버전별로 관리하고 재생 데이터와 연결해 복기하세요.",
+      "new": "새 템플릿",
+      "created": "템플릿이 생성되었습니다",
+      "saved": "템플릿이 저장되었습니다",
+      "autosaved": "자동 저장됨",
+      "saving": "저장 중…",
+      "unsaved": "저장 필요",
+      "deleted": "템플릿이 삭제되었습니다",
+      "forkVersion": "새 버전 파생",
+      "forked": "새 버전 {{version}}이 파생되었습니다",
+      "newWorkWithTemplate": "이 템플릿으로 작품 등록",
+      "viewInAnalytics": "성과 비교 보기",
+      "workLinked": "템플릿에 연결되었습니다",
+      "searchPlaceholder": "버전, 제목, 변경 요약 또는 본문 검색…",
+      "emptyTitle": "아직 제작 템플릿이 없습니다",
+      "emptyHint": "숏폼 기획 템플릿과 V1→V3.2 버전 변경 내역을 기록하고 재생 성과와 연결해 보세요.",
+      "selectHint": "왼쪽에서 템플릿을 선택해 편집하세요",
+      "versionLabel": "버전",
+      "versionPlaceholder": "버전 (예: V3.2)",
+      "titleLabel": "템플릿 이름",
+      "titlePlaceholder": "템플릿 이름",
+      "kindLabel": "유형",
+      "summaryLabel": "핵심 변경 요약",
+      "summaryPlaceholder": "이전 버전 대비 핵심 변경 사항 한 줄 요약",
+      "seriesLabel": "시리즈",
+      "seriesTitleShort": "시리즈명",
+      "parentLabel": "이전 버전",
+      "noParent": "초기 버전 (상위 없음)",
+      "evolveFrom": "{{version}}에서 파생",
+      "codeRefsLabel": "코드/프리셋 참조",
+      "tagsLabel": "태그",
+      "editorTitle": "템플릿 본문 (KOS Markdown)",
+      "editorHint": "[[양방향 링크]], 실시간 표, 체크리스트 및 Cmd/Ctrl+S 저장 지원",
+      "editorPlaceholder": "초반 5초 훅, 챕터 구성표, 음성/커버 프리셋, 배포 SOP를 작성하세요. [[ 입력으로 KOS 카드 연결…",
+      "insertSkeleton": "숏폼 템플릿 기본 골격 삽입",
+      "linkedPerformanceTitle": "이 버전의 실측 재생 복기",
+      "linkedPerformanceHint": "이 템플릿을 사용한 작품과 최신 실측 지표를 표시합니다.",
+      "deltaHint": "이전 버전 {{version}} 대비 증감을 자동 계산합니다.",
+      "attachWork": "작품 연결",
+      "attachWorkPlaceholder": "기존 작품을 이 템플릿에 연결…",
+      "noLinkedWorks": "연결된 작품이 없습니다. 위에서 기존 작품을 연결하거나 새 작품을 등록하세요.",
+      "noMetricsYet": "스냅샷 없음",
+      "workCount": "{{count}}편 사용",
+      "avgViews": "평균 조회수",
+      "avgViewsShort": "평균 {{views}}",
+      "selectTemplateLabel": "제작 템플릿",
+      "selectTemplatePlaceholder": "템플릿 선택 (선택 사항)",
+      "deleteConfirmTitle": "템플릿 삭제",
+      "deleteConfirmDesc": "템플릿 \"{{title}}\"을 삭제하고 작품 연결을 해제합니다. 작품과 재생 데이터는 유지됩니다.",
+      "status": {
+        "active": "사용 중",
+        "draft": "초안",
+        "archived": "이전 버전"
+      }
     }
   },
   "umedaCloudStorage": {

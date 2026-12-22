@@ -1915,7 +1915,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "Subscription value = what the usage would cost at API reference prices. It is not a bill.",
@@ -1989,7 +1990,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "Daily avg",
       "paid": "Paid",
@@ -3984,7 +3986,8 @@
         "modelLabel": "Antigravity models",
         "runtimeLabel": "Local CLI",
         "tierLabel": "Account tier",
-        "relogin": "Sign in again"
+        "relogin": "Sign in again",
+        "refreshQuota": "Refresh quota"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20156,7 +20159,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "Templates"
     },
     "kind": {
       "all": "All",
@@ -20232,7 +20236,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "Linked template",
+      "previousTemplate": "Previous template (e.g. V1→V2 remake)",
+      "none": "None"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20269,7 +20276,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "Avg watch",
+      "twoSecBounce": "2s bounce",
+      "fiveSecCompletion": "5s retention",
+      "feedRatio": "Feed share",
+      "twoSecBouncePlaceholder": "2s bounce % (e.g. 48.5)",
+      "fiveSecCompletionPlaceholder": "5s retention % (e.g. 23.7)",
+      "feedRatioPlaceholder": "Feed share % (e.g. 73.5)"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20284,7 +20298,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "All templates",
+      "templateCol": "Template",
+      "episodesCol": "Episodes",
+      "episodeAndTemplate": "Episode / Template",
+      "publishAge": "Live age",
+      "favsLikesCol": "Saves / Likes",
+      "unlinkedTemplate": "Unlinked",
+      "bindTemplateInline": "Link template",
+      "openTemplate": "Open template",
+      "clearTemplateFilter": "Clear template filter",
+      "tableViewMode": "Review table mode",
+      "episodeDetailTable": "By episode",
+      "versionSummaryTable": "By template",
+      "sampleEpisodes": "{{count}} eps",
+      "versionScorecardTitle": "Template version scorecard",
+      "versionScorecardHint": "Click a version card to cross-filter charts and rows; deltas compare against the parent version.",
+      "evolutionChartTitle": "Template evolution trend",
+      "evolutionEpisodesHint": "Episodes ordered by publish time with dashed template-upgrade milestones; click a node to open work details.",
+      "evolutionVersionsHint": "Mean metric trajectory across template versions to evaluate each iteration.",
+      "byEpisode": "By episode",
+      "byVersion": "By version",
+      "lowerIsBetter": "Lower is better",
+      "higherIsBetter": "Higher is better",
+      "avgLine": "Avg {{value}}",
+      "funnelTitle": "Retention funnel & hook diagnostics",
+      "funnelSubtitle": "Each stage scales to its group peak so 2s hook, 5s hold, and full completion differences stand out clearly.",
+      "funnel2sRetention": "2s retention",
+      "funnel2sHint": "100% - 2s bounce · Opening frame & hook",
+      "funnel5sHint": "Golden 5s hold & pacing",
+      "funnelWatchRatio": "Avg watch ratio",
+      "funnelWatchHint": "Avg watch time / total duration",
+      "funnelCompletionHint": "Full-episode retention",
+      "funnelEngagementHint": "(Likes+Saves+Comments+Shares) / Views",
+      "bestInStage": "Best in stage",
+      "scatterMode": "Scatter plot mode",
+      "modeVelocity": "Growth pace",
+      "modeQuadrant": "Hook quadrant",
+      "velocityTitle": "Age-normalized growth (Live age × Views)",
+      "velocityHint": "Removes publish-age bias. Dashed ray shows median views/hour; bubbles above outperform pace, sized by interactions.",
+      "medianPace": "Median {{rate}}/h",
+      "xAxisPublishAge": "Hours since publish",
+      "quadrantTitle": "Hook quality quadrant (2s bounce × 5s retention)",
+      "quadrantHint": "Reversed X axis: further right means lower 2s bounce, higher means stronger 5s hold; bubble size reflects views.",
+      "xAxisBounceReversed": "2s bounce rate (lower to the right →)",
+      "quadStrongHook": "Strong hook (low bounce · high hold)",
+      "quadSlowBurn": "Slow burn (tune 0–2s)",
+      "quadDrop2to5": "2–5s drop-off (tune bridge)",
+      "quadRework": "Rework opening"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20301,6 +20363,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "Templates & evolution",
+      "subtitle": "Author versioned episode blueprints and SOPs with the KOS Markdown editor, linked directly to live playback metrics.",
+      "new": "New template",
+      "created": "Template created",
+      "saved": "Template saved",
+      "autosaved": "Autosaved",
+      "saving": "Saving…",
+      "unsaved": "Unsaved",
+      "deleted": "Template deleted",
+      "forkVersion": "Fork version",
+      "forked": "Forked new version {{version}}",
+      "newWorkWithTemplate": "New work from template",
+      "viewInAnalytics": "Compare metrics",
+      "workLinked": "Linked to template",
+      "searchPlaceholder": "Search version, title, changelog, or body…",
+      "emptyTitle": "No creation templates yet",
+      "emptyHint": "Store your short-video episode blueprints, V1→V3.2 iteration notes, and publishing SOPs here to compare real metrics per version.",
+      "selectHint": "Select a template on the left to view or edit",
+      "versionLabel": "Version",
+      "versionPlaceholder": "Version (e.g. V3.2)",
+      "titleLabel": "Template name",
+      "titlePlaceholder": "Template name (e.g. 4-chapter lean cut + checklist card)",
+      "kindLabel": "Kind",
+      "summaryLabel": "Changelog summary",
+      "summaryPlaceholder": "One-line summary of what changed from the previous version (shown in overview & charts)",
+      "seriesLabel": "Series",
+      "seriesTitleShort": "Series title",
+      "parentLabel": "Evolved from",
+      "noParent": "Initial version (no parent)",
+      "evolveFrom": "From {{version}}",
+      "codeRefsLabel": "Code / preset refs",
+      "tagsLabel": "Tags",
+      "editorTitle": "Template body (KOS Markdown)",
+      "editorHint": "Supports [[wikilinks]], live tables, checklists, and Cmd/Ctrl+S",
+      "editorPlaceholder": "Outline the golden 5s hook, chapter pacing table, audio/cover presets, and publishing SOP. Type [[ to link KOS cards…",
+      "insertSkeleton": "Insert video template skeleton",
+      "linkedPerformanceTitle": "Live playback performance for this version",
+      "linkedPerformanceHint": "Shows all works built with this template and their latest playback metrics.",
+      "deltaHint": "Deltas automatically compare against parent version {{version}}.",
+      "attachWork": "Link work",
+      "attachWorkPlaceholder": "Bind an existing work to this template…",
+      "noLinkedWorks": "No works linked to this template yet. Bind an existing work above or create a new work from this template.",
+      "noMetricsYet": "No snapshots yet",
+      "workCount": "{{count}} works",
+      "avgViews": "Avg views",
+      "avgViewsShort": "Avg {{views}}",
+      "selectTemplateLabel": "Creation template",
+      "selectTemplatePlaceholder": "Select template (optional)",
+      "deleteConfirmTitle": "Delete template",
+      "deleteConfirmDesc": "Delete template \"{{title}}\" and unlink it from works? Works and playback metrics are preserved.",
+      "status": {
+        "active": "Active",
+        "draft": "Draft",
+        "archived": "Archived"
+      }
     }
   },
   "umedaCloudStorage": {

@@ -1,0 +1,103 @@
+/* Scoped companion styles for reusing KOS LiveMarkdownEditor inside Creation Studio.
+ * Uses only Desktop semantic tokens so Light, Dark, and custom themes render cleanly. */
+
+.creation-md-editor .live-md-editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 260px;
+}
+
+.creation-md-editor .live-md-cm-host {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.creation-md-editor .live-md-cm-host .cm-editor.cm-focused {
+  outline: none;
+}
+
+.creation-md-editor .live-md-mentions {
+  position: absolute;
+  left: 10px;
+  top: 34px;
+  z-index: 40;
+  min-width: 220px;
+  max-width: 340px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.creation-md-editor .live-md-mentions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.creation-md-editor .live-md-mentions button[aria-selected='true'],
+.creation-md-editor .live-md-mentions button:hover {
+  background: var(--surface-hover-soft);
+  color: var(--msg-link);
+}
+
+.creation-md-editor .live-md-mention-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creation-md-editor .live-md-mention-kind {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.creation-md-editor .kos-link-hover-card {
+  position: fixed;
+  z-index: 60;
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-menu);
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.creation-md-editor .kos-link-hover-card strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.creation-md-editor .kos-link-hover-card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.creation-md-editor .live-md-mobile-bar {
+  display: none;
+}

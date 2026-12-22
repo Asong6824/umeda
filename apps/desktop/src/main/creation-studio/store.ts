@@ -22,8 +22,11 @@ import {
   type CreationResponse,
   type CreationSettings,
   type CreationStage,
+  type CreationTemplate,
+  type CreationTemplateStatus,
   type CreationUpsertAssetInput,
   type CreationUpsertPublicationInput,
+  type CreationUpsertTemplateInput,
   type CreationUpsertWorkInput,
   type CreationWork,
   type CreationWorkDetail,
@@ -51,7 +54,7 @@ export interface CreationStudioStoreDeps {
   openLocalPath?: (absPath: string, reveal: boolean) => Promise<boolean>;
 }
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const SCHEMA = [
   {
@@ -150,6 +153,32 @@ const SCHEMA = [
       `ALTER TABLE creation_assets ADD COLUMN cloud_ref_json TEXT`,
     ],
   },
+  {
+    toVersion: 4,
+    sql: [
+      `CREATE TABLE IF NOT EXISTS creation_templates (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'video',
+        series_id TEXT,
+        series_title TEXT,
+        version TEXT NOT NULL DEFAULT 'V1',
+        title TEXT NOT NULL,
+        summary TEXT NOT NULL DEFAULT '',
+        content_md TEXT NOT NULL DEFAULT '',
+        parent_template_id TEXT,
+        status TEXT NOT NULL DEFAULT 'active',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        knowledge_links_json TEXT NOT NULL DEFAULT '[]',
+        meta_json TEXT NOT NULL DEFAULT '{}',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_creation_templates_series ON creation_templates(series_id, updated_at DESC)`,
+      `ALTER TABLE creation_works ADD COLUMN template_id TEXT`,
+      `ALTER TABLE creation_works ADD COLUMN previous_template_id TEXT`,
+      `CREATE INDEX IF NOT EXISTS idx_creation_works_template ON creation_works(template_id)`,
+    ],
+  },
 ];
 
 interface WorkRow {
@@ -161,6 +190,8 @@ interface WorkRow {
   title: string;
   summary: string;
   stage: string;
+  template_id?: string | null;
+  previous_template_id?: string | null;
   source_json: string;
   artifacts_json?: string;
   production_meta_json?: string;
@@ -171,6 +202,24 @@ interface WorkRow {
   created_at: number;
   updated_at: number;
   archived_at: number | null;
+}
+
+interface TemplateRow {
+  id: string;
+  kind: string;
+  series_id: string | null;
+  series_title: string | null;
+  version: string;
+  title: string;
+  summary: string;
+  content_md: string;
+  parent_template_id: string | null;
+  status: string;
+  tags_json: string;
+  knowledge_links_json: string;
+  meta_json: string;
+  created_at: number;
+  updated_at: number;
 }
 
 interface PublicationRow {
@@ -343,6 +392,8 @@ function mapWorkRow(row: WorkRow): CreationWork {
     title: row.title,
     summary: row.summary,
     stage: row.stage as CreationStage,
+    template_id: row.template_id ?? null,
+    previous_template_id: row.previous_template_id ?? null,
     artifacts: legacy ? legacy.artifacts : parsedArtifacts,
     production_meta: legacy ? legacy.productionMeta : parsedMeta,
     work_project_id: row.work_project_id,
@@ -352,6 +403,28 @@ function mapWorkRow(row: WorkRow): CreationWork {
     created_at: row.created_at,
     updated_at: row.updated_at,
     archived_at: row.archived_at,
+  };
+}
+
+function mapTemplateRow(row: TemplateRow): CreationTemplate {
+  const status: CreationTemplateStatus =
+    row.status === 'draft' || row.status === 'archived' ? row.status : 'active';
+  return {
+    id: row.id,
+    kind: row.kind,
+    series_id: row.series_id,
+    series_title: row.series_title,
+    version: row.version,
+    title: row.title,
+    summary: row.summary,
+    content_md: row.content_md,
+    parent_template_id: row.parent_template_id,
+    status,
+    tags: parseJson<string[]>(row.tags_json, []),
+    knowledge_links: parseJson<WorkKnowledgeLink[]>(row.knowledge_links_json, []),
+    meta: parseJson<CreationProductionMeta>(row.meta_json, {}),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   };
 }
 
@@ -571,6 +644,7 @@ export class CreationStudioStore {
     if (filter.kind) { clauses.push('kind = ?'); params.push(filter.kind); }
     if (filter.series_id) { clauses.push('series_id = ?'); params.push(filter.series_id); }
     if (filter.stage) { clauses.push('stage = ?'); params.push(filter.stage); }
+    if (filter.template_id) { clauses.push('template_id = ?'); params.push(filter.template_id); }
 
     const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.queryRows<WorkRow>(
@@ -706,6 +780,8 @@ export class CreationStudioStore {
       title: title.slice(0, 300),
       summary: (input.summary ?? existing?.summary ?? '').slice(0, 8000),
       stage: input.stage ?? existing?.stage ?? 'planned',
+      template_id: input.template_id !== undefined ? (input.template_id?.trim() || null) : (existing?.template_id ?? null),
+      previous_template_id: input.previous_template_id !== undefined ? (input.previous_template_id?.trim() || null) : (existing?.previous_template_id ?? null),
       artifacts,
       production_meta: productionMeta,
       work_project_id: input.work_project_id !== undefined ? (input.work_project_id?.trim() || null) : (existing?.work_project_id ?? null),
@@ -719,10 +795,11 @@ export class CreationStudioStore {
 
     await this.runStatement(
       `INSERT OR REPLACE INTO creation_works (
-        id, kind, series_id, series_title, slug, title, summary, stage, source_json,
-        artifacts_json, production_meta_json, work_project_id, work_task_id,
-        knowledge_links_json, tags_json, created_at, updated_at, archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, kind, series_id, series_title, slug, title, summary, stage, template_id,
+        previous_template_id, source_json, artifacts_json, production_meta_json,
+        work_project_id, work_task_id, knowledge_links_json, tags_json,
+        created_at, updated_at, archived_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         work.id,
         work.kind,
@@ -732,6 +809,8 @@ export class CreationStudioStore {
         work.title,
         work.summary,
         work.stage,
+        work.template_id ?? null,
+        work.previous_template_id ?? null,
         '{}',
         JSON.stringify(work.artifacts),
         JSON.stringify(work.production_meta),
@@ -982,6 +1061,8 @@ export class CreationStudioStore {
 
     const workRows = await this.queryRows<WorkRow>('SELECT * FROM creation_works WHERE archived_at IS NULL');
     const workById = new Map(workRows.map((w) => [w.id, mapWorkRow(w)]));
+    const tplRows = await this.queryRows<TemplateRow>('SELECT * FROM creation_templates');
+    const tplById = new Map(tplRows.map((t) => [t.id, mapTemplateRow(t)]));
 
     const pubClauses: string[] = [];
     const pubParams: unknown[] = [];
@@ -1004,6 +1085,7 @@ export class CreationStudioStore {
       if (!work) continue;
       if (req.kind && work.kind !== req.kind) continue;
       if (req.series_id && work.series_id !== req.series_id) continue;
+      if (req.template_id && work.template_id !== req.template_id) continue;
 
       const snaps = metricsByPub.get(pubRow.id);
       if (!snaps || snaps.length === 0) continue;
@@ -1022,6 +1104,12 @@ export class CreationStudioStore {
       }
 
       if (!chosen) continue;
+      const tpl = work.template_id ? tplById.get(work.template_id) : undefined;
+      const prevTpl = work.previous_template_id ? tplById.get(work.previous_template_id) : undefined;
+      const durationSec = typeof work.production_meta?.duration_sec === 'number'
+        ? work.production_meta.duration_sec
+        : (work.artifacts.find((a) => typeof a.duration_sec === 'number')?.duration_sec ?? null);
+
       comparisons.push({
         work_id: work.id,
         work_title: work.title,
@@ -1029,6 +1117,12 @@ export class CreationStudioStore {
         series_id: work.series_id,
         series_title: work.series_title,
         slug: work.slug,
+        template_id: work.template_id ?? null,
+        template_version: tpl?.version ?? null,
+        template_title: tpl?.title ?? null,
+        previous_template_id: work.previous_template_id ?? null,
+        previous_template_version: prevTpl?.version ?? null,
+        duration_sec: durationSec,
         publication_id: pubRow.id,
         platform: pubRow.platform,
         platform_title: pubRow.platform_title || work.title,
@@ -1131,6 +1225,108 @@ export class CreationStudioStore {
     await this.runStatement('DELETE FROM creation_assets WHERE id = ?', [id]);
   }
 
+  async listTemplates(filter: Extract<CreationRequest, { operation: 'list_templates' }>): Promise<CreationTemplate[]> {
+    const clauses: string[] = [];
+    const params: unknown[] = [];
+    if (filter.kind) { clauses.push('kind = ?'); params.push(filter.kind); }
+    if (filter.series_id) { clauses.push('series_id = ?'); params.push(filter.series_id); }
+    if (filter.status) { clauses.push('status = ?'); params.push(filter.status); }
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = await this.queryRows<TemplateRow>(
+      `SELECT * FROM creation_templates ${where} ORDER BY COALESCE(series_id, '') ASC, created_at ASC`,
+      params,
+    );
+    const q = filter.query?.trim().toLowerCase();
+    return rows.map(mapTemplateRow).filter((tpl) => {
+      if (!q) return true;
+      return tpl.title.toLowerCase().includes(q)
+        || tpl.version.toLowerCase().includes(q)
+        || tpl.summary.toLowerCase().includes(q)
+        || tpl.content_md.toLowerCase().includes(q)
+        || (tpl.series_title?.toLowerCase().includes(q) ?? false)
+        || tpl.tags.some((tag) => tag.toLowerCase().includes(q));
+    });
+  }
+
+  async getTemplate(id: string): Promise<CreationTemplate | null> {
+    const rows = await this.queryRows<TemplateRow>('SELECT * FROM creation_templates WHERE id = ?', [id]);
+    if (rows.length === 0) return null;
+    return mapTemplateRow(rows[0]);
+  }
+
+  async upsertTemplate(input: CreationUpsertTemplateInput): Promise<CreationTemplate> {
+    const now = this.now();
+    const id = input.id?.trim() || `tpl_${randomUUID().slice(0, 12)}`;
+    const existingRows = await this.queryRows<TemplateRow>('SELECT * FROM creation_templates WHERE id = ?', [id]);
+    const existing = existingRows.length > 0 ? mapTemplateRow(existingRows[0]) : null;
+
+    const title = (input.title ?? existing?.title ?? '').trim();
+    if (!title) {
+      throw new CreationStudioError('CREATION_INVALID_INPUT', '模板标题不能为空');
+    }
+
+    const version = (input.version ?? existing?.version ?? 'V1').trim().slice(0, 40) || 'V1';
+    const rawStatus = input.status ?? existing?.status ?? 'active';
+    const status: CreationTemplateStatus =
+      rawStatus === 'draft' || rawStatus === 'archived' ? rawStatus : 'active';
+    const parentId = input.parent_template_id !== undefined
+      ? (input.parent_template_id?.trim() || null)
+      : (existing?.parent_template_id ?? null);
+
+    const template: CreationTemplate = {
+      id,
+      kind: (input.kind ?? existing?.kind ?? 'video').trim() || 'video',
+      series_id: input.series_id !== undefined ? (input.series_id?.trim() || null) : (existing?.series_id ?? null),
+      series_title: input.series_title !== undefined ? (input.series_title?.trim() || null) : (existing?.series_title ?? null),
+      version,
+      title: title.slice(0, 300),
+      summary: (input.summary ?? existing?.summary ?? '').slice(0, 2000),
+      content_md: (input.content_md ?? existing?.content_md ?? '').slice(0, 200_000),
+      parent_template_id: parentId === id ? null : parentId,
+      status,
+      tags: input.tags !== undefined ? sanitizeTags(input.tags) : (existing?.tags ?? []),
+      knowledge_links: input.knowledge_links !== undefined ? input.knowledge_links.slice(0, 40) : (existing?.knowledge_links ?? []),
+      meta: input.meta !== undefined ? input.meta : (existing?.meta ?? {}),
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+
+    await this.runStatement(
+      `INSERT OR REPLACE INTO creation_templates (
+        id, kind, series_id, series_title, version, title, summary, content_md,
+        parent_template_id, status, tags_json, knowledge_links_json, meta_json,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        template.id,
+        template.kind,
+        template.series_id,
+        template.series_title,
+        template.version,
+        template.title,
+        template.summary,
+        template.content_md,
+        template.parent_template_id,
+        template.status,
+        JSON.stringify(template.tags),
+        JSON.stringify(template.knowledge_links),
+        JSON.stringify(template.meta),
+        template.created_at,
+        template.updated_at,
+      ],
+    );
+    return template;
+  }
+
+  async deleteTemplate(id: string): Promise<void> {
+    await this.runBatch([
+      { sql: 'UPDATE creation_works SET template_id = NULL WHERE template_id = ?', params: [id] },
+      { sql: 'UPDATE creation_works SET previous_template_id = NULL WHERE previous_template_id = ?', params: [id] },
+      { sql: 'UPDATE creation_templates SET parent_template_id = NULL WHERE parent_template_id = ?', params: [id] },
+      { sql: 'DELETE FROM creation_templates WHERE id = ?', params: [id] },
+    ]);
+  }
+
   async execute(request: CreationRequest): Promise<CreationResponse> {
     switch (request.operation) {
       case 'list_works': {
@@ -1176,6 +1372,23 @@ export class CreationStudioStore {
       }
       case 'delete_asset': {
         await this.deleteAsset(request.id);
+        return { ok: true };
+      }
+      case 'list_templates': {
+        const templates = await this.listTemplates(request);
+        return { ok: true, templates };
+      }
+      case 'get_template': {
+        const template = await this.getTemplate(request.id);
+        if (!template) return { ok: false, errorCode: 'CREATION_NOT_FOUND', hint: '未找到对应模板。' };
+        return { ok: true, template };
+      }
+      case 'upsert_template': {
+        const template = await this.upsertTemplate(request.template);
+        return { ok: true, template };
+      }
+      case 'delete_template': {
+        await this.deleteTemplate(request.id);
         return { ok: true };
       }
       case 'get_settings': {

@@ -1,6 +1,10 @@
 import type { ProviderAccountUsageResult } from '../../shared/providerAccountUsage.js';
 import { kimiUsageWindowMinutes } from '../../shared/kimiCodingUsage.js';
 import { opencodeGoUsageWindowMinutes } from '../../shared/opencodeGoUsage.js';
+import {
+  selectAntigravityGroupWindows,
+  type AntigravitySubscriptionUsageSnapshot,
+} from '../../shared/antigravityUsage.js';
 /**
  * Turns Cindy's existing usage readers into the menu bar builder's inputs.
  *
@@ -49,7 +53,7 @@ const WEEK_MINUTES = 10_080;
 const FIVE_HOUR_MINUTES = 300;
 /** Tasks beyond this are summarized as "N more"; the list stays cheap to build. */
 const MAX_TASK_ROWS = 30;
-const HARNESSES: readonly MenubarHarness[] = ['claude-code', 'codex', 'pi'];
+const HARNESSES: readonly MenubarHarness[] = ['claude-code', 'codex', 'pi', 'antigravity'];
 
 export interface MenubarBalanceReading {
   available: number;
@@ -81,6 +85,7 @@ export interface MenubarCollectDeps {
   readCodex(providerId: string): Promise<CodexAccountUsagePayload | RateLimitSnapshot | null>;
   readClaude(providerId: string): Promise<ClaudeSubscriptionUsageSnapshot | null>;
   readXai(providerId: string): Promise<XaiSubscriptionUsageSnapshot | null>;
+  readAntigravity?(): Promise<AntigravitySubscriptionUsageSnapshot | null>;
   /** Codex resets left on a local account; absent in tests that do not cover them. */
   readCodexResets?(providerId: string): Promise<MenubarResetCredits | null>;
   /** Subscriptions on the user's other computers, already read and mapped. */
@@ -151,6 +156,10 @@ export async function collectMenubarInputs(deps: MenubarCollectDeps): Promise<Me
     if (kind === 'xai') {
       const snapshot = await safe(`xai:${provider.id}`, () => deps.readXai(provider.id), null);
       return xaiSource(provider, snapshot, deps.nowMs);
+    }
+    if (kind === 'antigravity') {
+      const snapshot = await safe(`antigravity:${provider.id}`, async () => (await deps.readAntigravity?.()) ?? null, null);
+      return antigravitySource(provider, snapshot, deps.nowMs);
     }
     return paygSource(provider);
   });
@@ -536,7 +545,7 @@ function harnessOf(kind: string | null | undefined): MenubarHarness {
 
 function emptyScope(days: readonly string[], devices: MenubarUsageScopeInput['devices']): MenubarUsageScopeInput {
   return {
-    daily: days.map(() => ({ money: [0, 0, 0], paid: 0, tokens: [0, 0, 0] })),
+    daily: days.map(() => ({ money: [0, 0, 0, 0], paid: 0, tokens: [0, 0, 0, 0] })),
     models: { '7': [], '30': [], '90': [] },
     devices,
   };
@@ -760,5 +769,61 @@ export function opencodeGoSource(provider: ProviderView, result: ProviderAccount
       windowMinutes: opencodeGoUsageWindowMinutes(w.id) ?? 0,
     })) ?? [],
     credits: null, creditsUnlimited: false, prepaidUsd: null, updatedAtMs: snapshot?.fetchedAt ?? null,
+  };
+}
+
+export function antigravitySource(
+  provider: ProviderView,
+  snapshot: AntigravitySubscriptionUsageSnapshot | null,
+  nowMs: number,
+): MenubarSubscriptionInput {
+  const windows: MenubarWindowInput[] = [];
+  const groups = snapshot?.groups ?? [];
+  const addWindow = (
+    kind: MenubarWindowInput['kind'],
+    minutes: number,
+    usedPercent: number,
+    resetsAtSeconds: number | null,
+    label?: string,
+  ) => {
+    if (!Number.isFinite(usedPercent)) return;
+    const resetsAtMs = liveResetMs(resetsAtSeconds, nowMs);
+    if (resetsAtMs === undefined) return;
+    windows.push({
+      kind,
+      label: label ?? null,
+      usedPercent: clampPercent(usedPercent),
+      resetsAtMs,
+      windowMinutes: minutes,
+    });
+  };
+  groups.forEach((group, index) => {
+    const { fiveHour, weekly } = selectAntigravityGroupWindows(group);
+    if (index === 0) {
+      if (fiveHour) addWindow('session', FIVE_HOUR_MINUTES, fiveHour.usedPercent, fiveHour.resetsAt);
+      if (weekly) addWindow('week', WEEK_MINUTES, weekly.usedPercent, weekly.resetsAt);
+    } else if (weekly) {
+      const compactName = group.name.trim().replace(/\s+models$/i, '').trim() || group.name.trim();
+      addWindow('scoped', WEEK_MINUTES, weekly.usedPercent, weekly.resetsAt, compactName);
+    }
+  });
+  const plan =
+    snapshot?.tierName?.trim() ||
+    (provider.access?.kind === 'subscription' ? provider.access.product?.trim() : null) ||
+    null;
+  return {
+    kind: 'subscription',
+    id: provider.id,
+    providerId: provider.id,
+    family: 'antigravity',
+    logoSvg: familyLogo('antigravity'),
+    brand: provider.name || 'Antigravity',
+    account: null,
+    plan,
+    windows,
+    credits: null,
+    creditsUnlimited: false,
+    prepaidUsd: null,
+    updatedAtMs: snapshot?.updatedAt ?? null,
   };
 }

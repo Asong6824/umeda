@@ -173,4 +173,39 @@ describe('buildUmedaSentinel', () => {
       },
     ]);
   });
+
+  it('falls back to compact token totals when all usage comes from unpriced models', () => {
+    const tokenOnlyUsage: MenubarUsage = {
+      days: ['2026-12-21', '2026-12-22'],
+      scopes: {
+        all: {
+          daily: [
+            { money: [0, 0, 0, 0], paid: 0, tokens: [0, 7_000_000, 0, 18_000_000] },
+            { money: [0, 0, 0, 0], paid: 0, tokens: [0, 0, 0, 143_200] },
+          ],
+          models: { '7': [], '30': [], '90': [] },
+          note: '',
+        },
+      },
+    };
+    const sentinel = buildUmedaSentinel({
+      keepAwake: false,
+      moneySymbol: '$',
+      tasks: [
+        { sessionId: 's1', title: 'agy task', harness: 'antigravity', logoSvg: '', value: 0, tokens: 143_200, running: false, startedAtMs: null, idleStatus: '', meta: '' },
+      ],
+      usage: tokenOnlyUsage,
+      scope: 'all',
+      privacy: false,
+      workAvailable: false,
+      kosAvailable: false,
+      workItems: [],
+      workSync: null,
+      vaultSync: null,
+      t,
+    });
+
+    expect(sentinel.todaySpend).toBe('143K tok');
+    expect(sentinel.monthSpend).toBe('25M tok');
+  });
 });

@@ -850,3 +850,65 @@ it('supports macOS trackpad pinch-to-zoom, WebKit gesture zoom and toolbar zoom 
     else Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   }
 });
+
+// 测试价值
+// - 生产入口与可观察结果：KnowledgeApp 白板顶栏（WhiteboardEntry + .whiteboard-strip-list）；
+//   大量长冲突副本名称时，每个条目通过 title 保留完整标题且位于独立滚动列表内，滚轮可横向滚动列表，
+//   切换当前白板时自动滚入视口，且新建白板按钮始终位于滚动列表之外。
+// - Bug／规则依据：KOS 白板页冲突副本过多时会遮挡新建白板按钮的线上视觉回归修复。
+// - 现有覆盖缺口：相邻白板用例只验证两张短名称白板的删除与重命名，未覆盖大量长冲突副本的条目提示、
+//   横向滚轮滚动和切换激活滚入视口。
+// - 最小失败输入：1 张原白板 + 2 张含链式 .sync-conflict- UUID 的冲突副本，列表 scrollWidth > clientWidth。
+// - tier：unit；jsdom 内挂载真实 KnowledgeApp，内存 fake I/O，无网络与真实等待。
+it('keeps conflict-copy whiteboard tabs scrollable, titled, and scrolled into view without trapping new-board actions', async () => {
+  const chainedTitle = 'test.sync-conflict-e00b9a34-ec24-4ab2-aee8-41110ac47755.sync-conflict-ba62de56-aea2-4851-a872-1e081ab6479c';
+  const conflictTitle = 'test.sync-conflict-5a395866-ea01-4111-9a12-887766554433';
+  files = [
+    file('whiteboards/test.canvas'),
+    file(`whiteboards/${chainedTitle}.canvas`),
+    file(`whiteboards/${conflictTitle}.canvas`),
+  ];
+  Object.assign(store, { readText: async () => '{"nodes":[],"edges":[]}' });
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const scrolled: Array<{ text: string | null; arg: unknown }> = [];
+  const origScrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (arg?: boolean | ScrollIntoViewOptions) {
+    scrolled.push({ text: this.querySelector('button')?.getAttribute('title') ?? null, arg });
+  };
+
+  try {
+    await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes' })));
+    const strip = container.querySelector<HTMLElement>('.whiteboard-strip')!;
+    const list = strip.querySelector<HTMLElement>('.whiteboard-strip-list')!;
+    const newBtn = strip.querySelector<HTMLButtonElement>('.whiteboard-new-btn')!;
+    expect(list.contains(newBtn)).toBe(false);
+    expect(newBtn.parentElement).toBe(strip);
+
+    const chainedBtn = list.querySelector<HTMLButtonElement>(`button[title="${chainedTitle}"]`);
+    expect(chainedBtn).not.toBeNull();
+    expect(chainedBtn?.querySelector('.conflict-badge')?.textContent).toBe('冲突副本');
+
+    Object.defineProperty(list, 'scrollWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(list, 'clientWidth', { configurable: true, value: 400 });
+    list.scrollLeft = 0;
+
+    await act(async () => {
+      list.dispatchEvent(new WheelEvent('wheel', { deltaY: 90, deltaX: 0, bubbles: true }));
+    });
+    expect(list.scrollLeft).toBe(90);
+
+    await act(async () => {
+      list.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, deltaX: 40, bubbles: true }));
+    });
+    expect(list.scrollLeft).toBe(90);
+
+    scrolled.length = 0;
+    const conflictBtn = list.querySelector<HTMLButtonElement>(`button[title="${conflictTitle}"]`)!;
+    await act(async () => { conflictBtn.click(); });
+    expect(scrolled).toContainEqual({ text: conflictTitle, arg: { block: 'nearest', inline: 'nearest' } });
+  } finally {
+    Element.prototype.scrollIntoView = origScrollIntoView;
+    getContextSpy.mockRestore();
+  }
+});

@@ -53,7 +53,8 @@ export type MenubarColor =
   | 'claude2'
   | 'claude3'
   | 'codex'
-  | 'pi';
+  | 'pi'
+  | 'antigravity';
 
 export type MenubarLevel = 'normal' | 'warn' | 'error';
 
@@ -170,11 +171,11 @@ export interface MenubarActivity {
 export interface MenubarUsageScopeData {
   /** One entry per day, oldest first, aligned with `MenubarUsage.days`. */
   daily: {
-    /** Subscription-equivalent value by harness: claude-code, codex, pi. */
-    money: [number, number, number];
+    /** Subscription-equivalent value by harness: claude-code, codex, pi, antigravity. */
+    money: number[];
     /** Actually paid (API) part of `money`, summed across harnesses. */
     paid: number;
-    tokens: [number, number, number];
+    tokens: number[];
   }[];
   /** Model totals for the last 7, 30 and 90 days. */
   models: { '7': MenubarModelUsage[]; '30': MenubarModelUsage[]; '90': MenubarModelUsage[] };

@@ -13,6 +13,7 @@ import type {
 } from '@umeda/maker-shared/device-link-contract';
 import type { ClaudeSubscriptionUsageSnapshot } from '../../shared/claudeSubscriptionUsage.js';
 import type { XaiSubscriptionUsageSnapshot } from '../../shared/xaiSubscriptionUsage.js';
+import type { AntigravitySubscriptionUsageSnapshot } from '../../shared/antigravityUsage.js';
 import type { ClaudeAccountUsageSnapshot } from '../usage/claudeAccountUsage.js';
 import type { ModelPricingMap } from '../usage/modelPricing.js';
 import type { UsageHistoryPayload, UsageHistoryReadOptions } from '../usage/usageHistory.js';
@@ -80,6 +81,7 @@ export interface MakerUsageHandlerDeps {
   consumeCodexRateLimitReset(idempotencyKey: string, providerId?: string): Promise<MobileCodexRateLimitResetResult>;
   readClaudeSubscriptionUsageSnapshot(providerId?: string): Promise<ClaudeSubscriptionUsageSnapshot | null>;
   readXaiSubscriptionUsageSnapshot(providerId?: string): Promise<XaiSubscriptionUsageSnapshot | null>;
+  readAntigravitySubscriptionUsageSnapshot?(options?: { fresh?: boolean }): Promise<AntigravitySubscriptionUsageSnapshot | null>;
   /**
    * 用量历史会读取完整的 sessions 表，必须在任何参数解析或 DB 查询前确认
    * 请求来自受信任的主页面 renderer。
@@ -169,6 +171,13 @@ export function registerMakerUsageHandlers(
   registry.handle(MAKER_INVOKE.USAGE_XAI_SUBSCRIPTION, async (event, providerId) => {
     deps.assertTrustedSender?.(event);
     return await deps.readXaiSubscriptionUsageSnapshot(providerId === undefined ? undefined : requireString(providerId, 'providerId'));
+  });
+
+  registry.handle(MAKER_INVOKE.USAGE_ANTIGRAVITY_SUBSCRIPTION, async (event, opts?: unknown) => {
+    deps.assertTrustedSender?.(event);
+    const fresh =
+      Boolean(opts && typeof opts === 'object' && !Array.isArray(opts) && (opts as { forceRefresh?: unknown }).forceRefresh === true);
+    return (await deps.readAntigravitySubscriptionUsageSnapshot?.(fresh ? { fresh: true } : undefined)) ?? null;
   });
 
   // device-link v1:保留旧扁平 USD 形状，不能把 CNY 伪装成 *Usd。

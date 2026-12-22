@@ -98,6 +98,16 @@ import {
   type XaiSubscriptionUsageSnapshot,
 } from '@/hooks/useXaiSubscriptionUsage';
 import {
+  requestAntigravitySubscriptionRefresh,
+  useAntigravitySubscriptionUsage,
+  type AntigravitySubscriptionUsageSnapshot,
+} from '@/hooks/useAntigravitySubscriptionUsage';
+import {
+  isAntigravitySubscriptionAlerting,
+  matchAntigravityGroupForModel,
+  selectAntigravityGroupWindows,
+} from '../../../shared/antigravityUsage';
+import {
   isXaiSubscriptionAlerting,
   isXaiWeeklyUsageCurrent,
 } from '../../../shared/xaiSubscriptionUsage';
@@ -129,6 +139,7 @@ import {
 import { QuotaResetConfetti } from './QuotaResetConfetti';
 import { quotaFullCelebrations } from './quotaFullCelebrations';
 import {
+  buildAntigravityUsageCard,
   buildClaudeUsageCard,
   buildCodexUsageCard,
   buildDeepSeekUsageCard,
@@ -535,6 +546,54 @@ function getClaudeChipWindows(
     ...window,
     key: JSON.stringify([window.key, snapshot.accountFingerprint ?? null]),
   }));
+}
+
+/** Antigravity CLI (`agy usage --json`) chip 窗口段：当前模型组的 5 小时 + 周限剩余。 */
+function getAntigravityChipWindows(
+  snapshot: AntigravitySubscriptionUsageSnapshot | null,
+  modelId: string | null | undefined,
+  t: TFunction,
+  nowMs: number,
+): ChipWindowSegment[] {
+  const group = matchAntigravityGroupForModel(snapshot, modelId);
+  if (!group) return [];
+  const { fiveHour, weekly } = selectAntigravityGroupWindows(group);
+  const windows: ChipWindowSegment[] = [];
+  if (fiveHour && Number.isFinite(fiveHour.usedPercent)) {
+    const countdown = formatCompactTimeUntilReset(
+      fiveHour.resetsAt,
+      nowMs,
+      t,
+      FIVE_HOUR_WINDOW_MINUTES,
+    );
+    const resetsAtMs = toEpochMs(fiveHour.resetsAt);
+    windows.push({
+      key: `antigravity:${fiveHour.id}`,
+      label: countdown ?? '5h',
+      remainingPercent: 100 - clampPercent(fiveHour.usedPercent),
+      resetsAtMs,
+      resetPending: isResetPending(resetsAtMs, nowMs),
+      level: quotaLevelFromUsed(clampPercent(fiveHour.usedPercent)),
+    });
+  }
+  if (weekly && Number.isFinite(weekly.usedPercent)) {
+    const countdown = formatCompactTimeUntilReset(
+      weekly.resetsAt,
+      nowMs,
+      t,
+      WEEKLY_WINDOW_MINUTES,
+    );
+    const resetsAtMs = toEpochMs(weekly.resetsAt);
+    windows.push({
+      key: `antigravity:${weekly.id}`,
+      label: countdown ?? t('todaySpend.claude.weeklyLabel'),
+      remainingPercent: 100 - clampPercent(weekly.usedPercent),
+      resetsAtMs,
+      resetPending: isResetPending(resetsAtMs, nowMs),
+      level: quotaLevelFromUsed(clampPercent(weekly.usedPercent)),
+    });
+  }
+  return windows;
 }
 
 /** 智谱 GLM Coding Plan chip 窗口段（与 Claude 形态同构：5 小时 + 每周）。 */
@@ -1018,6 +1077,7 @@ export function TodaySpendChip({
   // 远程会话不读本机账户快照 —— 额度事实在远端:SSH 用 remoteHostId 判,device-link 与
   // 远程 Agent 用 isDeviceLinkRemote 判(任一成立即远程,turn 消耗的是远端账号的额度)。
   const isAnyRemoteSession = Boolean(remoteHostId) || isDeviceLinkRemote;
+  const isAntigravitySubscription = vendorKey === 'antigravity' && !isAnyRemoteSession;
   // API Key 计费供应商（DeepSeek 余额 / 智谱 Coding Plan 额度）：只认本机会话且显式选中
   // 该供应商的形态；额度事实在本机账户，远程会话不借用（口径同订阅形态）。
   const usesDeepSeekAccountForm =
@@ -1091,6 +1151,7 @@ export function TodaySpendChip({
   const sessionUsage = useSessionUsageMoney(sessionId, sessionInitialMoney, sessionInitialCostUsd);
   const sessionTokens = useSessionTokens(
     vendorKey === 'pi' ||
+      vendorKey === 'antigravity' ||
       isCodexApi ||
       isCodexSubscription ||
       isSubscriptionBridge ||
@@ -1176,6 +1237,7 @@ export function TodaySpendChip({
   const claudeSubscriptionUsage = isDeviceLinkRemote
     ? remoteClaudeSubscriptionUsage
     : localClaudeSubscriptionUsage;
+  const antigravitySubscriptionUsage = useAntigravitySubscriptionUsage(isAntigravitySubscription);
   const latestTurnUsage = useLatestTurnUsageSummary(sessionId);
   const quotaCardSessionUsage = toQuotaHoverCardSessionUsage(sessionUsage, sessionTokens);
   const quotaCardTurnUsage = toQuotaHoverCardTurnUsage(latestTurnUsage, t);
@@ -1323,6 +1385,7 @@ export function TodaySpendChip({
       usesCodexQuotaForm,
       usesXaiQuotaForm,
       isClaudeSubscription,
+      isAntigravitySubscription,
       usesGatewayQuota,
     ]),
   });
@@ -1339,6 +1402,7 @@ export function TodaySpendChip({
       usesCodexQuotaForm,
       usesXaiQuotaForm,
       isClaudeSubscription,
+      isAntigravitySubscription,
       usesGatewayQuota,
     ]);
     const contextInvalidated = previousContext.identity !== identity;
@@ -1365,6 +1429,7 @@ export function TodaySpendChip({
     usesCodexQuotaForm,
     usesXaiQuotaForm,
     isClaudeSubscription,
+    isAntigravitySubscription,
     usesGatewayQuota,
   ]);
 
@@ -1468,7 +1533,9 @@ export function TodaySpendChip({
       ? getXaiChipWindows(xaiSubscriptionUsage, t, windowLabelNowMs)
       : isClaudeSubscription
         ? getClaudeChipWindows(claudeSubscriptionUsage, modelId, t, windowLabelNowMs)
-        : usesZhipuCodingPlanForm
+        : isAntigravitySubscription
+          ? getAntigravityChipWindows(antigravitySubscriptionUsage, modelId, t, windowLabelNowMs)
+          : usesZhipuCodingPlanForm
           ? getZhipuChipWindows(
               providerAccountSnapshot?.kind === 'zhipu-coding-plan-quota'
                 ? providerAccountSnapshot
@@ -1532,13 +1599,22 @@ export function TodaySpendChip({
   const chipRef = React.useRef<HTMLDivElement | null>(null);
   const celebrationProvider = JSON.stringify([
     isDeviceLinkRemote ? accountDeviceId : 'local',
-    providerId ?? (usesCodexQuotaForm ? 'openai' : usesXaiQuotaForm ? 'xai' : 'anthropic'),
+    providerId ??
+      (usesCodexQuotaForm
+        ? 'openai'
+        : usesXaiQuotaForm
+          ? 'xai'
+          : isAntigravitySubscription
+            ? 'antigravity'
+            : 'anthropic'),
   ]);
   const quotaSnapshotUpdatedAt = usesCodexQuotaForm
     ? accountUsage?.updatedAt
     : usesXaiQuotaForm
       ? xaiSubscriptionUsage?.updatedAt
-      : claudeSubscriptionUsage?.updatedAt;
+      : isAntigravitySubscription
+        ? antigravitySubscriptionUsage?.updatedAt
+        : claudeSubscriptionUsage?.updatedAt;
   const [confettiBurst, setConfettiBurst] = React.useState<{
     nonce: number;
     anchor: HTMLElement;
@@ -1579,6 +1655,7 @@ export function TodaySpendChip({
       !usesCodexQuotaForm
       && !usesXaiQuotaForm
       && !isClaudeSubscription
+      && !isAntigravitySubscription
       && !usesZhipuCodingPlanForm
       && !usesKimiCodingForm
       && !quotaPopoverOpen
@@ -1594,6 +1671,7 @@ export function TodaySpendChip({
     usesCodexQuotaForm,
     usesXaiQuotaForm,
     isClaudeSubscription,
+    isAntigravitySubscription,
     usesZhipuCodingPlanForm,
     usesKimiCodingForm,
     quotaPopoverOpen,
@@ -1636,12 +1714,15 @@ export function TodaySpendChip({
       } else if (!isDeviceLinkRemote) {
         requestClaudeSubscriptionRefresh(providerId ?? 'anthropic');
       }
+    } else if (isAntigravitySubscription) {
+      void requestAntigravitySubscriptionRefresh(false);
     }
   }, [
     hasPendingResetWindow,
     xaiNeedsWeeklyRefresh,
     isChatgptBridge,
     isClaudeSubscription,
+    isAntigravitySubscription,
     isDeviceLinkRemote,
     isDeviceLinkRemoteClaudeSubscription,
     accountDeviceId,
@@ -1676,7 +1757,13 @@ export function TodaySpendChip({
       ) : (
         <span className="tabular-nums opacity-60">{DEFAULT_MONEY_SYMBOL}</span>
       );
-  } else if (usesCodexQuotaForm || usesXaiQuotaForm || isClaudeSubscription || usesProviderAccountUsageForm) {
+  } else if (
+    usesCodexQuotaForm ||
+    usesXaiQuotaForm ||
+    isClaudeSubscription ||
+    isAntigravitySubscription ||
+    usesProviderAccountUsageForm
+  ) {
     // DeepSeek 余额形态无窗口段：chip 主指标直接显示余额（与 GPT credits 同层）。
     const deepSeekBalanceSegment = usesDeepSeekAccountForm
       ? formatDeepSeekBalanceSegment(providerAccountSnapshot, t, formatterLocale)
@@ -1685,7 +1772,15 @@ export function TodaySpendChip({
       ...(usesDeepSeekAccountForm && deepSeekBalanceSegment ? [deepSeekBalanceSegment] : []),
       ...windowSegments,
     ];
-    if (sessionSegment) chipSegments.push(sessionSegment);
+    if (sessionSegment) {
+      chipSegments.push(sessionSegment);
+    } else if (isAntigravitySubscription && hasPositiveSessionTokens(sessionTokens)) {
+      chipSegments.push(
+        t('todaySpend.codex.sessionTokensLine', {
+          tokens: formatCompactTokens(Math.floor(sessionTokens ?? 0)),
+        }),
+      );
+    }
     labelNode =
       chipSegments.length > 0 ? (
         renderSegmentedLabel(chipSegments)
@@ -1722,7 +1817,9 @@ export function TodaySpendChip({
                     : null,
                   t,
                 )
-              : buildClaudeUsageCard(claudeSubscriptionUsage, t);
+              : isAntigravitySubscription
+                ? buildAntigravityUsageCard(antigravitySubscriptionUsage, t, { modelId })
+                : buildClaudeUsageCard(claudeSubscriptionUsage, t);
       if ((usesKimiCodingForm || usesOpenCodeGoForm) && providerAccountUsage.result?.status === 'ready' && providerAccountUsage.result.stale) account.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
       if (usesProviderAccountUsageForm && providerAccountUsage.result?.status === 'unavailable') {
         account.emptyText = t(`providerAccountUsage.${usesKimiCodingForm ? 'kimi.' : ''}error.${providerAccountUsage.result.error}`);
@@ -1859,6 +1956,8 @@ export function TodaySpendChip({
     claudeRejected ||
     (!hasAlertingChipWindow &&
       ((isClaudeSubscription && isClaudeSubscriptionAlerting(claudeSubscriptionUsage, modelId)) ||
+        (isAntigravitySubscription &&
+          isAntigravitySubscriptionAlerting(antigravitySubscriptionUsage, modelId)) ||
         (usesXaiQuotaForm && isXaiSubscriptionAlerting(xaiSubscriptionUsage))));
 
   // 与 ContextCapacityRing 视觉对齐 (h-5 = 20px) + reset button UA 默认 padding/border。

@@ -4,13 +4,14 @@
  * 两者走同一套校验、同一套下载与入库、同一份回执；Agent 侧只多一层「不许代填账号密码」：
  * 登录与登出只接受界面发起的请求。
  */
-import { app, net } from 'electron';
+import { app } from 'electron';
 import type { ZlibraryRequest } from '@umeda/mcps';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { wakeKosLibrary } from '../kos-library/ipc';
 import { wakeVaultSync } from '../vault-sync/wake';
 import { createZlibraryService, type ZlibraryRequest as ServiceRequest } from './service';
+import { createElectronZlibraryFetch } from './electronFetch';
 import { ZlibraryError } from './client';
 import { ZlibrarySessionError } from './session';
 import { ZlibraryImportError } from './import';
@@ -35,7 +36,7 @@ export function createHostZlibraryService() {
   return createZlibraryService({
     userData: app.getPath('userData'),
     baseUrl: route?.baseUrl ?? '',
-    fetch: (url, init) => net.fetch(url, init),
+    fetch: createElectronZlibraryFetch(),
     isCurrent: () => !isAppSessionBoundaryPending() && !!owner && activeOwnerScopeKey() === owner,
     afterImport: () => { wakeVaultSync(); wakeKosLibrary(); },
   });

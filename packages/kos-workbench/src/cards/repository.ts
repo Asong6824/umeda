@@ -12,6 +12,11 @@ import { cardRef, contentDigest, isCanvasPath, resolveCard, needsReview, parseWh
 /** Domain operations reuse the existing durable queue and file protocol on both hosts. */
 export class CardRepository {
   constructor(readonly library: LibraryModel, readonly vaultId: string) {}
+  private pendingCreateId(path: string): string | undefined {
+    return this.library.getSnapshot().pending.find(
+      edit => edit.vaultId === this.vaultId && edit.path === path && edit.baseRevision === 0,
+    )?.id;
+  }
   async createNote(title: string, body = '', extra: Record<string, unknown> = {}) {
     const id = uniqueId(), path = `cards/${id}.md`;
     await this.library.saveText(this.vaultId, path, patchMarkdown('', { ...extra, type: 'card', card_id: id, title, generated_by: extra.generated_by ?? 'human' }, `\n${body}\n`), 0);
@@ -38,6 +43,7 @@ export class CardRepository {
     if (entryId && !/^[A-Za-z0-9-]{1,40}$/.test(entryId)) throw new Error('RESOURCE_ENTRY_INVALID');
     const quoted = `> ${quote.trim().replace(/\n/g, '\n> ')}${note.trim() ? `\n\n${note.trim()}` : ''}`;
     const existing = findResourceNote(source, this.library.files(this.vaultId));
+    const createId = existing?.revision === 0 ? this.pendingCreateId(existing.path) : undefined;
     const base = existing ? await this.readCurrentText(existing) : patchMarkdown('', {
       type: 'card', card_id: uniqueId(), card_kind: 'resource-note', title: `${displayTitle(source)} · 资料笔记`,
       generated_by: 'human', source_card: cardRef(source),
@@ -50,7 +56,8 @@ export class CardRepository {
     const { id, text } = appendResourceEntry(base, { ...(entryId ? { id: entryId } : {}), by: 'human', section: HUMAN_SECTION, text: quoted, ...(location ? { location } : {}), ...(label ? { label } : {}) });
     const path = existing?.path ?? resourceNotePath(source);
     const revision = existing ? (existing.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === path)?.revision ?? 0 : existing.revision) : 0;
-    await this.library.saveText(this.vaultId, path, text, revision);
+    const fromEditId = existing && revision === 0 ? (createId ?? this.pendingCreateId(path)) : undefined;
+    await this.library.saveText(this.vaultId, path, text, revision, fromEditId ? { fromEditId } : undefined);
     return { id, file: this.library.files(this.vaultId).find(item => item.path === path)! };
   }
   /** Copies chosen entries into a new card with their source and position; the note keeps the text and links to it. */
@@ -222,6 +229,7 @@ export class CardRepository {
   async saveBoard(file: VaultSummary, board: Whiteboard) {
     const latest = this.library.files(this.vaultId).find(item => item.path === file.path && !item.deleted);
     if (!latest) throw new Error('WHITEBOARD_NOT_FOUND');
+    const createId = latest.revision === 0 ? this.pendingCreateId(latest.path) : undefined;
     const text = await this.readCurrentText(latest);
     // Validate before writing, never repair malformed/future data by replacing it with an empty board.
     readBoardText(latest.path, text);
@@ -230,8 +238,10 @@ export class CardRepository {
     const resolved = { ...board, items: board.items.map(item => { const target = item.card && resolveCard(item.card, files); return target && item.card && target.path !== item.card.path ? { ...item, card: { ...item.card, path: target.path } } : item; }) };
     const next = isCanvasPath(latest.path) ? serializeCanvas(resolved) : patchMarkdown(text, {}, JSON.stringify(resolved));
     readBoardText(latest.path, next);
-    const base = latest.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === latest.path)?.revision ?? 0 : latest.revision;
-    await this.library.saveText(this.vaultId, latest.path, next, base);
+    const current = this.library.files(this.vaultId).find(item => item.path === latest.path && !item.deleted);
+    const base = latest.revision === 0 ? (current?.revision ?? 0) : latest.revision;
+    const fromEditId = base === 0 ? (createId ?? this.pendingCreateId(latest.path)) : undefined;
+    await this.library.saveText(this.vaultId, latest.path, next, base, fromEditId ? { fromEditId } : undefined);
   }
   /** An owner's explicit edit also accepts that exact prose, wherever it was edited. */
   async saveEdit(file: VaultSummary, baseRevision: number, text: string) {
@@ -251,9 +261,11 @@ export class CardRepository {
     } else {
       await this.library.saveText(this.vaultId, snapshotPath, patchMarkdown('', { type: 'review_snapshot', source_card: cardRef(file) }, splitMarkdown(text).body), 0);
     }
+    const createId = file.revision === 0 ? this.pendingCreateId(file.path) : undefined;
     const reviewed = patchMarkdown(text, { kos_reviewed_hash: digest, kos_reviewed_body: snapshotPath, kos_review_pending: false });
     const base = file.revision === 0 ? this.library.files(this.vaultId).find(item => item.path === file.path)?.revision ?? 0 : file.revision;
-    await this.library.saveText(this.vaultId, file.path, reviewed, base);
+    const fromEditId = base === 0 ? (createId ?? this.pendingCreateId(file.path)) : undefined;
+    await this.library.saveText(this.vaultId, file.path, reviewed, base, fromEditId ? { fromEditId } : undefined);
     return reviewed;
   }
   async reviewBase(text: string) {

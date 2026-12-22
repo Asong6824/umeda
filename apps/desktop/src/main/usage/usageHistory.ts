@@ -51,6 +51,7 @@ import {
   type PeerUsageSnapshot,
   type UsageDeviceSummary,
 } from './peerUsageSync';
+import { ensureAntigravitySessionUsageBackfilled } from './antigravitySessionUsageBackfill.js';
 import type { UsageDeviceRows } from './usageDeviceRows';
 import { currentLedgerCurrency } from './ledgerCurrency.js';
 import {
@@ -91,11 +92,13 @@ export interface UsageHistoryDay {
 }
 
 function usageAgentKind(value: string): UsageHistoryModel['agentKind'] {
-  return value === 'codex' || value === 'pi' || value === 'media' ? value : 'claude-code';
+  return value === 'codex' || value === 'pi' || value === 'antigravity' || value === 'media'
+    ? value
+    : 'claude-code';
 }
 
 export interface UsageHistoryModel {
-  agentKind: 'claude-code' | 'codex' | 'pi' | 'media';
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity' | 'media';
   model: string;
   /** SDK 实报美元 (Claude); Codex 恒 0。 */
   money: RegionalMoney;
@@ -110,7 +113,7 @@ export interface UsageHistoryModel {
 /** 每日 × 模型的一行明细 — 右栏堆叠柱状图的分段数据。 */
 export interface UsageHistoryModelDay {
   day: string;
-  agentKind: 'claude-code' | 'codex' | 'pi' | 'media';
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity' | 'media';
   model: string;
   /** 可比金额: Claude 实报 $; Codex 为价格表估算 (无价格 → 0, 只出现在图例 token 行)。 */
   money: RegionalMoney;
@@ -515,6 +518,11 @@ export function piSubscriptionUsageModelKey(model: string): string {
   return `${displayModelName(model)}#billing=subscription`;
 }
 
+/** Antigravity 订阅轮与其它 agent 共用 billing 后缀，保留独立 agentKind。 */
+export function antigravitySubscriptionUsageModelKey(model: string): string {
+  return `${displayModelName(model)}#billing=subscription`;
+}
+
 /**
  * 订阅行的估算价选取,按 agent 分流:
  *   - codex → 订阅直连(chatgpt/ / xai/)registry 参考价 → OpenAI registry 参考价
@@ -523,17 +531,27 @@ export function piSubscriptionUsageModelKey(model: string): string {
  *   - pi → 先按订阅直连估价(agent=pi,才能命中设置里的 Pi 价格覆盖),
  *     再依次回退 Codex(OpenAI)与 Anthropic registry 参考价
  *     (Pi 可跨三类 provider,按模型 id 路由,依次尝试不会串价)
+ *   - antigravity → Antigravity 供应商参考价 / 覆盖 → 订阅直连 → Anthropic / OpenAI 参考价
+ *     (未入参考价表的新 Gemini 模型返回 undefined,只展示 token 不臆造金额)
  *   - claude-code → Anthropic registry 参考价
  * 各级都 miss → undefined(该行只显示 token,不臆造金额)。
  */
 export function getSubscriptionValuePriceFor(
-  agentKind: 'claude-code' | 'codex' | 'pi' | 'media',
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity' | 'media',
   model: string,
   pricing: ModelPricingMap | null,
   at?: string | Date,
   overrides?: ModelPriceOverridesSnapshot,
 ): ModelPriceQuote | undefined {
   if (agentKind === 'media') return undefined;
+  if (agentKind === 'antigravity') {
+    return (
+      getCodexProviderSubscriptionValuePrice('antigravity', model, pricing, at, overrides, 'antigravity') ??
+      getSubscriptionDirectValuePrice(model, 'antigravity', pricing, at, overrides) ??
+      getClaudeSubscriptionValuePrice(model, pricing, at, overrides) ??
+      getCodexSubscriptionValuePrice(model, pricing, at, overrides)
+    );
+  }
   if (agentKind === 'codex') {
     return (
       getSubscriptionDirectValuePrice(model, 'codex', pricing, at, overrides) ??
@@ -792,7 +810,7 @@ export async function readUsageHistoryWith(
     isSubscriptionUsageModel(r.model) &&
     r.money.kind !== 'value-estimate' &&
     !getSubscriptionValuePriceFor(
-      r.agentKind === 'codex' ? 'codex' : r.agentKind === 'pi' ? 'pi' : 'claude-code',
+      usageAgentKind(r.agentKind),
       displayModelName(r.model),
       pricing,
       r.day,
@@ -1097,6 +1115,28 @@ function devicesWithSelf(snapshot: PeerUsageSnapshot): UsageDeviceSummary[] {
 }
 
 async function readScopedUsageHistory(opts?: UsageHistoryReadOptions): Promise<UsageHistoryPayload> {
+  await ensureAntigravitySessionUsageBackfilled({
+    modelUsageKey: antigravitySubscriptionUsageModelKey,
+    resolveMoney: (bucket) => {
+      const ledgerCurrency = currentLedgerCurrency();
+      const quote = getSubscriptionValuePriceFor(
+        'antigravity',
+        bucket.model,
+        getReferenceModelPricing(),
+        bucket.day,
+        readModelPriceOverridesSnapshot(),
+      );
+      return (
+        computePriceQuoteTurnMoney(bucket, quote, ledgerCurrency) ?? {
+          amount: 0,
+          currency: ledgerCurrency,
+          approximate: true,
+          kind: 'value-estimate',
+          estimateReasons: ['subscription-value', 'reference-price'],
+        }
+      );
+    },
+  });
   const scope = normalizeDeviceScope(opts?.device);
   const peerSync = scope === 'local' ? null : getPeerUsageSync();
   if (!peerSync) {

@@ -675,12 +675,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
       getCodexRateLimits: (providerId?: string) => ipcRenderer.invoke('maker:usage:codex-rate-limits', providerId),
       getClaudeSubscription: (providerId?: string) => ipcRenderer.invoke('maker:usage:claude-subscription', providerId),
       getXaiSubscription: (providerId?: string) => ipcRenderer.invoke('maker:usage:xai-subscription', providerId),
+      getAntigravitySubscription: (opts?: { forceRefresh?: boolean }) =>
+        ipcRenderer.invoke('maker:usage:antigravity-subscription', opts),
       onCodexAccountChanged: (cb: (payload: unknown) => void, providerId?: string) =>
         onProviderUsage('usage:codex-account-changed', 'openai', cb, providerId),
       onClaudeSubscriptionChanged: (cb: (payload: unknown) => void, providerId?: string) =>
         onProviderUsage('usage:claude-subscription-changed', 'anthropic', cb, providerId),
       onXaiSubscriptionChanged: (cb: (payload: unknown) => void, providerId?: string) =>
         onProviderUsage('usage:xai-subscription-changed', 'xai', cb, providerId),
+      onAntigravitySubscriptionChanged: (cb: (payload: unknown) => void) =>
+        onPayload('usage:antigravity-subscription-changed', cb),
     },
     onBotAutonomyChanged: (cb: (payload: { botIds?: string[] }) => void): (() => void) =>
       onPayload('maker:bot-autonomy:changed', cb),

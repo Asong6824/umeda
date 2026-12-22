@@ -7328,6 +7328,17 @@ interface ElectronAPI {
       ) => () => void;
       getXaiSubscription: (providerId?: string) => Promise<unknown | null>;
       onXaiSubscriptionChanged: (cb: (payload: unknown) => void, providerId?: string) => () => void;
+      getAntigravitySubscription: (
+        opts?: { forceRefresh?: boolean },
+      ) => Promise<
+        import('../shared/antigravityUsage').AntigravitySubscriptionUsageSnapshot | null
+      >;
+      onAntigravitySubscriptionChanged: (
+        cb: (
+          snapshot:
+            import('../shared/antigravityUsage').AntigravitySubscriptionUsageSnapshot | null,
+        ) => void,
+      ) => () => void;
     };
 
     /* ── 跨 Agent 工作区互转（双向，5 项独立判断；进度 step 通过 push 流转）── */

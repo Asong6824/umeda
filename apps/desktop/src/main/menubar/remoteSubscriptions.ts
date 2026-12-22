@@ -133,7 +133,10 @@ async function readDevice(
     deps.onError?.(`remote:${device.id}:providers`, error);
     return null;
   }
-  const accounts = providers.filter((provider) => provider.connected && !provider.suspended && providerWeeklyQuotaSource(provider));
+  const accounts = providers.filter((provider) => {
+    const kind = providerWeeklyQuotaSource(provider);
+    return provider.connected && !provider.suspended && kind !== null && kind !== 'antigravity';
+  });
   const failed: string[] = [];
   const read = await Promise.all(
     accounts.map(async (provider) => {

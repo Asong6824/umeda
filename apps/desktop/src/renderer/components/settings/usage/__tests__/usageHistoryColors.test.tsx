@@ -25,17 +25,22 @@ describe('Usage History model colors', () => {
     expect(usageHistoryModelColor(5, 5)).toBe('var(--text-tertiary)');
   });
 
-  it('matches all three Agent marks and keeps identity colors when rankings reverse', () => {
+  it('matches all Agent marks and keeps identity colors when rankings reverse', () => {
     expect(
-      ['claude-code', 'codex', 'pi'].map((kind) =>
-        usageHistoryAgentColor(kind as 'claude-code' | 'codex' | 'pi'),
+      ['claude-code', 'codex', 'pi', 'antigravity'].map((kind) =>
+        usageHistoryAgentColor(kind as 'claude-code' | 'codex' | 'pi' | 'antigravity'),
       ),
-    ).toEqual(['var(--engine-badge-cc)', 'var(--engine-badge-codex)', 'var(--usage-model-1)']);
-    const rows = (['claude-code', 'codex', 'pi'] as const).map((agentKind, i) => ({
+    ).toEqual([
+      'var(--engine-badge-cc)',
+      'var(--engine-badge-codex)',
+      'var(--usage-model-1)',
+      'var(--usage-model-3)',
+    ]);
+    const rows = (['claude-code', 'codex', 'pi', 'antigravity'] as const).map((agentKind, i) => ({
       agentKind,
-      tokens: (3 - i) * 100,
+      tokens: (4 - i) * 100,
       todayTokens: 0,
-      share: (3 - i) / 6,
+      share: (4 - i) / 10,
       cacheHitRate: 0.8,
       modelCount: 12,
     }));

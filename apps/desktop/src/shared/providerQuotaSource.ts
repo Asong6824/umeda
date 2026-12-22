@@ -8,9 +8,10 @@ import type { ProviderView } from '@umeda/model-providers';
  */
 export function providerWeeklyQuotaSource(
   provider: ProviderView,
-): 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | null {
+): 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | 'antigravity' | null {
   if (provider.connected && !provider.suspended && !provider.removed && isKimiCodingProviderView(provider)) return 'kimi';
   if (provider.connected && !provider.suspended && !provider.removed && isOpenCodeGoProviderView(provider)) return 'opencode-go';
+  if (provider.connected && !provider.suspended && !provider.removed && provider.id === 'antigravity') return 'antigravity';
   if (
     !provider.connected ||
     provider.suspended ||

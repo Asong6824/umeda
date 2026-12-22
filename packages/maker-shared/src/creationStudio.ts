@@ -76,7 +76,7 @@ export const CREATION_PLATFORM_PRESETS: readonly CreationPlatformMeta[] = [
     labelEn: 'Douyin',
     kinds: ['video'],
     defaultCoverVariant: '3x4',
-    extraMetricKeys: ['five_sec_completion_rate', 'two_sec_bounce_rate', 'impressions'],
+    extraMetricKeys: ['two_sec_bounce_rate', 'five_sec_completion_rate', 'feed_ratio', 'impressions'],
   },
   {
     id: 'bilibili',
@@ -177,6 +177,45 @@ export interface CreationLocalArtifactInput {
 
 export type CreationProductionMeta = Record<string, string | number | boolean | null>;
 
+export type CreationTemplateStatus = 'active' | 'draft' | 'archived';
+
+export const CREATION_TEMPLATE_STATUSES: readonly CreationTemplateStatus[] = ['active', 'draft', 'archived'];
+
+/** Versioned Markdown creation template (e.g. short-video script/pacing/SOP blueprint V1 -> V3.2). */
+export interface CreationTemplate {
+  id: string;
+  kind: CreationKind;
+  series_id: string | null;
+  series_title: string | null;
+  version: string;
+  title: string;
+  summary: string;
+  content_md: string;
+  parent_template_id: string | null;
+  status: CreationTemplateStatus;
+  tags: string[];
+  knowledge_links: WorkKnowledgeLink[];
+  meta: CreationProductionMeta;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface CreationUpsertTemplateInput {
+  id?: string;
+  kind?: CreationKind;
+  series_id?: string | null;
+  series_title?: string | null;
+  version?: string;
+  title?: string;
+  summary?: string;
+  content_md?: string;
+  parent_template_id?: string | null;
+  status?: CreationTemplateStatus;
+  tags?: string[];
+  knowledge_links?: WorkKnowledgeLink[];
+  meta?: CreationProductionMeta;
+}
+
 export interface CreationWork {
   id: string;
   kind: CreationKind;
@@ -186,6 +225,8 @@ export interface CreationWork {
   title: string;
   summary: string;
   stage: CreationStage;
+  template_id?: string | null;
+  previous_template_id?: string | null;
   artifacts: CreationLocalArtifact[];
   production_meta: CreationProductionMeta;
   work_project_id: string | null;
@@ -306,6 +347,12 @@ export interface CreationMetricComparisonRow {
   series_id: string | null;
   series_title: string | null;
   slug: string | null;
+  template_id?: string | null;
+  template_version?: string | null;
+  template_title?: string | null;
+  previous_template_id?: string | null;
+  previous_template_version?: string | null;
+  duration_sec?: number | null;
   publication_id: string;
   platform: CreationPlatform;
   platform_title: string;
@@ -324,6 +371,8 @@ export interface CreationUpsertWorkInput {
   title?: string;
   summary?: string;
   stage?: CreationStage;
+  template_id?: string | null;
+  previous_template_id?: string | null;
   artifacts?: CreationLocalArtifactInput[];
   production_meta?: CreationProductionMeta;
   work_project_id?: string | null;
@@ -382,17 +431,21 @@ export interface CreationPickedLocalFile {
 }
 
 export type CreationRequest =
-  | { operation: 'list_works'; kind?: CreationKind; series_id?: string; stage?: CreationStage; platform?: CreationPlatform; query?: string; include_archived?: boolean; limit?: number }
+  | { operation: 'list_works'; kind?: CreationKind; series_id?: string; stage?: CreationStage; platform?: CreationPlatform; template_id?: string; query?: string; include_archived?: boolean; limit?: number }
   | { operation: 'get_work'; id: string }
   | { operation: 'upsert_work'; work: CreationUpsertWorkInput }
   | { operation: 'delete_work'; id: string }
   | { operation: 'upsert_publication'; publication: CreationUpsertPublicationInput }
   | { operation: 'delete_publication'; id: string }
   | { operation: 'record_metrics'; entries: CreationRecordMetricEntry[] }
-  | { operation: 'query_metrics'; work_id?: string; publication_id?: string; platform?: CreationPlatform; kind?: CreationKind; series_id?: string; mode?: 'latest' | 'timeline' | 'window'; target_hours?: number; limit?: number }
+  | { operation: 'query_metrics'; work_id?: string; publication_id?: string; platform?: CreationPlatform; kind?: CreationKind; series_id?: string; template_id?: string; mode?: 'latest' | 'timeline' | 'window'; target_hours?: number; limit?: number }
   | { operation: 'list_assets'; kind?: CreationAssetKind; query?: string }
   | { operation: 'upsert_asset'; asset: CreationUpsertAssetInput }
   | { operation: 'delete_asset'; id: string }
+  | { operation: 'list_templates'; kind?: CreationKind; series_id?: string; status?: CreationTemplateStatus; query?: string }
+  | { operation: 'get_template'; id: string }
+  | { operation: 'upsert_template'; template: CreationUpsertTemplateInput }
+  | { operation: 'delete_template'; id: string }
   | { operation: 'get_settings' }
   | { operation: 'update_settings'; settings: Partial<CreationSettings> }
   | { operation: 'pick_local_file'; mode?: 'file' | 'directory' }
@@ -414,6 +467,8 @@ export interface CreationResponse {
   snapshots?: CreationMetricSnapshot[];
   assets?: CreationAsset[];
   asset?: CreationAsset;
+  templates?: CreationTemplate[];
+  template?: CreationTemplate;
   settings?: CreationSettings;
   picked?: CreationPickedLocalFile | null;
   preview_data_url?: string | null;
@@ -470,4 +525,237 @@ export function formatDurationSeconds(sec: number | null | undefined): string {
   const mins = Math.floor(total / 60);
   const rem = total % 60;
   return `${mins}:${String(rem).padStart(2, '0')}`;
+}
+
+export function extractExtraMetricNumber(
+  extra: Record<string, number | string | null> | null | undefined,
+  keys: readonly string[],
+): number | null {
+  if (!extra) return null;
+  for (const key of keys) {
+    const raw = extra[key];
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const cleaned = raw.trim().replace(/%$/, '');
+      const parsed = Number(cleaned);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return null;
+}
+
+export function getTwoSecBounceRate(snapshot: CreationMetricSnapshot | null | undefined): number | null {
+  return extractExtraMetricNumber(snapshot?.platform_extra, ['two_sec_bounce_rate', 'bounce_2s', '2s_bounce_rate']);
+}
+
+export function getFiveSecCompletionRate(snapshot: CreationMetricSnapshot | null | undefined): number | null {
+  return extractExtraMetricNumber(snapshot?.platform_extra, ['five_sec_completion_rate', 'completion_5s', '5s_completion_rate']);
+}
+
+export function getFeedRatio(snapshot: CreationMetricSnapshot | null | undefined): number | null {
+  return extractExtraMetricNumber(snapshot?.platform_extra, ['feed_ratio', 'recommend_ratio', 'recommendation_ratio']);
+}
+
+export function getAvgWatchRatio(
+  snapshot: CreationMetricSnapshot | null | undefined,
+  durationSec?: number | null,
+): number | null {
+  const explicit = extractExtraMetricNumber(snapshot?.platform_extra, ['avg_watch_ratio', 'watch_ratio']);
+  if (explicit !== null) return explicit;
+  if (
+    typeof snapshot?.avg_watch_sec === 'number'
+    && Number.isFinite(snapshot.avg_watch_sec)
+    && typeof durationSec === 'number'
+    && Number.isFinite(durationSec)
+    && durationSec > 0
+  ) {
+    return Math.round((snapshot.avg_watch_sec / durationSec) * 10000) / 100;
+  }
+  return null;
+}
+
+export function formatTemplateVersionPair(
+  version: string | null | undefined,
+  previousVersion?: string | null,
+): string | null {
+  const curr = version?.trim() || null;
+  const prev = previousVersion?.trim() || null;
+  if (!curr) return null;
+  if (prev && prev !== curr) return `${prev}→${curr}`;
+  return curr;
+}
+
+export function suggestNextTemplateVersion(version: string | null | undefined): string {
+  const trimmed = (version ?? '').trim();
+  if (!trimmed) return 'V1';
+  const dotted = /^(.*?)(\d+)\.(\d+)$/.exec(trimmed);
+  if (dotted) {
+    return `${dotted[1]}${dotted[2]}.${Number(dotted[3]) + 1}`;
+  }
+  const integer = /^(.*?)(\d+)$/.exec(trimmed);
+  if (integer) {
+    return `${integer[1]}${Number(integer[2]) + 1}`;
+  }
+  return `${trimmed}.1`;
+}
+
+export type CreationPaletteSlot = 1 | 2 | 3 | 4 | 5 | 'neutral';
+
+export function assignTemplatePaletteSlot(
+  templateId: string | null | undefined,
+  orderedTemplateIds: readonly string[],
+): CreationPaletteSlot {
+  if (!templateId) return 'neutral';
+  const index = orderedTemplateIds.indexOf(templateId);
+  if (index >= 0) return ((index % 5) + 1) as 1 | 2 | 3 | 4 | 5;
+  let hash = 0;
+  for (let i = 0; i < templateId.length; i += 1) {
+    hash = ((hash * 31) + templateId.charCodeAt(i)) | 0;
+  }
+  return ((Math.abs(hash) % 5) + 1) as 1 | 2 | 3 | 4 | 5;
+}
+
+export interface CreationTemplateAggregate {
+  template_id: string | null;
+  version: string;
+  title: string;
+  summary: string;
+  parent_template_id: string | null;
+  status: CreationTemplateStatus | null;
+  sample_count: number;
+  work_ids: string[];
+  episode_labels: string[];
+  total_views: number;
+  avg_views: number | null;
+  avg_views_per_hour: number | null;
+  avg_feed_ratio: number | null;
+  avg_two_sec_bounce: number | null;
+  avg_two_sec_retention: number | null;
+  avg_five_sec_completion: number | null;
+  avg_watch_sec: number | null;
+  avg_watch_ratio: number | null;
+  avg_completion_rate: number | null;
+  avg_engagement_rate: number | null;
+  total_likes: number;
+  total_favorites: number;
+  total_new_followers: number;
+}
+
+function meanRounded(values: number[], decimals = 2): number | null {
+  if (values.length === 0) return null;
+  const factor = 10 ** decimals;
+  const sum = values.reduce((acc, v) => acc + v, 0);
+  return Math.round((sum / values.length) * factor) / factor;
+}
+
+/**
+ * Aggregate playback comparison rows by template version for side-by-side evolution analysis.
+ * Keeps template lineage ordering (oldest -> newest) when templates are provided.
+ */
+export function computeTemplateAggregates(
+  rows: readonly CreationMetricComparisonRow[],
+  templates: readonly CreationTemplate[] = [],
+): CreationTemplateAggregate[] {
+  const tplById = new Map(templates.map((t) => [t.id, t]));
+  const buckets = new Map<string, CreationMetricComparisonRow[]>();
+
+  for (const row of rows) {
+    const key = row.template_id ?? '__unlinked__';
+    const list = buckets.get(key) ?? [];
+    list.push(row);
+    buckets.set(key, list);
+  }
+
+  const orderedKeys: string[] = [];
+  const seen = new Set<string>();
+  const sortedTemplates = [...templates].sort((a, b) => a.created_at - b.created_at || a.version.localeCompare(b.version, undefined, { numeric: true }));
+  for (const tpl of sortedTemplates) {
+    if (buckets.has(tpl.id)) {
+      orderedKeys.push(tpl.id);
+      seen.add(tpl.id);
+    }
+  }
+  for (const key of buckets.keys()) {
+    if (!seen.has(key)) orderedKeys.push(key);
+  }
+
+  return orderedKeys.map((key) => {
+    const group = buckets.get(key) ?? [];
+    const tpl = key === '__unlinked__' ? undefined : tplById.get(key);
+    const views: number[] = [];
+    const vph: number[] = [];
+    const feedRatios: number[] = [];
+    const bounce2s: number[] = [];
+    const comp5s: number[] = [];
+    const watchSecs: number[] = [];
+    const watchRatios: number[] = [];
+    const completions: number[] = [];
+    const engagements: number[] = [];
+    const workIds = new Set<string>();
+    const epLabels: string[] = [];
+    const epSeen = new Set<string>();
+
+    let totalViews = 0;
+    let totalLikes = 0;
+    let totalFavorites = 0;
+    let totalNewFollowers = 0;
+
+    for (const row of group) {
+      workIds.add(row.work_id);
+      const ep = row.slug || row.work_title;
+      if (!epSeen.has(ep)) {
+        epSeen.add(ep);
+        epLabels.push(ep);
+      }
+      const snap = row.snapshot;
+      if (typeof snap.views === 'number') {
+        views.push(snap.views);
+        totalViews += snap.views;
+        if (typeof snap.hours_since_publish === 'number' && snap.hours_since_publish > 0) {
+          vph.push(snap.views / snap.hours_since_publish);
+        }
+      }
+      const feed = getFeedRatio(snap);
+      if (feed !== null) feedRatios.push(feed);
+      const b2 = getTwoSecBounceRate(snap);
+      if (b2 !== null) bounce2s.push(b2);
+      const c5 = getFiveSecCompletionRate(snap);
+      if (c5 !== null) comp5s.push(c5);
+      if (typeof snap.avg_watch_sec === 'number') watchSecs.push(snap.avg_watch_sec);
+      const wr = getAvgWatchRatio(snap, row.duration_sec);
+      if (wr !== null) watchRatios.push(wr);
+      if (typeof snap.completion_rate === 'number') completions.push(snap.completion_rate);
+      if (typeof row.engagement_rate === 'number') engagements.push(row.engagement_rate);
+      totalLikes += snap.likes ?? 0;
+      totalFavorites += snap.favorites ?? 0;
+      totalNewFollowers += snap.new_followers ?? 0;
+    }
+
+    const avgBounce = meanRounded(bounce2s, 2);
+    return {
+      template_id: key === '__unlinked__' ? null : key,
+      version: tpl?.version ?? group[0]?.template_version ?? '—',
+      title: tpl?.title ?? group[0]?.template_title ?? '',
+      summary: tpl?.summary ?? '',
+      parent_template_id: tpl?.parent_template_id ?? null,
+      status: tpl?.status ?? null,
+      sample_count: group.length,
+      work_ids: [...workIds],
+      episode_labels: epLabels,
+      total_views: totalViews,
+      avg_views: meanRounded(views, 0),
+      avg_views_per_hour: meanRounded(vph, 1),
+      avg_feed_ratio: meanRounded(feedRatios, 1),
+      avg_two_sec_bounce: avgBounce,
+      avg_two_sec_retention: avgBounce !== null ? Math.round((100 - avgBounce) * 100) / 100 : null,
+      avg_five_sec_completion: meanRounded(comp5s, 2),
+      avg_watch_sec: meanRounded(watchSecs, 1),
+      avg_watch_ratio: meanRounded(watchRatios, 2),
+      avg_completion_rate: meanRounded(completions, 2),
+      avg_engagement_rate: meanRounded(engagements, 2),
+      total_likes: totalLikes,
+      total_favorites: totalFavorites,
+      total_new_followers: totalNewFollowers,
+    };
+  });
 }

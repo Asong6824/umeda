@@ -1947,7 +1947,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "Valor de la suscripción = cuánto costaría el uso a los precios de referencia API. No es una factura.",
@@ -2021,7 +2022,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "Promedio diario",
       "paid": "De pago",
@@ -4036,7 +4038,8 @@
         "modelLabel": "Modelos de Antigravity",
         "runtimeLabel": "CLI local",
         "tierLabel": "Nivel de cuenta",
-        "relogin": "Iniciar sesión de nuevo"
+        "relogin": "Iniciar sesión de nuevo",
+        "refreshQuota": "Actualizar cuota"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20346,7 +20349,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "Plantillas"
     },
     "kind": {
       "all": "All",
@@ -20422,7 +20426,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "Plantilla vinculada",
+      "previousTemplate": "Plantilla anterior (ej. V1→V2)",
+      "none": "Ninguna"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20459,7 +20466,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "Retención media",
+      "twoSecBounce": "Rebote 2s",
+      "fiveSecCompletion": "Retención 5s",
+      "feedRatio": "Tráfico feed",
+      "twoSecBouncePlaceholder": "Rebote 2s % (ej. 48.5)",
+      "fiveSecCompletionPlaceholder": "Retención 5s % (ej. 23.7)",
+      "feedRatioPlaceholder": "Tráfico feed % (ej. 73.5)"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20474,7 +20488,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "Todas las plantillas",
+      "templateCol": "Plantilla",
+      "episodesCol": "Episodios",
+      "episodeAndTemplate": "Episodio / Plantilla",
+      "publishAge": "Tiempo activo",
+      "favsLikesCol": "Guardados / Likes",
+      "unlinkedTemplate": "Sin plantilla",
+      "bindTemplateInline": "Vincular plantilla",
+      "openTemplate": "Abrir plantilla",
+      "clearTemplateFilter": "Quitar filtro de plantilla",
+      "tableViewMode": "Vista de tabla",
+      "episodeDetailTable": "Por episodio",
+      "versionSummaryTable": "Por plantilla",
+      "sampleEpisodes": "{{count}} eps",
+      "versionScorecardTitle": "Comparativa por versión de plantilla",
+      "versionScorecardHint": "Haz clic en una tarjeta para filtrar gráficos y filas; las variaciones comparan con la versión anterior.",
+      "evolutionChartTitle": "Evolución de plantillas",
+      "evolutionEpisodesHint": "Episodios en orden de publicación con hitos de cambio de plantilla.",
+      "evolutionVersionsHint": "Promedio por versión para medir el impacto de cada iteración.",
+      "byEpisode": "Por episodio",
+      "byVersion": "Por versión",
+      "lowerIsBetter": "Menor es mejor",
+      "higherIsBetter": "Mayor es mejor",
+      "avgLine": "Media {{value}}",
+      "funnelTitle": "Embudo de retención y gancho inicial",
+      "funnelSubtitle": "Cada etapa se escala a su máximo para destacar diferencias en 2s, 5s y finalización.",
+      "funnel2sRetention": "Retención 2s",
+      "funnel2sHint": "100% - rebote 2s · Gancho inicial",
+      "funnel5sHint": "Retención en los primeros 5s",
+      "funnelWatchRatio": "% visto promedio",
+      "funnelWatchHint": "Tiempo medio / duración total",
+      "funnelCompletionHint": "Finalización completa",
+      "funnelEngagementHint": "Interacciones / vistas",
+      "bestInStage": "Mejor de la etapa",
+      "scatterMode": "Modo de dispersión",
+      "modeVelocity": "Ritmo",
+      "modeQuadrant": "Cuadrante 5s",
+      "velocityTitle": "Ritmo de crecimiento (Horas × Vistas)",
+      "velocityHint": "Corrige la diferencia de horas publicado. Encima de la mediana indica crecimiento superior.",
+      "medianPace": "Mediana {{rate}}/h",
+      "xAxisPublishAge": "Horas desde publicación",
+      "quadrantTitle": "Cuadrante de apertura (Rebote 2s × Retención 5s)",
+      "quadrantHint": "Eje X invertido: más a la derecha = menor rebote 2s; más arriba = mayor retención 5s.",
+      "xAxisBounceReversed": "Rebote 2s (menor a la derecha →)",
+      "quadStrongHook": "Gancho fuerte",
+      "quadSlowBurn": "Inicio lento (ajustar 0–2s)",
+      "quadDrop2to5": "Caída 2–5s",
+      "quadRework": "Replantear apertura"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20491,6 +20553,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "Plantillas y versiones",
+      "subtitle": "Gestiona guiones y SOP versionados con el editor Markdown de KOS y vincúlalos con datos de reproducción.",
+      "new": "Nueva plantilla",
+      "created": "Plantilla creada",
+      "saved": "Plantilla guardada",
+      "autosaved": "Guardado automático",
+      "saving": "Guardando…",
+      "unsaved": "Sin guardar",
+      "deleted": "Plantilla eliminada",
+      "forkVersion": "Crear versión derivada",
+      "forked": "Nueva versión {{version}} creada",
+      "newWorkWithTemplate": "Nueva obra con plantilla",
+      "viewInAnalytics": "Comparar métricas",
+      "workLinked": "Vinculado a la plantilla",
+      "searchPlaceholder": "Buscar versión, título, cambios o contenido…",
+      "emptyTitle": "Aún no hay plantillas",
+      "emptyHint": "Documenta tus plantillas de video corto y su evolución V1→V3.2 para cruzarlas con las métricas reales.",
+      "selectHint": "Selecciona una plantilla a la izquierda para editar",
+      "versionLabel": "Versión",
+      "versionPlaceholder": "Versión (ej. V3.2)",
+      "titleLabel": "Nombre",
+      "titlePlaceholder": "Nombre de la plantilla",
+      "kindLabel": "Tipo",
+      "summaryLabel": "Resumen de cambios",
+      "summaryPlaceholder": "Resumen breve de cambios respecto a la versión anterior",
+      "seriesLabel": "Serie",
+      "seriesTitleShort": "Título de serie",
+      "parentLabel": "Derivada de",
+      "noParent": "Versión inicial",
+      "evolveFrom": "De {{version}}",
+      "codeRefsLabel": "Referencias de código",
+      "tagsLabel": "Etiquetas",
+      "editorTitle": "Contenido (KOS Markdown)",
+      "editorHint": "Compatible con [[enlaces]], tablas en vivo, listas y Cmd/Ctrl+S",
+      "editorPlaceholder": "Define el gancho de 5s, estructura por capítulos, audio/portada y SOP. Escribe [[ para enlazar tarjetas KOS…",
+      "insertSkeleton": "Insertar estructura base de video",
+      "linkedPerformanceTitle": "Rendimiento real de esta versión",
+      "linkedPerformanceHint": "Obras producidas con esta plantilla y sus últimas métricas.",
+      "deltaHint": "Variaciones calculadas respecto a la versión anterior {{version}}.",
+      "attachWork": "Vincular obra",
+      "attachWorkPlaceholder": "Asociar obra existente a esta plantilla…",
+      "noLinkedWorks": "Ninguna obra vinculada todavía.",
+      "noMetricsYet": "Sin instantáneas",
+      "workCount": "{{count}} obras",
+      "avgViews": "Vistas medias",
+      "avgViewsShort": "Media {{views}}",
+      "selectTemplateLabel": "Plantilla de creación",
+      "selectTemplatePlaceholder": "Elegir plantilla (opcional)",
+      "deleteConfirmTitle": "Eliminar plantilla",
+      "deleteConfirmDesc": "¿Eliminar la plantilla \"{{title}}\"? Las obras y sus métricas se conservarán.",
+      "status": {
+        "active": "Activa",
+        "draft": "Borrador",
+        "archived": "Archivada"
+      }
     }
   },
   "umedaCloudStorage": {

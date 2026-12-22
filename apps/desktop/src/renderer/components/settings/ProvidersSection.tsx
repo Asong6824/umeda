@@ -9,6 +9,7 @@ const SubscriptionFastSetting = (_props: any) => null;
 import { useCodexRateLimitReset } from '@/hooks/useCodexRateLimitReset';
 import { CodexResetCredits } from '../status/CodexResetCredits';
 import { providerWeeklyQuotaSource } from '../new-chat/useProviderWeeklyQuota';
+import { requestAntigravitySubscriptionRefresh } from '@/hooks/useAntigravitySubscriptionUsage';
 /**
  * ProvidersSection —— 设置 → 模型供应商页(2026-07 重构:双栏管理)。
  *
@@ -129,16 +130,22 @@ const ProviderShareEntryButton = (_props: any) => null;
 import { useLocalProviderGroupsState } from '@/features/provider-group/useLocalProviderGroups';
 const ProviderShareManagePage = (_props: any) => null;
 const ProviderSharePasteButton = (_props: any) => null;
-const useOwnedProviderShares = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const EMPTY_OWNED_PROVIDER_SHARES: ReadonlyMap<string | null, ReadonlySet<string>> = new Map();
+const EMPTY_PROVIDER_SHARE_LIST: readonly any[] = [];
+const EMPTY_PROVIDER_SHARE_COUNTS: ReadonlyMap<string, number> = new Map();
+const EMPTY_PROVIDER_SHARE_RECEIVED = { received: EMPTY_PROVIDER_SHARE_LIST, loaded: true };
+const useOwnedProviderShares = (..._a: unknown[]): ReadonlyMap<string | null, ReadonlySet<string>> =>
+  EMPTY_OWNED_PROVIDER_SHARES;
 const ProviderShareReceivedDetail = (_props: any) => null;
 const ProviderShareReceivedRailGroup = (_props: any) => null;
-const pendingRequestCountByProvider = (..._a: unknown[]): Map<string, number> => new Map();
+const pendingRequestCountByProvider = (..._a: unknown[]): ReadonlyMap<string, number> =>
+  EMPTY_PROVIDER_SHARE_COUNTS;
 const providerShareGate = (..._a: unknown[]): any => ({ allowed: false });
 const PROVIDER_SHARE_MANAGE_PARAM = 'provider_share_manage_param';
 const PROVIDER_SHARE_RECEIVED_PARAM = 'provider_share_received_param';
-const useProviderSharePendingRequests = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
-const useProviderSharePendingReshares = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
-const useProviderShareReceived = (..._a: unknown[]): any => ({ data: [], items: [], received: [], owned: [], pending: [], requests: [], reshares: [], loading: false, devices: [], quota: null, viewing: null, setViewing: () => {}, refresh: async () => {} });
+const useProviderSharePendingRequests = (..._a: unknown[]): readonly any[] => EMPTY_PROVIDER_SHARE_LIST;
+const useProviderSharePendingReshares = (..._a: unknown[]): readonly any[] => EMPTY_PROVIDER_SHARE_LIST;
+const useProviderShareReceived = (..._a: unknown[]) => EMPTY_PROVIDER_SHARE_RECEIVED;
 
 import { localCliDisplayName, type LocalCliDetection } from '../../../shared/localCliDetect';
 import { isBuiltinRefreshableProviderId } from '../../../shared/providerModelRefresh';
@@ -1452,6 +1459,7 @@ function AntigravityHeader({
   const { confirm } = useConfirmDialog();
   const [busy, setBusy] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [refreshingQuota, setRefreshingQuota] = useState(false);
   const [authState, setAuthState] = useState<{
     authenticated: boolean;
     identity?: string;
@@ -1486,6 +1494,15 @@ function AntigravityHeader({
       unsubscribe();
     };
   }, [provider.connected]);
+
+  const handleRefreshQuota = useCallback(async () => {
+    setRefreshingQuota(true);
+    try {
+      await requestAntigravitySubscriptionRefresh(true);
+    } finally {
+      setRefreshingQuota(false);
+    }
+  }, []);
 
   const connected = provider.connected;
 
@@ -1617,18 +1634,29 @@ function AntigravityHeader({
         )}
       </div>
       {connected && (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={busy || loggingIn}
-          onClick={() => void handleLogin()}
-        >
-          {t(
-            loggingIn
-              ? 'settings.providers.pill.connecting'
-              : 'settings.providers.antigravity.relogin',
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy || loggingIn || refreshingQuota}
+            onClick={() => void handleRefreshQuota()}
+          >
+            <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', refreshingQuota && 'animate-spin')} />
+            {t('settings.providers.antigravity.refreshQuota')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy || loggingIn}
+            onClick={() => void handleLogin()}
+          >
+            {t(
+              loggingIn
+                ? 'settings.providers.pill.connecting'
+                : 'settings.providers.antigravity.relogin',
+            )}
+          </Button>
+        </div>
       )}
     </div>
   );

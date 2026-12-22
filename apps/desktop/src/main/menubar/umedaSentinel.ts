@@ -60,12 +60,25 @@ export function formatSentinelMoney(symbol: string, value: number): string {
   return `${symbol}${safe.toFixed(2)}`;
 }
 
+export function formatSentinelTokens(value: number): string {
+  const safe = Number.isFinite(value) && value > 0 ? value : 0;
+  if (safe >= 1e9) return `${(safe / 1e9).toFixed(1)}B`;
+  if (safe >= 1e6) return `${safe >= 10e6 ? Math.round(safe / 1e6) : (safe / 1e6).toFixed(1)}M`;
+  if (safe >= 1e3) return `${safe >= 10e3 ? Math.round(safe / 1e3) : (safe / 1e3).toFixed(1)}K`;
+  return String(Math.round(safe));
+}
+
 export function buildUmedaSentinel(input: UmedaSentinelInput): MenubarUmedaSentinel {
   const todayTotal = input.tasks.reduce((sum, task) => sum + (Number.isFinite(task.value) ? task.value : 0), 0);
+  const todayTokens = input.tasks.reduce((sum, task) => sum + (Number.isFinite(task.tokens) ? task.tokens : 0), 0);
   const scopeData = input.usage.scopes[input.scope] ?? input.usage.scopes.all;
   const last30 = (scopeData?.daily ?? []).slice(-30);
   const monthTotal = last30.reduce(
     (sum, day) => sum + day.money.reduce((daySum, part) => daySum + (Number.isFinite(part) ? part : 0), 0),
+    0,
+  );
+  const monthTokens = last30.reduce(
+    (sum, day) => sum + day.tokens.reduce((daySum, part) => daySum + (Number.isFinite(part) ? part : 0), 0),
     0,
   );
 
@@ -75,8 +88,14 @@ export function buildUmedaSentinel(input: UmedaSentinelInput): MenubarUmedaSenti
   return {
     enabled: true,
     keepAwake: input.keepAwake,
-    todaySpend: formatSentinelMoney(input.moneySymbol, todayTotal),
-    monthSpend: formatSentinelMoney(input.moneySymbol, monthTotal),
+    todaySpend:
+      todayTotal > 0 || todayTokens <= 0
+        ? formatSentinelMoney(input.moneySymbol, todayTotal)
+        : `${formatSentinelTokens(todayTokens)} tok`,
+    monthSpend:
+      monthTotal > 0 || monthTokens <= 0
+        ? formatSentinelMoney(input.moneySymbol, monthTotal)
+        : `${formatSentinelTokens(monthTokens)} tok`,
     notices,
     focusItems,
     activeWorkCount,

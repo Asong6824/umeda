@@ -37,9 +37,14 @@ import {
   useXaiSubscriptionUsage,
   requestXaiSubscriptionRefresh,
 } from '@/hooks/useXaiSubscriptionUsage';
+import {
+  useAntigravitySubscriptionUsage,
+  requestAntigravitySubscriptionRefresh,
+} from '@/hooks/useAntigravitySubscriptionUsage';
 import { isXaiWeeklyUsageCurrent } from '../../../shared/xaiSubscriptionUsage';
 import { providerWeeklyQuotaSource } from '../new-chat/useProviderWeeklyQuota';
 import {
+  buildAntigravityUsageCard,
   buildOpenCodeGoUsageCard,
   buildKimiUsageCard,
   buildClaudeUsageCard,
@@ -120,6 +125,7 @@ export function useProviderSubscriptionCard(
   );
   const claude = useClaudeSubscriptionUsage(source === 'claude', providerId, options);
   const xai = useXaiSubscriptionUsage(source === 'xai', providerId, options);
+  const antigravity = useAntigravitySubscriptionUsage(source === 'antigravity', options);
   const [nowMs, setNowMs] = useState(Date.now);
   useEffect(() => {
     if (!source) return;
@@ -139,6 +145,7 @@ export function useProviderSubscriptionCard(
     );
   if (source === 'claude' && claude) return buildClaudeUsageCard(claude, t);
   if (source === 'xai' && xai) return buildXaiUsageCard(xai, null, t, nowMs);
+  if (source === 'antigravity' && antigravity) return buildAntigravityUsageCard(antigravity, t);
   return null;
 }
 
@@ -286,4 +293,5 @@ function refreshSubscriptionCard(
     requestCodexAccountRefresh(providerId, true);
   } else if (source === 'claude') requestClaudeSubscriptionRefresh(providerId, true);
   else if (source === 'xai') requestXaiSubscriptionRefresh(providerId, true);
+  else if (source === 'antigravity') void requestAntigravitySubscriptionRefresh(false);
 }

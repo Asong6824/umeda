@@ -8,6 +8,7 @@
 
 import type { MobileCodexRateLimitsResult } from '@umeda/maker-shared/device-link-contract';
 import type { XaiSubscriptionUsageSnapshot } from '../../shared/xaiSubscriptionUsage.js';
+import type { AntigravitySubscriptionUsageSnapshot } from '../../shared/antigravityUsage.js';
 import { createHash } from 'node:crypto';
 import { readSubscriptionAccountUsage, triggerSubscriptionAccountUsage, syncSubscriptionAccountUsage, setSubscriptionAccountUsageBroadcaster } from '../usage/subscriptionAccountUsage.js';
 import { broadcastSubscriptionAccountUsage, clearXaiRateLimitSnapshot } from '../usageBroadcaster.js';
@@ -31,16 +32,28 @@ import {
   fetchXaiSubscriptionUsageSnapshot,
 } from '../usage/xaiSubscriptionUsage.js';
 import { createXaiSubscriptionUsageReader } from '../usage/xaiSubscriptionUsageRefresh.js';
+import { createAntigravitySubscriptionUsageReader } from '../usage/antigravitySubscriptionUsageRefresh.js';
 import { createCodexAccountUsageSnapshotReader } from '../usage/codexAccountUsageRefresh.js';
 import { getGatewayModelPricing } from '../usage/modelPricing.js';
-import { getReferenceModelPricing } from '../usage/referenceModelPricing.js';
+import {
+  getReferenceModelPricing,
+  readModelPriceOverridesSnapshot,
+} from '../usage/referenceModelPricing.js';
 import {
   CodexWebUsageUnauthorizedError,
   fetchCodexWebUsageSnapshot,
 } from '../usage/codexWebUsage.js';
 import { app, powerMonitor } from 'electron';
 import { requireAppCapability } from '../appCapabilities.js';
-import { emptyUsageHistoryPayload, readUsageHistory } from '../usage/usageHistory.js';
+import {
+  antigravitySubscriptionUsageModelKey,
+  emptyUsageHistoryPayload,
+  getSubscriptionValuePriceFor,
+  readUsageHistory,
+} from '../usage/usageHistory.js';
+import { ensureAntigravitySessionUsageBackfilled } from '../usage/antigravitySessionUsageBackfill.js';
+import { computePriceQuoteTurnMoney } from '../usage/turnCostCalculator.js';
+import { currentLedgerCurrency } from '../usage/ledgerCurrency.js';
 import { readUsageDeviceRows } from '../usage/usageDeviceRows.js';
 import {
   configurePeerUsageSync,
@@ -57,13 +70,16 @@ import { getCurrentDbClientUserId } from '../localDb/client/current.js';
 import { getSelfDeviceId, remoteBackgroundInvoke } from '../device-link/index.js';
 import { handleListDevices, defaultDeps as deviceDirectoryDeps } from '../device-link/ipc.js';
 import {
+  clearAntigravitySubscriptionUsageSnapshot,
   clearClaudeSubscriptionUsageSnapshot,
   clearCodexAccountUsageSnapshot,
   clearXaiSubscriptionUsageSnapshot,
   readAgentTodayUsage,
+  readAntigravitySubscriptionUsageSnapshot,
   readClaudeSubscriptionUsageSnapshot,
   readCodexAccountUsageSnapshot,
   readXaiSubscriptionUsageSnapshot,
+  recordAntigravitySubscriptionUsageSnapshot,
   recordClaudeSubscriptionUsageSnapshot,
   recordCodexAccountUsageSnapshot,
   recordXaiSubscriptionUsageSnapshot,
@@ -74,6 +90,10 @@ import { desktopCodexAuthAdapter } from '../maker-host/auth-adapters.js';
 import { hasClaudeNativeLogin } from '../maker-host/claude-native-auth.js';
 import { peekClaudeCliLoginStatus } from '../maker-host/claude-native-cli-status.js';
 import { readClaudeCliPlanUsage } from '../maker-host/claude-native-cli.js';
+import {
+  isAntigravityConnected,
+  readAntigravityCliUsage,
+} from '../maker-host/antigravity-host.js';
 import { observeSubscriptionAccountUsage } from '../subscription-accounts/runtime.js';
 import { getGrokAccessToken, hasGrokOAuthLogin } from '../maker-host/grok-oauth-login.js';
 import { outboundFetch } from '../maker-host/outbound-fetch.js';
@@ -209,6 +229,40 @@ export function syncXaiSubscriptionUsageForAuthChange(providerId?: string): Prom
   return xaiSubscriptionUsageReader.syncForCredentialChange().catch(() => {
     /* reader 内部已把错误交给 onRefreshError */
   });
+}
+
+const antigravitySubscriptionUsageReader = createAntigravitySubscriptionUsageReader({
+  isConnected: isAntigravityConnected,
+  fetchSnapshot: readAntigravityCliUsage,
+  recordSnapshot: recordAntigravitySubscriptionUsageSnapshot,
+  clearSnapshot: clearAntigravitySubscriptionUsageSnapshot,
+  readCachedSnapshot: readAntigravitySubscriptionUsageSnapshot,
+  now: () => Date.now(),
+  onRefreshError: (err) => {
+    log.warn(
+      'antigravity subscription usage refresh failed:',
+      err instanceof Error ? err.message : String(err),
+    );
+  },
+});
+
+/** Antigravity turn-done / 菜单栏刷新钩子 —— fire-and-forget，节流与退避由 reader 控制。 */
+export function triggerAntigravitySubscriptionUsageRefresh(): void {
+  antigravitySubscriptionUsageReader.triggerRefresh();
+}
+
+/** Antigravity 登录 / 登出后同步配额缓存。 */
+export function syncAntigravitySubscriptionUsageForAuthChange(): Promise<void> {
+  return antigravitySubscriptionUsageReader.syncForCredentialChange().catch(() => {
+    /* reader 内部已交给 onRefreshError */
+  });
+}
+
+/** 主进程 / 菜单栏 / IPC 共用的 Antigravity 配额 cached-first 读取口。 */
+export function readAntigravitySubscriptionUsageSnapshotForHost(
+  options?: { fresh?: boolean },
+): Promise<AntigravitySubscriptionUsageSnapshot | null> {
+  return antigravitySubscriptionUsageReader.read(options);
 }
 
 function normalizeCodexUsageProvider(providerId?: string): string | undefined {
@@ -387,6 +441,7 @@ export function registerMakerUsageIpc(maker: Maker): void {
     },
     readClaudeSubscriptionUsageSnapshot: readClaudeSubscriptionUsageSnapshotForDeviceLink,
     readXaiSubscriptionUsageSnapshot: readXaiSubscriptionUsageSnapshotForDeviceLink,
+    readAntigravitySubscriptionUsageSnapshot: readAntigravitySubscriptionUsageSnapshotForHost,
     assertTrustedSender: (event) => {
       assertTrustedAppRendererEvent(event as Parameters<typeof assertTrustedAppRendererEvent>[0]);
     },
@@ -397,8 +452,30 @@ export function registerMakerUsageIpc(maker: Maker): void {
     readReferenceModelPricing: getReferenceModelPricing,
     readUsageHistory,
     emptyUsageHistory: emptyUsageHistoryPayload,
-    readUsageDeviceRows: (request) =>
-      readUsageDeviceRows(
+    readUsageDeviceRows: async (request) => {
+      await ensureAntigravitySessionUsageBackfilled({
+        modelUsageKey: antigravitySubscriptionUsageModelKey,
+        resolveMoney: (bucket) => {
+          const ledgerCurrency = currentLedgerCurrency();
+          const quote = getSubscriptionValuePriceFor(
+            'antigravity',
+            bucket.model,
+            getReferenceModelPricing(),
+            bucket.day,
+            readModelPriceOverridesSnapshot(),
+          );
+          return (
+            computePriceQuoteTurnMoney(bucket, quote, ledgerCurrency) ?? {
+              amount: 0,
+              currency: ledgerCurrency,
+              approximate: true,
+              kind: 'value-estimate',
+              estimateReasons: ['subscription-value', 'reference-price'],
+            }
+          );
+        },
+      });
+      return readUsageDeviceRows(
         {
           getAllSpendDays,
           getModelUsageSince,
@@ -411,7 +488,8 @@ export function registerMakerUsageIpc(maker: Maker): void {
           todayKey: () => localDayKey(),
         },
         request,
-      ),
+      );
+    },
   });
 
   // 用量历史「所有设备」范围:经 device-link 拉同账号其它电脑的原始用量行并按账号缓存。

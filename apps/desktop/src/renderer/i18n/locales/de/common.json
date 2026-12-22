@@ -1915,7 +1915,8 @@
     "harness": {
       "claude-code": "Claude Code",
       "codex": "Codex",
-      "pi": "Pi"
+      "pi": "Pi",
+      "antigravity": "Antigravity"
     },
     "usage": {
       "estimateNote": "Abonnementwert = was die Nutzung bei Referenzpreisen von API kosten würde. Es handelt sich nicht um einen Gesetzentwurf.",
@@ -1989,7 +1990,8 @@
       "harness": {
         "claude-code": "Claude Code",
         "codex": "Codex",
-        "pi": "Pi"
+        "pi": "Pi",
+        "antigravity": "Antigravity"
       },
       "dailyAverage": "Tagesdurchschnitt",
       "paid": "Bezahlt",
@@ -3984,7 +3986,8 @@
         "modelLabel": "Antigravity-Modelle",
         "runtimeLabel": "Lokale CLI",
         "tierLabel": "Kontostufe",
-        "relogin": "Erneut anmelden"
+        "relogin": "Erneut anmelden",
+        "refreshQuota": "Kontingent aktualisieren"
       },
       "xd": {
         "title": "Cindy AI",
@@ -20156,7 +20159,8 @@
     "tabs": {
       "works": "Works",
       "analytics": "Review",
-      "assets": "Assets"
+      "assets": "Assets",
+      "templates": "Vorlagen"
     },
     "kind": {
       "all": "All",
@@ -20232,7 +20236,10 @@
       "workProject": "Project (Work Management)",
       "workTask": "Task (Work Management)",
       "unlinked": "Unlinked",
-      "linkedWork": "Linked work item"
+      "linkedWork": "Linked work item",
+      "template": "Verknüpfte Vorlage",
+      "previousTemplate": "Vorherige Vorlage (z. B. V1→V2)",
+      "none": "Keine"
     },
     "publication": {
       "sectionTitle": "Platform distribution & metrics",
@@ -20269,7 +20276,14 @@
       "viewsTrend": "Views / reads trend",
       "capturedAt": "Captured at",
       "source": "Source",
-      "manualSource": "Manual"
+      "manualSource": "Manual",
+      "avgWatch": "Ø Verweildauer",
+      "twoSecBounce": "2s-Absprung",
+      "fiveSecCompletion": "5s-Haltequote",
+      "feedRatio": "Feed-Anteil",
+      "twoSecBouncePlaceholder": "2s-Absprung % (z. B. 48.5)",
+      "fiveSecCompletionPlaceholder": "5s-Haltequote % (z. B. 23.7)",
+      "feedRatioPlaceholder": "Feed-Anteil % (z. B. 73.5)"
     },
     "stats": {
       "totalWorks": "Total works",
@@ -20284,7 +20298,55 @@
       "engagement": "Engagement",
       "work": "Work",
       "empty": "No metric snapshots yet",
-      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually."
+      "emptyHint": "After publishing, ask your Agent to capture analytics from Douyin, Bilibili, or Xiaohongshu, or log a snapshot manually.",
+      "allTemplates": "Alle Vorlagen",
+      "templateCol": "Vorlage",
+      "episodesCol": "Folgen",
+      "episodeAndTemplate": "Folge / Vorlage",
+      "publishAge": "Laufzeit",
+      "favsLikesCol": "Gespeichert / Likes",
+      "unlinkedTemplate": "Nicht verknüpft",
+      "bindTemplateInline": "Vorlage verknüpfen",
+      "openTemplate": "Vorlage öffnen",
+      "clearTemplateFilter": "Vorlagenfilter löschen",
+      "tableViewMode": "Tabellenansicht",
+      "episodeDetailTable": "Nach Folge",
+      "versionSummaryTable": "Nach Vorlage",
+      "sampleEpisodes": "{{count}} Folgen",
+      "versionScorecardTitle": "Vorlagenversionen im Vergleich",
+      "versionScorecardHint": "Karte anklicken, um Diagramme und Tabelle zu filtern; Deltas vergleichen mit der Vorgängerversion.",
+      "evolutionChartTitle": "Entwicklung nach Vorlagenversion",
+      "evolutionEpisodesHint": "Folgen chronologisch mit gestrichelten Versionswechseln; Klick öffnet Details.",
+      "evolutionVersionsHint": "Durchschnittswerte je Vorlagenversion im Verlauf.",
+      "byEpisode": "Nach Folge",
+      "byVersion": "Nach Version",
+      "lowerIsBetter": "Niedriger ist besser",
+      "higherIsBetter": "Höher ist besser",
+      "avgLine": "Ø {{value}}",
+      "funnelTitle": "Bindungs-Funnel & Einstiegsdiagnose",
+      "funnelSubtitle": "Jede Stufe ist auf den Spitzenwert normiert, um 2s-, 5s- und Durchseh-Unterschiede klar zu zeigen.",
+      "funnel2sRetention": "2s-Bindung",
+      "funnel2sHint": "100% - 2s-Absprung · Erster Frame & Hook",
+      "funnel5sHint": "Bindung in den ersten 5 Sekunden",
+      "funnelWatchRatio": "Ø Sehanteil",
+      "funnelWatchHint": "Ø Wiedergabezeit / Gesamtdauer",
+      "funnelCompletionHint": "Vollständige Wiedergabe",
+      "funnelEngagementHint": "Interaktionen / Aufrufe",
+      "bestInStage": "Bester Wert",
+      "scatterMode": "Streudiagramm-Modus",
+      "modeVelocity": "Wachstumstempo",
+      "modeQuadrant": "Einstiegs-Quadrant",
+      "velocityTitle": "Alterbereinigtes Wachstum (Stunden × Aufrufe)",
+      "velocityHint": "Gleicht Veröffentlichungszeitpunkte aus. Über der Medianlinie = überdurchschnittliches Tempo.",
+      "medianPace": "Median {{rate}}/h",
+      "xAxisPublishAge": "Stunden seit Veröffentlichung",
+      "quadrantTitle": "Hook-Quadrant (2s-Absprung × 5s-Haltequote)",
+      "quadrantHint": "X-Achse invertiert: weiter rechts = weniger 2s-Absprünge; weiter oben = höhere 5s-Bindung.",
+      "xAxisBounceReversed": "2s-Absprung (rechts niedriger →)",
+      "quadStrongHook": "Starker Hook",
+      "quadSlowBurn": "Langsamer Einstieg (0–2s)",
+      "quadDrop2to5": "2–5s Abfall",
+      "quadRework": "Einstieg überarbeiten"
     },
     "assets": {
       "title": "Reusable content assets",
@@ -20301,6 +20363,63 @@
       "loadFailed": "Failed to load creation data.",
       "saveFailed": "Failed to save. Check inputs and try again.",
       "openLocalFailed": "Could not open local path."
+    },
+    "templates": {
+      "title": "Vorlagen & Versionen",
+      "subtitle": "Pflege versionierte Video-Blueprints und SOPs im KOS-Markdown-Editor direkt mit Abrufdaten.",
+      "new": "Neue Vorlage",
+      "created": "Vorlage erstellt",
+      "saved": "Vorlage gespeichert",
+      "autosaved": "Automatisch gespeichert",
+      "saving": "Speichert…",
+      "unsaved": "Ungespeichert",
+      "deleted": "Vorlage gelöscht",
+      "forkVersion": "Neue Version ableiten",
+      "forked": "Version {{version}} abgeleitet",
+      "newWorkWithTemplate": "Neues Werk aus Vorlage",
+      "viewInAnalytics": "Metriken vergleichen",
+      "workLinked": "Mit Vorlage verknüpft",
+      "searchPlaceholder": "Version, Titel, Änderungen oder Inhalt suchen…",
+      "emptyTitle": "Noch keine Vorlagen",
+      "emptyHint": "Speichere hier deine Kurzvideo-Vorlagen (V1→V3.2) und SOPs für den direkten Datenvergleich.",
+      "selectHint": "Links eine Vorlage zum Bearbeiten auswählen",
+      "versionLabel": "Version",
+      "versionPlaceholder": "Version (z. B. V3.2)",
+      "titleLabel": "Vorlagenname",
+      "titlePlaceholder": "Vorlagenname",
+      "kindLabel": "Typ",
+      "summaryLabel": "Änderungszusammenfassung",
+      "summaryPlaceholder": "Kurze Zusammenfassung der Änderungen zur Vorversion",
+      "seriesLabel": "Serie",
+      "seriesTitleShort": "Serientitel",
+      "parentLabel": "Abgeleitet von",
+      "noParent": "Ausgangsversion",
+      "evolveFrom": "Aus {{version}}",
+      "codeRefsLabel": "Code-/Preset-Refs",
+      "tagsLabel": "Tags",
+      "editorTitle": "Vorlageninhalt (KOS Markdown)",
+      "editorHint": "Unterstützt [[Links]], Live-Tabellen, Checklisten und Cmd/Ctrl+S",
+      "editorPlaceholder": "Plane 5s-Hook, Kapiteltabelle, Audio/Cover-Presets und SOP. Tippe [[ für KOS-Verknüpfungen…",
+      "insertSkeleton": "Video-Vorlagengerüst einfügen",
+      "linkedPerformanceTitle": "Live-Kennzahlen dieser Version",
+      "linkedPerformanceHint": "Alle Werke mit dieser Vorlage samt aktuellen Kennzahlen.",
+      "deltaHint": "Abweichungen beziehen sich auf Vorgängerversion {{version}}.",
+      "attachWork": "Werk verknüpfen",
+      "attachWorkPlaceholder": "Bestehendes Werk zuordnen…",
+      "noLinkedWorks": "Noch keine Werke mit dieser Vorlage verknüpft.",
+      "noMetricsYet": "Keine Snapshots",
+      "workCount": "{{count}} Werke",
+      "avgViews": "Ø Aufrufe",
+      "avgViewsShort": "Ø {{views}}",
+      "selectTemplateLabel": "Erstellungsvorlage",
+      "selectTemplatePlaceholder": "Vorlage wählen (optional)",
+      "deleteConfirmTitle": "Vorlage löschen",
+      "deleteConfirmDesc": "Vorlage „{{title}}“ löschen? Werke und Kennzahlen bleiben erhalten.",
+      "status": {
+        "active": "Aktiv",
+        "draft": "Entwurf",
+        "archived": "Archiviert"
+      }
     }
   },
   "umedaCloudStorage": {

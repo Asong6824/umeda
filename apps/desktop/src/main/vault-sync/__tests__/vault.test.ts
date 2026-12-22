@@ -217,6 +217,10 @@ describe('Vault replicas', () => {
     expect(result.conflicts).toHaveLength(1);
     expect(await fs.readFile(path.join(phone.folder, result.conflicts[0]), 'utf8')).toBe('phone edit');
     expect(await fs.readFile(path.join(phone.folder, 'note.md'), 'utf8')).toBe('mac edit');
+    // Re-conflicting on an existing conflict copy strips the previous suffix instead of chaining.
+    const nested = await phone.disk.preserveConflict(result.conflicts[0], Buffer.from('second conflict'), '0123456789abcdef0123456789abcdef');
+    expect(nested).toBe('note.sync-conflict-0123456789abcdef.md');
+    await fs.unlink(path.join(phone.folder, nested));
     await phone.run(); await mac.run();
     expect(await fs.readFile(path.join(mac.folder, result.conflicts[0]), 'utf8')).toBe('phone edit');
     await fs.unlink(path.join(mac.folder, 'note.md')); await mac.run(); await phone.run();

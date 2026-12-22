@@ -313,6 +313,13 @@ export interface AcpSessionUpdate {
     currency?: string;
   } | null;
   usage?: AcpUsage;
+  _meta?: {
+    antigravity?: {
+      turnUsage?: AcpUsage;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  } | null;
   entries?: Array<{
     content: string;
     priority?: string;

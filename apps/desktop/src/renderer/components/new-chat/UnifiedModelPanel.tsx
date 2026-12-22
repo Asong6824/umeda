@@ -1,9 +1,13 @@
 import { useRemoteModelFavorites } from '@/state/useRemoteModelFavorites';
 import type { ControlledModelFavoriteSource } from '../../../shared/controlledModelCatalog';
+const EMPTY_SHARED_FAVORITE_SOURCES: ReadonlyMap<string, string> = new Map();
+const EMPTY_SHARED_FAVORITE_ITEMS: readonly ModelFavoriteItem[] = [];
+const EMPTY_SHARED_FAVORITES = { items: EMPTY_SHARED_FAVORITE_ITEMS, store: undefined };
 const parseProviderShareFavoriteSource = (..._a: unknown[]): any => null;
-const providerShareFavoriteRegionsOf = (..._a: unknown[]): any => null;
-const useProviderShareFavorites = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
-const useProviderShareFavoriteSources = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
+const providerShareFavoriteRegionsOf = (..._a: unknown[]): readonly string[] => [];
+const useProviderShareFavorites = (..._a: unknown[]) => EMPTY_SHARED_FAVORITES;
+const useProviderShareFavoriteSources = (..._a: unknown[]): ReadonlyMap<string, string> =>
+  EMPTY_SHARED_FAVORITE_SOURCES;
 import {
   agentDeviceOfFavorite,
   LOCAL_MODEL_FAVORITE_STORE,

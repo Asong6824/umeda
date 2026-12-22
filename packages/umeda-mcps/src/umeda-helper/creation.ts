@@ -23,6 +23,7 @@ const stageEnum = z.enum([
   'archived',
 ]);
 const pubStatusEnum = z.enum(['planned', 'draft', 'published', 'taken_down', 'archived']);
+const templateStatusEnum = z.enum(['active', 'draft', 'archived']);
 const artifactRoleEnum = z.enum(['video', 'cover', 'script', 'audio', 'project_dir', 'document', 'other']);
 const knowledgeLink = z.strictObject({
   vault_id: z.string().trim().min(1).max(128),
@@ -80,6 +81,7 @@ export function registerCreationTools(
       series_id: shortStr.optional().describe('按系列 ID 过滤，如 naval / pi。'),
       stage: stageEnum.optional(),
       platform: shortStr.optional().describe('只返回已在指定平台有分发记录的作品，如 douyin / bilibili / xiaohongshu。'),
+      template_id: workId.optional().describe('按关联模板 ID 过滤，如 naval/v3.2。'),
       query: z.string().max(200).optional(),
       include_archived: z.boolean().optional(),
       limit: z.number().int().min(1).max(200).optional(),
@@ -108,6 +110,8 @@ export function registerCreationTools(
       title: z.string().trim().min(1).max(300).optional(),
       summary: z.string().max(8000).optional(),
       stage: stageEnum.optional(),
+      template_id: z.string().max(200).nullable().optional().describe('关联的创作模板 ID（如 naval/v3.1），用于把播放数据与模板版本绑定。'),
+      previous_template_id: z.string().max(200).nullable().optional().describe('可选；若本集由旧模板重制升级（如 V1→V2），填写上一版模板 ID。'),
       artifacts: z.array(localArtifactInput).max(30).optional().describe('录入时一并绑定的实体文件/目录列表（如成片 mp4、各比例封面、脚本目录、写作 md 文件）；宿主自动补齐文件大小与本机存在性。'),
       production_meta: productionMeta.optional().describe('可跨设备保存的轻量制作元信息，如 { duration_sec, voice, bgm, brand_mark, word_count }。'),
       work_project_id: z.string().max(128).nullable().optional().describe('关联的工作管理 Project ID。'),
@@ -162,7 +166,7 @@ export function registerCreationTools(
         completion_rate: z.number().min(0).max(100).nullable().optional().describe('完播率/读完率百分比（0-100）。'),
         avg_watch_sec: z.number().nonnegative().nullable().optional().describe('平均播放/停留秒数。'),
         ctr: z.number().min(0).max(100).nullable().optional().describe('封面点击率/打开率百分比（0-100）。'),
-        platform_extra: z.record(z.string(), z.union([z.number(), z.string(), z.null()])).optional().describe('平台特有指标，如 five_sec_completion_rate / coins / danmaku / impressions。'),
+        platform_extra: z.record(z.string(), z.union([z.number(), z.string(), z.null()])).optional().describe('平台特有指标，如 two_sec_bounce_rate（2s跳出率%）、five_sec_completion_rate（5s完播率%）、feed_ratio（推荐页占比%）、avg_watch_ratio（平均停留占比%）、coins / danmaku / impressions。'),
         source: z.enum(['agent_capture', 'manual']).optional(),
         note: z.string().max(1000).optional(),
       })).min(1).max(100),
@@ -183,6 +187,7 @@ export function registerCreationTools(
       platform: shortStr.optional(),
       kind: z.string().trim().min(1).max(40).optional(),
       series_id: shortStr.optional(),
+      template_id: workId.optional().describe('按关联模板 ID 过滤对比数据，用于评估某一版模板的线上实测表现。'),
       mode: z.enum(['latest', 'timeline', 'window']).optional().describe('latest=最新累计对比，window=按发布后 target_hours 同口径对比，timeline=单作品/单分发时间序列。'),
       target_hours: z.number().positive().optional().describe('mode=window 时的目标小时数，如 24 / 72 / 168。'),
       limit: z.number().int().min(1).max(200).optional(),
@@ -219,5 +224,56 @@ export function registerCreationTools(
     },
     description: '录入或更新一条可复用的内容/生产资产（如音色参数、配乐预设、视频/写作模板、对标参考链接或本地规范文档）。',
     handler: (args) => call({ operation: 'upsert_asset', asset: args }),
+  });
+
+  registry.register({
+    name: 'list_creation_templates',
+    category: 'creation',
+    inputShape: {
+      kind: z.string().trim().min(1).max(40).optional().describe('内容类型，如 video / article。'),
+      series_id: shortStr.optional().describe('按系列 ID 过滤，如 naval。'),
+      status: templateStatusEnum.optional().describe('模板状态：active / draft / archived。'),
+      query: z.string().max(200).optional(),
+    },
+    description: '按需列出 Umeda「创作」模块中的版本化内容模板（如短视频 V1–V3.2 结构模板、开场节奏、配音/封面/发布 SOP 与版本演进脉络）。',
+    handler: (args) => call({ operation: 'list_templates', ...args }),
+  });
+
+  registry.register({
+    name: 'get_creation_template',
+    category: 'creation',
+    inputShape: { id: workId },
+    description: '读取单个创作模板的完整 Markdown 正文、版本演进父级与关联元信息。',
+    handler: (args) => call({ operation: 'get_template', id: args.id }),
+  });
+
+  registry.register({
+    name: 'upsert_creation_template',
+    category: 'creation',
+    inputShape: {
+      id: workId.optional().describe('模板 ID（建议用 <series_id>/<version>，如 naval/v3.2）；不传则自动生成。'),
+      kind: z.string().trim().min(1).max(40).optional(),
+      series_id: z.string().max(120).nullable().optional(),
+      series_title: z.string().max(200).nullable().optional(),
+      version: z.string().trim().min(1).max(40).optional().describe('版本号标签，如 V1 / V2 / V3 / V3.1 / V3.2。'),
+      title: z.string().trim().min(1).max(300).optional().describe('模板名称。'),
+      summary: z.string().max(2000).optional().describe('一句话版本核心变更摘要（显示在版本总览与演进轴中）。'),
+      content_md: z.string().max(200000).optional().describe('完整 Markdown 模板文档（兼容 KOS 双向链接 [[...]]、表格与清单）。'),
+      parent_template_id: z.string().max(200).nullable().optional().describe('上一版模板 ID，用于记录版本演进链。'),
+      status: templateStatusEnum.optional(),
+      tags: z.array(z.string().max(80)).max(40).optional(),
+      knowledge_links: z.array(knowledgeLink).max(40).optional(),
+      meta: productionMeta.optional().describe('轻量参数或代码预设路径，如 { voice, bgm, target_duration, code_refs }。'),
+    },
+    description: '新建或更新创作模板文档（支持 Markdown 规划正文、版本号、演进父级与系列归属），便于与各集作品和播放数据联动复盘。',
+    handler: (args) => call({ operation: 'upsert_template', template: args }),
+  });
+
+  registry.register({
+    name: 'delete_creation_template',
+    category: 'creation',
+    inputShape: { id: workId },
+    description: '删除指定创作模板（自动解除作品对该模板的引用，不删除作品与播放数据）。',
+    handler: (args) => call({ operation: 'delete_template', id: args.id }),
   });
 }

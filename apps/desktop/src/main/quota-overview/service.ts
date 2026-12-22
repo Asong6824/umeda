@@ -49,9 +49,11 @@ import { getDesktopProviderService } from '../maker-host/createDesktopProviderSe
 import { readKimiCodingAccountUsage, readOpenCodeGoAccountUsage } from '../maker-host/provider-account-usage.js';
 import { getSessionProvider, hasSessionProvider } from '../maker-host/session-provider-store.js';
 import {
+  readAntigravitySubscriptionUsageSnapshotForHost,
   readClaudeSubscriptionUsageSnapshotForDeviceLink,
   readCodexRateLimitsForHost,
   readXaiSubscriptionUsageSnapshotForDeviceLink,
+  triggerAntigravitySubscriptionUsageRefresh,
   triggerClaudeSubscriptionUsageRefresh,
   triggerCodexAccountUsageRefresh,
   triggerXaiSubscriptionUsageRefresh,
@@ -286,6 +288,7 @@ export class QuotaOverviewService {
           if (kind === 'codex') triggerCodexAccountUsageRefresh(provider.id);
           else if (kind === 'claude') triggerClaudeSubscriptionUsageRefresh(provider.id);
           else if (kind === 'xai') triggerXaiSubscriptionUsageRefresh(provider.id);
+          else if (kind === 'antigravity') triggerAntigravitySubscriptionUsageRefresh();
         }
       })
       .catch((error) => log.warn('quota refresh could not list providers', { error: errorMessage(error) }));
@@ -426,6 +429,7 @@ export class QuotaOverviewService {
       readCodex: (providerId) => readCodexAccountUsageSnapshot(providerId),
       readClaude: (providerId) => readClaudeSubscriptionUsageSnapshotForDeviceLink(providerId),
       readXai: (providerId) => readXaiSubscriptionUsageSnapshotForDeviceLink(providerId),
+      readAntigravity: () => readAntigravitySubscriptionUsageSnapshotForHost(force ? { fresh: true } : undefined),
       readCodexResets: (providerId) => this.readCodexResets(providerId, force, nowMs),
       readRemoteSubscriptions: () => this.readRemote(force, nowMs),
       readBalance: () => this.readBalance(force, nowMs),

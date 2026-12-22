@@ -22,6 +22,8 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'record_metrics',
   'upsert_asset',
   'delete_asset',
+  'upsert_template',
+  'delete_template',
   'update_settings',
 ]);
 
