@@ -1050,6 +1050,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     umedaInbox?.wake();
     vaultSync?.wake();
     wakeWorkSync();
+    wakeCreationSync();
     if (status !== 'online') {
       stopFilePeers();
       invalidatePluginOauth();
