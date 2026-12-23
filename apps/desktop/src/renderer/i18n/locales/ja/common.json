@@ -20090,7 +20090,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "すべての種類"
     },
     "stage": {
       "label": "Stage",
@@ -20134,9 +20135,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
-      "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "seriesIdPlaceholder": "シリーズ ID（任意・例：series-a）",
+      "seriesTitlePlaceholder": "シリーズ名（任意）",
+      "slugPlaceholder": "番号（任意・例：01）",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20163,7 +20164,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "紐付けテンプレート",
-      "previousTemplate": "旧版テンプレート（例：V1→V2 リメイク）",
+      "previousTemplate": "移行元テンプレート（任意）",
       "none": "なし"
     },
     "publication": {
@@ -20241,15 +20242,15 @@
       "versionScorecardTitle": "テンプレート版別スコアカード",
       "versionScorecardHint": "カードをクリックすると下のグラフと表を絞り込めます。差分は親バージョンとの比較です。",
       "evolutionChartTitle": "テンプレート改善推移",
-      "evolutionEpisodesHint": "公開順の推移とテンプレート切替ラインを表示。点をクリックすると作品詳細を開きます。",
-      "evolutionVersionsHint": "テンプレート版ごとの平均推移で改善効果を把握します。",
+      "evolutionEpisodesHint": "公開順に各作品の指標を表示し、点線でテンプレート切替を示します。",
+      "evolutionVersionsHint": "テンプレート版ごとの平均指標を比較します。クリックで下の表を絞り込めます。",
       "byEpisode": "エピソード順",
       "byVersion": "バージョン平均",
       "lowerIsBetter": "低いほど良好",
       "higherIsBetter": "高いほど良好",
       "avgLine": "平均 {{value}}",
       "funnelTitle": "維持率ファネルと冒頭診断",
-      "funnelSubtitle": "各段階の最大値基準で正規化表示し、2秒フック・5秒維持・完走率の差を可視化します。",
+      "funnelSubtitle": "テンプレート版ごとに各段階の維持率を比較し、離脱ポイントを特定します。",
       "funnel2sRetention": "2秒残存率",
       "funnel2sHint": "100% - 2秒離脱率 · 初動フック",
       "funnel5sHint": "冒頭5秒の引き込み",
@@ -20271,18 +20272,24 @@
       "quadStrongHook": "強い冒頭（低離脱・高維持）",
       "quadSlowBurn": "スロースタート（0–2秒改善）",
       "quadDrop2to5": "2–5秒離脱（繋ぎ改善）",
-      "quadRework": "冒頭を再設計"
+      "quadRework": "冒頭を再設計",
+      "chartTabTrend": "推移",
+      "chartTabFunnel": "リテンション",
+      "reviewTableTitle": "実績一覧",
+      "summaryCompact": "{{count}} 件 · 再生 {{views}}",
+      "avgCompletionShort": "平均完走 {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "アセット名（例：音声プリセット / カバー仕様）",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL（任意・https://…）"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20290,7 +20297,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "テンプレートとバージョン管理",
+      "title": "制作テンプレート",
       "subtitle": "KOS Markdown で動画構成や公開 SOP を版管理し、再生データと紐付けて検証します。",
       "new": "新規テンプレート",
       "created": "テンプレートを作成しました",
@@ -20306,15 +20313,15 @@
       "workLinked": "テンプレートに紐付けました",
       "searchPlaceholder": "版・タイトル・変更点・本文を検索…",
       "emptyTitle": "テンプレートがまだありません",
-      "emptyHint": "ショート動画の構成テンプレートや V1→V3.2 の改善履歴をここで管理し、再生実績と連動できます。",
+      "emptyHint": "Markdown で再利用可能な制作テンプレートと改訂履歴を管理し、再生データと連動できます。",
       "selectHint": "左のリストからテンプレートを選択してください",
       "versionLabel": "バージョン",
-      "versionPlaceholder": "バージョン（例：V3.2）",
+      "versionPlaceholder": "バージョン（例：V1）",
       "titleLabel": "テンプレート名",
-      "titlePlaceholder": "テンプレート名",
+      "titlePlaceholder": "テンプレート名（例：基本構成テンプレート）",
       "kindLabel": "種別",
       "summaryLabel": "主な変更点",
-      "summaryPlaceholder": "前バージョンからの変更点を1行で記録（一覧やグラフに表示）",
+      "summaryPlaceholder": "前バージョンからの変更点を一行で記録（任意）",
       "seriesLabel": "シリーズ",
       "seriesTitleShort": "シリーズ名",
       "parentLabel": "派生元バージョン",
@@ -20324,8 +20331,8 @@
       "tagsLabel": "タグ",
       "editorTitle": "テンプレート本文（KOS Markdown）",
       "editorHint": "[[双方向リンク]]・ライブ表・チェックリスト・Cmd/Ctrl+S に対応",
-      "editorPlaceholder": "冒頭5秒フック、構成テーブル、音声/サムネ設定、公開 SOP を記述。[[ で KOS カードを参照…",
-      "insertSkeleton": "動画テンプレート雛形を挿入",
+      "editorPlaceholder": "構成・ペース配分・公開チェックリストを記述。[[ で KOS ノートを参照…",
+      "insertSkeleton": "基本構成を挿入",
       "linkedPerformanceTitle": "このバージョンの実績レビュー",
       "linkedPerformanceHint": "このテンプレートを使用している作品と最新の実測データを表示します。",
       "deltaHint": "親バージョン {{version}} との差分を自動計算しています。",
@@ -20344,8 +20351,16 @@
         "active": "運用中",
         "draft": "下書き",
         "archived": "過去版"
-      }
-    }
+      },
+      "properties": "属性",
+      "moreActions": "その他の操作",
+      "tabContent": "本文",
+      "tabPerformance": "紐づく作品と実績",
+      "seriesIdShort": "シリーズ ID",
+      "codeRefsPlaceholder": "関連スクリプトや設定ファイル（任意）"
+    },
+    "close": "閉じる",
+    "resetFilters": "フィルターをリセット"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

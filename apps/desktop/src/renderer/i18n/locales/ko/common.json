@@ -20090,7 +20090,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "모든 유형"
     },
     "stage": {
       "label": "Stage",
@@ -20134,9 +20135,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
-      "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "seriesIdPlaceholder": "시리즈 ID (선택, 예: series-a)",
+      "seriesTitlePlaceholder": "시리즈 이름 (선택)",
+      "slugPlaceholder": "번호 (선택, 예: 01)",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20163,7 +20164,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "연결된 템플릿",
-      "previousTemplate": "이전 템플릿 (예: V1→V2 리메이크)",
+      "previousTemplate": "이전 템플릿 (선택)",
       "none": "없음"
     },
     "publication": {
@@ -20241,15 +20242,15 @@
       "versionScorecardTitle": "템플릿 버전 성과 비교",
       "versionScorecardHint": "버전 카드를 클릭하면 아래 차트와 표가 연동 필터링되며 이전 버전 대비 증감이 표시됩니다.",
       "evolutionChartTitle": "템플릿 진화 추이",
-      "evolutionEpisodesHint": "게시 순으로 각 회차를 나열하고 템플릿 변경 지점을 점선으로 표시합니다.",
-      "evolutionVersionsHint": "버전별 평균 지표 변화를 한눈에 비교합니다.",
+      "evolutionEpisodesHint": "게시 순으로 작품 성과를 표시하며, 점선으로 템플릿 전환 지점을 표시합니다.",
+      "evolutionVersionsHint": "템플릿 버전별 평균 성과를 비교합니다. 클릭하여 아래 표를 필터링할 수 있습니다.",
       "byEpisode": "에피소드별",
       "byVersion": "버전 평균",
       "lowerIsBetter": "낮을수록 좋음",
       "higherIsBetter": "높을수록 좋음",
       "avgLine": "평균 {{value}}",
       "funnelTitle": "유지율 퍼널 및 오프닝 진단",
-      "funnelSubtitle": "단계별 최대치 기준으로 정규화해 2초 훅, 5초 유지, 완주율 차이를 또렷하게 비교합니다.",
+      "funnelSubtitle": "템플릿 버전별 단계 유지율을 비교해 이탈 구간을 파악합니다.",
       "funnel2sRetention": "2초 잔존율",
       "funnel2sHint": "100% - 2초 이탈률 · 첫 프레임 및 훅",
       "funnel5sHint": "초반 5초 몰입도",
@@ -20271,18 +20272,24 @@
       "quadStrongHook": "강한 오프닝 (저이탈·고유지)",
       "quadSlowBurn": "슬로우 스타트 (0–2초 개선)",
       "quadDrop2to5": "2–5초 이탈 (전환 개선)",
-      "quadRework": "오프닝 재설계"
+      "quadRework": "오프닝 재설계",
+      "chartTabTrend": "추이",
+      "chartTabFunnel": "유지율 퍼널",
+      "reviewTableTitle": "성과 내역",
+      "summaryCompact": "{{count}}건 · 조회 {{views}}",
+      "avgCompletionShort": "평균 완주 {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "에셋 이름 (예: 보이스 프리셋 / 커버 규칙)",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL (선택, https://…)"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20290,7 +20297,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "템플릿 및 버전 관리",
+      "title": "제작 템플릿",
       "subtitle": "KOS Markdown으로 회차 기획안과 배포 SOP를 버전별로 관리하고 재생 데이터와 연결해 복기하세요.",
       "new": "새 템플릿",
       "created": "템플릿이 생성되었습니다",
@@ -20306,15 +20313,15 @@
       "workLinked": "템플릿에 연결되었습니다",
       "searchPlaceholder": "버전, 제목, 변경 요약 또는 본문 검색…",
       "emptyTitle": "아직 제작 템플릿이 없습니다",
-      "emptyHint": "숏폼 기획 템플릿과 V1→V3.2 버전 변경 내역을 기록하고 재생 성과와 연결해 보세요.",
+      "emptyHint": "Markdown으로 재사용 가능한 제작 템플릿과 버전 이력을 기록하고 재생 성과와 연결해 보세요.",
       "selectHint": "왼쪽에서 템플릿을 선택해 편집하세요",
       "versionLabel": "버전",
-      "versionPlaceholder": "버전 (예: V3.2)",
+      "versionPlaceholder": "버전 (예: V1)",
       "titleLabel": "템플릿 이름",
-      "titlePlaceholder": "템플릿 이름",
+      "titlePlaceholder": "템플릿 이름 (예: 기본 구성 템플릿)",
       "kindLabel": "유형",
       "summaryLabel": "핵심 변경 요약",
-      "summaryPlaceholder": "이전 버전 대비 핵심 변경 사항 한 줄 요약",
+      "summaryPlaceholder": "이전 버전 대비 변경 사항 한 줄 요약 (선택)",
       "seriesLabel": "시리즈",
       "seriesTitleShort": "시리즈명",
       "parentLabel": "이전 버전",
@@ -20324,8 +20331,8 @@
       "tagsLabel": "태그",
       "editorTitle": "템플릿 본문 (KOS Markdown)",
       "editorHint": "[[양방향 링크]], 실시간 표, 체크리스트 및 Cmd/Ctrl+S 저장 지원",
-      "editorPlaceholder": "초반 5초 훅, 챕터 구성표, 음성/커버 프리셋, 배포 SOP를 작성하세요. [[ 입력으로 KOS 카드 연결…",
-      "insertSkeleton": "숏폼 템플릿 기본 골격 삽입",
+      "editorPlaceholder": "템플릿 구성, 호흡 계획, 게시 체크리스트를 작성하세요. [[ 입력으로 KOS 노트 연결…",
+      "insertSkeleton": "기본 구조 삽입",
       "linkedPerformanceTitle": "이 버전의 실측 재생 복기",
       "linkedPerformanceHint": "이 템플릿을 사용한 작품과 최신 실측 지표를 표시합니다.",
       "deltaHint": "이전 버전 {{version}} 대비 증감을 자동 계산합니다.",
@@ -20344,8 +20351,16 @@
         "active": "사용 중",
         "draft": "초안",
         "archived": "이전 버전"
-      }
-    }
+      },
+      "properties": "속성",
+      "moreActions": "더 보기",
+      "tabContent": "본문",
+      "tabPerformance": "연결된 작품 및 성과",
+      "seriesIdShort": "시리즈 ID",
+      "codeRefsPlaceholder": "관련 스크립트 또는 설정 파일 (선택)"
+    },
+    "close": "닫기",
+    "resetFilters": "필터 초기화"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

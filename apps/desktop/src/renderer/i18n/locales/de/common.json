@@ -20165,7 +20165,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "Alle Typen"
     },
     "stage": {
       "label": "Stage",
@@ -20209,9 +20210,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
-      "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "seriesIdPlaceholder": "Serien-ID (optional, z. B. series-a)",
+      "seriesTitlePlaceholder": "Serienname (optional)",
+      "slugPlaceholder": "Nummer (optional, z. B. 01)",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20238,7 +20239,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "Verknüpfte Vorlage",
-      "previousTemplate": "Vorherige Vorlage (z. B. V1→V2)",
+      "previousTemplate": "Vorherige Vorlage (optional)",
       "none": "Keine"
     },
     "publication": {
@@ -20316,15 +20317,15 @@
       "versionScorecardTitle": "Vorlagenversionen im Vergleich",
       "versionScorecardHint": "Karte anklicken, um Diagramme und Tabelle zu filtern; Deltas vergleichen mit der Vorgängerversion.",
       "evolutionChartTitle": "Entwicklung nach Vorlagenversion",
-      "evolutionEpisodesHint": "Folgen chronologisch mit gestrichelten Versionswechseln; Klick öffnet Details.",
-      "evolutionVersionsHint": "Durchschnittswerte je Vorlagenversion im Verlauf.",
+      "evolutionEpisodesHint": "Werke chronologisch mit Markierungen für Vorlagenwechsel.",
+      "evolutionVersionsHint": "Durchschnittswerte nach Vorlagenversion vergleichen. Klick filtert die Tabelle.",
       "byEpisode": "Nach Folge",
       "byVersion": "Nach Version",
       "lowerIsBetter": "Niedriger ist besser",
       "higherIsBetter": "Höher ist besser",
       "avgLine": "Ø {{value}}",
       "funnelTitle": "Bindungs-Funnel & Einstiegsdiagnose",
-      "funnelSubtitle": "Jede Stufe ist auf den Spitzenwert normiert, um 2s-, 5s- und Durchseh-Unterschiede klar zu zeigen.",
+      "funnelSubtitle": "Retention je Phase nach Vorlagenversion vergleichen.",
       "funnel2sRetention": "2s-Bindung",
       "funnel2sHint": "100% - 2s-Absprung · Erster Frame & Hook",
       "funnel5sHint": "Bindung in den ersten 5 Sekunden",
@@ -20346,18 +20347,24 @@
       "quadStrongHook": "Starker Hook",
       "quadSlowBurn": "Langsamer Einstieg (0–2s)",
       "quadDrop2to5": "2–5s Abfall",
-      "quadRework": "Einstieg überarbeiten"
+      "quadRework": "Einstieg überarbeiten",
+      "chartTabTrend": "Verlauf",
+      "chartTabFunnel": "Retention-Trichter",
+      "reviewTableTitle": "Leistungsübersicht",
+      "summaryCompact": "{{count}} Einträge · {{views}} Aufrufe",
+      "avgCompletionShort": "Ø Abschluss {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "Asset-Name (z. B. Stimmprofil / Cover-Regeln)",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL (optional, https://…)"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20365,7 +20372,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "Vorlagen & Versionen",
+      "title": "Vorlagen",
       "subtitle": "Pflege versionierte Video-Blueprints und SOPs im KOS-Markdown-Editor direkt mit Abrufdaten.",
       "new": "Neue Vorlage",
       "created": "Vorlage erstellt",
@@ -20381,15 +20388,15 @@
       "workLinked": "Mit Vorlage verknüpft",
       "searchPlaceholder": "Version, Titel, Änderungen oder Inhalt suchen…",
       "emptyTitle": "Noch keine Vorlagen",
-      "emptyHint": "Speichere hier deine Kurzvideo-Vorlagen (V1→V3.2) und SOPs für den direkten Datenvergleich.",
+      "emptyHint": "Halte wiederverwendbare Vorlagen und Versionsschritte in Markdown fest und verknüpfe sie mit Wiedergabedaten.",
       "selectHint": "Links eine Vorlage zum Bearbeiten auswählen",
       "versionLabel": "Version",
-      "versionPlaceholder": "Version (z. B. V3.2)",
+      "versionPlaceholder": "Version (z. B. V1)",
       "titleLabel": "Vorlagenname",
-      "titlePlaceholder": "Vorlagenname",
+      "titlePlaceholder": "Vorlagenname (z. B. Standardstruktur)",
       "kindLabel": "Typ",
       "summaryLabel": "Änderungszusammenfassung",
-      "summaryPlaceholder": "Kurze Zusammenfassung der Änderungen zur Vorversion",
+      "summaryPlaceholder": "Kurze Zusammenfassung der Änderungen dieser Version (optional)",
       "seriesLabel": "Serie",
       "seriesTitleShort": "Serientitel",
       "parentLabel": "Abgeleitet von",
@@ -20399,8 +20406,8 @@
       "tagsLabel": "Tags",
       "editorTitle": "Vorlageninhalt (KOS Markdown)",
       "editorHint": "Unterstützt [[Links]], Live-Tabellen, Checklisten und Cmd/Ctrl+S",
-      "editorPlaceholder": "Plane 5s-Hook, Kapiteltabelle, Audio/Cover-Presets und SOP. Tippe [[ für KOS-Verknüpfungen…",
-      "insertSkeleton": "Video-Vorlagengerüst einfügen",
+      "editorPlaceholder": "Struktur, Timing und Veröffentlichungs-Checkliste schreiben. Mit [[ KOS-Notizen verlinken…",
+      "insertSkeleton": "Grundstruktur einfügen",
       "linkedPerformanceTitle": "Live-Kennzahlen dieser Version",
       "linkedPerformanceHint": "Alle Werke mit dieser Vorlage samt aktuellen Kennzahlen.",
       "deltaHint": "Abweichungen beziehen sich auf Vorgängerversion {{version}}.",
@@ -20419,8 +20426,16 @@
         "active": "Aktiv",
         "draft": "Entwurf",
         "archived": "Archiviert"
-      }
-    }
+      },
+      "properties": "Eigenschaften",
+      "moreActions": "Weitere Aktionen",
+      "tabContent": "Dokument",
+      "tabPerformance": "Verknüpfte Werke",
+      "seriesIdShort": "Serien-ID",
+      "codeRefsPlaceholder": "Zugehörige Skripte oder Konfigurationsdateien (optional)"
+    },
+    "close": "Schließen",
+    "resetFilters": "Filter zurücksetzen"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

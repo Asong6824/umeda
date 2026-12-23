@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cloud, CloudUpload, ExternalLink, FilePlus2, FolderOpen, FolderPlus, Plus, Trash2 } from 'lucide-react';
+import { Cloud, CloudUpload, ExternalLink, FilePlus2, FolderOpen, FolderPlus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   CREATION_ASSET_KINDS,
@@ -15,13 +15,15 @@ import { cn } from '@/lib/utils';
 import { CloudStorageCard } from '@/features/cloud-storage/CloudStorageCard';
 import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
+import { CreationSelect } from './CreationSelect';
 
 interface CreationAssetsViewProps {
   version: number;
+  createSignal?: number;
   onChanged: () => void;
 }
 
-export function CreationAssetsView({ version, onChanged }: CreationAssetsViewProps) {
+export function CreationAssetsView({ version, createSignal = 0, onChanged }: CreationAssetsViewProps) {
   const { t } = useTranslation();
   const { status: cloudStatus } = useCloudStorageStatus();
   const cloudConnected = cloudStatus?.connected === true;
@@ -59,16 +61,18 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
     return () => { alive = false; };
   }, [kindFilter, version]);
 
-  const openNewForm = () => {
-    setEditingId(null);
-    setAssetKind(kindFilter !== 'all' ? kindFilter : 'template');
-    setTitle('');
-    setDescription('');
-    setTags('');
-    setUrl('');
-    setLocalPath('');
-    setFormOpen(true);
-  };
+  useEffect(() => {
+    if (createSignal > 0) {
+      setEditingId(null);
+      setAssetKind(kindFilter !== 'all' ? kindFilter : 'template');
+      setTitle('');
+      setDescription('');
+      setTags('');
+      setUrl('');
+      setLocalPath('');
+      setFormOpen(true);
+    }
+  }, [createSignal, kindFilter]);
 
   const openEditForm = (asset: CreationAsset) => {
     setEditingId(asset.id);
@@ -171,10 +175,6 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
           <h2 className="text-15 font-semibold text-[var(--text-primary)]">{t('umedaCreation.assets.title')}</h2>
           <p className="text-12 text-[var(--text-secondary)]">{t('umedaCreation.assets.subtitle')}</p>
         </div>
-        <Button size="sm" onClick={openNewForm}>
-          <Plus size={14} aria-hidden="true" />
-          {t('umedaCreation.assets.add')}
-        </Button>
       </div>
 
       {/* Category Filter */}
@@ -199,15 +199,17 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
       {formOpen && (
         <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <select
+            <CreationSelect
+              size="md"
+              className="w-full"
+              label={t('umedaCreation.assets.title')}
               value={assetKind}
-              onChange={(e) => setAssetKind(e.target.value)}
-              className="h-8 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
-            >
-              {CREATION_ASSET_KINDS.map((k) => (
-                <option key={k} value={k}>{t(`umedaCreation.assetKind.${k}`)}</option>
-              ))}
-            </select>
+              onValueChange={setAssetKind}
+              options={CREATION_ASSET_KINDS.map((k) => ({
+                value: k,
+                label: t(`umedaCreation.assetKind.${k}`),
+              }))}
+            />
             <Input
               className="sm:col-span-2"
               value={title}
@@ -221,7 +223,7 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
               onChange={setDescription}
               placeholder={t('umedaCreation.assets.descPlaceholder')}
             />
-            <Input value={url} onChange={setUrl} placeholder="https://... (可选)" />
+            <Input value={url} onChange={setUrl} placeholder={t('umedaCreation.assets.urlPlaceholder')} />
             <Input value={tags} onChange={setTags} placeholder={t('umedaCreation.form.tagsPlaceholder')} />
             <div className="flex items-center gap-1.5">
               <Button size="xs" variant="secondary" onClick={() => { void handlePickPath('file'); }}>
@@ -271,7 +273,9 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
                     <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
                       {t(`umedaCreation.assetKind.${asset.kind}`, { defaultValue: asset.kind })}
                     </span>
-                    <h3 className="truncate text-14 font-semibold text-[var(--text-primary)]">{asset.title}</h3>
+                    <h3 className="truncate text-14 font-semibold text-[var(--text-primary)]" title={asset.title}>
+                      {asset.title}
+                    </h3>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button size="xs" variant="secondary" onClick={() => openEditForm(asset)}>
@@ -315,11 +319,11 @@ export function CreationAssetsView({ version, onChanged }: CreationAssetsViewPro
                         className="inline-flex items-center gap-1 text-[var(--accent-emphasis)] hover:underline"
                       >
                         <ExternalLink size={11} aria-hidden="true" />
-                        <span className="truncate">{asset.url}</span>
+                        <span className="truncate" title={asset.url}>{asset.url}</span>
                       </a>
                     )}
                     {asset.local_path && (
-                      <div className="truncate">{asset.local_path}</div>
+                      <div className="truncate" title={asset.local_path}>{asset.local_path}</div>
                     )}
                     {asset.cloud_ref && (
                       <div className="mt-0.5 flex items-center gap-1.5">

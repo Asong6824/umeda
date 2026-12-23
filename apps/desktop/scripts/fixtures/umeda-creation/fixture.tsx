@@ -14,138 +14,104 @@ const HOUR = 3_600_000;
 
 const templates: CreationTemplate[] = [
   {
-    id: 'series-a/v1',
+    id: 'design-notes/v1',
     kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
+    series_id: 'design-notes',
+    series_title: '设计方法论',
     version: 'V1',
-    title: '早期横屏手绘原版',
-    summary: '16:9 单画布 · 纯 SVG 手绘 · 基础旁白',
-    content_md: '## V1 早期原版\n- 16:9 单画布\n- 纯 SVG 手绘卡片\n',
+    title: '标准拆解初版',
+    summary: '常规案例开场 + 三段式讲解',
+    content_md: '## V1 初始结构\n- 案例背景介绍\n- 三段式拆解\n- 总结与结尾\n',
     parent_template_id: null,
     status: 'archived',
-    tags: ['16:9'],
+    tags: ['video'],
     knowledge_links: [],
     meta: {},
     created_at: now - 120 * HOUR,
     updated_at: now - 120 * HOUR,
   },
   {
-    id: 'series-a/v2',
+    id: 'design-notes/v2',
     kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
+    series_id: 'design-notes',
+    series_title: '设计方法论',
     version: 'V2',
-    title: '原生 9:16 双画布重制版',
-    summary: '原生 9:16 双画布、4 组编辑插画、去“上一集”强钩子、整章配音',
-    content_md: '## V2 重制结构\n- 原生 9:16 双画布\n- 4 组编辑插画\n- 去掉“上一集”强钩子\n',
-    parent_template_id: 'series-a/v1',
-    status: 'archived',
-    tags: ['9:16', '双画布'],
-    knowledge_links: [],
-    meta: { code_refs: 'series.ts' },
-    created_at: now - 90 * HOUR,
-    updated_at: now - 90 * HOUR,
-  },
-  {
-    id: 'series-a/v3',
-    kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
-    version: 'V3',
-    title: '黄金 5 秒零术语反差开场',
-    summary: '黄金 5 秒零术语反差开场、整集一次配音、分段 BGM + 微音效、打 1/打 2 互动卡',
-    content_md: `## 核心定位与本版改动
-- **黄金 5 秒**：零术语反差开场，首句直击打工人痛点
-- **配音与视听**：整集一次配音 + 分段 BGM + 微音效
-- **互动收尾**：打 1 / 打 2 二选一互动卡
+    title: '紧凑开场 + 双栏对比结构',
+    summary: '前段直入核心问题，增加改前改后对照卡片',
+    content_md: `## 本版目标与改动
+- **核心目标**：缩短开场铺垫，提高前段留存
+- **相对 V1 改动**：取消冗长背景介绍，直接展示正反案例对比
 
-## 章节节奏表
-| 段落 | 目标时长 | 核心任务 | 画面提示 |
+## 内容结构
+| 段落 | 目标时长 | 核心要点 | 备注 |
 | --- | --- | --- | --- |
-| 黄金开场 | 0:00 - 0:05 | 反差句抓停留 | 9:16 大字高对比 |
-| 核心拆解 | 0:05 - 3:20 | 3 组本地化案例 | 卡片逐层展开 |
-| 互动收尾 | 3:20 - 3:50 | 评论引导与合集导流 | 打 1 / 打 2 互动卡 |
+| 开场提问 | 0:00 - 0:06 | 抛出高频痛点与反例 | 对比图示 |
+| 核心方法 | 0:06 - 2:20 | 3 个可迁移原则 | 案例逐条拆解 |
+| 总结清单 | 2:20 - 3:00 | 可直接套用的检查项 | 结论卡片 |
 
 ## 发布检查清单
-- [x] 前 5 秒无英文缩写与抽象术语
-- [x] 核对 3:4 封面信息流字号
-- [ ] 发布后 24h 记录 2s 跳出率与 5s 完播率
+- [x] 核对封面文字在列表中的清晰度
+- [x] 检查前 5 秒节奏与信息密度
+- [ ] 发布后 24h 记录数据快照
 `,
-    parent_template_id: 'series-a/v2',
+    parent_template_id: 'design-notes/v1',
     status: 'active',
-    tags: ['黄金5秒', '互动卡'],
+    tags: ['structure', 'checklist'],
     knowledge_links: [],
-    meta: { code_refs: 'series.ts, origin-hook.tsx' },
+    meta: {},
     created_at: now - 48 * HOUR,
-    updated_at: now - 24 * HOUR,
+    updated_at: now - 12 * HOUR,
   },
   {
-    id: 'series-a/v3.1',
+    id: 'design-notes/v3',
     kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
-    version: 'V3.1',
-    title: '固定前情开场 + 追番三版封面',
-    summary: '5 秒固定前情开场、动漫追番式大集数三版封面、合集双向导流',
-    content_md: '## V3.1 迭代重点\n- 5 秒固定前情开场\n- 动漫追番式大集数三版封面\n- 合集双向导流\n',
-    parent_template_id: 'series-a/v3',
-    status: 'active',
-    tags: ['三版封面', '合集导流'],
-    knowledge_links: [],
-    meta: { code_refs: 'covers.ts' },
-    created_at: now - 16 * HOUR,
-    updated_at: now - 8 * HOUR,
-  },
-  {
-    id: 'series-a/v3.2',
-    kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
-    version: 'V3.2',
-    title: '4 章瘦身 + 收藏清单卡',
-    summary: '先痛点后 26 字极简背书、砍目录、3.5-4.5 分钟 4 章瘦身、收藏清单卡、防互噬发布 SOP',
-    content_md: `## 本版核心改动（对比 V3.1）
-- **先痛点后 26 字极简背书**：去掉冗长前情，前 2 秒直接给冲突
-- **砍目录 + 4 章瘦身**：全片压到 3.5–4.5 分钟，提升平均停留占比
-- **收藏清单卡**：片尾 20 秒给可直接截图保存的行动清单
-
-## 分段结构表
-| 段落 | 时长 | 目标指标 | 关键动作 |
-| --- | --- | --- | --- |
-| 0-2s 痛点钩子 | 2s | 2s 跳出 < 42% | 强视觉反差 + 一句话问题 |
-| 2-5s 极简背书 | 3s | 5s 完播 > 26% | ≤ 26 字说明为什么值得看 |
-| 4 章核心拆解 | 3:15 | 平均停留 > 20s | 每章 1 个案例 + 1 句金句 |
-| 收藏清单卡 | 0:25 | 收藏率 > 1.5% | 3 条可执行步骤清单 |
-
-## 防互噬发布 SOP
-- [ ] 相邻两集发布间隔 ≥ 18 小时，避免推荐流量互噬
-- [ ] 发布后 2h / 24h / 72h 持续追踪推荐页占比与 2s 跳出率
-`,
-    parent_template_id: 'series-a/v3.1',
+    series_id: 'design-notes',
+    series_title: '设计方法论',
+    version: 'V3',
+    title: '短节奏实战版',
+    summary: '全片压缩至 3 分钟内，强化实操演示',
+    content_md: '## V3 草案\n- 全片控制在 2.5 - 3 分钟\n- 每节配一个具体操作示例\n',
+    parent_template_id: 'design-notes/v2',
     status: 'draft',
-    tags: ['4章瘦身', '收藏卡', 'SOP'],
+    tags: ['compact'],
     knowledge_links: [],
-    meta: { code_refs: 'series.ts, covers.ts' },
-    created_at: now - 4 * HOUR,
-    updated_at: now - 1 * HOUR,
+    meta: {},
+    created_at: now - 6 * HOUR,
+    updated_at: now - 2 * HOUR,
+  },
+  {
+    id: 'tool-notes/v1',
+    kind: 'article',
+    series_id: 'tool-notes',
+    series_title: '效率工具笔记',
+    version: 'V1',
+    title: '深度评测文章模板',
+    summary: '场景痛点 + 实测对比 + 适用建议',
+    content_md: '## 文章结构\n- 使用场景\n- 实测结论\n- 适用人群与局限\n',
+    parent_template_id: null,
+    status: 'active',
+    tags: ['article'],
+    knowledge_links: [],
+    meta: {},
+    created_at: now - 72 * HOUR,
+    updated_at: now - 36 * HOUR,
   },
 ];
 
 const episodeSeeds = [
-  { slug: 'ep00', title: '开篇：为什么只靠时间很难致富', tpl: 'series-a/v2', prev: 'series-a/v1', ageH: 70.7, views: 750, feed: null, b2: 66.83, c5: 12.23, watch: 7, dur: 306, comp: 1.21, fav: 3, likes: 23, fol: 3 },
-  { slug: 'ep01', title: '财富、金钱与地位的本质区别', tpl: 'series-a/v2', prev: 'series-a/v1', ageH: 56.8, views: 698, feed: null, b2: 56.39, c5: 17.59, watch: 15, dur: 426, comp: 1.07, fav: 2, likes: 28, fol: 4 },
-  { slug: 'ep02', title: '专长：无法被培训的个人护城河', tpl: 'series-a/v2', prev: null, ageH: 44.5, views: 534, feed: null, b2: 54.84, c5: 18.72, watch: 7, dur: 400, comp: 0.88, fav: 2, likes: 19, fol: 2 },
-  { slug: 'ep03', title: '普通人能撬动的三类核心杠杆', tpl: 'series-a/v2', prev: null, ageH: 30.7, views: 298, feed: null, b2: 49.88, c5: 30.3, watch: 12, dur: 436, comp: 0.28, fav: 2, likes: 6, fol: 2 },
-  { slug: 'ep04', title: '为什么代码和媒体是无许可杠杆', tpl: 'series-a/v3', prev: null, ageH: 21.4, views: 728, feed: 93.5, b2: 40.41, c5: 23.5, watch: 21, dur: 379, comp: 0.8, fav: 9, likes: 19, fol: 2 },
-  { slug: 'ep05', title: '判断力比努力更值钱的底层逻辑', tpl: 'series-a/v3', prev: null, ageH: 7.9, views: 73, feed: 73.5, b2: 48.45, c5: 23.71, watch: 8, dur: 383, comp: 0.0, fav: 0, likes: 3, fol: 0 },
-  { slug: 'ep06', title: '把人生当成长期复利游戏来玩', tpl: 'series-a/v3.1', prev: null, ageH: 2.4, views: 21, feed: 46.2, b2: 61.76, c5: 23.53, watch: 18, dur: 406, comp: 3.85, fav: 0, likes: 2, fol: 0 },
+  { series: 'design-notes', seriesTitle: '设计方法论', slug: '01', title: '界面层次感从哪里来', tpl: 'design-notes/v1', prev: null, ageH: 72, views: 620, feed: null, b2: 61.2, c5: 14.8, watch: 9, dur: 320, comp: 1.1, fav: 4, likes: 18, fol: 2 },
+  { series: 'design-notes', seriesTitle: '设计方法论', slug: '02', title: '留白为什么比装饰更有效', tpl: 'design-notes/v1', prev: null, ageH: 54, views: 540, feed: 68.5, b2: 55.4, c5: 18.2, watch: 13, dur: 360, comp: 1.35, fav: 5, likes: 21, fol: 3 },
+  { series: 'design-notes', seriesTitle: '设计方法论', slug: '03', title: '复杂表格如何做到一眼可读', tpl: 'design-notes/v2', prev: 'design-notes/v1', ageH: 32, views: 780, feed: 88.2, b2: 41.6, c5: 25.4, watch: 22, dur: 295, comp: 2.1, fav: 12, likes: 29, fol: 5 },
+  { series: 'design-notes', seriesTitle: '设计方法论', slug: '04', title: '筛选栏为什么不能无限平铺', tpl: 'design-notes/v2', prev: null, ageH: 18, views: 410, feed: 81.4, b2: 44.8, c5: 24.1, watch: 19, dur: 280, comp: 1.85, fav: 7, likes: 16, fol: 3 },
+  { series: 'design-notes', seriesTitle: '设计方法论', slug: '05', title: '信息密度与渐进披露的平衡', tpl: 'design-notes/v3', prev: null, ageH: 6, views: 195, feed: 76.0, b2: 38.9, c5: 28.6, watch: 24, dur: 210, comp: 3.4, fav: 6, likes: 14, fol: 2 },
+  { series: 'tool-notes', seriesTitle: '效率工具笔记', slug: 'a01', title: '本地知识库的双向链接工作流', tpl: 'tool-notes/v1', prev: null, ageH: 40, views: 480, feed: null, b2: null, c5: null, watch: 45, dur: null, comp: 28.5, fav: 15, likes: 24, fol: 4 },
 ];
 
 const tplMap = new Map(templates.map((item) => [item.id, item]));
 
 const works: CreationWorkWithPublications[] = episodeSeeds.map((ep) => {
   const pubAt = Math.round(now - ep.ageH * HOUR);
+  const isArticle = ep.series === 'tool-notes';
   const pubId = `pub-${ep.slug}`;
   const snap = {
     id: `snap-${ep.slug}`,
@@ -162,44 +128,46 @@ const works: CreationWorkWithPublications[] = episodeSeeds.map((ep) => {
     avg_watch_sec: ep.watch,
     ctr: null,
     platform_extra: {
-      two_sec_bounce_rate: ep.b2,
-      five_sec_completion_rate: ep.c5,
+      ...(ep.b2 !== null ? { two_sec_bounce_rate: ep.b2 } : {}),
+      ...(ep.c5 !== null ? { five_sec_completion_rate: ep.c5 } : {}),
       ...(ep.feed !== null ? { feed_ratio: ep.feed } : {}),
     },
     source: 'agent_capture' as const,
     note: '',
   };
   return {
-    id: `series-a/${ep.slug}`,
-    kind: 'video',
-    series_id: 'series-a',
-    series_title: '财富与杠杆系列',
+    id: `${ep.series}/${ep.slug}`,
+    kind: isArticle ? 'article' : 'video',
+    series_id: ep.series,
+    series_title: ep.seriesTitle,
     slug: ep.slug,
     title: ep.title,
-    summary: '',
+    summary: isArticle ? '围绕日常知识管理场景整理的实测笔记。' : '拆解具体页面设计问题并给出可复用的结构方案。',
     stage: 'published',
     template_id: ep.tpl,
     previous_template_id: ep.prev,
-    artifacts: [],
-    production_meta: { duration_sec: ep.dur },
+    artifacts: isArticle ? [] : [
+      { id: `art-${ep.slug}`, role: 'video', label: `${ep.slug}.mp4`, path: `/tmp/studio/${ep.series}/${ep.slug}.mp4`, size_bytes: 18_400_000, exists: true },
+    ],
+    production_meta: (ep.dur ? { duration_sec: ep.dur } : {}) as CreationWorkWithPublications['production_meta'],
     work_project_id: null,
     work_task_id: null,
     knowledge_links: [],
-    tags: ['短视频'],
+    tags: [ep.seriesTitle],
     created_at: pubAt,
     updated_at: now,
     archived_at: null,
     publications: [
       {
         id: pubId,
-        work_id: `series-a/${ep.slug}`,
-        platform: 'douyin',
+        work_id: `${ep.series}/${ep.slug}`,
+        platform: isArticle ? 'wechat_mp' : 'douyin',
         status: 'published',
         platform_title: ep.title,
         caption: '',
         tags: [],
-        cover_variant: '3x4',
-        collection_name: '财富与杠杆系列',
+        cover_variant: isArticle ? null : '3x4',
+        collection_name: ep.seriesTitle,
         platform_item_id: `item_${ep.slug}`,
         platform_url: null,
         account_name: null,
@@ -262,14 +230,14 @@ void mountPage({
             works,
             stats: {
               total_works: works.length,
-              video_works: works.length,
-              article_works: 0,
+              video_works: works.filter((w) => w.kind === 'video').length,
+              article_works: works.filter((w) => w.kind === 'article').length,
               published_publications: works.length,
               total_views: episodeSeeds.reduce((s, e) => s + e.views, 0),
               total_likes: episodeSeeds.reduce((s, e) => s + e.likes, 0),
               total_favorites: episodeSeeds.reduce((s, e) => s + e.fav, 0),
               total_new_followers: episodeSeeds.reduce((s, e) => s + e.fol, 0),
-              avg_completion_rate: 1.2,
+              avg_completion_rate: 6.38,
             },
           };
         }

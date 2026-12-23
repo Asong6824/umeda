@@ -7,10 +7,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   owner: { dataOwnerId: 'account-a' as string | null, generation: 1 },
-  ready: true, secondary: false, sidebar: false,
+  ready: true, dbStatus: 'ready' as 'pending' | 'ready' | 'fatal', secondary: false, sidebar: false,
   events: [] as string[],
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ canEnterApp: state.ready, dataOwnerId: state.owner.dataOwnerId }) }));
+vi.mock('@/contexts/AppShellCoverContext', () => ({ useAppShellCover: () => ({ localDbGateStatus: state.dbStatus }) }));
 vi.mock('@/contexts/dataOwnerGeneration', () => ({ getDataOwnerGeneration: () => state.owner }));
 vi.mock('@/lib/secondaryWindow', () => ({ isSecondaryWindow: () => state.secondary }));
 vi.mock('@/lib/sidebarWindow', () => ({ isSidebarWindow: () => state.sidebar }));
@@ -31,7 +32,7 @@ import { AppWindowSync } from '../components/layout/AppWindowSync';
 
 beforeEach(() => {
   state.owner = { dataOwnerId: 'account-a', generation: 1 };
-  state.ready = true; state.secondary = false; state.sidebar = false; state.events = [];
+  state.ready = true; state.dbStatus = 'ready'; state.secondary = false; state.sidebar = false; state.events = [];
 });
 afterEach(cleanup);
 
@@ -65,9 +66,21 @@ it('keeps workers alive across sibling routes and restarts them at an owner-gene
   expect(view.container.textContent).toBe('');
 });
 
-it.each(['not-ready', 'no-owner', 'sidebar'] as const)('does not start recovery or system publishers for %s', condition => {
+it('waits until LocalDbGate is ready before starting bot sync mirrors', () => {
+  state.dbStatus = 'pending';
+  const view = render(<AppWindowSync />);
+  expect(state.events).toEqual([]);
+  expect(view.container.childElementCount).toBe(0);
+  state.dbStatus = 'ready';
+  view.rerender(<AppWindowSync />);
+  expect(state.events).toEqual(['read:start', 'local:start', 'remote:start', 'outbox:start']);
+});
+
+it.each(['not-ready', 'no-owner', 'db-pending', 'db-fatal', 'sidebar'] as const)('does not start recovery or system publishers for %s', condition => {
   if (condition === 'not-ready') state.ready = false;
   if (condition === 'no-owner') state.owner = { dataOwnerId: null, generation: 2 };
+  if (condition === 'db-pending') state.dbStatus = 'pending';
+  if (condition === 'db-fatal') state.dbStatus = 'fatal';
   if (condition === 'sidebar') state.sidebar = true;
   const view = render(<AppWindowSync />);
   expect(state.events).toEqual([]);

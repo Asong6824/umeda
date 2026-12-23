@@ -11,6 +11,7 @@ import { getBotLastReadAtMap, getBotReadStateSyncStatus, resetBotReadStateForTes
 import { botReadStateFixture } from '@/features/bots/__tests__/botReadStateFixture';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ canEnterApp: true, dataOwnerId: 'owner-1' }) }));
+vi.mock('@/contexts/AppShellCoverContext', () => ({ useAppShellCover: () => ({ localDbGateStatus: 'ready' }) }));
 vi.mock('@/lib/secondaryWindow', () => ({ isSecondaryWindow: () => true }));
 vi.mock('@/lib/sidebarWindow', () => ({ isSidebarWindow: () => false }));
 vi.mock('@/features/bots/botGroupOutbox', () => ({ startBotGroupOutbox: () => () => {} }));

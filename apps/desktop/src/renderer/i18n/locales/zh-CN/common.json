@@ -20090,7 +20090,8 @@
     "kind": {
       "all": "全部",
       "video": "视频",
-      "article": "写作"
+      "article": "写作",
+      "allTypes": "全部类型"
     },
     "stage": {
       "label": "制作阶段",
@@ -20134,9 +20135,9 @@
     },
     "form": {
       "titlePlaceholder": "作品标题",
-      "seriesIdPlaceholder": "系列标识（可选，如 naval）",
-      "seriesTitlePlaceholder": "系列名称（可选，如 纳瓦尔宝典）",
-      "slugPlaceholder": "编号（可选，如 ep01）",
+      "seriesIdPlaceholder": "系列标识（可选，如 series-a）",
+      "seriesTitlePlaceholder": "系列名称（可选，如 专题系列）",
+      "slugPlaceholder": "编号（可选，如 01）",
       "summaryPlaceholder": "一句话摘要或制作备注（可选）",
       "tagsPlaceholder": "标签，用逗号分隔"
     },
@@ -20163,7 +20164,7 @@
       "unlinked": "未关联",
       "linkedWork": "已关联工作项",
       "template": "关联模板",
-      "previousTemplate": "原版模板（如 V1→V2 重制）",
+      "previousTemplate": "升级前模板（可选）",
       "none": "无"
     },
     "publication": {
@@ -20241,15 +20242,15 @@
       "versionScorecardTitle": "模板版本实测对比",
       "versionScorecardHint": "点击版本卡片可联动筛选下方图表与明细，差值自动对比上一演进版本。",
       "evolutionChartTitle": "模板迭代演进走势",
-      "evolutionEpisodesHint": "按发布时间排列各集表现，虚线标注模板换代节点；点击节点可直达作品详情。",
-      "evolutionVersionsHint": "按模板版本汇总均值走势，直观对比每次模板改版带来的指标变化。",
+      "evolutionEpisodesHint": "按发布时间排列各作品表现，竖线标注模板换代；点击节点查看作品详情。",
+      "evolutionVersionsHint": "按模板版本对比均值变化，点击任意版本条可筛选下方明细。",
       "byEpisode": "按单集演进",
       "byVersion": "按版本均值",
       "lowerIsBetter": "越低越好",
       "higherIsBetter": "越高越好",
       "avgLine": "均值 {{value}}",
       "funnelTitle": "留存漏斗与开场诊断",
-      "funnelSubtitle": "各阶段按组内峰值归一化展示比例，快速定位 2s 钩子、5s 承接或全片完播短板。",
+      "funnelSubtitle": "按模板版本横向对比各阶段留存，定位开场与中后段流失节点。",
       "funnel2sRetention": "2s 留存率",
       "funnel2sHint": "100% - 2s 跳出率 · 首帧与开场钩子",
       "funnel5sHint": "黄金 5 秒承接与节奏",
@@ -20271,18 +20272,24 @@
       "quadStrongHook": "强开场（低跳出·高留存）",
       "quadSlowBurn": "慢热型（首帧待优）",
       "quadDrop2to5": "2-5s 流失（承接待优）",
-      "quadRework": "开场需重构"
+      "quadRework": "开场需重构",
+      "chartTabTrend": "演进趋势",
+      "chartTabFunnel": "留存漏斗",
+      "reviewTableTitle": "复盘明细",
+      "summaryCompact": "{{count}} 条记录 · {{views}} 播放/阅读",
+      "avgCompletionShort": "均完播 {{value}}%"
     },
     "assets": {
       "title": "可复用内容资产",
       "subtitle": "记录跨视频与写作复用的音色、配乐、模板、对标参考与规范，可选绑定实体文件路径。",
       "add": "录入资产",
       "saved": "资产已保存",
-      "titlePlaceholder": "资产名称（如 Sulafat 旁白音色 / 封面模板）",
+      "titlePlaceholder": "资产名称（如 旁白音色 / 封面规范）",
       "descPlaceholder": "参数说明、适用场景或备注（可选）",
       "localPathPlaceholder": "可选：绑定本机实体文件或目录路径",
       "empty": "还没有录入内容资产",
-      "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。"
+      "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。",
+      "urlPlaceholder": "链接（可选，https://…）"
     },
     "errors": {
       "loadFailed": "加载创作数据失败。",
@@ -20290,7 +20297,7 @@
       "openLocalFailed": "无法打开该本地路径。"
     },
     "templates": {
-      "title": "创作模板与版本演进",
+      "title": "创作模板",
       "subtitle": "用 KOS Markdown 沉淀每版内容规划、钩子结构与发布 SOP，并联动线上播放数据复盘。",
       "new": "新建模板",
       "created": "模板已创建",
@@ -20306,15 +20313,15 @@
       "workLinked": "已关联到模板",
       "searchPlaceholder": "搜索版本号、标题、改动摘要或正文…",
       "emptyTitle": "还没有创作模板",
-      "emptyHint": "把你的短视频结构模板、V1→V3.2 版本演进笔记和发布 SOP 沉淀在这里，即可与播放数据自动联动。",
+      "emptyHint": "用 Markdown 记录可复用的创作模板与版本迭代，并与播放数据关联复盘。",
       "selectHint": "选择左侧模板查看或编辑正文",
       "versionLabel": "版本号",
-      "versionPlaceholder": "版本号（如 V3.2）",
+      "versionPlaceholder": "版本号（如 V1）",
       "titleLabel": "模板名称",
-      "titlePlaceholder": "模板名称（如 4 章瘦身 + 收藏清单卡版）",
+      "titlePlaceholder": "模板名称（如 标准结构模板）",
       "kindLabel": "内容类型",
       "summaryLabel": "核心改动摘要",
-      "summaryPlaceholder": "一句话概括本版相对上一版的核心改动（显示在版本总览与图表中）",
+      "summaryPlaceholder": "一句话记录本版相对上一版的变化（可选）",
       "seriesLabel": "所属系列",
       "seriesTitleShort": "系列名",
       "parentLabel": "演进自（上一版）",
@@ -20324,8 +20331,8 @@
       "tagsLabel": "标签",
       "editorTitle": "模板正文（KOS Markdown）",
       "editorHint": "支持 [[双向链接]]、实时表格、待办清单与 Cmd/Ctrl+S 保存",
-      "editorPlaceholder": "在此规划本版模板的黄金 5 秒开场、章节节奏表、视听预设与发布 SOP，输入 [[ 可关联 KOS 知识卡…",
-      "insertSkeleton": "插入短视频模板骨架",
+      "editorPlaceholder": "编写模板结构、节奏规划与发布清单，输入 [[ 可关联 KOS 笔记…",
+      "insertSkeleton": "插入空白结构",
       "linkedPerformanceTitle": "本版实测播放复盘",
       "linkedPerformanceHint": "展示使用该模板的所有作品及其最新实测指标。",
       "deltaHint": "指标差值自动对比上一演进版本 {{version}}。",
@@ -20344,8 +20351,16 @@
         "active": "生效中",
         "draft": "草稿",
         "archived": "历史版本"
-      }
-    }
+      },
+      "properties": "属性",
+      "moreActions": "更多操作",
+      "tabContent": "模板正文",
+      "tabPerformance": "关联作品与数据",
+      "seriesIdShort": "系列标识",
+      "codeRefsPlaceholder": "关联脚本或配置路径（可选）"
+    },
+    "close": "关闭",
+    "resetFilters": "重置筛选"
   },
   "umedaCloudStorage": {
     "title": "云端大文件存储（Google Drive）",

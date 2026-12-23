@@ -20355,7 +20355,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "Todos los tipos"
     },
     "stage": {
       "label": "Stage",
@@ -20399,9 +20400,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
-      "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "seriesIdPlaceholder": "ID de serie (opcional, ej. series-a)",
+      "seriesTitlePlaceholder": "Nombre de serie (opcional)",
+      "slugPlaceholder": "Código (opcional, ej. 01)",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20428,7 +20429,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "Plantilla vinculada",
-      "previousTemplate": "Plantilla anterior (ej. V1→V2)",
+      "previousTemplate": "Plantilla anterior (opcional)",
       "none": "Ninguna"
     },
     "publication": {
@@ -20506,15 +20507,15 @@
       "versionScorecardTitle": "Comparativa por versión de plantilla",
       "versionScorecardHint": "Haz clic en una tarjeta para filtrar gráficos y filas; las variaciones comparan con la versión anterior.",
       "evolutionChartTitle": "Evolución de plantillas",
-      "evolutionEpisodesHint": "Episodios en orden de publicación con hitos de cambio de plantilla.",
-      "evolutionVersionsHint": "Promedio por versión para medir el impacto de cada iteración.",
+      "evolutionEpisodesHint": "Obras ordenadas por publicación con líneas discontinuas en cambios de plantilla.",
+      "evolutionVersionsHint": "Compara el rendimiento medio por versión de plantilla. Haz clic en una barra para filtrar.",
       "byEpisode": "Por episodio",
       "byVersion": "Por versión",
       "lowerIsBetter": "Menor es mejor",
       "higherIsBetter": "Mayor es mejor",
       "avgLine": "Media {{value}}",
       "funnelTitle": "Embudo de retención y gancho inicial",
-      "funnelSubtitle": "Cada etapa se escala a su máximo para destacar diferencias en 2s, 5s y finalización.",
+      "funnelSubtitle": "Compara la retención por etapas entre versiones de plantilla.",
       "funnel2sRetention": "Retención 2s",
       "funnel2sHint": "100% - rebote 2s · Gancho inicial",
       "funnel5sHint": "Retención en los primeros 5s",
@@ -20536,18 +20537,24 @@
       "quadStrongHook": "Gancho fuerte",
       "quadSlowBurn": "Inicio lento (ajustar 0–2s)",
       "quadDrop2to5": "Caída 2–5s",
-      "quadRework": "Replantear apertura"
+      "quadRework": "Replantear apertura",
+      "chartTabTrend": "Tendencia",
+      "chartTabFunnel": "Embudo de retención",
+      "reviewTableTitle": "Desglose de resultados",
+      "summaryCompact": "{{count}} registros · {{views}} vistas",
+      "avgCompletionShort": "Finalización media {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "Nombre del recurso (ej. voz / guía de portada)",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL (opcional, https://…)"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20555,7 +20562,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "Plantillas y versiones",
+      "title": "Plantillas",
       "subtitle": "Gestiona guiones y SOP versionados con el editor Markdown de KOS y vincúlalos con datos de reproducción.",
       "new": "Nueva plantilla",
       "created": "Plantilla creada",
@@ -20571,15 +20578,15 @@
       "workLinked": "Vinculado a la plantilla",
       "searchPlaceholder": "Buscar versión, título, cambios o contenido…",
       "emptyTitle": "Aún no hay plantillas",
-      "emptyHint": "Documenta tus plantillas de video corto y su evolución V1→V3.2 para cruzarlas con las métricas reales.",
+      "emptyHint": "Documenta plantillas reutilizables e iteraciones de versión en Markdown y vincúlalas con tus métricas.",
       "selectHint": "Selecciona una plantilla a la izquierda para editar",
       "versionLabel": "Versión",
-      "versionPlaceholder": "Versión (ej. V3.2)",
+      "versionPlaceholder": "Versión (ej. V1)",
       "titleLabel": "Nombre",
-      "titlePlaceholder": "Nombre de la plantilla",
+      "titlePlaceholder": "Nombre de plantilla (ej. Estructura estándar)",
       "kindLabel": "Tipo",
       "summaryLabel": "Resumen de cambios",
-      "summaryPlaceholder": "Resumen breve de cambios respecto a la versión anterior",
+      "summaryPlaceholder": "Resumen en una línea de lo que cambió en esta versión (opcional)",
       "seriesLabel": "Serie",
       "seriesTitleShort": "Título de serie",
       "parentLabel": "Derivada de",
@@ -20589,8 +20596,8 @@
       "tagsLabel": "Etiquetas",
       "editorTitle": "Contenido (KOS Markdown)",
       "editorHint": "Compatible con [[enlaces]], tablas en vivo, listas y Cmd/Ctrl+S",
-      "editorPlaceholder": "Define el gancho de 5s, estructura por capítulos, audio/portada y SOP. Escribe [[ para enlazar tarjetas KOS…",
-      "insertSkeleton": "Insertar estructura base de video",
+      "editorPlaceholder": "Redacta la estructura, ritmo y lista de publicación. Escribe [[ para enlazar notas KOS…",
+      "insertSkeleton": "Insertar estructura básica",
       "linkedPerformanceTitle": "Rendimiento real de esta versión",
       "linkedPerformanceHint": "Obras producidas con esta plantilla y sus últimas métricas.",
       "deltaHint": "Variaciones calculadas respecto a la versión anterior {{version}}.",
@@ -20609,8 +20616,16 @@
         "active": "Activa",
         "draft": "Borrador",
         "archived": "Archivada"
-      }
-    }
+      },
+      "properties": "Propiedades",
+      "moreActions": "Más acciones",
+      "tabContent": "Documento",
+      "tabPerformance": "Obras y métricas",
+      "seriesIdShort": "ID de serie",
+      "codeRefsPlaceholder": "Scripts o configuraciones relacionadas (opcional)"
+    },
+    "close": "Cerrar",
+    "resetFilters": "Restablecer filtros"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

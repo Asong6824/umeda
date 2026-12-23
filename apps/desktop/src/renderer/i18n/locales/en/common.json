@@ -20165,7 +20165,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "All types"
     },
     "stage": {
       "label": "Stage",
@@ -20209,9 +20210,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
+      "seriesIdPlaceholder": "Series ID (optional, e.g. series-a)",
       "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "slugPlaceholder": "Code (optional, e.g. 01)",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20238,7 +20239,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "Linked template",
-      "previousTemplate": "Previous template (e.g. V1→V2 remake)",
+      "previousTemplate": "Previous template (optional)",
       "none": "None"
     },
     "publication": {
@@ -20316,15 +20317,15 @@
       "versionScorecardTitle": "Template version scorecard",
       "versionScorecardHint": "Click a version card to cross-filter charts and rows; deltas compare against the parent version.",
       "evolutionChartTitle": "Template evolution trend",
-      "evolutionEpisodesHint": "Episodes ordered by publish time with dashed template-upgrade milestones; click a node to open work details.",
-      "evolutionVersionsHint": "Mean metric trajectory across template versions to evaluate each iteration.",
+      "evolutionEpisodesHint": "Episodes ordered by publish time with dashed lines marking template transitions. Click a node to inspect.",
+      "evolutionVersionsHint": "Compare average performance across template versions. Click a bar to filter the table below.",
       "byEpisode": "By episode",
       "byVersion": "By version",
       "lowerIsBetter": "Lower is better",
       "higherIsBetter": "Higher is better",
       "avgLine": "Avg {{value}}",
       "funnelTitle": "Retention funnel & hook diagnostics",
-      "funnelSubtitle": "Each stage scales to its group peak so 2s hook, 5s hold, and full completion differences stand out clearly.",
+      "funnelSubtitle": "Compare retention across stages by template version to spot hook or mid-video drop-offs.",
       "funnel2sRetention": "2s retention",
       "funnel2sHint": "100% - 2s bounce · Opening frame & hook",
       "funnel5sHint": "Golden 5s hold & pacing",
@@ -20346,18 +20347,24 @@
       "quadStrongHook": "Strong hook (low bounce · high hold)",
       "quadSlowBurn": "Slow burn (tune 0–2s)",
       "quadDrop2to5": "2–5s drop-off (tune bridge)",
-      "quadRework": "Rework opening"
+      "quadRework": "Rework opening",
+      "chartTabTrend": "Trend",
+      "chartTabFunnel": "Retention Funnel",
+      "reviewTableTitle": "Performance Breakdown",
+      "summaryCompact": "{{count}} records · {{views}} views",
+      "avgCompletionShort": "Avg completion {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "Asset name (e.g. voice preset / cover spec)",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL (optional, https://…)"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20365,7 +20372,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "Templates & evolution",
+      "title": "Templates",
       "subtitle": "Author versioned episode blueprints and SOPs with the KOS Markdown editor, linked directly to live playback metrics.",
       "new": "New template",
       "created": "Template created",
@@ -20381,15 +20388,15 @@
       "workLinked": "Linked to template",
       "searchPlaceholder": "Search version, title, changelog, or body…",
       "emptyTitle": "No creation templates yet",
-      "emptyHint": "Store your short-video episode blueprints, V1→V3.2 iteration notes, and publishing SOPs here to compare real metrics per version.",
+      "emptyHint": "Document reusable creation templates and version iterations in Markdown, then link them with playback metrics.",
       "selectHint": "Select a template on the left to view or edit",
       "versionLabel": "Version",
-      "versionPlaceholder": "Version (e.g. V3.2)",
+      "versionPlaceholder": "Version (e.g. V1)",
       "titleLabel": "Template name",
-      "titlePlaceholder": "Template name (e.g. 4-chapter lean cut + checklist card)",
+      "titlePlaceholder": "Template title (e.g. Standard structure)",
       "kindLabel": "Kind",
       "summaryLabel": "Changelog summary",
-      "summaryPlaceholder": "One-line summary of what changed from the previous version (shown in overview & charts)",
+      "summaryPlaceholder": "One-line summary of what changed in this version (optional)",
       "seriesLabel": "Series",
       "seriesTitleShort": "Series title",
       "parentLabel": "Evolved from",
@@ -20399,8 +20406,8 @@
       "tagsLabel": "Tags",
       "editorTitle": "Template body (KOS Markdown)",
       "editorHint": "Supports [[wikilinks]], live tables, checklists, and Cmd/Ctrl+S",
-      "editorPlaceholder": "Outline the golden 5s hook, chapter pacing table, audio/cover presets, and publishing SOP. Type [[ to link KOS cards…",
-      "insertSkeleton": "Insert video template skeleton",
+      "editorPlaceholder": "Write your template blueprint, pacing, and publishing checklist. Type [[ to link KOS notes…",
+      "insertSkeleton": "Insert basic structure",
       "linkedPerformanceTitle": "Live playback performance for this version",
       "linkedPerformanceHint": "Shows all works built with this template and their latest playback metrics.",
       "deltaHint": "Deltas automatically compare against parent version {{version}}.",
@@ -20419,8 +20426,16 @@
         "active": "Active",
         "draft": "Draft",
         "archived": "Archived"
-      }
-    }
+      },
+      "properties": "Properties",
+      "moreActions": "More actions",
+      "tabContent": "Document",
+      "tabPerformance": "Linked Works & Metrics",
+      "seriesIdShort": "Series ID",
+      "codeRefsPlaceholder": "Related scripts or config files (optional)"
+    },
+    "close": "Close",
+    "resetFilters": "Reset filters"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

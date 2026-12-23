@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 /**
  * 测试价值
- * - 生产入口与可观察结果：CreationRoute（/creation 页面）渲染作品矩阵与模板徽标、打开作品详情展示绑定实体文件与
- *   平台分发、切换到「创作模板」Tab 挂载 KOS LiveMarkdownEditor 并派生新版本、切换到「复盘对比」Tab 渲染模板版本
- *   实测对比卡/演进图/留存漏斗/散点图与按单集/按模板复盘表并支持跨图表点击联动筛选。
- * - 规则依据：Umeda「创作」页面模板管理复用 KOS Markdown 组件、播放数据与模板版本关联可视化复盘要求。
- * - 现有覆盖缺口：新增模板管理与多维可视化复盘后，确保主链路、模板派生与复盘图表联动不回归。
- * - 最小失败输入：模板 Tab 未渲染编辑器或派生未生成下一版本号；复盘页未显示 V1→V2/2s跳出/5s完播或版本卡片点击未过滤。
+ * - 生产入口与可观察结果：CreationRoute（/creation 页面）渲染作品矩阵与模板徽标、打开并关闭作品详情（× 按钮）、
+ *   统一使用 Umeda Radix Select（零原生 <select>）、切换到文档优先的「创作模板」Tab 挂载 KOS LiveMarkdownEditor
+ *   并派生新版本/切换关联数据标签、切换到精简「复盘对比」Tab 渲染单主图（按单集/按版本对比条/留存漏斗切换）并点击版本条联动筛选明细表。
+ * - 规则依据：Umeda「创作」页面通用化文案、标准 Select 组件规范、可关闭详情分栏与文档优先/精简复盘体验。
+ * - 现有覆盖缺口：验证作品详情关闭、零原生 <select>、模板页文档优先双 Tab、复盘页版本对比条联动筛选不回归。
+ * - 最小失败输入：宽屏详情缺少关闭按钮；任一位置残留原生 <select>；模板派生未递增版本号；版本条点击未过滤明细表。
  * - tier：unit（jsdom + 内存 CreationStudioApi mock）。
- * - 实测耗时：908 ms（2 cases，macOS 本机）。
+ * - 实测耗时：~1 s（2 cases，macOS 本机）。
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -56,160 +56,160 @@ describe('CreationRoute', () => {
     listeners = new Set();
     templates = [
       {
-        id: 'naval/v2',
+        id: 'series-a/v1',
         kind: 'video',
-        series_id: 'naval',
-        series_title: '纳瓦尔宝典',
-        version: 'V2',
-        title: '9:16 双画布重制版',
-        summary: '原生 9:16 双画布、4 组编辑插画',
-        content_md: '## V2 结构\n- 9:16 双画布',
+        series_id: 'series-a',
+        series_title: '设计方法论',
+        version: 'V1',
+        title: '标准拆解初版',
+        summary: '常规案例开场 + 三段式讲解',
+        content_md: '## V1 结构\n- 常规案例开场',
         parent_template_id: null,
         status: 'archived',
-        tags: ['naval'],
+        tags: ['design'],
         knowledge_links: [],
         meta: {},
         created_at: 1000,
         updated_at: 1000,
       },
       {
-        id: 'naval/v3',
+        id: 'series-a/v2',
         kind: 'video',
-        series_id: 'naval',
-        series_title: '纳瓦尔宝典',
-        version: 'V3',
-        title: '黄金 5 秒反差开场',
-        summary: '黄金 5 秒零术语反差开场、整集一次配音',
-        content_md: '## V3 黄金 5 秒\n- 零术语反差开场',
-        parent_template_id: 'naval/v2',
+        series_id: 'series-a',
+        series_title: '设计方法论',
+        version: 'V2',
+        title: '紧凑开场 + 双栏对比结构',
+        summary: '前段直入问题，增加正反例对照',
+        content_md: '## V2 结构\n- 开场提问与正反例对照',
+        parent_template_id: 'series-a/v1',
         status: 'active',
-        tags: ['naval', 'hook'],
+        tags: ['design', 'structure'],
         knowledge_links: [],
-        meta: { code_refs: 'series.ts' },
+        meta: {},
         created_at: 2000,
         updated_at: 2000,
       },
     ];
-    const baseWork: CreationWorkWithPublications = {
-      id: 'naval/ep01',
+    const workOne: CreationWorkWithPublications = {
+      id: 'series-a/01',
       kind: 'video',
-      series_id: 'naval',
-      series_title: '纳瓦尔宝典',
-      slug: 'ep01',
-      title: '财富不等于金钱',
+      series_id: 'series-a',
+      series_title: '设计方法论',
+      slug: '01',
+      title: '界面层次感从哪里来',
       summary: '',
       stage: 'rendered',
-      template_id: 'naval/v2',
+      template_id: 'series-a/v1',
       previous_template_id: null,
       artifacts: [
-        { id: 'art-1', role: 'video', label: 'ep01.mp4', path: '/tmp/video/out/naval/ep01.mp4', size_bytes: 2048, exists: true },
+        { id: 'art-1', role: 'video', label: '01.mp4', path: '/tmp/studio/series-a/01.mp4', size_bytes: 2048, exists: true },
       ],
-      production_meta: { duration_sec: 419, voice: 'Sulafat' },
+      production_meta: { duration_sec: 320 },
       work_project_id: null,
       work_task_id: null,
       knowledge_links: [],
-      tags: ['naval'],
+      tags: ['design'],
       created_at: 1000,
       updated_at: 1000,
       archived_at: null,
       publications: [],
     };
-    const ep04Work: CreationWorkWithPublications = {
-      ...baseWork,
-      id: 'naval/ep04',
-      slug: 'ep04',
-      title: '杠杆的真相',
+    const workTwo: CreationWorkWithPublications = {
+      ...workOne,
+      id: 'series-a/02',
+      slug: '02',
+      title: '复杂表格如何做到一眼可读',
       stage: 'published',
-      template_id: 'naval/v3',
-      previous_template_id: 'naval/v2',
+      template_id: 'series-a/v2',
+      previous_template_id: 'series-a/v1',
     };
-    works = [baseWork, ep04Work];
+    works = [workOne, workTwo];
     comparisons = [
       {
-        work_id: 'naval/ep01',
-        work_title: '财富不等于金钱',
+        work_id: 'series-a/01',
+        work_title: '界面层次感从哪里来',
         work_kind: 'video',
-        series_id: 'naval',
-        series_title: '纳瓦尔宝典',
-        slug: 'ep01',
-        template_id: 'naval/v2',
-        template_version: 'V2',
-        template_title: '9:16 双画布重制版',
+        series_id: 'series-a',
+        series_title: '设计方法论',
+        slug: '01',
+        template_id: 'series-a/v1',
+        template_version: 'V1',
+        template_title: '标准拆解初版',
         previous_template_id: null,
         previous_template_version: null,
-        duration_sec: 420,
-        publication_id: 'pub-ep01',
+        duration_sec: 320,
+        publication_id: 'pub-01',
         platform: 'douyin',
-        platform_title: '财富不等于金钱',
+        platform_title: '界面层次感从哪里来',
         platform_url: null,
         published_at: Date.UTC(2026, 11, 20, 10, 46),
         snapshot: {
           id: 'snap-1',
-          publication_id: 'pub-ep01',
+          publication_id: 'pub-01',
           captured_at: Date.UTC(2026, 11, 22, 19, 30),
           hours_since_publish: 56.8,
-          views: 698,
+          views: 620,
           likes: 28,
           comments: 3,
-          favorites: 2,
+          favorites: 4,
           shares: 1,
           new_followers: 4,
-          completion_rate: 1.07,
+          completion_rate: 1.1,
           avg_watch_sec: 15,
           ctr: null,
           platform_extra: { two_sec_bounce_rate: 56.39, five_sec_completion_rate: 17.59 },
           source: 'agent_capture',
           note: '',
         },
-        engagement_rate: 4.87,
+        engagement_rate: 5.81,
       },
       {
-        work_id: 'naval/ep04',
-        work_title: '杠杆的真相',
+        work_id: 'series-a/02',
+        work_title: '复杂表格如何做到一眼可读',
         work_kind: 'video',
-        series_id: 'naval',
-        series_title: '纳瓦尔宝典',
-        slug: 'ep04',
-        template_id: 'naval/v3',
-        template_version: 'V3',
-        template_title: '黄金 5 秒反差开场',
-        previous_template_id: 'naval/v2',
-        previous_template_version: 'V2',
-        duration_sec: 380,
-        publication_id: 'pub-ep04',
+        series_id: 'series-a',
+        series_title: '设计方法论',
+        slug: '02',
+        template_id: 'series-a/v2',
+        template_version: 'V2',
+        template_title: '紧凑开场 + 双栏对比结构',
+        previous_template_id: 'series-a/v1',
+        previous_template_version: 'V1',
+        duration_sec: 295,
+        publication_id: 'pub-02',
         platform: 'douyin',
-        platform_title: '杠杆的真相',
+        platform_title: '复杂表格如何做到一眼可读',
         platform_url: null,
         published_at: Date.UTC(2026, 11, 21, 22, 13),
         snapshot: {
-          id: 'snap-4',
-          publication_id: 'pub-ep04',
+          id: 'snap-2',
+          publication_id: 'pub-02',
           captured_at: Date.UTC(2026, 11, 22, 19, 30),
           hours_since_publish: 21.4,
-          views: 728,
-          likes: 19,
+          views: 780,
+          likes: 29,
           comments: 4,
-          favorites: 9,
+          favorites: 12,
           shares: 2,
-          new_followers: 2,
-          completion_rate: 0.8,
-          avg_watch_sec: 21,
+          new_followers: 5,
+          completion_rate: 2.1,
+          avg_watch_sec: 22,
           ctr: null,
-          platform_extra: { two_sec_bounce_rate: 40.41, five_sec_completion_rate: 23.5, feed_ratio: 93.5 },
+          platform_extra: { two_sec_bounce_rate: 41.6, five_sec_completion_rate: 25.4, feed_ratio: 88.2 },
           source: 'agent_capture',
           note: '',
         },
-        engagement_rate: 4.67,
+        engagement_rate: 6.03,
       },
     ];
     detailById = {
-      'naval/ep01': {
-        work: baseWork,
+      'series-a/01': {
+        work: workOne,
         publications: [],
         snapshots_by_publication: {},
       },
-      'naval/ep04': {
-        work: ep04Work,
+      'series-a/02': {
+        work: workTwo,
         publications: [],
         snapshots_by_publication: {},
       },
@@ -233,11 +233,11 @@ describe('CreationRoute', () => {
             video_works: works.length,
             article_works: 0,
             published_publications: works.reduce((acc, w) => acc + w.publications.filter((p) => p.status === 'published').length, 0),
-            total_views: 0,
-            total_likes: 0,
-            total_favorites: 0,
-            total_new_followers: 0,
-            avg_completion_rate: null,
+            total_views: 1400,
+            total_likes: 57,
+            total_favorites: 16,
+            total_new_followers: 9,
+            avg_completion_rate: 1.6,
           },
         };
       }
@@ -250,7 +250,7 @@ describe('CreationRoute', () => {
           work_id: req.publication.work_id,
           platform: req.publication.platform,
           status: req.publication.status ?? 'published',
-          platform_title: req.publication.platform_title ?? '财富不等于金钱',
+          platform_title: req.publication.platform_title ?? '界面层次感从哪里来',
           caption: req.publication.caption ?? '',
           tags: req.publication.tags ?? [],
           cover_variant: req.publication.cover_variant ?? null,
@@ -270,8 +270,8 @@ describe('CreationRoute', () => {
           { ...works[0], publications: [pub] },
           ...works.slice(1),
         ];
-        detailById['naval/ep01'] = {
-          ...detailById['naval/ep01'],
+        detailById['series-a/01'] = {
+          ...detailById['series-a/01'],
           publications: [pub],
           snapshots_by_publication: { 'pub-1': [] },
         };
@@ -329,72 +329,80 @@ describe('CreationRoute', () => {
     });
   });
 
-  it('renders works matrix, shows bound local files in detail pane, and records a platform publication', async () => {
-    render(
+  it('opens and closes work detail pane cleanly without rendering native <select> elements', async () => {
+    const { container } = render(
       <MemoryRouter initialEntries={['/creation']}>
         <CreationRoute />
       </MemoryRouter>,
     );
 
-    const workButton = await screen.findByText('财富不等于金钱');
-    fireEvent.click(workButton);
+    const workButton = await screen.findByText('界面层次感从哪里来');
+    expect(container.querySelectorAll('select').length).toBe(0);
 
-    await screen.findByText('ep01.mp4');
+    fireEvent.click(workButton);
+    await screen.findByText('01.mp4');
+    expect(container.querySelectorAll('select').length).toBe(0);
+
+    // Record a publication inside detail pane
     fireEvent.click(screen.getByText('umedaCreation.publication.add'));
     fireEvent.click(screen.getByText('umedaCreation.save'));
-
     await waitFor(() => {
       expect(screen.getByText('umedaCreation.metrics.record')).toBeTruthy();
     });
+
+    // Close button dismisses the detail pane on desktop
+    const closeBtn = screen.getByRole('button', { name: 'umedaCreation.close' });
+    fireEvent.click(closeBtn);
+    await waitFor(() => {
+      expect(screen.queryByText('01.mp4')).toBeNull();
+    });
   });
 
-  it('opens templates tab with KOS LiveMarkdownEditor, forks a version, and renders template-linked analytics visualizations', async () => {
-    render(
+  it('renders document-first templates editor and streamlined analytics with version-bar filtering', async () => {
+    const { container } = render(
       <MemoryRouter initialEntries={['/creation']}>
         <CreationRoute />
       </MemoryRouter>,
     );
 
-    // Works list displays linked template version pair (V2→V3)
-    await screen.findByText('V2→V3');
+    // Works list displays linked template version pair (V1→V2)
+    await screen.findByText('V1→V2');
 
-    // Switch to Templates tab and verify KOS LiveMarkdownEditor mounts with template body
+    // Switch to Templates tab and verify document-first KOS LiveMarkdownEditor mounts
     fireEvent.click(screen.getByText('umedaCreation.tabs.templates'));
-    await screen.findByText('黄金 5 秒反差开场');
+    await screen.findByText('紧凑开场 + 双栏对比结构');
     expect(document.querySelector('.live-md-editor')).toBeTruthy();
+    expect(container.querySelectorAll('select').length).toBe(0);
 
-    // Fork current V3 template into V4
+    // Fork current V2 template into V3
     fireEvent.click(screen.getByText('umedaCreation.templates.forkVersion'));
     await waitFor(() => {
-      expect(templates.some((tpl) => tpl.version === 'V4' && tpl.parent_template_id === 'naval/v3')).toBe(true);
+      expect(templates.some((tpl) => tpl.version === 'V3' && tpl.parent_template_id === 'series-a/v2')).toBe(true);
     });
 
-    // Switch to Analytics tab and verify visualizations & Image-2 review metrics render
+    // Switch to Analytics tab and verify uncluttered chart + review table
     fireEvent.click(screen.getByText('umedaCreation.tabs.analytics'));
-    await screen.findByText('umedaCreation.analytics.versionScorecardTitle');
-    expect(screen.getByText('umedaCreation.analytics.evolutionChartTitle')).toBeTruthy();
-    expect(screen.getByText('umedaCreation.analytics.funnelTitle')).toBeTruthy();
-    expect(screen.getByText('umedaCreation.analytics.velocityTitle')).toBeTruthy();
-    // 40.41% renders both in the V3 version scorecard and in the episode review table
-    expect(screen.getAllByText('40.41%').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('93.5%')).toBeTruthy();
-    expect(screen.getByText('9 / 19')).toBeTruthy();
+    await screen.findByText('umedaCreation.analytics.reviewTableTitle');
+    expect(container.querySelectorAll('select').length).toBe(0);
+    expect(screen.getByText('88.2%')).toBeTruthy();
+    expect(screen.getByText('12 / 29')).toBeTruthy();
 
-    // Clicking V3 scorecard filters the review table to V3 episodes (removing V2-only ep01 from the table)
-    const v3CardBtn = screen.getAllByRole('button', { pressed: false }).find((btn) =>
-      btn.textContent?.includes('黄金 5 秒反差开场'),
+    // Switch chart to version comparison bars and click V2 bar to filter table
+    fireEvent.click(screen.getByText('umedaCreation.analytics.byVersion'));
+    const v2BarBtn = screen.getAllByRole('button', { pressed: false }).find((btn) =>
+      btn.textContent?.includes('紧凑开场 + 双栏对比结构'),
     );
-    expect(v3CardBtn).toBeTruthy();
-    fireEvent.click(v3CardBtn!);
+    expect(v2BarBtn).toBeTruthy();
+    fireEvent.click(v2BarBtn!);
     await waitFor(() => {
       const table = screen.getByRole('table');
       expect(within(table).queryByText('56.39%')).toBeNull();
-      expect(within(table).getByText('40.41%')).toBeTruthy();
+      expect(within(table).getByText('41.60%')).toBeTruthy();
     });
 
-    // Switch scatter plot to Hook Quality Quadrant mode
-    fireEvent.click(screen.getByText('umedaCreation.analytics.modeQuadrant'));
-    await screen.findByText('umedaCreation.analytics.quadrantTitle');
+    // Switch to optional Retention Funnel tab inside the same focused chart card
+    fireEvent.click(screen.getByText('umedaCreation.analytics.chartTabFunnel'));
+    await screen.findByText('umedaCreation.analytics.funnel2sRetention');
 
     // Switch review table to template-summary view
     fireEvent.click(screen.getByText('umedaCreation.analytics.versionSummaryTable'));

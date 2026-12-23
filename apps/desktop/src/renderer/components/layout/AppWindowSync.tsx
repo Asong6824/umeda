@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppShellCover } from '@/contexts/AppShellCoverContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { startBotReadStateSync } from '@/features/bots/botReadState';
@@ -22,6 +23,9 @@ function ReadyAppWindowSync() {
 
 export function AppWindowSync() {
   const { canEnterApp, dataOwnerId } = useAuth();
-  if (!canEnterApp || !dataOwnerId || isSidebarWindow()) return null;
+  const { localDbGateStatus } = useAppShellCover();
+  // Wait for LocalDbGate to open the owner DB: calling local-db:bots:list before
+  // DbClient is ready silently returns [] and leaves the sidebar roster empty until focus.
+  if (!canEnterApp || !dataOwnerId || localDbGateStatus !== 'ready' || isSidebarWindow()) return null;
   return <ReadyAppWindowSync />;
 }

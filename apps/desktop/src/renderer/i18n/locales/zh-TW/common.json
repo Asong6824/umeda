@@ -20090,7 +20090,8 @@
     "kind": {
       "all": "全部",
       "video": "影片",
-      "article": "寫作"
+      "article": "寫作",
+      "allTypes": "全部類型"
     },
     "stage": {
       "label": "制作阶段",
@@ -20134,9 +20135,9 @@
     },
     "form": {
       "titlePlaceholder": "作品标题",
-      "seriesIdPlaceholder": "系列标识（可选，如 naval）",
-      "seriesTitlePlaceholder": "系列名称（可选，如 纳瓦尔宝典）",
-      "slugPlaceholder": "编号（可选，如 ep01）",
+      "seriesIdPlaceholder": "系列標識（可選，如 series-a）",
+      "seriesTitlePlaceholder": "系列名稱（可選，如 專題系列）",
+      "slugPlaceholder": "編號（可選，如 01）",
       "summaryPlaceholder": "一句话摘要或制作备注（可选）",
       "tagsPlaceholder": "标签，用逗号分隔"
     },
@@ -20163,7 +20164,7 @@
       "unlinked": "未關聯",
       "linkedWork": "已關聯工作項",
       "template": "關聯範本",
-      "previousTemplate": "原版範本（如 V1→V2 重製）",
+      "previousTemplate": "升級前範本（可選）",
       "none": "無"
     },
     "publication": {
@@ -20241,15 +20242,15 @@
       "versionScorecardTitle": "範本版本實測對比",
       "versionScorecardHint": "點擊版本卡片可聯動篩選下方圖表與明細，差值自動對比上一演進版本。",
       "evolutionChartTitle": "範本迭代演進走勢",
-      "evolutionEpisodesHint": "依發佈時間排列各集表現，虛線標註範本換代節點；點擊節點可直達作品詳情。",
-      "evolutionVersionsHint": "依範本版本彙總均值走勢，直觀對比每次改版帶來的指標變化。",
+      "evolutionEpisodesHint": "依發布時間排列各作品表現，豎線標註範本換代；點擊節點查看詳情。",
+      "evolutionVersionsHint": "依範本版本對比均值變化，點擊任一版本可篩選下方明細。",
       "byEpisode": "按單集演進",
       "byVersion": "按版本均值",
       "lowerIsBetter": "越低越好",
       "higherIsBetter": "越高越好",
       "avgLine": "均值 {{value}}",
       "funnelTitle": "留存漏斗與開場診斷",
-      "funnelSubtitle": "各階段依組內峰值歸一化呈現比例，快速定位 2s 鉤子、5s 承接或完播短板。",
+      "funnelSubtitle": "依範本版本橫向對比各階段留存，定位開場與後段流失節點。",
       "funnel2sRetention": "2s 留存率",
       "funnel2sHint": "100% - 2s 跳出率 · 首幀與開場鉤子",
       "funnel5sHint": "黃金 5 秒承接與節奏",
@@ -20271,18 +20272,24 @@
       "quadStrongHook": "強開場（低跳出·高留存）",
       "quadSlowBurn": "慢熱型（首幀待優）",
       "quadDrop2to5": "2-5s 流失（承接待優）",
-      "quadRework": "開場需重構"
+      "quadRework": "開場需重構",
+      "chartTabTrend": "演進趨勢",
+      "chartTabFunnel": "留存漏斗",
+      "reviewTableTitle": "複盤明細",
+      "summaryCompact": "{{count}} 筆記錄 · {{views}} 播放/閱讀",
+      "avgCompletionShort": "均完播 {{value}}%"
     },
     "assets": {
       "title": "可复用内容资产",
       "subtitle": "记录跨视频与写作复用的音色、配乐、模板、对标参考与规范，可选绑定实体文件路径。",
       "add": "录入资产",
       "saved": "资产已保存",
-      "titlePlaceholder": "资产名称（如 Sulafat 旁白音色 / 封面模板）",
+      "titlePlaceholder": "資產名稱（如 旁白音色 / 封面規範）",
       "descPlaceholder": "参数说明、适用场景或备注（可选）",
       "localPathPlaceholder": "可选：绑定本机实体文件或目录路径",
       "empty": "还没有录入内容资产",
-      "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。"
+      "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。",
+      "urlPlaceholder": "連結（可選，https://…）"
     },
     "errors": {
       "loadFailed": "加载创作数据失败。",
@@ -20290,7 +20297,7 @@
       "openLocalFailed": "无法打开该本地路径。"
     },
     "templates": {
-      "title": "創作範本與版本演進",
+      "title": "創作範本",
       "subtitle": "以 KOS Markdown 沉澱各版內容規劃、鉤子結構與發佈 SOP，並聯動線上播放數據覆盤。",
       "new": "新增範本",
       "created": "已建立範本",
@@ -20306,15 +20313,15 @@
       "workLinked": "已關聯至範本",
       "searchPlaceholder": "搜尋版本號、標題、改動摘要或正文…",
       "emptyTitle": "尚無創作範本",
-      "emptyHint": "將短影音結構範本、V1→V3.2 版本演進筆記與發佈 SOP 沉澱於此，即可與播放數據自動聯動。",
+      "emptyHint": "用 Markdown 記錄可複用的創作範本與版本迭代，並與播放數據聯動複盤。",
       "selectHint": "選擇左側範本檢視或編輯正文",
       "versionLabel": "版本號",
-      "versionPlaceholder": "版本號（如 V3.2）",
+      "versionPlaceholder": "版本號（如 V1）",
       "titleLabel": "範本名稱",
-      "titlePlaceholder": "範本名稱（如 4 章瘦身 + 收藏清單卡版）",
+      "titlePlaceholder": "範本名稱（如 標準結構範本）",
       "kindLabel": "內容類型",
       "summaryLabel": "核心改動摘要",
-      "summaryPlaceholder": "一句話概括本版相對上一版的核心改動（顯示於版本總覽與圖表中）",
+      "summaryPlaceholder": "一句話記錄本版相對上一版的變化（可選）",
       "seriesLabel": "所屬系列",
       "seriesTitleShort": "系列名稱",
       "parentLabel": "演進自（上一版）",
@@ -20324,8 +20331,8 @@
       "tagsLabel": "標籤",
       "editorTitle": "範本正文（KOS Markdown）",
       "editorHint": "支援 [[雙向連結]]、即時表格、待辦清單與 Cmd/Ctrl+S 儲存",
-      "editorPlaceholder": "在此規劃本版範本的黃金 5 秒開場、章節節奏表、視聽預設與發佈 SOP，輸入 [[ 可關聯 KOS 知識卡…",
-      "insertSkeleton": "插入短影音範本骨架",
+      "editorPlaceholder": "編寫範本結構、節奏規劃與發布清單，輸入 [[ 可關聯 KOS 筆記…",
+      "insertSkeleton": "插入空白結構",
       "linkedPerformanceTitle": "本版實測播放覆盤",
       "linkedPerformanceHint": "顯示使用此範本的所有作品與最新實測指標。",
       "deltaHint": "指標差值自動對比上一演進版本 {{version}}。",
@@ -20344,8 +20351,16 @@
         "active": "生效中",
         "draft": "草稿",
         "archived": "歷史版本"
-      }
-    }
+      },
+      "properties": "屬性",
+      "moreActions": "更多操作",
+      "tabContent": "範本正文",
+      "tabPerformance": "關聯作品與數據",
+      "seriesIdShort": "系列標識",
+      "codeRefsPlaceholder": "關聯腳本或設定路徑（可選）"
+    },
+    "close": "關閉",
+    "resetFilters": "重設篩選"
   },
   "umedaCloudStorage": {
     "title": "雲端大檔案儲存（Google Drive）",

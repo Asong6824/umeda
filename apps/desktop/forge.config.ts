@@ -30,8 +30,10 @@ import {
 } from './src/main/remote-desktop/swiftTarget';
 import { READ_SHEET_RUNTIME_PACKAGES } from '../../packages/umeda-mcps/src/umeda-docs/readSheetRuntimeDeps';
 import { reviewPdfRuntimePackages } from './src/main/reviewer/reviewPdfRuntimeDeps';
-const validateBundledWindowsUpdaterRuntime = (..._a: unknown[]): void => {};
-const windowsUpdaterRuntimeExtraResourceForTarget = (..._a: unknown[]): string[] => [];
+const validateBundledWindowsUpdaterRuntime = (..._a: unknown[]): { version: string } => ({
+  version: '0.0.0',
+});
+const windowsUpdaterRuntimeExtraResourceForTarget = (..._a: unknown[]): string | null => null;
 
 const _require = createRequire(__filename);
 // Personal-fork package names only. OS IDs, credential identities and userData

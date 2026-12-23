@@ -181,7 +181,7 @@ export type CreationTemplateStatus = 'active' | 'draft' | 'archived';
 
 export const CREATION_TEMPLATE_STATUSES: readonly CreationTemplateStatus[] = ['active', 'draft', 'archived'];
 
-/** Versioned Markdown creation template (e.g. short-video script/pacing/SOP blueprint V1 -> V3.2). */
+/** Versioned Markdown creation template (e.g. reusable structure, pacing, and publishing checklist). */
 export interface CreationTemplate {
   id: string;
   kind: CreationKind;

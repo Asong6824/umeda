@@ -20355,7 +20355,8 @@
     "kind": {
       "all": "All",
       "video": "Video",
-      "article": "Writing"
+      "article": "Writing",
+      "allTypes": "Todos os tipos"
     },
     "stage": {
       "label": "Stage",
@@ -20399,9 +20400,9 @@
     },
     "form": {
       "titlePlaceholder": "Work title",
-      "seriesIdPlaceholder": "Series ID (optional, e.g. naval)",
-      "seriesTitlePlaceholder": "Series title (optional)",
-      "slugPlaceholder": "Slug (optional, e.g. ep01)",
+      "seriesIdPlaceholder": "ID da série (opcional, ex. series-a)",
+      "seriesTitlePlaceholder": "Nome da série (opcional)",
+      "slugPlaceholder": "Código (opcional, ex. 01)",
       "summaryPlaceholder": "Short summary or notes (optional)",
       "tagsPlaceholder": "Tags separated by commas"
     },
@@ -20428,7 +20429,7 @@
       "unlinked": "Unlinked",
       "linkedWork": "Linked work item",
       "template": "Modelo vinculado",
-      "previousTemplate": "Modelo anterior (ex. V1→V2)",
+      "previousTemplate": "Modelo anterior (opcional)",
       "none": "Nenhum"
     },
     "publication": {
@@ -20506,15 +20507,15 @@
       "versionScorecardTitle": "Comparativo por versão de modelo",
       "versionScorecardHint": "Clique em um cartão para filtrar gráficos e linhas; os deltas comparam com a versão anterior.",
       "evolutionChartTitle": "Evolução dos modelos",
-      "evolutionEpisodesHint": "Episódios por data com marcos de troca de modelo.",
-      "evolutionVersionsHint": "Médias por versão para avaliar cada iteração.",
+      "evolutionEpisodesHint": "Obras por data de publicação com marcadores de troca de modelo.",
+      "evolutionVersionsHint": "Compare médias por versão do modelo. Clique em uma barra para filtrar.",
       "byEpisode": "Por episódio",
       "byVersion": "Por versão",
       "lowerIsBetter": "Menor é melhor",
       "higherIsBetter": "Maior é melhor",
       "avgLine": "Média {{value}}",
       "funnelTitle": "Funil de retenção e diagnóstico inicial",
-      "funnelSubtitle": "Cada etapa escala pelo pico do grupo para destacar diferenças em 2s, 5s e conclusão.",
+      "funnelSubtitle": "Compare a retenção por etapa entre versões do modelo.",
       "funnel2sRetention": "Retenção 2s",
       "funnel2sHint": "100% - rejeição 2s · Gancho inicial",
       "funnel5sHint": "Retenção nos primeiros 5s",
@@ -20536,18 +20537,24 @@
       "quadStrongHook": "Gancho forte",
       "quadSlowBurn": "Início lento (0–2s)",
       "quadDrop2to5": "Queda 2–5s",
-      "quadRework": "Refazer abertura"
+      "quadRework": "Refazer abertura",
+      "chartTabTrend": "Tendência",
+      "chartTabFunnel": "Funil de retenção",
+      "reviewTableTitle": "Detalhe de desempenho",
+      "summaryCompact": "{{count}} registros · {{views}} visualizações",
+      "avgCompletionShort": "Conclusão média {{value}}%"
     },
     "assets": {
       "title": "Reusable content assets",
       "subtitle": "Track reusable voices, BGM, templates, benchmark references, and guidelines with optional local file bindings.",
       "add": "Add asset",
       "saved": "Asset saved",
-      "titlePlaceholder": "Asset title (e.g. Sulafat narration voice / Cover template)",
+      "titlePlaceholder": "Nome do recurso (ex. voz / padrão de capa)",
       "descPlaceholder": "Notes, usage parameters, or guidelines (optional)",
       "localPathPlaceholder": "Optional: bind a local file or directory path",
       "empty": "No content assets yet",
-      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references."
+      "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
+      "urlPlaceholder": "URL (opcional, https://…)"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20555,7 +20562,7 @@
       "openLocalFailed": "Could not open local path."
     },
     "templates": {
-      "title": "Modelos e evolução",
+      "title": "Modelos",
       "subtitle": "Gerencie roteiros versionados e SOPs com o editor Markdown do KOS vinculados às métricas reais.",
       "new": "Novo modelo",
       "created": "Modelo criado",
@@ -20571,15 +20578,15 @@
       "workLinked": "Vinculado ao modelo",
       "searchPlaceholder": "Buscar versão, título, alterações ou texto…",
       "emptyTitle": "Ainda sem modelos",
-      "emptyHint": "Salve aqui seus modelos de vídeo curto (V1→V3.2) para comparar com o desempenho real.",
+      "emptyHint": "Documente modelos reutilizáveis e iterações de versão em Markdown e conecte com suas métricas.",
       "selectHint": "Selecione um modelo à esquerda para editar",
       "versionLabel": "Versão",
-      "versionPlaceholder": "Versão (ex. V3.2)",
+      "versionPlaceholder": "Versão (ex. V1)",
       "titleLabel": "Nome do modelo",
-      "titlePlaceholder": "Nome do modelo",
+      "titlePlaceholder": "Nome do modelo (ex. Estrutura padrão)",
       "kindLabel": "Tipo",
       "summaryLabel": "Resumo das alterações",
-      "summaryPlaceholder": "Resumo em uma linha do que mudou em relação à versão anterior",
+      "summaryPlaceholder": "Resumo em uma linha do que mudou nesta versão (opcional)",
       "seriesLabel": "Série",
       "seriesTitleShort": "Nome da série",
       "parentLabel": "Derivado de",
@@ -20589,8 +20596,8 @@
       "tagsLabel": "Tags",
       "editorTitle": "Conteúdo (KOS Markdown)",
       "editorHint": "Suporta [[links]], tabelas ao vivo, checklists e Cmd/Ctrl+S",
-      "editorPlaceholder": "Planeje o gancho de 5s, tabela de capítulos, áudio/capa e SOP. Digite [[ para vincular cards KOS…",
-      "insertSkeleton": "Inserir estrutura base de vídeo",
+      "editorPlaceholder": "Escreva a estrutura, ritmo e checklist de publicação. Digite [[ para vincular notas KOS…",
+      "insertSkeleton": "Inserir estrutura básica",
       "linkedPerformanceTitle": "Desempenho real desta versão",
       "linkedPerformanceHint": "Obras criadas com este modelo e suas últimas métricas.",
       "deltaHint": "Variações comparadas automaticamente com a versão {{version}}.",
@@ -20609,8 +20616,16 @@
         "active": "Ativo",
         "draft": "Rascunho",
         "archived": "Arquivado"
-      }
-    }
+      },
+      "properties": "Propriedades",
+      "moreActions": "Mais ações",
+      "tabContent": "Documento",
+      "tabPerformance": "Obras e dados",
+      "seriesIdShort": "ID da série",
+      "codeRefsPlaceholder": "Scripts ou arquivos de configuração relacionados (opcional)"
+    },
+    "close": "Fechar",
+    "resetFilters": "Limpar filtros"
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

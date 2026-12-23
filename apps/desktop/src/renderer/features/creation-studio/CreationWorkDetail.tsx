@@ -16,6 +16,7 @@ import {
   Paperclip,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,6 +51,7 @@ import { cn } from '@/lib/utils';
 import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
 import { CreationMetricChart } from './CreationMetricChart';
+import { CreationSelect } from './CreationSelect';
 import { templateColorVar } from './creationPalette';
 
 interface CreationWorkDetailProps {
@@ -58,7 +60,7 @@ interface CreationWorkDetailProps {
   templates?: CreationTemplate[];
   workProjects: WorkItemSummary[];
   workTasks: WorkItemSummary[];
-  onCloseMobile: () => void;
+  onClose: () => void;
   onOpenTemplate?: (templateId: string) => void;
   onUpdated: () => Promise<void>;
   onDeleteWork: (workId: string, title: string) => void;
@@ -78,7 +80,7 @@ export function CreationWorkDetail({
   templates = [],
   workProjects,
   workTasks,
-  onCloseMobile,
+  onClose,
   onOpenTemplate,
   onUpdated,
   onDeleteWork,
@@ -232,13 +234,19 @@ export function CreationWorkDetail({
     }
   };
 
+  const stripExists = (art: CreationLocalArtifact) => {
+    const copy = { ...art };
+    delete copy.exists;
+    return copy;
+  };
+
   const handlePickAndBindArtifact = async (mode: 'file' | 'directory') => {
     try {
       const res = await requestCreation({ operation: 'pick_local_file', mode });
       if (!res.picked) return;
       const picked = res.picked;
       const nextArtifacts = [
-        ...workArtifacts.map(({ exists: _ignored, ...rest }) => rest),
+        ...workArtifacts.map(stripExists),
         {
           role: picked.suggested_role,
           label: picked.name,
@@ -261,7 +269,7 @@ export function CreationWorkDetail({
     setSavingArtifact(true);
     try {
       const nextArtifacts = [
-        ...workArtifacts.map(({ exists: _ignored, ...rest }) => rest),
+        ...workArtifacts.map(stripExists),
         {
           role: artRole,
           label: artLabel.trim() || undefined,
@@ -287,7 +295,7 @@ export function CreationWorkDetail({
     try {
       const nextArtifacts = workArtifacts
         .filter((a) => a.id !== artifactId)
-        .map(({ exists: _ignored, ...rest }) => rest);
+        .map(stripExists);
       await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
       await onUpdated();
     } catch {
@@ -321,7 +329,7 @@ export function CreationWorkDetail({
       });
       if (!uploadRes.upload?.ref) return;
       const nextArtifacts = workArtifacts.map((item) => {
-        const { exists: _ignored, ...rest } = item;
+        const rest = stripExists(item);
         return item.id === art.id ? { ...rest, cloud_ref: uploadRes.upload!.ref } : rest;
       });
       await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
@@ -354,7 +362,7 @@ export function CreationWorkDetail({
         skip_if_unchanged: true,
       });
       const nextArtifacts = workArtifacts.map((item) => {
-        const { exists: _ignored, ...rest } = item;
+        const rest = stripExists(item);
         return item.id === art.id ? { ...rest, path: destPath } : rest;
       });
       await requestCreation({ operation: 'upsert_work', work: { id: work.id, artifacts: nextArtifacts } });
@@ -538,7 +546,7 @@ export function CreationWorkDetail({
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={onCloseMobile}
+              onClick={onClose}
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-12 text-[var(--text-secondary)] hover:bg-[var(--surface-hover-soft)] xl:hidden"
             >
               <ArrowLeft size={13} aria-hidden="true" />
@@ -596,31 +604,45 @@ export function CreationWorkDetail({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <select
-            aria-label={t('umedaCreation.stage.label')}
+          <CreationSelect
+            size="sm"
+            label={t('umedaCreation.stage.label')}
             value={work.stage}
-            onChange={(e) => { void handleStageChange(e.target.value as CreationStage); }}
-            className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 text-12 text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
-          >
-            {stages.map((st) => (
-              <option key={st} value={st}>
-                {t(`umedaCreation.stage.${st}`, { defaultValue: st })}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => { void handleStageChange(next as CreationStage); }}
+            options={stages.map((st) => ({
+              value: st,
+              label: t(`umedaCreation.stage.${st}`, { defaultValue: st }),
+            }))}
+            className="min-w-[92px]"
+          />
           {!editingMeta && (
-            <Button size="xs" variant="secondary" onClick={() => setEditingMeta(true)}>
+            <Button size="sm" variant="secondary" compact onClick={() => setEditingMeta(true)}>
               {t('umedaCreation.edit')}
             </Button>
           )}
           <Button
-            size="xs"
+            size="sm"
             variant="secondary"
             tone="danger"
+            compact
             aria-label={t('umedaCreation.delete')}
+            title={t('umedaCreation.delete')}
+            className="w-7 px-0"
             onClick={() => onDeleteWork(work.id, work.title)}
           >
-            <Trash2 size={12} aria-hidden="true" />
+            <Trash2 size={13} aria-hidden="true" />
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            tone="quiet"
+            compact
+            aria-label={t('umedaCreation.close')}
+            title={t('umedaCreation.close')}
+            className="w-7 px-0"
+            onClick={onClose}
+          >
+            <X size={15} aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -666,15 +688,17 @@ export function CreationWorkDetail({
         {artifactFormOpen && (
           <div className="mb-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] p-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <select
+              <CreationSelect
+                size="md"
+                className="w-full"
+                label={t('umedaCreation.artifacts.title')}
                 value={artRole}
-                onChange={(e) => setArtRole(e.target.value as CreationArtifactRole)}
-                className="h-8 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
-              >
-                {CREATION_ARTIFACT_ROLES.map((role) => (
-                  <option key={role} value={role}>{t(`umedaCreation.artifactRole.${role}`)}</option>
-                ))}
-              </select>
+                onValueChange={(next) => setArtRole(next as CreationArtifactRole)}
+                options={CREATION_ARTIFACT_ROLES.map((role) => ({
+                  value: role,
+                  label: t(`umedaCreation.artifactRole.${role}`),
+                }))}
+              />
               <Input value={artLabel} onChange={setArtLabel} placeholder={t('umedaCreation.artifacts.labelPlaceholder')} />
               <Input value={artVariant} onChange={setArtVariant} placeholder={t('umedaCreation.artifacts.variantPlaceholder')} />
               <Input
@@ -731,7 +755,9 @@ export function CreationWorkDetail({
                     <span className="rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
                       {t(`umedaCreation.artifactRole.${art.role}`)}
                     </span>
-                    <span className="truncate text-12 font-medium text-[var(--text-primary)]">{art.label}</span>
+                    <span className="truncate text-12 font-medium text-[var(--text-primary)]" title={art.label}>
+                      {art.label}
+                    </span>
                     {art.variant && (
                       <span className="rounded bg-[var(--surface-elevated)] px-1.5 py-0.5 text-10 text-[var(--text-tertiary)]">
                         {art.variant}
@@ -754,10 +780,16 @@ export function CreationWorkDetail({
                       </span>
                     )}
                   </div>
-                  {art.path && <div className="mt-0.5 truncate text-11 text-[var(--text-tertiary)]">{art.path}</div>}
+                  {art.path && (
+                    <div className="mt-0.5 truncate text-11 text-[var(--text-tertiary)]" title={art.path}>
+                      {art.path}
+                    </div>
+                  )}
                   {art.cloud_ref && (
                     <div className="mt-0.5 flex items-center gap-1.5 text-11 text-[var(--text-tertiary)]">
-                      <span className="truncate">{art.cloud_ref.remote_path}</span>
+                      <span className="truncate" title={art.cloud_ref.remote_path}>
+                        {art.cloud_ref.remote_path}
+                      </span>
                       {art.cloud_ref.web_url && (
                         <a
                           href={art.cloud_ref.web_url}
@@ -835,19 +867,29 @@ export function CreationWorkDetail({
                 {t('umedaCreation.links.template')}
               </label>
               <div className="flex items-center gap-1.5">
-                <select
-                  aria-label={t('umedaCreation.links.template')}
+                <CreationSelect
+                  size="sm"
+                  className="min-w-0 flex-1"
+                  label={t('umedaCreation.links.template')}
                   value={work.template_id ?? ''}
-                  onChange={(e) => { void handleWorkLinkChange({ template_id: e.target.value || null }); }}
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
-                >
-                  <option value="">{t('umedaCreation.links.unlinked')}</option>
-                  {templates.map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>{tpl.version} · {tpl.title}</option>
-                  ))}
-                </select>
+                  onValueChange={(next) => { void handleWorkLinkChange({ template_id: next || null }); }}
+                  options={[
+                    { value: '', label: t('umedaCreation.links.unlinked') },
+                    ...templates.map((tpl) => ({
+                      value: tpl.id,
+                      label: `${tpl.version} · ${tpl.title}`,
+                    })),
+                  ]}
+                />
                 {work.template_id && onOpenTemplate && (
-                  <Button size="xs" variant="secondary" onClick={() => onOpenTemplate(work.template_id!)}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    compact
+                    aria-label={t('umedaCreation.analytics.openTemplate')}
+                    className="w-7 px-0"
+                    onClick={() => onOpenTemplate(work.template_id!)}
+                  >
                     <ExternalLink size={12} aria-hidden="true" />
                   </Button>
                 )}
@@ -858,19 +900,22 @@ export function CreationWorkDetail({
               <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
                 {t('umedaCreation.links.previousTemplate')}
               </label>
-              <select
-                aria-label={t('umedaCreation.links.previousTemplate')}
+              <CreationSelect
+                size="sm"
+                className="w-full"
+                label={t('umedaCreation.links.previousTemplate')}
                 value={work.previous_template_id ?? ''}
-                onChange={(e) => { void handleWorkLinkChange({ previous_template_id: e.target.value || null }); }}
-                className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
-              >
-                <option value="">{t('umedaCreation.links.none')}</option>
-                {templates
-                  .filter((tpl) => tpl.id !== work.template_id)
-                  .map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>{tpl.version} · {tpl.title}</option>
-                  ))}
-              </select>
+                onValueChange={(next) => { void handleWorkLinkChange({ previous_template_id: next || null }); }}
+                options={[
+                  { value: '', label: t('umedaCreation.links.none') },
+                  ...templates
+                    .filter((tpl) => tpl.id !== work.template_id)
+                    .map((tpl) => ({
+                      value: tpl.id,
+                      label: `${tpl.version} · ${tpl.title}`,
+                    })),
+                ]}
+              />
             </div>
           </div>
         )}
@@ -880,18 +925,28 @@ export function CreationWorkDetail({
               {t('umedaCreation.links.workProject')}
             </label>
             <div className="flex items-center gap-1.5">
-              <select
+              <CreationSelect
+                size="sm"
+                className="min-w-0 flex-1"
+                label={t('umedaCreation.links.workProject')}
                 value={work.work_project_id ?? ''}
-                onChange={(e) => { void handleWorkLinkChange({ work_project_id: e.target.value || null }); }}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
-              >
-                <option value="">{t('umedaCreation.links.unlinked')}</option>
-                {workProjects.map((project) => (
-                  <option key={project.id} value={project.id}>{project.title}</option>
-                ))}
-              </select>
+                onValueChange={(next) => { void handleWorkLinkChange({ work_project_id: next || null }); }}
+                options={[
+                  { value: '', label: t('umedaCreation.links.unlinked') },
+                  ...workProjects.map((project) => ({
+                    value: project.id,
+                    label: project.title,
+                  })),
+                ]}
+              />
               {work.work_project_id && (
-                <Button size="xs" variant="secondary" onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_project_id!)}`)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  compact
+                  className="w-7 px-0"
+                  onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_project_id!)}`)}
+                >
                   <ExternalLink size={12} aria-hidden="true" />
                 </Button>
               )}
@@ -903,18 +958,28 @@ export function CreationWorkDetail({
               {t('umedaCreation.links.workTask')}
             </label>
             <div className="flex items-center gap-1.5">
-              <select
+              <CreationSelect
+                size="sm"
+                className="min-w-0 flex-1"
+                label={t('umedaCreation.links.workTask')}
                 value={work.work_task_id ?? ''}
-                onChange={(e) => { void handleWorkLinkChange({ work_task_id: e.target.value || null }); }}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-2 text-12 text-[var(--text-primary)]"
-              >
-                <option value="">{t('umedaCreation.links.unlinked')}</option>
-                {tasksForSelectedProject.map((task) => (
-                  <option key={task.id} value={task.id}>{task.title}</option>
-                ))}
-              </select>
+                onValueChange={(next) => { void handleWorkLinkChange({ work_task_id: next || null }); }}
+                options={[
+                  { value: '', label: t('umedaCreation.links.unlinked') },
+                  ...tasksForSelectedProject.map((task) => ({
+                    value: task.id,
+                    label: task.title,
+                  })),
+                ]}
+              />
               {work.work_task_id && (
-                <Button size="xs" variant="secondary" onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_task_id!)}`)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  compact
+                  className="w-7 px-0"
+                  onClick={() => navigate(`/work?item=${encodeURIComponent(work.work_task_id!)}`)}
+                >
                   <ExternalLink size={12} aria-hidden="true" />
                 </Button>
               )}
@@ -949,27 +1014,31 @@ export function CreationWorkDetail({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platform')}</label>
-                <select
+                <CreationSelect
+                  size="sm"
+                  className="w-full"
+                  label={t('umedaCreation.publication.platform')}
                   value={pubPlatform}
-                  onChange={(e) => setPubPlatform(e.target.value)}
-                  className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
-                >
-                  {availablePlatforms.map((pl) => (
-                    <option key={pl} value={pl}>{platformDisplayLabel(pl, i18n.language)}</option>
-                  ))}
-                </select>
+                  onValueChange={setPubPlatform}
+                  options={availablePlatforms.map((pl) => ({
+                    value: pl,
+                    label: platformDisplayLabel(pl, i18n.language),
+                  }))}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.status')}</label>
-                <select
+                <CreationSelect
+                  size="sm"
+                  className="w-full"
+                  label={t('umedaCreation.publication.status')}
                   value={pubStatus}
-                  onChange={(e) => setPubStatus(e.target.value as CreationPublicationStatus)}
-                  className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 text-12 text-[var(--text-primary)]"
-                >
-                  {PUB_STATUSES.map((st) => (
-                    <option key={st} value={st}>{t(`umedaCreation.pubStatus.${st}`)}</option>
-                  ))}
-                </select>
+                  onValueChange={(next) => setPubStatus(next as CreationPublicationStatus)}
+                  options={PUB_STATUSES.map((st) => ({
+                    value: st,
+                    label: t(`umedaCreation.pubStatus.${st}`),
+                  }))}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-11 text-[var(--text-tertiary)]">{t('umedaCreation.publication.platformTitle')}</label>

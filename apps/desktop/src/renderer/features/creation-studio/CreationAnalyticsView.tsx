@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   CREATION_PLATFORM_PRESETS,
@@ -12,7 +12,6 @@ import {
   platformDisplayLabel,
   type CreationKind,
   type CreationMetricComparisonRow,
-  type CreationOverviewStats,
   type CreationTemplate,
 } from '@umeda/maker-shared/creation-studio';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -20,19 +19,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { requestCreation } from './client';
-import {
-  CreationScatterChart,
-  TemplateEvolutionChart,
-  TemplateRetentionFunnel,
-  TemplateVersionScorecards,
-  formatAvgWatchDisplay,
-} from './CreationAnalyticsCharts';
+import { CreationReviewChartCard, formatAvgWatchDisplay } from './CreationAnalyticsCharts';
+import { CreationSelect } from './CreationSelect';
 import { orderTemplatesForEvolution, templateColorVar } from './creationPalette';
 
 interface CreationAnalyticsViewProps {
-  stats: CreationOverviewStats | null;
   templates: CreationTemplate[];
-  kindFilter: CreationKind | 'all';
   initialTemplateFilter?: string | null;
   version: number;
   onSelectWork: (workId: string) => void;
@@ -55,9 +47,7 @@ function formatShortPublishDate(ts: number | null): string {
 }
 
 export function CreationAnalyticsView({
-  stats,
   templates,
-  kindFilter,
   initialTemplateFilter = null,
   version,
   onSelectWork,
@@ -65,6 +55,7 @@ export function CreationAnalyticsView({
   onChanged,
 }: CreationAnalyticsViewProps) {
   const { t, i18n } = useTranslation();
+  const [kindFilter, setKindFilter] = useState<CreationKind | 'all'>('all');
   const [platform, setPlatform] = useState<string>('all');
   const [seriesFilter, setSeriesFilter] = useState<string>('all');
   const [templateFilter, setTemplateFilter] = useState<string | null>(initialTemplateFilter);
@@ -72,6 +63,7 @@ export function CreationAnalyticsView({
   const [tableMode, setTableMode] = useState<TableMode>('episodes');
   const [sortBy, setSortBy] = useState<SortKey>('published_at');
   const [sortAsc, setSortAsc] = useState(false);
+  const [allSeries, setAllSeries] = useState<Array<[string, string]>>([]);
   const [rows, setRows] = useState<CreationMetricComparisonRow[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -92,10 +84,17 @@ export function CreationAnalyticsView({
       ...(seriesFilter !== 'all' ? { series_id: seriesFilter } : {}),
       limit: 160,
     }).then((res) => {
-      if (alive) {
-        setRows(res.comparisons ?? []);
-        setLoading(false);
+      if (!alive) return;
+      const nextRows = res.comparisons ?? [];
+      setRows(nextRows);
+      if (seriesFilter === 'all' && platform === 'all' && kindFilter === 'all') {
+        const map = new Map<string, string>();
+        for (const r of nextRows) {
+          if (r.series_id) map.set(r.series_id, r.series_title || r.series_id);
+        }
+        setAllSeries([...map.entries()]);
       }
+      setLoading(false);
     }).catch(() => {
       if (alive) setLoading(false);
     });
@@ -104,25 +103,24 @@ export function CreationAnalyticsView({
 
   const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
   const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
+  const templateById = useMemo(() => new Map(orderedTemplates.map((tpl) => [tpl.id, tpl])), [orderedTemplates]);
 
   const seriesOptions = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, string>(allSeries);
     for (const r of rows) {
-      if (r.series_id) map.set(r.series_id, r.series_title || r.series_id);
+      if (r.series_id && !map.has(r.series_id)) map.set(r.series_id, r.series_title || r.series_id);
     }
     for (const tpl of orderedTemplates) {
       if (tpl.series_id && !map.has(tpl.series_id)) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
     }
     return [...map.entries()];
-  }, [rows, orderedTemplates]);
+  }, [allSeries, rows, orderedTemplates]);
 
-  // All template aggregates for the current series/platform/window (used by scorecards + funnel + version summary table)
   const aggregates = useMemo(
     () => computeTemplateAggregates(rows, orderedTemplates),
     [rows, orderedTemplates],
   );
 
-  // Filtered rows when user clicks a template version card or selects from template dropdown
   const tableRows = useMemo(() => {
     const filtered = templateFilter
       ? rows.filter((r) => r.template_id === templateFilter || r.previous_template_id === templateFilter)
@@ -144,7 +142,6 @@ export function CreationAnalyticsView({
     return copy;
   }, [rows, templateFilter, sortBy, sortAsc]);
 
-  // Best/worst bounds for subtle conditional heat emphasis in the table
   const bounds = useMemo(() => {
     const viewsList = tableRows.map((r) => r.snapshot.views ?? 0);
     const bounceList = tableRows.map((r) => getTwoSecBounceRate(r.snapshot)).filter((v): v is number => v !== null);
@@ -159,21 +156,22 @@ export function CreationAnalyticsView({
     };
   }, [tableRows]);
 
-  // Derived short-video headline KPIs across current rows
-  const headlineMetrics = useMemo(() => {
-    const b2 = rows.map((r) => getTwoSecBounceRate(r.snapshot)).filter((v): v is number => v !== null);
-    const c5 = rows.map((r) => getFiveSecCompletionRate(r.snapshot)).filter((v): v is number => v !== null);
-    const avgB2 = b2.length > 0 ? Math.round((b2.reduce((a, b) => a + b, 0) / b2.length) * 10) / 10 : null;
-    const avgC5 = c5.length > 0 ? Math.round((c5.reduce((a, b) => a + b, 0) / c5.length) * 10) / 10 : null;
-    return { avgB2, avgC5 };
-  }, [rows]);
+  const compactSummary = useMemo(() => {
+    const totalViews = tableRows.reduce((sum, r) => sum + (r.snapshot.views ?? 0), 0);
+    const compVals = tableRows
+      .map((r) => r.snapshot.completion_rate)
+      .filter((v): v is number => typeof v === 'number');
+    const avgComp = compVals.length > 0
+      ? Math.round((compVals.reduce((a, b) => a + b, 0) / compVals.length) * 100) / 100
+      : null;
+    return { count: tableRows.length, totalViews, avgComp };
+  }, [tableRows]);
 
   const toggleSort = (key: SortKey) => {
     if (sortBy === key) {
       setSortAsc((prev) => !prev);
     } else {
       setSortBy(key);
-      // Lower 2s bounce is better, so default ascending when clicking 2s bounce column
       setSortAsc(key === 'two_sec_bounce');
     }
   };
@@ -198,99 +196,80 @@ export function CreationAnalyticsView({
       : <ArrowDown size={11} className="inline-block shrink-0" aria-hidden="true" />;
   };
 
-  return (
-    <div className="flex flex-col gap-5 px-7 pb-10 pt-5">
-      {/* KPI Strip */}
-      {stats && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.stats.totalViews')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {formatCompactMetric(stats.total_views)}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.stats.published')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {stats.published_publications}
-              <span className="ml-1 text-11 font-normal text-[var(--text-tertiary)]">/ {stats.total_works}</span>
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.twoSecBounce')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {headlineMetrics.avgB2 !== null ? `${headlineMetrics.avgB2}%` : '—'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.metrics.fiveSecCompletion')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {headlineMetrics.avgC5 !== null ? `${headlineMetrics.avgC5}%` : '—'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.stats.avgCompletion')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {stats.avg_completion_rate !== null ? `${stats.avg_completion_rate}%` : '—'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-3">
-            <div className="text-11 text-[var(--text-tertiary)]">{t('umedaCreation.stats.newFollowers')}</div>
-            <div className="mt-1 text-18 font-semibold text-[var(--text-primary)] tabular-nums">
-              {formatCompactMetric(stats.total_new_followers)}
-            </div>
-          </div>
-        </div>
-      )}
+  const activeTemplateObj = templateFilter ? templateById.get(templateFilter) : undefined;
 
-      {/* Filter Bar */}
+  return (
+    <div className="flex flex-col gap-5 px-7 pb-10 pt-4">
+      {/* Unified Filter Bar + Quiet One-Line Summary */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {seriesOptions.length > 0 && (
-            <select
-              aria-label={t('umedaCreation.allSeries')}
+            <CreationSelect
+              label={t('umedaCreation.allSeries')}
               value={seriesFilter}
-              onChange={(e) => setSeriesFilter(e.target.value)}
-              className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 text-12 text-[var(--text-primary)]"
-            >
-              <option value="all">{t('umedaCreation.allSeries')}</option>
-              {seriesOptions.map(([sid, stitle]) => (
-                <option key={sid} value={sid}>{stitle}</option>
-              ))}
-            </select>
+              onValueChange={setSeriesFilter}
+              className="max-w-[160px]"
+              options={[
+                { value: 'all', label: t('umedaCreation.allSeries') },
+                ...seriesOptions.map(([sid, stitle]) => ({ value: sid, label: stitle })),
+              ]}
+            />
           )}
 
-          <select
-            aria-label={t('umedaCreation.publication.platform')}
+          <CreationSelect
+            label={t('umedaCreation.publication.platform')}
             value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 text-12 text-[var(--text-primary)]"
-          >
-            <option value="all">{t('umedaCreation.analytics.allPlatforms')}</option>
-            {CREATION_PLATFORM_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>{platformDisplayLabel(p.id, i18n.language)}</option>
-            ))}
-          </select>
+            onValueChange={setPlatform}
+            className="max-w-[140px]"
+            options={[
+              { value: 'all', label: t('umedaCreation.analytics.allPlatforms') },
+              ...CREATION_PLATFORM_PRESETS.map((p) => ({
+                value: p.id,
+                label: platformDisplayLabel(p.id, i18n.language),
+              })),
+            ]}
+          />
 
           {orderedTemplates.length > 0 && (
-            <select
-              aria-label={t('umedaCreation.analytics.templateCol')}
+            <CreationSelect
+              label={t('umedaCreation.analytics.templateCol')}
               value={templateFilter ?? ''}
-              onChange={(e) => setTemplateFilter(e.target.value || null)}
-              className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 text-12 text-[var(--text-primary)]"
-            >
-              <option value="">{t('umedaCreation.analytics.allTemplates')}</option>
-              {orderedTemplates.map((tpl) => (
-                <option key={tpl.id} value={tpl.id}>
-                  {tpl.version} · {tpl.title}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setTemplateFilter(next || null)}
+              className="max-w-[180px]"
+              options={[
+                { value: '', label: t('umedaCreation.analytics.allTemplates') },
+                ...orderedTemplates.map((tpl) => ({
+                  value: tpl.id,
+                  label: `${tpl.version} · ${tpl.title}`,
+                  endAdornment: (
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: templateColorVar(tpl.id, orderedTemplateIds) }}
+                      aria-hidden="true"
+                    />
+                  ),
+                })),
+              ]}
+            />
           )}
+
+          <CreationSelect
+            label={t('umedaCreation.kind.allTypes')}
+            value={kindFilter}
+            onValueChange={(v) => setKindFilter(v as CreationKind | 'all')}
+            className="max-w-[120px]"
+            options={[
+              { value: 'all', label: t('umedaCreation.kind.allTypes') },
+              { value: 'video', label: t('umedaCreation.kind.video') },
+              { value: 'article', label: t('umedaCreation.kind.article') },
+            ]}
+          />
 
           <SegmentedControl
             aria-label={t('umedaCreation.analytics.windowLatest')}
             value={windowChoice}
+            height={32}
+            optionHeight={26}
             onValueChange={(v) => setWindowChoice(v as WindowChoice)}
             options={[
               { value: 'latest', label: t('umedaCreation.analytics.windowLatest') },
@@ -301,15 +280,17 @@ export function CreationAnalyticsView({
           />
         </div>
 
-        <SegmentedControl
-          aria-label={t('umedaCreation.analytics.tableViewMode')}
-          value={tableMode}
-          onValueChange={(v) => setTableMode(v as TableMode)}
-          options={[
-            { value: 'episodes', label: t('umedaCreation.analytics.episodeDetailTable') },
-            { value: 'versions', label: t('umedaCreation.analytics.versionSummaryTable') },
-          ]}
-        />
+        {compactSummary.count > 0 && (
+          <span className="text-12 text-[var(--text-tertiary)] tabular-nums">
+            {t('umedaCreation.analytics.summaryCompact', {
+              count: compactSummary.count,
+              views: formatCompactMetric(compactSummary.totalViews),
+            })}
+            {compactSummary.avgComp !== null && (
+              <> · {t('umedaCreation.analytics.avgCompletionShort', { value: compactSummary.avgComp })}</>
+            )}
+          </span>
+        )}
       </div>
 
       {loading ? (
@@ -321,17 +302,8 @@ export function CreationAnalyticsView({
         </div>
       ) : (
         <>
-          {/* 1. Template Version Scorecards */}
-          <TemplateVersionScorecards
-            aggregates={aggregates}
-            orderedTemplateIds={orderedTemplateIds}
-            activeTemplateId={templateFilter}
-            onToggleTemplate={setTemplateFilter}
-            onOpenTemplate={onOpenTemplate}
-          />
-
-          {/* 2. Evolution Trend Chart (Episodes with template change milestones / Version means) */}
-          <TemplateEvolutionChart
+          {/* Single Focused Visualization Card (Trend / Version Bars + Optional Funnel Tab) */}
+          <CreationReviewChartCard
             rows={rows}
             aggregates={aggregates}
             orderedTemplateIds={orderedTemplateIds}
@@ -340,350 +312,362 @@ export function CreationAnalyticsView({
             onToggleTemplate={setTemplateFilter}
           />
 
-          {/* 3 & 4. Retention Funnel + Growth Velocity / Hook Quadrant Scatter */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <TemplateRetentionFunnel
-              aggregates={aggregates}
-              orderedTemplateIds={orderedTemplateIds}
-              activeTemplateId={templateFilter}
-              onToggleTemplate={setTemplateFilter}
-            />
-            <CreationScatterChart
-              rows={rows}
-              orderedTemplateIds={orderedTemplateIds}
-              activeTemplateId={templateFilter}
-              onSelectWork={onSelectWork}
-            />
-          </div>
+          {/* Core Review Table */}
+          <section className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h2 className="text-14 font-semibold text-[var(--text-primary)]">
+                  {t('umedaCreation.analytics.reviewTableTitle')}
+                </h2>
+                {activeTemplateObj && (
+                  <button
+                    type="button"
+                    onClick={() => setTemplateFilter(null)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 py-0.5 text-11 text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover-soft)]"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: templateColorVar(activeTemplateObj.id, orderedTemplateIds) }}
+                      aria-hidden="true"
+                    />
+                    <span>{activeTemplateObj.version}</span>
+                    <X size={11} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
-          {/* 5. Template-Linked Playback Review Table (Mode: Episodes or Version Summary) */}
-          {tableMode === 'versions' ? (
-            <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
-              <table className="w-full text-left text-12 tabular-nums">
-                <thead>
-                  <tr className="border-b border-[var(--border-default)] text-11 text-[var(--text-secondary)]">
-                    <th className="px-4 py-2.5 font-medium">{t('umedaCreation.analytics.templateCol')}</th>
-                    <th className="px-3 py-2.5 font-medium">{t('umedaCreation.analytics.episodesCol')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.templates.avgViews')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.feedRatio')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.twoSecBounce')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.fiveSecCompletion')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.avgWatch')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.completion')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.analytics.favsLikesCol')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.newFollowers')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-default)]">
-                  {aggregates.map((agg) => {
-                    const color = templateColorVar(agg.template_id, orderedTemplateIds);
-                    return (
-                      <tr
-                        key={agg.template_id ?? '__unlinked__'}
-                        className={cn(
-                          'transition-colors hover:bg-[var(--surface-hover-soft)]',
-                          agg.template_id && 'cursor-pointer',
-                        )}
-                        onClick={() => {
-                          if (agg.template_id && onOpenTemplate) onOpenTemplate(agg.template_id);
-                        }}
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                            <span className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-semibold text-[var(--text-primary)]">
-                              {agg.template_id ? agg.version : t('umedaCreation.analytics.unlinkedTemplate')}
-                            </span>
-                            {agg.title && (
-                              <span className="font-medium text-[var(--text-primary)]">{agg.title}</span>
-                            )}
-                          </div>
-                          {agg.summary && (
-                            <p
-                              className="mt-1 max-w-[340px] truncate text-11 text-[var(--text-tertiary)]"
-                              title={agg.summary}
-                            >
-                              {agg.summary}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-[var(--text-secondary)]">
-                          <div>{agg.episode_labels.join(', ')}</div>
-                          <div className="text-10 text-[var(--text-tertiary)]">
-                            {t('umedaCreation.analytics.sampleEpisodes', { count: agg.work_ids.length })}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 text-right font-semibold text-[var(--text-primary)]">
-                          <div>{formatCompactMetric(agg.avg_views)}</div>
-                          {agg.avg_views_per_hour !== null && (
-                            <div className="text-10 font-normal text-[var(--text-tertiary)]">{agg.avg_views_per_hour}/h</div>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[var(--text-primary)]">
-                          {agg.avg_feed_ratio !== null ? `${agg.avg_feed_ratio}%` : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
-                          {agg.avg_two_sec_bounce !== null ? `${agg.avg_two_sec_bounce}%` : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
-                          {agg.avg_five_sec_completion !== null ? `${agg.avg_five_sec_completion}%` : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[var(--text-primary)]">
-                          {agg.avg_watch_sec !== null ? `${agg.avg_watch_sec}s` : '—'}
-                          {agg.avg_watch_ratio !== null && (
-                            <div className="text-10 text-[var(--text-tertiary)]">({agg.avg_watch_ratio}%)</div>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
-                          {agg.avg_completion_rate !== null ? `${agg.avg_completion_rate}%` : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[var(--text-secondary)]">
-                          {agg.total_favorites} / {agg.total_likes}
-                        </td>
-                        <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
-                          {agg.total_new_followers}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <SegmentedControl
+                aria-label={t('umedaCreation.analytics.tableViewMode')}
+                value={tableMode}
+                height={28}
+                optionHeight={24}
+                onValueChange={(v) => setTableMode(v as TableMode)}
+                options={[
+                  { value: 'episodes', label: t('umedaCreation.analytics.episodeDetailTable') },
+                  { value: 'versions', label: t('umedaCreation.analytics.versionSummaryTable') },
+                ]}
+              />
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
-              <table className="w-full text-left text-12 tabular-nums">
-                <thead>
-                  <tr className="border-b border-[var(--border-default)] text-11 text-[var(--text-secondary)]">
-                    <th className="px-4 py-2.5 font-medium">{t('umedaCreation.analytics.episodeAndTemplate')}</th>
-                    <th className="px-2.5 py-2.5 font-medium">
-                      <button type="button" onClick={() => toggleSort('published_at')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.publication.publishedAt')} {renderSortIcon('published_at')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.analytics.publishAge')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('views')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.views')} {renderSortIcon('views')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.metrics.feedRatio')}</th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('two_sec_bounce')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.twoSecBounce')} {renderSortIcon('two_sec_bounce')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('five_sec_completion')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.fiveSecCompletion')} {renderSortIcon('five_sec_completion')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('avg_watch')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.avgWatch')} {renderSortIcon('avg_watch')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('completion')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.completion')} {renderSortIcon('completion')}
-                      </button>
-                    </th>
-                    <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.analytics.favsLikesCol')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      <button type="button" onClick={() => toggleSort('followers')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-                        {t('umedaCreation.metrics.newFollowers')} {renderSortIcon('followers')}
-                      </button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-default)]">
-                  {tableRows.map((row) => {
-                    const color = templateColorVar(row.template_id, orderedTemplateIds);
-                    const verPair = formatTemplateVersionPair(row.template_version, row.previous_template_version);
-                    const viewsRatio = Math.max(3, Math.round(((row.snapshot.views ?? 0) / bounds.maxViews) * 100));
-                    const feedRatio = getFeedRatio(row.snapshot);
-                    const estFeedViews = feedRatio !== null && typeof row.snapshot.views === 'number'
-                      ? Math.round((row.snapshot.views * feedRatio) / 100)
-                      : null;
-                    const bounce2s = getTwoSecBounceRate(row.snapshot);
-                    const comp5s = getFiveSecCompletionRate(row.snapshot);
-                    const watch = formatAvgWatchDisplay(row);
-                    const isBestBounce = bounce2s !== null && bounds.bestBounce !== null && bounce2s === bounds.bestBounce;
-                    const isWorstBounce = bounce2s !== null && bounds.worstBounce !== null && bounce2s === bounds.worstBounce && bounds.worstBounce !== bounds.bestBounce;
-                    const isBest5s = comp5s !== null && bounds.best5s !== null && comp5s === bounds.best5s;
-                    const isBestComp = row.snapshot.completion_rate !== null && bounds.bestCompletion !== null && row.snapshot.completion_rate === bounds.bestCompletion;
 
-                    return (
-                      <tr
-                        key={`${row.publication_id}-${row.snapshot.id}`}
-                        className="cursor-pointer transition-colors hover:bg-[var(--surface-hover-soft)]"
-                        onClick={() => onSelectWork(row.work_id)}
-                      >
-                        {/* Episode + Template version */}
-                        <td className="px-4 py-2.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {row.slug || row.work_title}
-                            </span>
-                            {verPair ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (row.template_id && onOpenTemplate) onOpenTemplate(row.template_id);
-                                }}
-                                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2 py-0.5 text-11 font-medium text-[var(--text-primary)] hover:border-[var(--accent-emphasis)]"
-                              >
-                                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                                {verPair}
-                              </button>
-                            ) : orderedTemplates.length > 0 ? (
-                              <select
-                                aria-label={t('umedaCreation.analytics.bindTemplateInline')}
-                                value=""
-                                onClick={(e) => e.stopPropagation()}
-                                onChange={(e) => {
-                                  e.stopPropagation();
-                                  if (e.target.value) void handleQuickBindTemplate(row.work_id, e.target.value);
-                                }}
-                                className="h-6 rounded-full border border-dashed border-[var(--border-default)] bg-transparent px-2 text-10 text-[var(--text-tertiary)] hover:border-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                              >
-                                <option value="">+ {t('umedaCreation.analytics.bindTemplateInline')}</option>
-                                {orderedTemplates.map((tpl) => (
-                                  <option key={tpl.id} value={tpl.id}>
-                                    {tpl.version} · {tpl.title}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : null}
-                            <span className="rounded-full bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 text-[var(--text-secondary)]">
-                              {platformDisplayLabel(row.platform, i18n.language)}
-                            </span>
-                          </div>
-                          {row.slug && (
-                            <div className="mt-0.5 flex items-center gap-1.5 text-11 text-[var(--text-tertiary)]">
-                              <span className="max-w-[200px] truncate" title={row.platform_title}>{row.platform_title}</span>
-                              {row.platform_url && (
-                                <a
-                                  href={row.platform_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center text-[var(--accent-emphasis)] hover:underline"
-                                >
-                                  <ExternalLink size={10} aria-hidden="true" />
-                                </a>
+            {tableMode === 'versions' ? (
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
+                <table className="w-full text-left text-12 tabular-nums">
+                  <thead>
+                    <tr className="border-b border-[var(--border-default)] text-11 text-[var(--text-secondary)]">
+                      <th className="px-4 py-2.5 font-medium">{t('umedaCreation.analytics.templateCol')}</th>
+                      <th className="px-3 py-2.5 font-medium">{t('umedaCreation.analytics.episodesCol')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.templates.avgViews')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.feedRatio')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.twoSecBounce')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.fiveSecCompletion')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.avgWatch')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.completion')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.analytics.favsLikesCol')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('umedaCreation.metrics.newFollowers')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-default)]">
+                    {aggregates.map((agg) => {
+                      const color = templateColorVar(agg.template_id, orderedTemplateIds);
+                      return (
+                        <tr
+                          key={agg.template_id ?? '__unlinked__'}
+                          className={cn(
+                            'transition-colors hover:bg-[var(--surface-hover-soft)]',
+                            agg.template_id && 'cursor-pointer',
+                          )}
+                          onClick={() => {
+                            if (agg.template_id && onOpenTemplate) onOpenTemplate(agg.template_id);
+                          }}
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                              <span className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-semibold text-[var(--text-primary)]">
+                                {agg.template_id ? agg.version : t('umedaCreation.analytics.unlinkedTemplate')}
+                              </span>
+                              {agg.title && (
+                                <span className="font-medium text-[var(--text-primary)]">{agg.title}</span>
                               )}
                             </div>
-                          )}
-                        </td>
+                            {agg.summary && (
+                              <p
+                                className="mt-1 max-w-[340px] truncate text-11 text-[var(--text-tertiary)]"
+                                title={agg.summary}
+                              >
+                                {agg.summary}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-[var(--text-secondary)]">
+                            <div>{agg.episode_labels.join(', ')}</div>
+                            <div className="text-10 text-[var(--text-tertiary)]">
+                              {t('umedaCreation.analytics.sampleEpisodes', { count: agg.work_ids.length })}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 text-right font-semibold text-[var(--text-primary)]">
+                            <div>{formatCompactMetric(agg.avg_views)}</div>
+                            {agg.avg_views_per_hour !== null && (
+                              <div className="text-10 font-normal text-[var(--text-tertiary)]">{agg.avg_views_per_hour}/h</div>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[var(--text-primary)]">
+                            {agg.avg_feed_ratio !== null ? `${agg.avg_feed_ratio}%` : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
+                            {agg.avg_two_sec_bounce !== null ? `${agg.avg_two_sec_bounce}%` : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
+                            {agg.avg_five_sec_completion !== null ? `${agg.avg_five_sec_completion}%` : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[var(--text-primary)]">
+                            {agg.avg_watch_sec !== null ? `${agg.avg_watch_sec}s` : '—'}
+                            {agg.avg_watch_ratio !== null && (
+                              <div className="text-10 text-[var(--text-tertiary)]">({agg.avg_watch_ratio}%)</div>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
+                            {agg.avg_completion_rate !== null ? `${agg.avg_completion_rate}%` : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[var(--text-secondary)]">
+                            {agg.total_favorites} / {agg.total_likes}
+                          </td>
+                          <td className="px-3 py-3 text-right font-medium text-[var(--text-primary)]">
+                            {agg.total_new_followers}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
+                <table className="w-full text-left text-12 tabular-nums">
+                  <thead>
+                    <tr className="border-b border-[var(--border-default)] text-11 text-[var(--text-secondary)]">
+                      <th className="px-4 py-2.5 font-medium">{t('umedaCreation.analytics.episodeAndTemplate')}</th>
+                      <th className="px-2.5 py-2.5 font-medium">
+                        <button type="button" onClick={() => toggleSort('published_at')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.publication.publishedAt')} {renderSortIcon('published_at')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.analytics.publishAge')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('views')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.views')} {renderSortIcon('views')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.metrics.feedRatio')}</th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('two_sec_bounce')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.twoSecBounce')} {renderSortIcon('two_sec_bounce')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('five_sec_completion')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.fiveSecCompletion')} {renderSortIcon('five_sec_completion')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('avg_watch')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.avgWatch')} {renderSortIcon('avg_watch')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('completion')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.completion')} {renderSortIcon('completion')}
+                        </button>
+                      </th>
+                      <th className="px-2.5 py-2.5 text-right font-medium">{t('umedaCreation.analytics.favsLikesCol')}</th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        <button type="button" onClick={() => toggleSort('followers')} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+                          {t('umedaCreation.metrics.newFollowers')} {renderSortIcon('followers')}
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-default)]">
+                    {tableRows.map((row) => {
+                      const color = templateColorVar(row.template_id, orderedTemplateIds);
+                      const verPair = formatTemplateVersionPair(row.template_version, row.previous_template_version);
+                      const viewsRatio = Math.max(3, Math.round(((row.snapshot.views ?? 0) / bounds.maxViews) * 100));
+                      const feedRatio = getFeedRatio(row.snapshot);
+                      const estFeedViews = feedRatio !== null && typeof row.snapshot.views === 'number'
+                        ? Math.round((row.snapshot.views * feedRatio) / 100)
+                        : null;
+                      const bounce2s = getTwoSecBounceRate(row.snapshot);
+                      const comp5s = getFiveSecCompletionRate(row.snapshot);
+                      const watch = formatAvgWatchDisplay(row);
+                      const isBestBounce = bounce2s !== null && bounds.bestBounce !== null && bounce2s === bounds.bestBounce;
+                      const isWorstBounce = bounce2s !== null && bounds.worstBounce !== null && bounce2s === bounds.worstBounce && bounds.worstBounce !== bounds.bestBounce;
+                      const isBest5s = comp5s !== null && bounds.best5s !== null && comp5s === bounds.best5s;
+                      const isBestComp = row.snapshot.completion_rate !== null && bounds.bestCompletion !== null && row.snapshot.completion_rate === bounds.bestCompletion;
 
-                        {/* Publish time */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-11 text-[var(--text-secondary)]">
-                          {formatShortPublishDate(row.published_at)}
-                        </td>
+                      return (
+                        <tr
+                          key={`${row.publication_id}-${row.snapshot.id}`}
+                          className="cursor-pointer transition-colors hover:bg-[var(--surface-hover-soft)]"
+                          onClick={() => onSelectWork(row.work_id)}
+                        >
+                          {/* Episode + Template version */}
+                          <td className="px-4 py-2.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {row.slug || row.work_title}
+                              </span>
+                              {verPair ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (row.template_id && onOpenTemplate) onOpenTemplate(row.template_id);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2 py-0.5 text-11 font-medium text-[var(--text-primary)] hover:border-[var(--accent-emphasis)]"
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                                  {verPair}
+                                </button>
+                              ) : orderedTemplates.length > 0 ? (
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <CreationSelect
+                                    size="xs"
+                                    className="h-6 px-2 text-10"
+                                    label={t('umedaCreation.analytics.bindTemplateInline')}
+                                    value=""
+                                    onValueChange={(next) => {
+                                      if (next) void handleQuickBindTemplate(row.work_id, next);
+                                    }}
+                                    options={[
+                                      { value: '', label: `+ ${t('umedaCreation.analytics.bindTemplateInline')}` },
+                                      ...orderedTemplates.map((tpl) => ({
+                                        value: tpl.id,
+                                        label: `${tpl.version} · ${tpl.title}`,
+                                      })),
+                                    ]}
+                                  />
+                                </div>
+                              ) : null}
+                              <span className="rounded-full bg-[var(--surface-chip)] px-1.5 py-0.5 text-10 text-[var(--text-secondary)]">
+                                {platformDisplayLabel(row.platform, i18n.language)}
+                              </span>
+                            </div>
+                            {row.slug && (
+                              <div className="mt-0.5 flex items-center gap-1.5 text-11 text-[var(--text-tertiary)]">
+                                <span className="max-w-[200px] truncate" title={row.platform_title}>{row.platform_title}</span>
+                                {row.platform_url && (
+                                  <a
+                                    href={row.platform_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center text-[var(--accent-emphasis)] hover:underline"
+                                  >
+                                    <ExternalLink size={10} aria-hidden="true" />
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                          </td>
 
-                        {/* Age since publish */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-11 text-[var(--text-secondary)]">
-                          {row.snapshot.hours_since_publish !== null ? `${row.snapshot.hours_since_publish}h` : '—'}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-11 text-[var(--text-secondary)]">
+                            {formatShortPublishDate(row.published_at)}
+                          </td>
 
-                        {/* Views + template-colored bar */}
-                        <td className="min-w-[100px] px-3 py-2.5 text-right">
-                          <div className="font-semibold text-[var(--text-primary)]">
-                            {formatCompactMetric(row.snapshot.views)}
-                          </div>
-                          <div className="ml-auto mt-1 h-1.5 w-20 overflow-hidden rounded-[2px] bg-[var(--surface)]">
-                            <div
-                              className="h-full rounded-[2px]"
-                              style={{ width: `${viewsRatio}%`, backgroundColor: color }}
-                            />
-                          </div>
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-11 text-[var(--text-secondary)]">
+                            {row.snapshot.hours_since_publish !== null ? `${row.snapshot.hours_since_publish}h` : '—'}
+                          </td>
 
-                        {/* Feed ratio */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-primary)]">
-                          {feedRatio !== null ? (
-                            <>
-                              <span className="font-medium">{feedRatio}%</span>
-                              {estFeedViews !== null && (
-                                <span className="ml-1 text-10 text-[var(--text-tertiary)]">
-                                  (~{formatCompactMetric(estFeedViews)})
-                                </span>
-                              )}
-                            </>
-                          ) : '—'}
-                        </td>
+                          <td className="min-w-[100px] px-3 py-2.5 text-right">
+                            <div className="font-semibold text-[var(--text-primary)]">
+                              {formatCompactMetric(row.snapshot.views)}
+                            </div>
+                            <div className="ml-auto mt-1 h-1.5 w-20 overflow-hidden rounded-[2px] bg-[var(--surface)]">
+                              <div
+                                className="h-full rounded-[2px]"
+                                style={{ width: `${viewsRatio}%`, backgroundColor: color }}
+                              />
+                            </div>
+                          </td>
 
-                        {/* 2s bounce rate (lower is better) */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
-                          {bounce2s !== null ? (
-                            <span
-                              className={cn(
-                                'font-medium',
-                                isBestBounce
-                                  ? 'text-[var(--status-success)]'
-                                  : isWorstBounce
-                                    ? 'text-[var(--error-fg)]'
-                                    : 'text-[var(--text-primary)]',
-                              )}
-                            >
-                              {bounce2s.toFixed(2)}%
-                            </span>
-                          ) : '—'}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-primary)]">
+                            {feedRatio !== null ? (
+                              <>
+                                <span className="font-medium">{feedRatio}%</span>
+                                {estFeedViews !== null && (
+                                  <span className="ml-1 text-10 text-[var(--text-tertiary)]">
+                                    (~{formatCompactMetric(estFeedViews)})
+                                  </span>
+                                )}
+                              </>
+                            ) : '—'}
+                          </td>
 
-                        {/* 5s completion rate */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
-                          {comp5s !== null ? (
-                            <span
-                              className={cn(
-                                'font-medium',
-                                isBest5s ? 'text-[var(--status-success)]' : 'text-[var(--text-primary)]',
-                              )}
-                            >
-                              {comp5s.toFixed(2)}%
-                            </span>
-                          ) : '—'}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
+                            {bounce2s !== null ? (
+                              <span
+                                className={cn(
+                                  'font-medium',
+                                  isBestBounce
+                                    ? 'text-[var(--status-success)]'
+                                    : isWorstBounce
+                                      ? 'text-[var(--error-fg)]'
+                                      : 'text-[var(--text-primary)]',
+                                )}
+                              >
+                                {bounce2s.toFixed(2)}%
+                              </span>
+                            ) : '—'}
+                          </td>
 
-                        {/* Avg watch time & % */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-primary)]">
-                          <span className="font-medium">{watch.main}</span>
-                          {watch.ratio && (
-                            <div className="text-10 text-[var(--text-tertiary)]">{watch.ratio}</div>
-                          )}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
+                            {comp5s !== null ? (
+                              <span
+                                className={cn(
+                                  'font-medium',
+                                  isBest5s ? 'text-[var(--status-success)]' : 'text-[var(--text-primary)]',
+                                )}
+                              >
+                                {comp5s.toFixed(2)}%
+                              </span>
+                            ) : '—'}
+                          </td>
 
-                        {/* Full completion rate */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
-                          {row.snapshot.completion_rate !== null ? (
-                            <span
-                              className={cn(
-                                'font-medium',
-                                isBestComp ? 'text-[var(--status-success)]' : 'text-[var(--text-primary)]',
-                              )}
-                            >
-                              {row.snapshot.completion_rate.toFixed(2)}%
-                            </span>
-                          ) : '—'}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-primary)]">
+                            <span className="font-medium">{watch.main}</span>
+                            {watch.ratio && (
+                              <div className="text-10 text-[var(--text-tertiary)]">{watch.ratio}</div>
+                            )}
+                          </td>
 
-                        {/* Favorites / Likes */}
-                        <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-secondary)]">
-                          {row.snapshot.favorites ?? 0} / {row.snapshot.likes ?? 0}
-                        </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
+                            {row.snapshot.completion_rate !== null ? (
+                              <span
+                                className={cn(
+                                  'font-medium',
+                                  isBestComp ? 'text-[var(--status-success)]' : 'text-[var(--text-primary)]',
+                                )}
+                              >
+                                {row.snapshot.completion_rate.toFixed(2)}%
+                              </span>
+                            ) : '—'}
+                          </td>
 
-                        {/* New followers */}
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium text-[var(--text-primary)]">
-                          {row.snapshot.new_followers ?? 0}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                          <td className="whitespace-nowrap px-2.5 py-2.5 text-right text-[var(--text-secondary)]">
+                            {row.snapshot.favorites ?? 0} / {row.snapshot.likes ?? 0}
+                          </td>
+
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium text-[var(--text-primary)]">
+                            {row.snapshot.new_followers ?? 0}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>
