@@ -148,4 +148,8 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   原生 AppKit Light／Dark 测试。
 - 本轮已目检实际生成的 S2-C1 与 S2-C2 `icon-dock.png`、Light／Dark 圆形头像
   `mark-avatar-*.png`、Light／Dark 横版锁标 `lockup-*.png` 及 Web Clipper `16/32/48px`；
-  Mobile 原生冷更图标与更新器图标按既有边界保持未改动。
+  2026-12-23 补齐 Mobile OS 主图标（`apps/mobile/assets/icon.png`、`icon-dark.png`、
+  `android-icon-{foreground,monochrome}.png`、`favicon.png`、`update/app-icon.jpg`），
+  接入 `scripts/generate-umeda-artwork.mjs`（支持 `--mobile-icons` 单独导出）与
+  `apps/mobile/app.json` 的 `ios.icon.{light,dark}` 及双模式启动屏底色，并由
+  `apps/mobile/src/__tests__/standalone.test.ts` 回归校验像素同源与无透明通道约束。

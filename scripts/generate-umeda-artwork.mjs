@@ -164,6 +164,61 @@ function makeOpticalSmallOtterSvg({ eyeFill = null } = {}) {
 
 const opticalSmallOtterSvg = makeOpticalSmallOtterSvg();
 
+const MOBILE_APP_ICON_BG = { light: '#EFE9DC', dark: '#1B1917' };
+
+function makeAndroidAdaptiveOtterSvg({ fill }) {
+  // Android adaptive icons display an inner 66% safe zone inside the 108dp canvas.
+  // Center the S2-C1 sea otter silhouette at ~56% width so circular/squircle masks never clip it.
+  const stroke = fill === '#FFFFFF'
+    ? 'fill="#FFFFFF"'
+    : 'fill="url(#a-otter)"';
+  const defs = fill === '#FFFFFF'
+    ? ''
+    : `<defs><linearGradient id="a-otter" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D2552F"/><stop offset="100%" stop-color="#B6421E"/></linearGradient></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  ${defs}
+  <g transform="translate(116 122) scale(15.6)">
+    <path ${stroke} fill-rule="evenodd" d="
+      M 9.25 2.02
+      C 11.45 2.02, 12.95 2.68, 13.85 3.78
+      C 14.55 4.24, 16.28 4.58, 16.28 5.62
+      C 16.28 6.86, 15.65 7.82, 14.58 8.24
+      C 13.62 8.88, 12.05 8.95, 11.12 9.65
+      C 10.35 10.55, 12.60 13.85, 13.06 15.96
+      C 8.55 15.96, 4.45 14.55, 1.74 12.40
+      C 2.85 10.65, 2.98 6.22, 4.18 4.92
+      C 3.30 4.16, 4.22 2.78, 5.72 3.42
+      C 6.68 2.40, 7.85 2.02, 9.25 2.02 Z
+      M 12.37 4.74
+      A 0.62 0.62 0 1 0 11.13 4.74
+      A 0.62 0.62 0 1 0 12.37 4.74 Z"/>
+  </g>
+</svg>`;
+}
+
+async function generateMobileIcons() {
+  // iOS AppIcon requires opaque 1024x1024 full-bleed squares (no alpha, no pre-rounded mask).
+  const iosLight = await withOrigin(
+    sharp(otterMasters.light).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).removeAlpha().png(),
+  ).toBuffer();
+  const iosDark = await withOrigin(
+    sharp(otterMasters.dark).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.dark }).removeAlpha().png(),
+  ).toBuffer();
+  await output(`${mobile}/icon.png`, iosLight);
+  await output(`${mobile}/icon-dark.png`, iosDark);
+
+  // Android adaptive icon layers (512x512 transparent foreground + monochrome silhouette for themed icons).
+  await png(`${mobile}/android-icon-foreground.png`, makeAndroidAdaptiveOtterSvg({ fill: 'terracotta' }), 512, 512);
+  await png(`${mobile}/android-icon-monochrome.png`, makeAndroidAdaptiveOtterSvg({ fill: '#FFFFFF' }), 512, 512);
+
+  // Mobile web favicon (48x48) and Android in-app update sheet icon (144x144 JPEG).
+  await output(`${mobile}/favicon.png`, await withOrigin(sharp(fullBleedAppIcon1024).resize(48, 48).png()).toBuffer());
+  await output(
+    `${mobile}/update/app-icon.jpg`,
+    await withOrigin(sharp(otterMasters.light).resize(144, 144, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).jpeg({ quality: 94 })).toBuffer(),
+  );
+}
+
 async function generateClipperIcons() {
   // Chrome owns the toolbar theme; 16/32px use crisp pure-vector S2-C1 on warm cotton paper with hairline edge,
   // while 48/128px use the full letterpress S2-C1 master.
@@ -175,6 +230,10 @@ async function generateClipperIcons() {
 }
 if (process.argv.includes('--web-clipper')) {
   await generateClipperIcons();
+  process.exit(0);
+}
+if (process.argv.includes('--mobile-icons')) {
+  await generateMobileIcons();
   process.exit(0);
 }
 
@@ -289,7 +348,7 @@ for (const [id, index] of Object.entries(packages)) {
   await output(`${base}/manifest.json`, JSON.stringify(manifest));
 }
 
-// Desktop OS icons. The updater and Mobile OS identity remain separate work.
+// Desktop & Mobile OS icons.
 const shareBytes = await withOrigin(sharp(otterMasters.light).resize(1024, 1024).jpeg({ quality: 94 })).toBuffer();
 await output(`${renderer}/cindy-share-character.jpg`, shareBytes);
 await output(`${mobile}/umeda/share-mark.jpg`, shareBytes);
@@ -297,6 +356,7 @@ await output(`${mobile}/umeda/share-mark.jpg`, shareBytes);
 const iconPngBytes = await withOrigin(sharp(fullBleedAppIcon1024).resize(1024, 1024).png()).toBuffer();
 await output('apps/desktop/resources/icon.png', iconPngBytes);
 await generateClipperIcons();
+await generateMobileIcons();
 
 // macOS displays Dock PNGs as-is. Match the existing Big Sur+ grid: 824px
 // continuous squircle content and 100px transparent margin on a 1024px canvas.
@@ -364,4 +424,4 @@ await Promise.all([16, 32, 48, 128].map(async size => {
   const bytes = await withOrigin(sharp(src).resize(size, size).png()).toBuffer();
   await output(`${s2c2Dir}/web-clipper-${size}.png`, bytes);
 }));
-console.log('Generated Umeda S2-C1 cotton-letterpress terracotta sea otter assets, archived S2-C2 variant pack, nine portrait choices, ten bundled avatars and Desktop OS icons.');
+console.log('Generated Umeda S2-C1 cotton-letterpress terracotta sea otter assets, archived S2-C2 variant pack, nine portrait choices, ten bundled avatars, Desktop OS icons and Mobile OS icons.');

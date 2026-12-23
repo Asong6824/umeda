@@ -24,6 +24,10 @@
     },
     "ios": {
       "bundleIdentifier": "app.umeda",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png"
+      },
       "usesAppleSignIn": true,
       "buildNumber": "2026072301",
       "entitlements": {
@@ -50,7 +54,7 @@
     "android": {
       "package": "app.umeda",
       "adaptiveIcon": {
-        "backgroundColor": "#F70121",
+        "backgroundColor": "#EFE9DC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -92,16 +96,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#DF0C27",
+          "backgroundColor": "#FAF9F5",
           "dark": {
-            "backgroundColor": "#DF0C27"
+            "backgroundColor": "#1B1917"
           },
           "android": {
-            "backgroundColor": "#DF0C27",
-            "image": "./assets/umeda/login-hero-dark.png",
+            "backgroundColor": "#FAF9F5",
+            "image": "./assets/umeda/login-hero-light.png",
             "imageWidth": 128,
             "dark": {
-              "backgroundColor": "#DF0C27",
+              "backgroundColor": "#1B1917",
               "image": "./assets/umeda/login-hero-dark.png"
             }
           }

@@ -5,6 +5,8 @@
  * account token reaches an official/retired endpoint. Verify actual URLs and network output.
  * Single-file wall time: 1.40s on macOS.
  */
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true, UMEDA_LOCAL_OWNER: 'local-v1' }));
 vi.mock('expo-crypto', () => ({ getRandomBytes: () => new Uint8Array(32) }));
@@ -171,4 +173,67 @@ it('uses only the current relay credential and refuses requests after its route 
   setActiveSelfHostedRelay(null);
   await expect(apiFetchRaw('/api/device-link/devices', options)).rejects.toMatchObject({ code: 'RELAY_CREDENTIAL_UNAVAILABLE' });
   expect(fetch).toHaveBeenCalledOnce();
+});
+
+// Unit: iOS clean prebuild previously picked up a stale Cindy icon.png and dropped dark mode.
+// Existing config tests did not resolve Expo's icon config or compare shipped mobile icon pixels
+// against the authoritative Umeda sea otter masters. Minimal failing input: stale icon.png or
+// missing ios.icon.dark in resolved app.config.js.
+it('resolves opaque light and dark Umeda sea otter icons matching the repository masters', async () => {
+  const mobileRoot = path.resolve(import.meta.dirname, '../..');
+  const repoRoot = path.resolve(mobileRoot, '../..');
+  const req = createRequire(import.meta.url);
+  const sharp = req('sharp') as typeof import('sharp')['default'];
+  const buildConfig = req(path.join(mobileRoot, 'app.config.js')) as () => Record<string, unknown>;
+  const { getIcons } = req('@expo/prebuild-config/build/plugins/icons/withIosIcons') as {
+    getIcons: (config: Record<string, unknown>) => { light?: string; dark?: string } | string | null;
+  };
+
+  const config = buildConfig();
+  const iosIcons = getIcons(config);
+  expect(iosIcons).toEqual({
+    light: './assets/icon.png',
+    dark: './assets/icon-dark.png',
+  });
+
+  const artworkDir = path.join(repoRoot, 'apps', 'desktop', 'resources', 'umeda-artwork');
+  for (const [assetRel, masterFile, bg] of [
+    ['assets/icon.png', 'otter-master-light.png', '#EFE9DC'],
+    ['assets/icon-dark.png', 'otter-master-dark.png', '#1B1917'],
+  ] as const) {
+    const assetPath = path.join(mobileRoot, assetRel);
+    const meta = await sharp(assetPath).metadata();
+    expect(meta.width).toBe(1024);
+    expect(meta.height).toBe(1024);
+    expect(meta.hasAlpha).toBe(false);
+
+    const [actual, expected] = await Promise.all([
+      sharp(assetPath).removeAlpha().raw().toBuffer(),
+      sharp(path.join(artworkDir, masterFile))
+        .resize(1024, 1024, { fit: 'cover' })
+        .flatten({ background: bg })
+        .removeAlpha()
+        .raw()
+        .toBuffer(),
+    ]);
+    expect(actual.equals(expected), `${assetRel} must stay synced with ${masterFile}`).toBe(true);
+  }
+
+  // Android adaptive layers, web favicon, and in-app update sheet icon must also decode cleanly
+  // without regressing to legacy Cindy red artwork.
+  const androidMeta = await sharp(path.join(mobileRoot, 'assets', 'android-icon-foreground.png')).metadata();
+  const monoMeta = await sharp(path.join(mobileRoot, 'assets', 'android-icon-monochrome.png')).metadata();
+  const faviconMeta = await sharp(path.join(mobileRoot, 'assets', 'favicon.png')).metadata();
+  const updateIcon = await sharp(path.join(mobileRoot, 'assets', 'update', 'app-icon.jpg'))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect([androidMeta.width, androidMeta.height]).toEqual([512, 512]);
+  expect([monoMeta.width, monoMeta.height]).toEqual([512, 512]);
+  expect([faviconMeta.width, faviconMeta.height]).toEqual([48, 48]);
+  expect([updateIcon.info.width, updateIcon.info.height]).toEqual([144, 144]);
+  // Top-left corner of the light sea otter icon is warm cotton linen, not legacy Cindy red (#F70121).
+  const [r, g, b] = [updateIcon.data[0]!, updateIcon.data[1]!, updateIcon.data[2]!];
+  expect(r).toBeGreaterThan(200);
+  expect(g).toBeGreaterThan(200);
+  expect(b).toBeGreaterThan(180);
 });
