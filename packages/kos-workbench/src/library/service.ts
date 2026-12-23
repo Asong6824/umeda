@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import {
+  isSystemVaultId,
   isVaultId,
   isVaultPath,
   parseVaultPurge,
@@ -265,6 +266,7 @@ export class LibraryService {
         vaults.some((vault) => !isVaultId(vault.id) || typeof vault.name !== 'string')
       )
         throw new Error('资料库目录格式有误。');
+      vaults = vaults.filter((vault) => !isSystemVaultId(vault.id));
       if (!vaults.length) {
         const created = await this.http<VaultInfo>('/api/vaults/umeda-default', 'PUT', JSON.stringify({ name: 'Umeda' }), { 'content-type': 'application/json' });
         if (!created || !isVaultId(created.id) || typeof created.name !== 'string') throw new Error('资料库目录格式有误。');

@@ -56,7 +56,7 @@ vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => h.push }));
 vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
 vi.mock('expo-crypto', () => ({ randomUUID: vi.fn(() => 'fixture-command') }));
-vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Calendar', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Home', 'Laptop', 'LayoutDashboard', 'Library', 'Link2', 'List', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'X'].map(name => [name, () => null])));
+vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Calendar', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Feather', 'FileText', 'Home', 'Laptop', 'LayoutDashboard', 'Library', 'Link2', 'List', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'RotateCcw', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'Trash2', 'X'].map(name => [name, () => null])));
 const translate = (key: string, options?: { kind?: string }) => key + (options?.kind ? ` ${options.kind}` : '');
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: translate }) }));
 vi.mock('@/theme', async () => {

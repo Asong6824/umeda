@@ -1,4 +1,5 @@
 import { WorkRuntimeBridge } from '@/work-management/WorkRuntimeBridge';
+import { CreationRuntimeBridge } from '@/creation-studio/CreationRuntimeBridge';
 import { UMEDA_STANDALONE } from '@/config/standalone';
 import { SharedTaskListProvider } from '@/session/SharedTaskList';
 import { primaryNavigationScreenAnimation } from '@/navigation/primaryNavigationLayout';
@@ -424,6 +425,7 @@ function MobileBusinessRoot() {
         <MobileOutboxBridge />
         <LibraryRuntimeBridge />
         <WorkRuntimeBridge />
+        <CreationRuntimeBridge />
         <RemoteHistoryPrefetchBridge />
         <UsageWidgetBridge />
         {/* 掌机模式:手柄语音键 / 焦点导航 / 副屏(仅含 umeda-handheld 的 Android 原生包,不渲染 UI) */}

@@ -1,4 +1,5 @@
 import { startWorkSync, wakeWorkSync } from '../work-management/sync';
+import { startCreationSync, wakeCreationSync } from '../creation-studio/sync';
 import { WORK_CHANGE_NOTICE } from '@umeda/maker-shared/work-replication';
 const PROVIDER_SHARE_AVAILABILITY_CAPABILITY = '';
 const readShareAvailabilityCatalog = async (..._a: unknown[]): Promise<any> => null;
@@ -200,7 +201,7 @@ import { createDesktopUmedaInbox } from './umedaCommands';
 import { createDesktopVaultSync } from '../vault-sync/runtime';
 import { setVaultSyncWaker } from '../vault-sync/wake';
 import { wakeKosLibrary } from '../kos-library/ipc';
-import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@umeda/device-link';
+import { CREATION_VAULT_ID, UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE, parseVaultChange } from '@umeda/device-link';
 
 import { currentRelayFrameAuth } from './selfHostedRelayFrameAuth.js';
 import { ensureInvokeLinkReady, invokeWithClosedLinkRecovery, requiresSessionLink } from './linkRecovery';
@@ -1253,11 +1254,21 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
   vaultSync.wake();
   const workSync = startWorkSync(() => !linkTornDown && (!arbiter || arbiter.isOwner()));
   onQuit('work-sync', () => workSync.stop());
+  const creationSync = startCreationSync(() => !linkTornDown && (!arbiter || arbiter.isOwner()));
+  onQuit('creation-sync', () => creationSync.stop());
   client.onFrame((env) => {
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === WORK_CHANGE_NOTICE) wakeWorkSync();
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === UMEDA_COMMAND_NOTICE) umedaInbox?.wake();
     if (env.kind === 'push' && (env.payload as { channel?: string })?.channel === VAULT_CHANGE_NOTICE) {
-      const change = parseVaultChange((env.payload as { payload?: unknown }).payload); if (change) { vaultSync?.changed(change.vaultId, change.revision); wakeKosLibrary(); }
+      const change = parseVaultChange((env.payload as { payload?: unknown }).payload);
+      if (change) {
+        if (change.vaultId === CREATION_VAULT_ID) {
+          wakeCreationSync();
+        } else {
+          vaultSync?.changed(change.vaultId, change.revision);
+          wakeKosLibrary();
+        }
+      }
     }
   });
   // outbox flush 的 presence 显式离线门禁(运行期接线,模块顶层会撞 import 环 TDZ)

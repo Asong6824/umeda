@@ -7,6 +7,7 @@ import { resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from
 import { createLogger } from '../logger';
 import { describePickedLocalPath } from './localFiles';
 import { CreationStudioError, CreationStudioStore } from './store';
+import { wakeCreationSync } from './sync';
 
 const log = createLogger('creation-studio');
 
@@ -70,6 +71,10 @@ function getStore(): CreationStudioStore {
   return storeInstance;
 }
 
+export function getCreationStudioStore(): CreationStudioStore {
+  return getStore();
+}
+
 export function stopCreationStudio(): void {
   storeInstance = null;
   void sqlService?.dispose();
@@ -83,6 +88,7 @@ export async function executeCreationStudioRequest(request: CreationRequest): Pr
   try {
     const result = await getStore().execute(request);
     if (result.ok !== false && MUTATING_OPERATIONS.has(request.operation)) {
+      wakeCreationSync();
       try {
         changeListener?.();
       } catch {

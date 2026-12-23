@@ -12,6 +12,8 @@
     "./work-store": "./src/workStore.ts",
     "./work-management": "./src/workManagement.ts",
     "./creation-studio": "./src/creationStudio.ts",
+    "./creation-store": "./src/creationStore.ts",
+    "./creation-vault-sync": "./src/creationVaultSync.ts",
     "./cloud-storage": "./src/cloudStorage.ts",
     ".": "./src/index.ts",
     "./model-route": "./src/modelRoute.ts",

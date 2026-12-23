@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { isVaultId, type VaultClient } from '@umeda/device-link';
+import { isSystemVaultId, isVaultId, type VaultClient } from '@umeda/device-link';
 import { VaultFolder } from './disk';
 import type { VaultSyncConfiguration, VaultConfiguration } from './service';
 import { withCrossProcessLock } from '../device-link/crossProcessLock';
@@ -37,8 +37,9 @@ export async function bootstrapManagedVaults(userData: string, baseUrl: string, 
   const configPath = path.join(userData, 'vault-sync.json');
   try { return JSON.parse(await fs.readFile(configPath, 'utf8')); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  const remote = await client.list();
-  if (!Array.isArray(remote) || remote.some(item => !isVaultId(item.id) || typeof item.name !== 'string')) throw new Error('INVALID_VAULT_CONFIG');
+  const rawRemote = await client.list();
+  if (!Array.isArray(rawRemote) || rawRemote.some(item => !isVaultId(item.id) || typeof item.name !== 'string')) throw new Error('INVALID_VAULT_CONFIG');
+  const remote = rawRemote.filter(item => !isSystemVaultId(item.id));
   // A deterministic ID makes concurrent fresh Mac installs converge on one cloud library.
   const vaults = remote.length ? remote : [{ id: 'umeda-default', name: 'Umeda' }];
   const config: VaultSyncConfiguration = { version: 1, vaults: [] };

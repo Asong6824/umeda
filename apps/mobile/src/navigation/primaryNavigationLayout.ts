@@ -8,6 +8,7 @@ const PRIMARY_NAVIGATION_ROUTE_NAMES: ReadonlySet<string> = new Set([
   'index',
   'work',
   'workbench',
+  'creation',
   'vault',
   'bookshelf',
   'devices/index',

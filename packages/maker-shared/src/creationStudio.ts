@@ -430,6 +430,14 @@ export interface CreationPickedLocalFile {
   device_hint: string;
 }
 
+export interface CreationSyncStatus {
+  scope: string | null;
+  cursor: number;
+  pending_count: number;
+  last_synced_at: number | null;
+  last_error: string | null;
+}
+
 export type CreationRequest =
   | { operation: 'list_works'; kind?: CreationKind; series_id?: string; stage?: CreationStage; platform?: CreationPlatform; template_id?: string; query?: string; include_archived?: boolean; limit?: number }
   | { operation: 'get_work'; id: string }
@@ -448,6 +456,7 @@ export type CreationRequest =
   | { operation: 'delete_template'; id: string }
   | { operation: 'get_settings' }
   | { operation: 'update_settings'; settings: Partial<CreationSettings> }
+  | { operation: 'get_sync_status' }
   | { operation: 'pick_local_file'; mode?: 'file' | 'directory' }
   | { operation: 'read_artifact_preview'; work_id: string; artifact_id: string }
   | { operation: 'open_artifact'; work_id?: string; artifact_id?: string; asset_id?: string; reveal?: boolean };
@@ -470,6 +479,7 @@ export interface CreationResponse {
   templates?: CreationTemplate[];
   template?: CreationTemplate;
   settings?: CreationSettings;
+  sync_status?: CreationSyncStatus;
   picked?: CreationPickedLocalFile | null;
   preview_data_url?: string | null;
   opened?: boolean;

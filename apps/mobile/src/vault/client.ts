@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import { VaultClient, type VaultFile, type VaultInfo } from '@umeda/device-link';
+import { isSystemVaultId, VaultClient, type VaultFile, type VaultInfo } from '@umeda/device-link';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { vaultStorageScope } from './scope';
@@ -36,7 +36,7 @@ export function createMobileVaultReader() {
     async refresh(): Promise<VaultCatalog> {
       guard();
       const previous = await cached();
-      const vaults = await client.list(); guard();
+      const vaults = (await client.list()).filter(vault => !isSystemVaultId(vault.id)); guard();
       const files: Record<string, VaultFile[]> = Object.create(null);
       const cursors: Record<string, number> = Object.create(null);
       // Incremental metadata only; document bytes and attachments are fetched on demand.

@@ -14,6 +14,13 @@ export function parseVaultChange(value: unknown): { vaultId: string; revision: n
   return isVaultId(item.vaultId) && typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision > 0 ? { vaultId: item.vaultId, revision: item.revision } : null;
 }
 export const VAULT_SYNC_PATH = '/api/vaults';
+/** Reserved system vault used by Umeda Creation Studio for cross-device open-file sync. */
+export const CREATION_VAULT_ID = 'umeda-creation';
+export const CREATION_VAULT_NAME = 'Umeda Creation';
+export const SYSTEM_VAULT_IDS: ReadonlySet<string> = new Set([CREATION_VAULT_ID]);
+export function isSystemVaultId(value: unknown): boolean {
+  return typeof value === 'string' && SYSTEM_VAULT_IDS.has(value);
+}
 /** Largest file a library holds. Above the single-request ceiling it travels as parts. */
 export const VAULT_FILE_MAX_BYTES = 200 * 1024 * 1024;
 /** What one HTTP request may carry, and all a relay or client without chunked upload knows. */

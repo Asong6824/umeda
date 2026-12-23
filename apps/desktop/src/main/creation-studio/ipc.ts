@@ -16,6 +16,7 @@ import {
   setCreationStudioChangeListener,
   stopCreationStudio,
 } from './service';
+import { configureCreationSyncNotification } from './sync';
 
 const log = createLogger('creation-studio');
 
@@ -52,7 +53,7 @@ export function registerCreationStudioIpc(): void {
     }
   });
 
-  setCreationStudioChangeListener(() => {
+  const broadcastChanged = () => {
     for (const window of BrowserWindow.getAllWindows()) {
       try {
         if (isTrustedAppRendererWindow(window)) {
@@ -62,5 +63,8 @@ export function registerCreationStudioIpc(): void {
         log.warn('creation studio invalidation could not reach a renderer');
       }
     }
-  });
+  };
+
+  setCreationStudioChangeListener(broadcastChanged);
+  configureCreationSyncNotification(broadcastChanged);
 }

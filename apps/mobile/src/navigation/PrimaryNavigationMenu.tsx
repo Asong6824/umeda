@@ -1,4 +1,4 @@
-import { BookOpen, Home, Laptop, LayoutDashboard, Library, ListTodo, Monitor, Plug, Search, Settings, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, Feather, Home, Laptop, LayoutDashboard, Library, ListTodo, Monitor, Plug, Search, Settings, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
@@ -8,6 +8,7 @@ export const primaryNavigationEntries = [
   { path: '/', label: 'umedaWork.home.title', icon: Home, group: 'work' },
   { path: '/work', label: 'umedaWork.title', icon: ListTodo, group: 'work' },
   { path: '/workbench', label: 'umedaWork.workbench', icon: LayoutDashboard, group: 'work' },
+  { path: '/creation', label: 'umedaCreation.title', icon: Feather, group: 'work' },
   { path: '/vault', label: 'files.vault.title', icon: Library, group: 'knowledge' },
   { path: '/bookshelf', label: 'umedaWork.bookshelf', icon: BookOpen, group: 'knowledge' },
   { path: '/devices', label: 'umedaWork.home.remoteTasks', icon: Monitor, group: 'computer' },
