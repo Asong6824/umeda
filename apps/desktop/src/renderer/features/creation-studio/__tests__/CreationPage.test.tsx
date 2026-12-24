@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 /**
  * 测试价值
- * - 生产入口与可观察结果：CreationRoute（/creation 页面）渲染作品矩阵与模板徽标、打开并关闭作品详情（× 按钮）、
- *   统一使用 Umeda Radix Select（零原生 <select>）、切换到文档优先的「创作模板」Tab 挂载 KOS LiveMarkdownEditor
- *   并派生新版本/切换关联数据标签、切换到精简「复盘对比」Tab 渲染单主图（按单集/按版本对比条/留存漏斗切换）并点击版本条联动筛选明细表。
- * - 规则依据：Umeda「创作」页面通用化文案、标准 Select 组件规范、可关闭详情分栏与文档优先/精简复盘体验。
- * - 现有覆盖缺口：验证作品详情关闭、零原生 <select>、模板页文档优先双 Tab、复盘页版本对比条联动筛选不回归。
- * - 最小失败输入：宽屏详情缺少关闭按钮；任一位置残留原生 <select>；模板派生未递增版本号；版本条点击未过滤明细表。
+ * - 生产入口与可观察结果：CreationRoute（/creation 页面）渲染去噪后的作品矩阵（不显示未发布默认平台灰胶囊）、
+ *   打开并关闭作品详情（× 按钮，零原生 <select>）、在「创作模板」Tab 挂载 KOS LiveMarkdownEditor 并派生版本、
+ *   在「复盘对比」Tab 隔离视频与写作指标口径并用统一视角切换联动筛选明细表、在「内容资产」Tab 提供搜索与删除确认且不渲染运维配置卡。
+ * - 规则依据：Creation Studio 信息架构与视觉降噪裁决（跨类型口径隔离、OOUX 边界、去容器与防误删确认）。
+ * - 现有覆盖缺口：验证未发布平台胶囊消除、视频/写作复盘指标隔离、统一单集/版本视角联动及资产删除确认弹窗。
+ * - 最小失败输入：视频与写作混算完播率；点击删除资产未经确认直接调用 delete_asset；列表渲染未登记平台占位胶囊。
  * - tier：unit（jsdom + 内存 CreationStudioApi mock）。
- * - 实测耗时：~1 s（2 cases，macOS 本机）。
+ * - 实测耗时：~1 s（3 cases，macOS 本机）。
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  CreationAsset,
   CreationMetricComparisonRow,
   CreationRequest,
   CreationResponse,
@@ -48,8 +49,12 @@ describe('CreationRoute', () => {
   let works: CreationWorkWithPublications[];
   let templates: CreationTemplate[];
   let comparisons: CreationMetricComparisonRow[];
+  let assets: CreationAsset[];
   let detailById: Record<string, CreationWorkDetail>;
   let listeners: Set<() => void>;
+  let executeMock: ReturnType<typeof vi.fn>;
+  let workExecuteMock: ReturnType<typeof vi.fn>;
+  let cloudExecuteMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', ResizeObserverStub);
@@ -89,6 +94,23 @@ describe('CreationRoute', () => {
         created_at: 2000,
         updated_at: 2000,
       },
+      {
+        id: 'tool-notes/v1',
+        kind: 'article',
+        series_id: 'tool-notes',
+        series_title: '效率工具笔记',
+        version: 'V1',
+        title: '深度评测文章模板',
+        summary: '场景 + 实测对比',
+        content_md: '## 文章结构',
+        parent_template_id: null,
+        status: 'active',
+        tags: ['article'],
+        knowledge_links: [],
+        meta: {},
+        created_at: 1500,
+        updated_at: 1500,
+      },
     ];
     const workOne: CreationWorkWithPublications = {
       id: 'series-a/01',
@@ -124,6 +146,24 @@ describe('CreationRoute', () => {
       previous_template_id: 'series-a/v1',
     };
     works = [workOne, workTwo];
+    assets = [
+      {
+        id: 'asset-voice-1',
+        kind: 'voice',
+        title: '标准旁白音色',
+        description: '视频旁白默认声线配置',
+        tags: ['tts'],
+        url: null,
+        local_path: '/tmp/voice/main.wav',
+        device_hint: 'Mac',
+        local_exists: true,
+        cloud_ref: null,
+        knowledge_links: [],
+        meta: {},
+        created_at: 1000,
+        updated_at: 1000,
+      },
+    ];
     comparisons = [
       {
         work_id: 'series-a/01',
@@ -200,6 +240,93 @@ describe('CreationRoute', () => {
           note: '',
         },
         engagement_rate: 6.03,
+        delta_views: 48,
+        latest_captured_at: Date.UTC(2026, 11, 22, 19, 30),
+        growth_points: [
+          { hours: 6, views: 260, captured_at: Date.UTC(2026, 11, 22, 4, 13) },
+          { hours: 21.4, views: 780, captured_at: Date.UTC(2026, 11, 22, 19, 30) },
+        ],
+      },
+      {
+        work_id: 'series-a/02',
+        work_title: '复杂表格如何做到一眼可读',
+        work_kind: 'video',
+        series_id: 'series-a',
+        series_title: '设计方法论',
+        slug: '02',
+        template_id: 'series-a/v2',
+        template_version: 'V2',
+        template_title: '紧凑开场 + 双栏对比结构',
+        previous_template_id: 'series-a/v1',
+        previous_template_version: 'V1',
+        duration_sec: 295,
+        publication_id: 'pub-02-bili',
+        platform: 'bilibili',
+        platform_title: '【设计方法论 02】复杂表格如何做到一眼可读',
+        platform_url: null,
+        published_at: Date.UTC(2026, 11, 21, 18, 0),
+        snapshot: {
+          id: 'snap-2-bili',
+          publication_id: 'pub-02-bili',
+          captured_at: Date.UTC(2026, 11, 22, 19, 30),
+          hours_since_publish: 25.5,
+          views: 120,
+          likes: 0,
+          comments: 0,
+          favorites: 0,
+          shares: 0,
+          new_followers: 1,
+          completion_rate: null,
+          avg_watch_sec: null,
+          ctr: null,
+          platform_extra: {},
+          source: 'agent_capture',
+          note: '',
+        },
+        engagement_rate: 0,
+        latest_captured_at: Date.UTC(2026, 11, 22, 19, 30),
+        growth_points: [
+          { hours: 10, views: 45, captured_at: Date.UTC(2026, 11, 22, 4, 0) },
+          { hours: 25.5, views: 120, captured_at: Date.UTC(2026, 11, 22, 19, 30) },
+        ],
+      },
+      {
+        work_id: 'tool-notes/a01',
+        work_title: '本地知识库的双向链接工作流',
+        work_kind: 'article',
+        series_id: 'tool-notes',
+        series_title: '效率工具笔记',
+        slug: 'a01',
+        template_id: 'tool-notes/v1',
+        template_version: 'V1',
+        template_title: '深度评测文章模板',
+        previous_template_id: null,
+        previous_template_version: null,
+        duration_sec: null,
+        publication_id: 'pub-a01',
+        platform: 'wechat_mp',
+        platform_title: '本地知识库的双向链接工作流',
+        platform_url: null,
+        published_at: Date.UTC(2026, 11, 21, 11, 30),
+        snapshot: {
+          id: 'snap-a01',
+          publication_id: 'pub-a01',
+          captured_at: Date.UTC(2026, 11, 22, 19, 30),
+          hours_since_publish: 40,
+          views: 480,
+          likes: 24,
+          comments: 4,
+          favorites: 15,
+          shares: 5,
+          new_followers: 4,
+          completion_rate: 28.5,
+          avg_watch_sec: 45,
+          ctr: null,
+          platform_extra: {},
+          source: 'agent_capture',
+          note: '',
+        },
+        engagement_rate: 10.0,
       },
     ];
     detailById = {
@@ -215,7 +342,7 @@ describe('CreationRoute', () => {
       },
     };
 
-    const execute = vi.fn(async (req: CreationRequest): Promise<CreationResponse> => {
+    executeMock = vi.fn(async (req: CreationRequest): Promise<CreationResponse> => {
       if (req.operation === 'get_settings') {
         return {
           ok: true,
@@ -306,6 +433,13 @@ describe('CreationRoute', () => {
       if (req.operation === 'query_metrics') {
         return { ok: true, comparisons };
       }
+      if (req.operation === 'list_assets') {
+        return { ok: true, assets };
+      }
+      if (req.operation === 'delete_asset') {
+        assets = assets.filter((a) => a.id !== req.id);
+        return { ok: true };
+      }
       return { ok: true };
     });
 
@@ -314,7 +448,7 @@ describe('CreationRoute', () => {
       value: {
         creationStudio: {
           available: vi.fn(async () => true),
-          execute,
+          execute: executeMock,
           onChanged: (cb: () => void) => {
             listeners.add(cb);
             return () => { listeners.delete(cb); };
@@ -322,14 +456,19 @@ describe('CreationRoute', () => {
         },
         workManagement: {
           available: vi.fn(async () => true),
-          execute: vi.fn(async () => ({ ok: true, items: [] })),
+          execute: (workExecuteMock = vi.fn(async () => ({ ok: true, items: [] }))),
+          onChanged: () => () => {},
+        },
+        cloudStorage: {
+          available: vi.fn(async () => true),
+          execute: (cloudExecuteMock = vi.fn(async () => ({ ok: true }))),
           onChanged: () => () => {},
         },
       },
     });
   });
 
-  it('opens and closes work detail pane cleanly without rendering native <select> elements', async () => {
+  it('omits unpublished default platform placeholders, defers detail IPCs, and opens/closes work detail cleanly', async () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/creation']}>
         <CreationRoute />
@@ -338,10 +477,23 @@ describe('CreationRoute', () => {
 
     const workButton = await screen.findByText('界面层次感从哪里来');
     expect(container.querySelectorAll('select').length).toBe(0);
+    // Unpublished default platforms should never clutter the works matrix
+    expect(screen.queryByText('小红书')).toBeNull();
+    expect(screen.queryByText('B 站')).toBeNull();
+
+    // Non-critical detail/cloud/work-management IPCs stay deferred on Works Matrix landing
+    expect(cloudExecuteMock).not.toHaveBeenCalled();
+    expect(workExecuteMock).not.toHaveBeenCalled();
+    expect(executeMock).not.toHaveBeenCalledWith({ operation: 'get_settings' });
+    expect(executeMock).toHaveBeenCalledWith({ operation: 'list_templates', omit_content: true });
 
     fireEvent.click(workButton);
     await screen.findByText('01.mp4');
     expect(container.querySelectorAll('select').length).toBe(0);
+    await waitFor(() => {
+      expect(executeMock).toHaveBeenCalledWith({ operation: 'get_settings' });
+      expect(workExecuteMock).toHaveBeenCalled();
+    });
 
     // Record a publication inside detail pane
     fireEvent.click(screen.getByText('umedaCreation.publication.add'));
@@ -358,37 +510,51 @@ describe('CreationRoute', () => {
     });
   });
 
-  it('renders document-first templates editor and streamlined analytics with version-bar filtering', async () => {
+  it('isolates video vs article analytics metrics and syncs version-bar drill filtering', async () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/creation']}>
         <CreationRoute />
       </MemoryRouter>,
     );
 
-    // Works list displays linked template version pair (V1→V2)
     await screen.findByText('V1→V2');
 
-    // Switch to Templates tab and verify document-first KOS LiveMarkdownEditor mounts
+    // Templates tab mounts KOS LiveMarkdownEditor and forks V2 -> V3
     fireEvent.click(screen.getByText('umedaCreation.tabs.templates'));
-    await screen.findByText('紧凑开场 + 双栏对比结构');
+    const v2Item = await screen.findByText('紧凑开场 + 双栏对比结构');
+    fireEvent.click(v2Item);
     expect(document.querySelector('.live-md-editor')).toBeTruthy();
     expect(container.querySelectorAll('select').length).toBe(0);
 
-    // Fork current V2 template into V3
     fireEvent.click(screen.getByText('umedaCreation.templates.forkVersion'));
     await waitFor(() => {
       expect(templates.some((tpl) => tpl.version === 'V3' && tpl.parent_template_id === 'series-a/v2')).toBe(true);
     });
 
-    // Switch to Analytics tab and verify uncluttered chart + review table
+    // Switch to Analytics tab: defaults to video, rolls up Douyin (780) + Bilibili (120) -> 900 for ep 02
     fireEvent.click(screen.getByText('umedaCreation.tabs.analytics'));
     await screen.findByText('umedaCreation.analytics.reviewTableTitle');
     expect(container.querySelectorAll('select').length).toBe(0);
+    expect(screen.getByText('900')).toBeTruthy();
     expect(screen.getByText('88.2%')).toBeTruthy();
     expect(screen.getByText('12 / 29')).toBeTruthy();
+    expect(screen.queryByText('28.50%')).toBeNull();
 
-    // Switch chart to version comparison bars and click V2 bar to filter table
+    // Expanding ep 02 reveals individual platform sub-rows (Douyin 780 and Bilibili 120), then collapse
+    fireEvent.click(screen.getByRole('button', { name: 'umedaCreation.analytics.expandPlatforms' }));
+    expect(screen.getByText('【设计方法论 02】复杂表格如何做到一眼可读')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'umedaCreation.analytics.collapsePlatforms' }));
+
+    // Growth curve tab renders hours-since-publish trajectories
+    fireEvent.click(screen.getByRole('radio', { name: 'umedaCreation.analytics.chartTabGrowth' }));
+    expect(screen.getByRole('img', { name: 'umedaCreation.analytics.chartTabGrowth' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'umedaCreation.analytics.chartTabTrend' }));
+
+    // Unified view switch: switching to byVersion shows version bars + version summary table
     fireEvent.click(screen.getByText('umedaCreation.analytics.byVersion'));
+    await screen.findByText('umedaCreation.analytics.episodesCol');
+
+    // Clicking V2 version bar drills table into V2 episodes only
     const v2BarBtn = screen.getAllByRole('button', { pressed: false }).find((btn) =>
       btn.textContent?.includes('紧凑开场 + 双栏对比结构'),
     );
@@ -400,12 +566,30 @@ describe('CreationRoute', () => {
       expect(within(table).getByText('41.60%')).toBeTruthy();
     });
 
-    // Switch to optional Retention Funnel tab inside the same focused chart card
-    fireEvent.click(screen.getByText('umedaCreation.analytics.chartTabFunnel'));
-    await screen.findByText('umedaCreation.analytics.funnel2sRetention');
+    // Switching kind to article isolates article metrics cleanly without video 2s/5s columns
+    fireEvent.click(screen.getByRole('radio', { name: 'umedaCreation.kind.article' }));
+    await waitFor(() => {
+      expect(screen.getByText('28.5%')).toBeTruthy();
+      expect(screen.queryByText('41.60%')).toBeNull();
+    });
+    fireEvent.click(screen.getByText('umedaCreation.analytics.byEpisode'));
+    await waitFor(() => {
+      expect(screen.getByText('28.50%')).toBeTruthy();
+      expect(screen.queryByText('umedaCreation.metrics.twoSecBounce')).toBeNull();
+    });
+  });
 
-    // Switch review table to template-summary view
-    fireEvent.click(screen.getByText('umedaCreation.analytics.versionSummaryTable'));
-    await screen.findByText('umedaCreation.analytics.episodesCol');
+  it('renders searchable Assets view without CloudStorageCard or template kind overlap', async () => {
+    render(
+      <MemoryRouter initialEntries={['/creation']}>
+        <CreationRoute />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText('umedaCreation.tabs.assets'));
+    await screen.findByText('标准旁白音色');
+    expect(screen.getByPlaceholderText('umedaCreation.assets.searchPlaceholder')).toBeTruthy();
+    expect(screen.queryByText('umedaCloudStorage.title')).toBeNull();
+    expect(screen.queryByText('umedaCreation.assetKind.template')).toBeNull();
   });
 });

@@ -1,13 +1,14 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import {
   ChevronDown,
   ChevronRight,
+  Cloud,
   FilePlus2,
   Film,
   FileText,
   FolderPlus,
-  Link2,
-  Paperclip,
+  MoreHorizontal,
   Plus,
   RotateCcw,
   Search,
@@ -16,10 +17,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   formatCompactMetric,
-  formatDurationSeconds,
   formatTemplateVersionPair,
   platformDisplayLabel,
-  platformsForKind,
   type CreationKind,
   type CreationLocalArtifactInput,
   type CreationMetricComparisonRow,
@@ -31,36 +30,68 @@ import {
   type CreationWorkWithPublications,
 } from '@umeda/maker-shared/creation-studio';
 import type { WorkItemSummary } from '@umeda/maker-shared/work-management';
+import { WINDOW_DRAG_STYLE, WINDOW_NO_DRAG_STYLE } from '@/components/layout/windowDrag';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input, Textarea } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';
+import { useCloudStorageAvailable } from '@/features/cloud-storage/client';
 import { requestWork, useWorkOwner } from '@/features/work-management/client';
 import { WorkResizeHandle } from '@/features/work-management/WorkResizeHandle';
 import { useHorizontalResize } from '@/hooks/useHorizontalResize';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { requestCreation, useCreationAvailability } from './client';
-import { CreationAnalyticsView } from './CreationAnalyticsView';
-import { CreationAssetsView } from './CreationAssetsView';
 import { CreationSelect } from './CreationSelect';
-import { CreationTemplatesView } from './CreationTemplatesView';
-import { CreationWorkDetail } from './CreationWorkDetail';
+import { CreationSeriesPicker, type CreationSeriesOption } from './CreationSeriesPicker';
 import { orderTemplatesForEvolution, templateColorVar } from './creationPalette';
+
+// Code-split non-default tabs, detail pane, and CloudStorage card so opening /creation
+// (which lands on Works Matrix) never pulls CodeMirror / Lezer / KOS workbench upfront.
+const CreationTemplatesView = lazy(() =>
+  import('./CreationTemplatesView').then((m) => ({ default: m.CreationTemplatesView })),
+);
+const CreationAnalyticsView = lazy(() =>
+  import('./CreationAnalyticsView').then((m) => ({ default: m.CreationAnalyticsView })),
+);
+const CreationAssetsView = lazy(() =>
+  import('./CreationAssetsView').then((m) => ({ default: m.CreationAssetsView })),
+);
+const CreationWorkDetail = lazy(() =>
+  import('./CreationWorkDetail').then((m) => ({ default: m.CreationWorkDetail })),
+);
+const CloudStorageCard = lazy(() =>
+  import('@/features/cloud-storage/CloudStorageCard').then((m) => ({ default: m.CloudStorageCard })),
+);
+
+function LazyPaneFallback() {
+  return (
+    <div className="flex justify-center py-14">
+      <Spinner />
+    </div>
+  );
+}
 
 type StudioTab = 'works' | 'templates' | 'analytics' | 'assets';
 
 const DETAIL_MIN_WIDTH = 380;
 const DETAIL_DEFAULT_WIDTH = 500;
 const DETAIL_MAX_FALLBACK = 720;
-const LIST_MIN_WIDTH = 420;
+const LIST_MIN_WIDTH = 340;
 
 export function CreationRoute() {
   const { t, i18n } = useTranslation();
   const availability = useCreationAvailability();
   const available = availability === true;
   const workOwner = useWorkOwner();
+  const cloudAvailable = useCloudStorageAvailable();
 
   const [tab, setTab] = useState<StudioTab>('works');
   const [kindFilter, setKindFilter] = useState<CreationKind | 'all'>('all');
@@ -70,10 +101,10 @@ export function CreationRoute() {
   const deferredQuery = useDeferredValue(query);
   const [collapsedSeries, setCollapsedSeries] = useState<Record<string, boolean>>({});
 
-  // Full unfiltered catalog for stable filter dropdowns & template performance cross-links
   const [allWorks, setAllWorks] = useState<CreationWorkWithPublications[]>([]);
   const [works, setWorks] = useState<CreationWorkWithPublications[]>([]);
   const [templates, setTemplates] = useState<CreationTemplate[]>([]);
+  const [templatesContentReady, setTemplatesContentReady] = useState(false);
   const [templateComparisons, setTemplateComparisons] = useState<CreationMetricComparisonRow[]>([]);
   const [stats, setStats] = useState<CreationOverviewStats | null>(null);
   const [settings, setSettings] = useState<CreationSettings | null>(null);
@@ -87,15 +118,18 @@ export function CreationRoute() {
   const [detail, setDetail] = useState<CreationWorkDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // Header contextual create triggers for child tabs
   const [templateCreateSignal, setTemplateCreateSignal] = useState(0);
   const [assetCreateSignal, setAssetCreateSignal] = useState(0);
+  const [cloudDialogOpen, setCloudDialogOpen] = useState(false);
 
   const [workProjects, setWorkProjects] = useState<WorkItemSummary[]>([]);
   const [workTasks, setWorkTasks] = useState<WorkItemSummary[]>([]);
+  const loadedWorkOwnerKeyRef = useRef<string | null>(null);
+  const loadedSettingsRef = useRef(false);
 
-  // Record-new-work form with entity file bindings
+  // Record-new-work Dialog state (replaces giant inline header banner)
   const [createOpen, setCreateOpen] = useState(false);
+  const [createMoreOpen, setCreateMoreOpen] = useState(false);
   const [newKind, setNewKind] = useState<'video' | 'article'>('video');
   const [newTitle, setNewTitle] = useState('');
   const [newSeriesId, setNewSeriesId] = useState('');
@@ -119,7 +153,7 @@ export function CreationRoute() {
     maxWidth: maxDetailWidth,
     invert: true,
   });
-  const effectiveDetailWidth = splitWidth >= 1280 ? Math.min(detailResize.width, maxDetailWidth) : undefined;
+  const clampedDetailWidth = Math.min(detailResize.width, maxDetailWidth);
 
   useLayoutEffect(() => {
     const node = splitContainerRef.current;
@@ -131,20 +165,85 @@ export function CreationRoute() {
     return () => ro.disconnect();
   }, [available, tab]);
 
-  // Escape closes the open Work Detail pane unless the user is typing in a field or dialog
+  const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
+  const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
+  const templateById = useMemo(() => new Map(orderedTemplates.map((tpl) => [tpl.id, tpl])), [orderedTemplates]);
+
+  const seriesOptions = useMemo(() => {
+    const source = allWorks.length > 0 ? allWorks : works;
+    const map = new Map<string, { title: string; count: number }>();
+    for (const w of source) {
+      if (!w.series_id) continue;
+      const prev = map.get(w.series_id);
+      if (prev) prev.count += 1;
+      else map.set(w.series_id, { title: w.series_title || w.series_id, count: 1 });
+    }
+    return [...map.entries()];
+  }, [allWorks, works]);
+
+  const pickerSeriesOptions = useMemo<CreationSeriesOption[]>(() => {
+    const map = new Map<string, string>();
+    for (const [id, meta] of seriesOptions) map.set(id, meta.title);
+    for (const tpl of orderedTemplates) {
+      if (tpl.series_id && !map.has(tpl.series_id)) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
+    }
+    return [...map.entries()].map(([id, title]) => ({ id, title }));
+  }, [seriesOptions, orderedTemplates]);
+
+  const hasBothKinds = useMemo(() => {
+    const source = allWorks.length > 0 ? allWorks : works;
+    let hasVideo = false;
+    let hasArticle = false;
+    for (const w of source) {
+      if (w.kind === 'article') hasArticle = true;
+      else hasVideo = true;
+    }
+    return hasVideo && hasArticle;
+  }, [allWorks, works]);
+
+  const groupedWorks = useMemo(() => {
+    const groups = new Map<string, { key: string; title: string; items: CreationWorkWithPublications[] }>();
+    for (const w of works) {
+      const key = w.series_id || '__ungrouped__';
+      const title = w.series_title || w.series_id || t('umedaCreation.ungrouped');
+      const group = groups.get(key) ?? { key, title, items: [] };
+      group.items.push(w);
+      groups.set(key, group);
+    }
+    return [...groups.values()];
+  }, [works, t]);
+
+  const visibleWorkIds = useMemo(
+    () => groupedWorks.flatMap((group) => (collapsedSeries[group.key] ? [] : group.items.map((w) => w.id))),
+    [groupedWorks, collapsedSeries],
+  );
+
+  // Keyboard navigation in Works split view: Escape closes detail; ArrowUp/ArrowDown steps through visible works
   useEffect(() => {
     if (tab !== 'works' || !selectedId) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || deleteTarget !== null) return;
+      if (event.defaultPrevented || deleteTarget !== null || createOpen || cloudDialogOpen) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
-      setSelectedId(null);
+      if (event.key === 'Escape') {
+        setSelectedId(null);
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const idx = visibleWorkIds.indexOf(selectedId);
+        if (idx < 0) return;
+        const nextIdx = event.key === 'ArrowDown' ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < visibleWorkIds.length) {
+          event.preventDefault();
+          setSelectedId(visibleWorkIds[nextIdx]);
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [tab, selectedId, deleteTarget]);
+  }, [tab, selectedId, deleteTarget, createOpen, cloudDialogOpen, visibleWorkIds]);
 
   useEffect(() => {
     if (!available) return;
@@ -153,44 +252,60 @@ export function CreationRoute() {
     });
   }, [available]);
 
+  // Defer get_settings until a work detail pane actually opens (only used when recording publications).
   const loadSettings = useCallback(async () => {
     if (!available) return;
     try {
       const res = await requestCreation({ operation: 'get_settings' });
-      if (res.settings) setSettings(res.settings);
+      if (res.settings) {
+        setSettings(res.settings);
+        loadedSettingsRef.current = true;
+      }
     } catch {
       // ignore
     }
   }, [available]);
 
   useEffect(() => {
+    if (!available || !selectedId || loadedSettingsRef.current) return;
     void loadSettings();
-  }, [loadSettings]);
+  }, [available, selectedId, loadSettings]);
 
+  // Defer cross-module work-management project/task lists until the user opens a work detail pane.
   useEffect(() => {
-    if (!available || !window.electronAPI?.workManagement) return;
+    if (!available || !selectedId || !window.electronAPI?.workManagement) return;
+    const ownerKey = `${workOwner.dataOwnerId ?? ''}:${workOwner.ownerGeneration ?? 0}`;
+    if (loadedWorkOwnerKeyRef.current === ownerKey) return;
     let alive = true;
     void Promise.all([
       requestWork({ operation: 'list', kind: 'project', limit: 50 }, workOwner),
       requestWork({ operation: 'list', kind: 'task', limit: 50 }, workOwner),
     ]).then(([projRes, taskRes]) => {
       if (!alive) return;
+      loadedWorkOwnerKeyRef.current = ownerKey;
       setWorkProjects(projRes.items ?? []);
       setWorkTasks(taskRes.items ?? []);
     }).catch(() => {});
     return () => { alive = false; };
-  }, [available, workOwner.dataOwnerId, workOwner.ownerGeneration]);
+  }, [available, selectedId, workOwner.dataOwnerId, workOwner.ownerGeneration]);
 
+  // Outside the Templates tab, omit full markdown bodies (content_md) to keep initial IPC lightweight.
+  const isTemplatesTab = tab === 'templates';
   useEffect(() => {
     if (!available) return;
     let alive = true;
-    void requestCreation({ operation: 'list_templates' })
+    if (!isTemplatesTab) setTemplatesContentReady(false);
+    void requestCreation(
+      isTemplatesTab ? { operation: 'list_templates' } : { operation: 'list_templates', omit_content: true },
+    )
       .then((res) => {
-        if (alive) setTemplates(res.templates ?? []);
+        if (!alive) return;
+        setTemplates(res.templates ?? []);
+        if (isTemplatesTab) setTemplatesContentReady(true);
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [available, version]);
+  }, [available, isTemplatesTab, version]);
 
   useEffect(() => {
     if (!available || tab !== 'templates') return;
@@ -221,9 +336,7 @@ export function CreationRoute() {
       if (!alive) return;
       const nextWorks = res.works ?? [];
       setWorks(nextWorks);
-      if (!hasActiveFilter) {
-        setAllWorks(nextWorks);
-      }
+      if (!hasActiveFilter) setAllWorks(nextWorks);
       setStats(res.stats ?? null);
       setLoading(false);
     }).catch(() => {
@@ -254,39 +367,6 @@ export function CreationRoute() {
       });
     return () => { alive = false; };
   }, [available, selectedId, version]);
-
-  const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
-  const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
-  const templateById = useMemo(() => new Map(orderedTemplates.map((tpl) => [tpl.id, tpl])), [orderedTemplates]);
-
-  // Build stable series options with counts from the unfiltered catalog so choosing a series
-  // never hides the remaining series from the dropdown.
-  const seriesOptions = useMemo(() => {
-    const source = allWorks.length > 0 ? allWorks : works;
-    const map = new Map<string, { title: string; count: number }>();
-    for (const w of source) {
-      if (!w.series_id) continue;
-      const prev = map.get(w.series_id);
-      if (prev) {
-        prev.count += 1;
-      } else {
-        map.set(w.series_id, { title: w.series_title || w.series_id, count: 1 });
-      }
-    }
-    return [...map.entries()];
-  }, [allWorks, works]);
-
-  const groupedWorks = useMemo(() => {
-    const groups = new Map<string, { key: string; title: string; items: CreationWorkWithPublications[] }>();
-    for (const w of works) {
-      const key = w.series_id || '__ungrouped__';
-      const title = w.series_title || w.series_id || t('umedaCreation.ungrouped');
-      const group = groups.get(key) ?? { key, title, items: [] };
-      group.items.push(w);
-      groups.set(key, group);
-    }
-    return [...groups.values()];
-  }, [works, t]);
 
   const resetFilters = () => {
     setKindFilter('all');
@@ -343,6 +423,7 @@ export function CreationRoute() {
         },
       });
       setCreateOpen(false);
+      setCreateMoreOpen(false);
       setNewTitle('');
       setNewSeriesId('');
       setNewSeriesTitle('');
@@ -418,7 +499,7 @@ export function CreationRoute() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface)]">
-      {/* Global Header: strictly primary navigation + single contextual action */}
+      {/* Global Header: primary navigation + single contextual action + optional overflow for Cloud Storage */}
       <header className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-7 py-2">
         <div className="flex flex-wrap items-center gap-3.5">
           <h1 className="text-16 font-semibold text-[var(--text-primary)]">{t('umedaCreation.title')}</h1>
@@ -435,9 +516,9 @@ export function CreationRoute() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {tab === 'works' && (
-            <Button size="sm" compact disabled={!available} onClick={() => setCreateOpen((v) => !v)}>
+            <Button size="sm" compact disabled={!available} onClick={() => setCreateOpen(true)}>
               <Plus size={14} aria-hidden="true" />
               {t('umedaCreation.newWork')}
             </Button>
@@ -453,6 +534,29 @@ export function CreationRoute() {
               <Plus size={14} aria-hidden="true" />
               {t('umedaCreation.assets.add')}
             </Button>
+          )}
+          {available && cloudAvailable && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  tone="quiet"
+                  compact
+                  aria-label={t('umedaCreation.templates.moreActions')}
+                  title={t('umedaCreation.templates.moreActions')}
+                  className="w-7 px-0"
+                >
+                  <MoreHorizontal size={15} aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setCloudDialogOpen(true)}>
+                  <Cloud size={13} className="mr-2" aria-hidden="true" />
+                  {t('umedaCreation.cloudStorageMenu')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </header>
@@ -472,171 +576,69 @@ export function CreationRoute() {
             </div>
           )}
 
-          {/* Create / Record Work Panel with Entity File Binding */}
-          {createOpen && tab === 'works' && (
-            <div className="border-b border-[var(--border-default)] bg-[var(--surface-elevated)] px-7 py-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-13 font-medium text-[var(--text-primary)]">{t('umedaCreation.newWork')}</span>
-                <SegmentedControl
-                  aria-label={t('umedaCreation.newWork')}
-                  value={newKind}
-                  onValueChange={(v) => setNewKind(v as 'video' | 'article')}
-                  options={[
-                    { value: 'video', label: t('umedaCreation.kind.video') },
-                    { value: 'article', label: t('umedaCreation.kind.article') },
-                  ]}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                <Input
-                  className="sm:col-span-2"
-                  value={newTitle}
-                  onChange={setNewTitle}
-                  placeholder={t('umedaCreation.form.titlePlaceholder')}
-                />
-                <Input
-                  value={newSeriesId}
-                  onChange={setNewSeriesId}
-                  placeholder={t('umedaCreation.form.seriesIdPlaceholder')}
-                />
-                <Input
-                  value={newSlug}
-                  onChange={setNewSlug}
-                  placeholder={t('umedaCreation.form.slugPlaceholder')}
-                />
-                <Input
-                  className="sm:col-span-2"
-                  value={newSeriesTitle}
-                  onChange={setNewSeriesTitle}
-                  placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
-                />
-                {orderedTemplates.length > 0 && (
-                  <div className="sm:col-span-2">
-                    <CreationSelect
-                      size="md"
-                      className="w-full"
-                      label={t('umedaCreation.templates.selectTemplateLabel')}
-                      value={newTemplateId}
-                      onValueChange={(tplId) => {
-                        setNewTemplateId(tplId);
-                        const tpl = templateById.get(tplId);
-                        if (tpl) {
-                          if (!newSeriesId && tpl.series_id) setNewSeriesId(tpl.series_id);
-                          if (!newSeriesTitle && tpl.series_title) setNewSeriesTitle(tpl.series_title);
-                        }
-                      }}
-                      options={[
-                        { value: '', label: t('umedaCreation.templates.selectTemplatePlaceholder') },
-                        ...orderedTemplates.map((tpl) => ({
-                          value: tpl.id,
-                          label: `${tpl.version} · ${tpl.title}`,
-                        })),
-                      ]}
-                    />
-                  </div>
-                )}
-                <Textarea
-                  className={orderedTemplates.length > 0 ? 'sm:col-span-4' : 'sm:col-span-2'}
-                  rows={1}
-                  value={newSummary}
-                  onChange={setNewSummary}
-                  placeholder={t('umedaCreation.form.summaryPlaceholder')}
-                />
-              </div>
-
-              {/* Entity File Binding Row */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button size="xs" variant="secondary" compact onClick={() => { void handlePickForNewWork('file'); }}>
-                  <FilePlus2 size={12} aria-hidden="true" />
-                  {t('umedaCreation.artifacts.bindFile')}
-                </Button>
-                <Button size="xs" variant="secondary" compact onClick={() => { void handlePickForNewWork('directory'); }}>
-                  <FolderPlus size={12} aria-hidden="true" />
-                  {t('umedaCreation.artifacts.bindDir')}
-                </Button>
-                {newArtifacts.map((art, index) => (
-                  <span
-                    key={`${art.path}-${index}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2.5 py-0.5 text-11 text-[var(--text-secondary)]"
-                  >
-                    <span>{t(`umedaCreation.artifactRole.${art.role}`)}</span>
-                    <span className="max-w-[180px] truncate text-[var(--text-primary)]" title={art.label || art.path}>
-                      {art.label || art.path}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNewArtifacts((prev) => prev.filter((_, i) => i !== index))}
-                      className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-                    >
-                      <X size={11} aria-hidden="true" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-
-              <div className="mt-3 flex items-center gap-2">
-                <Button size="xs" compact disabled={creating || !newTitle.trim()} onClick={() => { void handleCreateWork(); }}>
-                  {t('umedaCreation.save')}
-                </Button>
-                <Button size="xs" variant="secondary" compact onClick={() => setCreateOpen(false)}>
-                  {t('umedaCreation.cancel')}
-                </Button>
-              </div>
-            </div>
-          )}
-
           {tab === 'templates' ? (
             <div className="min-h-0 flex-1 overflow-hidden">
-              <CreationTemplatesView
-                templates={templates}
-                works={allWorks.length > 0 ? allWorks : works}
-                comparisons={templateComparisons}
-                selectedTemplateId={selectedTemplateId}
-                createSignal={templateCreateSignal}
-                onSelectTemplate={setSelectedTemplateId}
-                onChanged={() => setVersion((v) => v + 1)}
-                onSelectWork={(workId) => {
-                  setSelectedId(workId);
-                  setTab('works');
-                }}
-                onCreateWorkFromTemplate={(tpl) => {
-                  setNewKind(tpl.kind === 'article' ? 'article' : 'video');
-                  setNewSeriesId(tpl.series_id ?? '');
-                  setNewSeriesTitle(tpl.series_title ?? '');
-                  setNewTemplateId(tpl.id);
-                  setCreateOpen(true);
-                  setTab('works');
-                }}
-                onOpenAnalyticsForTemplate={(tplId) => {
-                  setAnalyticsTemplateFilter(tplId);
-                  setTab('analytics');
-                }}
-              />
+              {templatesContentReady ? (
+                <Suspense fallback={<LazyPaneFallback />}>
+                  <CreationTemplatesView
+                    templates={templates}
+                    works={allWorks.length > 0 ? allWorks : works}
+                    comparisons={templateComparisons}
+                    selectedTemplateId={selectedTemplateId}
+                    createSignal={templateCreateSignal}
+                    onSelectTemplate={setSelectedTemplateId}
+                    onChanged={() => setVersion((v) => v + 1)}
+                    onSelectWork={(workId) => {
+                      setSelectedId(workId);
+                      setTab('works');
+                    }}
+                    onCreateWorkFromTemplate={(tpl) => {
+                      setNewKind(tpl.kind === 'article' ? 'article' : 'video');
+                      setNewSeriesId(tpl.series_id ?? '');
+                      setNewSeriesTitle(tpl.series_title ?? '');
+                      setNewTemplateId(tpl.id);
+                      setCreateOpen(true);
+                      setTab('works');
+                    }}
+                    onOpenAnalyticsForTemplate={(tplId) => {
+                      setAnalyticsTemplateFilter(tplId);
+                      setTab('analytics');
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <LazyPaneFallback />
+              )}
             </div>
           ) : tab === 'analytics' ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <CreationAnalyticsView
-                templates={templates}
-                initialTemplateFilter={analyticsTemplateFilter}
-                version={version}
-                onSelectWork={(workId) => {
-                  setSelectedId(workId);
-                  setTab('works');
-                }}
-                onOpenTemplate={(tplId) => {
-                  setSelectedTemplateId(tplId);
-                  setTab('templates');
-                }}
-                onChanged={() => setVersion((v) => v + 1)}
-              />
+              <Suspense fallback={<LazyPaneFallback />}>
+                <CreationAnalyticsView
+                  templates={templates}
+                  initialTemplateFilter={analyticsTemplateFilter}
+                  version={version}
+                  onSelectWork={(workId) => {
+                    setSelectedId(workId);
+                    setTab('works');
+                  }}
+                  onOpenTemplate={(tplId) => {
+                    setSelectedTemplateId(tplId);
+                    setTab('templates');
+                  }}
+                  onChanged={() => setVersion((v) => v + 1)}
+                />
+              </Suspense>
             </div>
           ) : tab === 'assets' ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <CreationAssetsView
-                version={version}
-                createSignal={assetCreateSignal}
-                onChanged={() => setVersion((v) => v + 1)}
-              />
+              <Suspense fallback={<LazyPaneFallback />}>
+                <CreationAssetsView
+                  version={version}
+                  createSignal={assetCreateSignal}
+                  onChanged={() => setVersion((v) => v + 1)}
+                  onOpenCloudSettings={() => setCloudDialogOpen(true)}
+                />
+              </Suspense>
             </div>
           ) : (
             <div
@@ -648,7 +650,6 @@ export function CreationRoute() {
             >
               {/* Left Works Matrix */}
               <div className={cn('min-w-0 flex-1 px-7 pb-8 pt-4 xl:overflow-y-auto', selectedId && 'hidden xl:block')}>
-                {/* Unified scalable filter toolbar */}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative w-[220px] sm:w-[240px]">
@@ -666,7 +667,7 @@ export function CreationRoute() {
                       />
                     </div>
 
-                    {seriesOptions.length > 0 && (
+                    {seriesOptions.length > 1 && (
                       <CreationSelect
                         label={t('umedaCreation.allSeries')}
                         value={seriesFilter}
@@ -686,13 +687,15 @@ export function CreationRoute() {
                       />
                     )}
 
-                    <CreationSelect
-                      label={t('umedaCreation.kind.allTypes')}
-                      value={kindFilter}
-                      onValueChange={(v) => setKindFilter(v as CreationKind | 'all')}
-                      options={kindSelectOptions}
-                      className="max-w-[120px]"
-                    />
+                    {hasBothKinds && (
+                      <CreationSelect
+                        label={t('umedaCreation.kind.allTypes')}
+                        value={kindFilter}
+                        onValueChange={(v) => setKindFilter(v as CreationKind | 'all')}
+                        options={kindSelectOptions}
+                        className="max-w-[120px]"
+                      />
+                    )}
 
                     {hasActiveFilter && (
                       <Button size="sm" variant="secondary" tone="quiet" compact onClick={resetFilters}>
@@ -736,6 +739,9 @@ export function CreationRoute() {
                   <div className="flex flex-col gap-5">
                     {groupedWorks.map((group) => {
                       const isCollapsed = collapsedSeries[group.key] === true;
+                      const groupHasMixedKinds =
+                        group.items.some((item) => item.kind === 'article')
+                        && group.items.some((item) => item.kind !== 'article');
                       return (
                         <section key={group.key}>
                           <button
@@ -746,116 +752,122 @@ export function CreationRoute() {
                             aria-expanded={!isCollapsed}
                             className="mb-2 flex w-full items-center justify-between rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-[var(--surface-hover-soft)]"
                           >
-                            <span className="inline-flex items-center gap-1.5 text-12 font-semibold text-[var(--text-secondary)]">
+                            <span className="inline-flex min-w-0 items-center gap-1.5 text-12 font-semibold text-[var(--text-secondary)]">
                               {isCollapsed ? (
-                                <ChevronRight size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                                <ChevronRight size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
                               ) : (
-                                <ChevronDown size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                                <ChevronDown size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
                               )}
-                              <span>{group.title}</span>
+                              <span className="truncate">{group.title}</span>
                             </span>
-                            <span className="text-11 text-[var(--text-tertiary)] tabular-nums">{group.items.length}</span>
+                            <span className="shrink-0 text-11 text-[var(--text-tertiary)] tabular-nums">{group.items.length}</span>
                           </button>
 
                           {!isCollapsed && (
                             <ul className="divide-y divide-[var(--border-default)] overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
                               {group.items.map((work) => {
                                 const isSelected = selectedId === work.id;
-                                const targetPlatforms = platformsForKind(work.kind, settings);
-                                const artifacts = work.artifacts ?? [];
-                                const knowledgeLinks = work.knowledge_links ?? [];
                                 const publications = work.publications ?? [];
-                                const pubByPlatform = new Map(publications.map((p) => [p.platform, p]));
-                                const duration = typeof work.production_meta?.duration_sec === 'number'
-                                  ? work.production_meta.duration_sec
-                                  : artifacts.find((a) => typeof a.duration_sec === 'number')?.duration_sec;
+                                const publishedPubs = publications.filter((p) => p.status === 'published');
+                                const visiblePubs = publications.slice(0, 3);
+                                const overflowPubCount = Math.max(0, publications.length - visiblePubs.length);
                                 const currTpl = work.template_id ? templateById.get(work.template_id) : undefined;
                                 const prevTpl = work.previous_template_id ? templateById.get(work.previous_template_id) : undefined;
                                 const tplPair = formatTemplateVersionPair(currTpl?.version, prevTpl?.version);
                                 const tplColor = templateColorVar(work.template_id, orderedTemplateIds);
+                                // Quiet normal published state when published platforms already signal it
+                                const showStageLabel = work.stage !== 'published' || publishedPubs.length === 0;
 
                                 return (
                                   <li
                                     key={work.id}
                                     className={cn(
-                                      'border-l-2 transition-colors',
+                                      'transition-colors',
                                       isSelected
-                                        ? 'border-l-[var(--accent-emphasis)] bg-[var(--surface-hover-soft)]'
-                                        : 'border-l-transparent hover:bg-[var(--surface-hover-soft)]',
+                                        ? 'bg-[var(--surface-chip)]'
+                                        : 'hover:bg-[var(--surface-hover-soft)]',
                                     )}
                                   >
                                     <button
                                       type="button"
+                                      aria-current={isSelected ? 'true' : undefined}
                                       onClick={() => setSelectedId((prev) => (prev === work.id ? null : work.id))}
-                                      className="flex w-full flex-col gap-2 px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between"
+                                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                                     >
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                          <span className="text-[var(--text-tertiary)]" aria-hidden="true">
-                                            {work.kind === 'video' ? <Film size={14} /> : <FileText size={14} />}
+                                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                        {groupHasMixedKinds && (
+                                          <span className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true">
+                                            {work.kind === 'video' ? <Film size={13} /> : <FileText size={13} />}
                                           </span>
-                                          {work.slug && (
-                                            <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
-                                              {work.slug}
-                                            </span>
-                                          )}
-                                          {tplPair && (
-                                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2 py-0.5 text-10 font-medium text-[var(--text-primary)] tabular-nums">
-                                              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tplColor }} aria-hidden="true" />
-                                              {tplPair}
-                                            </span>
-                                          )}
-                                          <span className="truncate text-14 font-medium text-[var(--text-primary)]" title={work.title}>
-                                            {work.title}
+                                        )}
+                                        {work.slug && (
+                                          <span className="shrink-0 text-12 font-medium text-[var(--text-tertiary)] tabular-nums">
+                                            {work.slug}
                                           </span>
-                                        </div>
-                                        <div className="mt-1 flex flex-wrap items-center gap-2 text-11 text-[var(--text-tertiary)]">
-                                          <span>{t(`umedaCreation.stage.${work.stage}`, { defaultValue: work.stage })}</span>
-                                          {typeof duration === 'number' && (
-                                            <span>· {formatDurationSeconds(duration)}</span>
-                                          )}
-                                          {artifacts.length > 0 && (
-                                            <span className="inline-flex items-center gap-0.5">
-                                              · <Paperclip size={10} aria-hidden="true" /> {artifacts.length}
-                                            </span>
-                                          )}
-                                          {(work.work_project_id || work.work_task_id || knowledgeLinks.length > 0) && (
-                                            <span className="inline-flex items-center gap-0.5 text-[var(--text-secondary)]">
-                                              · <Link2 size={10} aria-hidden="true" />
-                                              {knowledgeLinks.length > 0 ? `KOS(${knowledgeLinks.length})` : t('umedaCreation.links.linkedWork')}
-                                            </span>
-                                          )}
-                                        </div>
+                                        )}
+                                        <span
+                                          className="min-w-0 flex-1 truncate text-14 font-medium text-[var(--text-primary)]"
+                                          title={work.title}
+                                        >
+                                          {work.title}
+                                        </span>
                                       </div>
 
-                                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                                        {targetPlatforms.map((pl) => {
-                                          const pub = pubByPlatform.get(pl);
-                                          const published = pub?.status === 'published';
-                                          const views = pub?.latest_metrics?.views;
-                                          return (
+                                      <div className="flex shrink-0 items-center gap-2.5">
+                                        {tplPair && (
+                                          <span className="inline-flex shrink-0 items-center gap-1 text-11 font-medium text-[var(--text-secondary)] tabular-nums">
                                             <span
-                                              key={pl}
-                                              className={cn(
-                                                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-11',
-                                                published
-                                                  ? 'border-[var(--accent-emphasis)] bg-[var(--surface)] font-medium text-[var(--text-primary)]'
-                                                  : pub
-                                                    ? 'border-[var(--border-default)] bg-[var(--surface)] text-[var(--text-secondary)]'
-                                                    : 'border-transparent bg-[var(--surface-chip)] text-[var(--text-tertiary)]',
-                                              )}
-                                            >
-                                              <span>{platformDisplayLabel(pl, i18n.language)}</span>
-                                              {published ? (
-                                                <span className="text-[var(--accent-emphasis)]">
-                                                  {typeof views === 'number' ? formatCompactMetric(views) : t('umedaCreation.pubStatus.publishedShort')}
+                                              className="h-1.5 w-1.5 rounded-full"
+                                              style={{ backgroundColor: tplColor }}
+                                              aria-hidden="true"
+                                            />
+                                            {tplPair}
+                                          </span>
+                                        )}
+
+                                        {showStageLabel && (
+                                          <span className="shrink-0 text-11 text-[var(--text-tertiary)]">
+                                            {t(`umedaCreation.stage.${work.stage}`, { defaultValue: work.stage })}
+                                          </span>
+                                        )}
+
+                                        {visiblePubs.length > 0 && (
+                                          <div className="flex shrink-0 items-center gap-1.5">
+                                            {visiblePubs.map((pub) => {
+                                              const isPublished = pub.status === 'published';
+                                              const views = pub.latest_metrics?.views;
+                                              return (
+                                                <span
+                                                  key={pub.id}
+                                                  className={cn(
+                                                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-11 tabular-nums',
+                                                    isPublished
+                                                      ? 'border-[var(--border-default)] bg-[var(--surface)] text-[var(--text-primary)]'
+                                                      : 'border-[var(--border-default)] bg-transparent text-[var(--text-secondary)]',
+                                                  )}
+                                                >
+                                                  <span>{platformDisplayLabel(pub.platform, i18n.language)}</span>
+                                                  {isPublished ? (
+                                                    <span className="font-semibold text-[var(--text-primary)]">
+                                                      {typeof views === 'number'
+                                                        ? formatCompactMetric(views)
+                                                        : t('umedaCreation.pubStatus.publishedShort')}
+                                                    </span>
+                                                  ) : (
+                                                    <span className="text-[var(--text-tertiary)]">
+                                                      {t(`umedaCreation.pubStatus.${pub.status}`)}
+                                                    </span>
+                                                  )}
                                                 </span>
-                                              ) : pub ? (
-                                                <span>{t(`umedaCreation.pubStatus.${pub.status}`)}</span>
-                                              ) : null}
-                                            </span>
-                                          );
-                                        })}
+                                              );
+                                            })}
+                                            {overflowPubCount > 0 && (
+                                              <span className="text-11 text-[var(--text-tertiary)] tabular-nums">
+                                                +{overflowPubCount}
+                                              </span>
+                                            )}
+                                          </div>
+                                        )}
                                       </div>
                                     </button>
                                   </li>
@@ -870,15 +882,15 @@ export function CreationRoute() {
                 )}
               </div>
 
-              {/* Right Detail Pane (always closable, clamped width so left list stays readable) */}
+              {/* Right Detail Pane */}
               {selectedId && (
                 <aside
-                  style={{ width: effectiveDetailWidth }}
-                  className="relative min-h-0 w-full shrink-0 overflow-y-auto border-t border-[var(--border-default)] bg-[var(--surface)] xl:border-l xl:border-t-0"
+                  style={{ '--creation-detail-w': `${clampedDetailWidth}px` } as CSSProperties}
+                  className="relative flex min-h-0 min-w-0 flex-1 flex-col border-t border-[var(--border-default)] bg-[var(--surface)] xl:w-[var(--creation-detail-w)] xl:flex-none xl:shrink-0 xl:border-l xl:border-t-0"
                 >
                   <WorkResizeHandle
                     label={t('umedaCreation.title')}
-                    value={effectiveDetailWidth ?? detailResize.width}
+                    value={clampedDetailWidth}
                     min={DETAIL_MIN_WIDTH}
                     max={maxDetailWidth}
                     invert
@@ -888,28 +900,224 @@ export function CreationRoute() {
                     onReset={detailResize.resetWidth}
                     onChange={detailResize.setWidth}
                   />
-                  {detailLoading && !detail ? (
-                    <div className="flex justify-center p-10"><Spinner /></div>
-                  ) : detail ? (
-                    <CreationWorkDetail
-                      detail={detail}
-                      settings={settings}
-                      templates={orderedTemplates}
-                      workProjects={workProjects}
-                      workTasks={workTasks}
-                      onClose={() => setSelectedId(null)}
-                      onOpenTemplate={(tplId) => {
-                        setSelectedTemplateId(tplId);
-                        setTab('templates');
-                      }}
-                      onUpdated={async () => { setVersion((v) => v + 1); }}
-                      onDeleteWork={(id, title) => setDeleteTarget({ id, title })}
-                    />
-                  ) : null}
+                  <div className="min-h-0 flex-1 overflow-y-auto">
+                    {detailLoading && !detail ? (
+                      <div className="flex justify-center p-10"><Spinner /></div>
+                    ) : detail ? (
+                      <Suspense fallback={<LazyPaneFallback />}>
+                        <CreationWorkDetail
+                          detail={detail}
+                          settings={settings}
+                          templates={orderedTemplates}
+                          workProjects={workProjects}
+                          workTasks={workTasks}
+                          onClose={() => setSelectedId(null)}
+                          onOpenTemplate={(tplId) => {
+                            setSelectedTemplateId(tplId);
+                            setTab('templates');
+                          }}
+                          onOpenCloudSettings={() => setCloudDialogOpen(true)}
+                          onUpdated={async () => { setVersion((v) => v + 1); }}
+                          onDeleteWork={(id, title) => setDeleteTarget({ id, title })}
+                        />
+                      </Suspense>
+                    ) : null}
+                  </div>
                 </aside>
               )}
             </div>
           )}
+
+          {/* Create Work Modal (Radix Dialog using shared .modal-scrim / .modal-panel) */}
+          <Dialog.Root open={createOpen} onOpenChange={(next) => { if (!creating) setCreateOpen(next); }}>
+            <Dialog.Portal>
+              <Dialog.Overlay className="modal-scrim fixed inset-0 z-[10000]" style={WINDOW_DRAG_STYLE}>
+                <Dialog.Content
+                  className="modal-panel fixed inset-0 z-[10000] m-auto flex h-fit max-h-[85vh] w-full max-w-[520px] flex-col p-5 focus:outline-none"
+                  style={WINDOW_NO_DRAG_STYLE}
+                >
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <Dialog.Title className="text-16 font-semibold text-[var(--text-primary)]">
+                      {t('umedaCreation.newWork')}
+                    </Dialog.Title>
+                    <SegmentedControl
+                      aria-label={t('umedaCreation.templates.kindLabel')}
+                      value={newKind}
+                      height={28}
+                      optionHeight={24}
+                      onValueChange={(v) => setNewKind(v as 'video' | 'article')}
+                      options={[
+                        { value: 'video', label: t('umedaCreation.kind.video') },
+                        { value: 'article', label: t('umedaCreation.kind.article') },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+                    <div>
+                      <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+                        {t('umedaCreation.form.titlePlaceholder')}
+                      </label>
+                      <Input
+                        value={newTitle}
+                        onChange={setNewTitle}
+                        placeholder={t('umedaCreation.form.titlePlaceholder')}
+                        autoFocus
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+                          {t('umedaCreation.templates.seriesLabel')}
+                        </label>
+                        <CreationSeriesPicker
+                          size="md"
+                          seriesOptions={pickerSeriesOptions}
+                          seriesId={newSeriesId}
+                          seriesTitle={newSeriesTitle}
+                          onChange={({ seriesId, seriesTitle }) => {
+                            setNewSeriesId(seriesId);
+                            setNewSeriesTitle(seriesTitle);
+                          }}
+                        />
+                      </div>
+
+                      {orderedTemplates.length > 0 && (
+                        <div>
+                          <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
+                            {t('umedaCreation.templates.selectTemplateLabel')}
+                          </label>
+                          <CreationSelect
+                            size="md"
+                            className="w-full"
+                            label={t('umedaCreation.templates.selectTemplateLabel')}
+                            value={newTemplateId}
+                            onValueChange={(tplId) => {
+                              setNewTemplateId(tplId);
+                              const tpl = templateById.get(tplId);
+                              if (tpl) {
+                                if (!newSeriesId && tpl.series_id) setNewSeriesId(tpl.series_id);
+                                if (!newSeriesTitle && tpl.series_title) setNewSeriesTitle(tpl.series_title);
+                              }
+                            }}
+                            options={[
+                              { value: '', label: t('umedaCreation.templates.selectTemplatePlaceholder') },
+                              ...orderedTemplates.map((tpl) => ({
+                                value: tpl.id,
+                                label: `${tpl.version} · ${tpl.title}`,
+                              })),
+                            ]}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Progressive Disclosure for Slug, Summary & Initial File Binding */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setCreateMoreOpen((v) => !v)}
+                        aria-expanded={createMoreOpen}
+                        className="inline-flex items-center gap-1 text-12 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      >
+                        {createMoreOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
+                        <span>{t('umedaCreation.form.moreOptions')}</span>
+                      </button>
+
+                      {createMoreOpen && (
+                        <div className="mt-2.5 flex flex-col gap-2.5">
+                          <Input
+                            value={newSlug}
+                            onChange={setNewSlug}
+                            placeholder={t('umedaCreation.form.slugPlaceholder')}
+                          />
+                          <Textarea
+                            rows={2}
+                            value={newSummary}
+                            onChange={setNewSummary}
+                            placeholder={t('umedaCreation.form.summaryPlaceholder')}
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button size="xs" variant="secondary" compact onClick={() => { void handlePickForNewWork('file'); }}>
+                              <FilePlus2 size={12} aria-hidden="true" />
+                              {t('umedaCreation.artifacts.bindFile')}
+                            </Button>
+                            <Button size="xs" variant="secondary" compact onClick={() => { void handlePickForNewWork('directory'); }}>
+                              <FolderPlus size={12} aria-hidden="true" />
+                              {t('umedaCreation.artifacts.bindDir')}
+                            </Button>
+                            {newArtifacts.map((art, index) => (
+                              <span
+                                key={`${art.path}-${index}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface)] px-2.5 py-0.5 text-11 text-[var(--text-secondary)]"
+                              >
+                                <span className="max-w-[160px] truncate text-[var(--text-primary)]" title={art.label || art.path}>
+                                  {art.label || art.path}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setNewArtifacts((prev) => prev.filter((_, i) => i !== index))}
+                                  className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                                >
+                                  <X size={11} aria-hidden="true" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-end gap-2">
+                    <Button size="sm" variant="secondary" compact disabled={creating} onClick={() => setCreateOpen(false)}>
+                      {t('umedaCreation.cancel')}
+                    </Button>
+                    <Button size="sm" compact disabled={creating || !newTitle.trim()} onClick={() => { void handleCreateWork(); }}>
+                      {t('umedaCreation.save')}
+                    </Button>
+                  </div>
+                </Dialog.Content>
+              </Dialog.Overlay>
+            </Dialog.Portal>
+          </Dialog.Root>
+
+          {/* Cloud Storage Settings Modal (moved out of Assets first viewport) */}
+          <Dialog.Root open={cloudDialogOpen} onOpenChange={setCloudDialogOpen}>
+            <Dialog.Portal>
+              <Dialog.Overlay className="modal-scrim fixed inset-0 z-[10000]" style={WINDOW_DRAG_STYLE}>
+                <Dialog.Content
+                  className="modal-panel fixed inset-0 z-[10000] m-auto flex h-fit max-h-[85vh] w-full max-w-[600px] flex-col p-5 focus:outline-none"
+                  style={WINDOW_NO_DRAG_STYLE}
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <Dialog.Title className="text-16 font-semibold text-[var(--text-primary)]">
+                      {t('umedaCreation.cloudStorageMenu')}
+                    </Dialog.Title>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      tone="quiet"
+                      compact
+                      aria-label={t('umedaCreation.close')}
+                      className="w-7 px-0"
+                      onClick={() => setCloudDialogOpen(false)}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto">
+                    {cloudDialogOpen && (
+                      <Suspense fallback={<LazyPaneFallback />}>
+                        <CloudStorageCard />
+                      </Suspense>
+                    )}
+                  </div>
+                </Dialog.Content>
+              </Dialog.Overlay>
+            </Dialog.Portal>
+          </Dialog.Root>
 
           <ConfirmDialog
             open={deleteTarget !== null}

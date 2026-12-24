@@ -73,7 +73,9 @@
     "seriesTitlePlaceholder": "Nom de série (optionnel)",
     "slugPlaceholder": "Code (optionnel, ex. 01)",
     "summaryPlaceholder": "Short summary or notes (optional)",
-    "tagsPlaceholder": "Tags separated by commas"
+    "tagsPlaceholder": "Tags separated by commas",
+    "moreOptions": "Plus d’options (numéro, résumé, fichiers)",
+    "newSeriesOption": "+ Nouvelle série…"
   },
   "artifacts": {
     "title": "Bound local files",
@@ -89,7 +91,11 @@
     "reveal": "Finder",
     "open": "Open",
     "otherDevice": "On {{device}}",
-    "notOnThisDevice": "Not on this device"
+    "notOnThisDevice": "Not on this device",
+    "bindMenu": "Associer",
+    "emptyShort": "Aucun fichier local associé",
+    "deleteConfirmTitle": "Retirer le lien du fichier",
+    "deleteConfirmDesc": "Retire le lien vers « {{label}} » sans supprimer le fichier local."
   },
   "links": {
     "title": "Work Management & KOS links",
@@ -99,7 +105,9 @@
     "linkedWork": "Linked work item",
     "template": "Modèle lié",
     "previousTemplate": "Modèle précédent (optionnel)",
-    "none": "Aucun"
+    "none": "Aucun",
+    "manage": "Gérer",
+    "doneEditing": "Terminé"
   },
   "publication": {
     "sectionTitle": "Platform distribution & metrics",
@@ -116,7 +124,9 @@
     "publishedAt": "Published at",
     "collection": "Collection / playlist",
     "tags": "Hashtags (comma separated)",
-    "notes": "Notes (moderation, pinned comment, etc.)"
+    "notes": "Notes (moderation, pinned comment, etc.)",
+    "deleteConfirmTitle": "Supprimer la publication",
+    "deleteConfirmDesc": "Supprime la publication « {{label}} » et tous ses relevés de métriques."
   },
   "metrics": {
     "record": "Log metrics",
@@ -143,7 +153,11 @@
     "feedRatio": "Part flux",
     "twoSecBouncePlaceholder": "Rebond 2s % (ex. 48.5)",
     "fiveSecCompletionPlaceholder": "Rétention 5s % (ex. 23.7)",
-    "feedRatioPlaceholder": "Part flux % (ex. 73.5)"
+    "feedRatioPlaceholder": "Part flux % (ex. 73.5)",
+    "videoViews": "Vues",
+    "reads": "Lectures",
+    "readCompletion": "Taux de lecture",
+    "snapshotHistoryCount": "Relevés ({{count}})"
   },
   "stats": {
     "totalWorks": "Total works",
@@ -211,7 +225,28 @@
     "chartTabFunnel": "Entonnoir de rétention",
     "reviewTableTitle": "Détail des performances",
     "summaryCompact": "{{count}} entrées · {{views}} vues",
-    "avgCompletionShort": "Complétion moy. {{value}}%"
+    "avgCompletionShort": "Complétion moy. {{value}}%",
+    "articlesCol": "Articles",
+    "articleAndTemplate": "Article / Modèle",
+    "sampleArticles": "{{count}} articles",
+    "funnelArticleReadHint": "Part atteignant la fin de l’article",
+    "summaryCompactVideo": "{{count}} vidéos · {{views}} vues",
+    "summaryCompactArticle": "{{count}} articles · {{views}} lectures",
+    "avgReadCompletionShort": "Lecture moy. {{value}}%",
+    "chartTabGrowth": "Courbe de croissance",
+    "growthHint": "Vues cumulées alignées par heures depuis publication pour les relevés irréguliers",
+    "interpolatedHint": "Estimé linéairement entre {{before}}h et {{after}}h",
+    "interpolatedShort": "Est.",
+    "uncoveredWindow": "Moins de {{hours}}h",
+    "latestAgeShort": "Dernier {{age}}h",
+    "capturedJustNow": "Vérifié à l’instant",
+    "capturedMinsAgo": "il y a {{count}}m",
+    "capturedHoursAgo": "il y a {{count}}h",
+    "capturedDaysAgo": "il y a {{count}}j",
+    "staleCaptureHint": "Non actualisé depuis 24h+",
+    "expandPlatforms": "Afficher le détail par plateforme",
+    "collapsePlatforms": "Masquer le détail par plateforme",
+    "uncoveredExcludedNote": "{{count}} hors fenêtre exclus de la moyenne"
   },
   "assets": {
     "title": "Reusable content assets",
@@ -223,7 +258,11 @@
     "localPathPlaceholder": "Optional: bind a local file or directory path",
     "empty": "No content assets yet",
     "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
-    "urlPlaceholder": "URL (optionnel, https://…)"
+    "urlPlaceholder": "URL (optionnel, https://…)",
+    "searchPlaceholder": "Rechercher des ressources, notes ou tags…",
+    "count": "{{count}} ressources",
+    "deleteConfirmTitle": "Supprimer la ressource",
+    "deleteConfirmDesc": "Supprime « {{title}} » de votre bibliothèque sans supprimer les fichiers locaux."
   },
   "errors": {
     "loadFailed": "Failed to load creation data.",
@@ -284,14 +323,20 @@
     "status": {
       "active": "Actif",
       "draft": "Brouillon",
-      "archived": "Archivé"
+      "archived": "Archivé",
+      "archivedShort": "Archivé"
     },
     "properties": "Propriétés",
     "moreActions": "Plus d’actions",
     "tabContent": "Document",
     "tabPerformance": "Œuvres et données",
     "seriesIdShort": "ID de série",
-    "codeRefsPlaceholder": "Scripts ou fichiers de config associés (optionnel)"
+    "codeRefsPlaceholder": "Scripts ou fichiers de config associés (optionnel)",
+    "articleCount": "{{count}} articles",
+    "avgReads": "Lectures moy.",
+    "avgReadsShort": "Moy. {{views}}",
+    "openParent": "Ouvrir la version précédente ({{version}})",
+    "emptyBodyFallback": "*(Document vide)*"
   },
   "close": "Fermer",
   "resetFilters": "Réinitialiser",
@@ -345,6 +390,9 @@
     "likesShort": "j’aime",
     "windowLatestShort": "Total",
     "metricPickerLabel": "Indicateur",
-    "assetCount": "{{count}} ressources"
-  }
+    "assetCount": "{{count}} ressources",
+    "filterShort": "Filtrer",
+    "tabPerformanceShort": "Perf."
+  },
+  "cloudStorageMenu": "Paramètres de stockage cloud"
 }

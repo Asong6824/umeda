@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, Copy, GitBranch, Pencil, Trash2, X } from 'lucide-react-native';
+import { Copy, MoreHorizontal, Pencil, X } from 'lucide-react-native';
 import {
   CREATION_TEMPLATE_STATUSES,
   computeTemplateAggregates,
@@ -26,16 +26,19 @@ import {
 } from '@umeda/maker-shared/creation-studio';
 import { Text, TextInput } from '@/components/AppText';
 import { MainWindowActionButton, MainWindowEmptyState, MainWindowOptionButton } from '@/components/MobilePrimitives';
+import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { MarkdownFileReader } from '@/session/MarkdownFileReader';
 import { fontWeight, iconSize, iconStroke, lineHeight, monoFont, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import {
+  deriveCreationSeriesId,
   formatPercent,
   formatSecondsCompact,
   parseCsvTags,
   resolveTemplateAccentColor,
 } from './creationHelpers';
 
-const TEMPLATE_SKELETON_ZH = `## 开场钩子（0–5s）\n- 核心反差句：\n\n## 主体结构\n1. 痛点与误区\n2. 核心拆解\n3. 案例与行动建议\n\n## 发布检查清单\n- [ ] 封面 3:4 与首帧可读性\n- [ ] 标题与话题标签\n`;
+const TEMPLATE_SKELETON_ZH = `## 本版目标与改动\n- 核心目标：\n- 相对上一版的变化：\n\n## 内容结构\n1. 开场\n2. 主体\n3. 收尾\n\n## 发布检查清单\n- [ ] 核对标题、封面与标签\n- [ ] 发布后记录数据快照\n`;
+const TEMPLATE_SKELETON_EN = `## Goal & Changes\n- Objective:\n- Changes vs. previous version:\n\n## Content Structure\n1. Opening\n2. Body\n3. Closing\n\n## Publishing Checklist\n- [ ] Verify title, cover, and tags\n- [ ] Log post-publish metrics snapshot\n`;
 
 interface CreationTemplatesViewProps {
   templates: readonly CreationTemplate[];
@@ -70,18 +73,19 @@ export function CreationTemplatesView({
   onOpenWork,
   onCompareInAnalytics,
 }: CreationTemplatesViewProps) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { colors, mode: themeMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const defaultSkeleton = i18n.language.toLowerCase().startsWith('zh') ? TEMPLATE_SKELETON_ZH : TEMPLATE_SKELETON_EN;
 
   const [detailTab, setDetailTab] = useState<'read' | 'edit' | 'performance'>('read');
   const [busy, setBusy] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
 
-  // Edit state for active template
+  // Edit state for active template (unified series input — no raw series_id)
   const [editTitle, setEditTitle] = useState('');
   const [editVersion, setEditVersion] = useState('V1');
   const [editKind, setEditKind] = useState<CreationKind>('video');
-  const [editSeriesId, setEditSeriesId] = useState('');
   const [editSeriesTitle, setEditSeriesTitle] = useState('');
   const [editParentId, setEditParentId] = useState('');
   const [editStatus, setEditStatus] = useState<CreationTemplateStatus>('active');
@@ -94,17 +98,26 @@ export function CreationTemplatesView({
   const [newTitle, setNewTitle] = useState('');
   const [newVersion, setNewVersion] = useState('V1');
   const [newKind, setNewKind] = useState<CreationKind>('video');
-  const [newSeriesId, setNewSeriesId] = useState('');
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newContent, setNewContent] = useState('');
+
+  const existingSeries = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const tpl of templates) {
+      if (tpl.series_id) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
+    }
+    for (const w of works) {
+      if (w.series_id && !map.has(w.series_id)) map.set(w.series_id, w.series_title || w.series_id);
+    }
+    return [...map.entries()].map(([id, title]) => ({ id, title }));
+  }, [templates, works]);
 
   useEffect(() => {
     if (createSignal > 0) {
       setNewTitle('');
       setNewVersion('V1');
       setNewKind('video');
-      setNewSeriesId('');
       setNewSeriesTitle('');
       setNewSummary('');
       setNewContent('');
@@ -149,8 +162,7 @@ export function CreationTemplatesView({
     setEditTitle(selectedTemplate.title);
     setEditVersion(selectedTemplate.version);
     setEditKind(selectedTemplate.kind);
-    setEditSeriesId(selectedTemplate.series_id ?? '');
-    setEditSeriesTitle(selectedTemplate.series_title ?? '');
+    setEditSeriesTitle(selectedTemplate.series_title || selectedTemplate.series_id || '');
     setEditParentId(selectedTemplate.parent_template_id ?? '');
     setEditStatus(selectedTemplate.status);
     setEditSummary(selectedTemplate.summary);
@@ -179,6 +191,8 @@ export function CreationTemplatesView({
     }
     setBusy(true);
     try {
+      const trimmedSeries = editSeriesTitle.trim();
+      const derivedSeriesId = deriveCreationSeriesId(trimmedSeries, existingSeries);
       const res = await execute({
         operation: 'upsert_template',
         template: {
@@ -186,8 +200,8 @@ export function CreationTemplatesView({
           title,
           version: editVersion.trim() || 'V1',
           kind: editKind,
-          series_id: editSeriesId.trim() || null,
-          series_title: editSeriesTitle.trim() || null,
+          series_id: derivedSeriesId,
+          series_title: trimmedSeries || null,
           parent_template_id: editParentId || null,
           status: editStatus,
           summary: editSummary,
@@ -263,6 +277,26 @@ export function CreationTemplatesView({
     );
   };
 
+  const openDetailOverflow = (tpl: CreationTemplate) => {
+    if (Platform.OS === 'ios') {
+      void showActionMenu<'analytics' | 'delete'>({
+        cancelLabel: t('umedaCreation.cancel'),
+        userInterfaceStyle: themeMode,
+        items: [
+          { key: 'analytics', label: t('umedaCreation.templates.viewInAnalytics') },
+          { key: 'delete', label: t('umedaCreation.delete'), destructive: true },
+        ],
+      }).then((result) => {
+        if (result.kind === 'action') {
+          if (result.key === 'analytics') onCompareInAnalytics(tpl.id);
+          else handleDeleteTemplate(tpl);
+        }
+      });
+      return;
+    }
+    setOverflowOpen(true);
+  };
+
   const handleCreateTemplate = async () => {
     const title = newTitle.trim();
     if (!title) {
@@ -271,16 +305,18 @@ export function CreationTemplatesView({
     }
     setBusy(true);
     try {
+      const trimmedSeries = newSeriesTitle.trim();
+      const derivedSeriesId = deriveCreationSeriesId(trimmedSeries, existingSeries);
       const res = await execute({
         operation: 'upsert_template',
         template: {
           title,
           version: newVersion.trim() || 'V1',
           kind: newKind,
-          series_id: newSeriesId.trim() || null,
-          series_title: newSeriesTitle.trim() || null,
+          series_id: derivedSeriesId,
+          series_title: trimmedSeries || null,
           summary: newSummary,
-          content_md: newContent || TEMPLATE_SKELETON_ZH,
+          content_md: newContent || defaultSkeleton,
           status: 'active',
         },
       });
@@ -321,64 +357,66 @@ export function CreationTemplatesView({
             {groupedTemplates.length > 1 ? (
               <Text style={styles.groupTitle}>{group.title}</Text>
             ) : null}
-            <View style={styles.cardList}>
-              {group.items.map((tpl) => {
+            <View style={styles.groupCard}>
+              {group.items.map((tpl, idx) => {
                 const selected = tpl.id === selectedTemplateId;
                 const dotColor = resolveTemplateAccentColor(colors, tpl.id, orderedTemplateIds);
-                const parent = tpl.parent_template_id ? templateMap.get(tpl.parent_template_id) : undefined;
                 const agg = aggregatesById.get(tpl.id);
                 const linkedCount = (workCountByTemplate.get(tpl.id) ?? []).length;
+                const tplIsArticle = tpl.kind === 'article';
+                const isArchived = tpl.status === 'archived';
 
                 return (
-                  <Pressable
-                    key={tpl.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      onSelectTemplate(tpl.id);
-                      setDetailTab('read');
-                    }}
-                    style={({ pressed }) => [
-                      styles.templateCard,
-                      selected && styles.templateCardSelected,
-                      pressed && styles.pressed,
-                    ]}
-                    testID={`creation.template.row.${tpl.id}`}
-                  >
-                    <View style={styles.rowTop}>
-                      <View style={styles.versionBadge}>
+                  <View key={tpl.id}>
+                    {idx > 0 ? <View style={styles.rowDivider} /> : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        onSelectTemplate(tpl.id);
+                        setDetailTab('read');
+                      }}
+                      style={({ pressed }) => [
+                        styles.templateRow,
+                        selected && styles.templateRowSelected,
+                        pressed && styles.pressed,
+                      ]}
+                      testID={`creation.template.row.${tpl.id}`}
+                    >
+                      <View style={styles.rowTop}>
                         <View style={[styles.dot, { backgroundColor: dotColor }]} />
-                        <Text style={styles.versionBadgeText}>{tpl.version}</Text>
-                      </View>
-                      <Text numberOfLines={1} style={styles.cardTitle}>{tpl.title}</Text>
-                      <View style={styles.statusChip}>
-                        <Text style={styles.statusChipText}>
-                          {t(`umedaCreation.templates.status.${tpl.status}`)}
+                        <Text style={isArchived ? styles.versionTextMuted : styles.versionText}>{tpl.version}</Text>
+                        <Text numberOfLines={1} style={isArchived ? styles.cardTitleMuted : styles.cardTitle}>
+                          {tpl.title}
                         </Text>
+                        {tpl.status === 'draft' ? (
+                          <Text style={styles.statusDraftText}>{t('umedaCreation.templates.status.draft')}</Text>
+                        ) : isArchived ? (
+                          <Text style={styles.metaText}>{t('umedaCreation.templates.status.archivedShort')}</Text>
+                        ) : null}
                       </View>
-                    </View>
-                    {tpl.summary ? (
-                      <Text numberOfLines={2} style={styles.summaryText}>{tpl.summary}</Text>
-                    ) : null}
-                    <View style={styles.metaRow}>
-                      {parent ? (
-                        <View style={styles.inlineMeta}>
-                          <GitBranch size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                          <Text style={styles.metaText}>
-                            {t('umedaCreation.templates.evolveFrom', { version: parent.version })}
-                          </Text>
+
+                      {(linkedCount > 0 || agg?.avg_views != null) ? (
+                        <View style={styles.metaRow}>
+                          {linkedCount > 0 ? (
+                            <Text style={styles.metaText}>
+                              {tplIsArticle
+                                ? t('umedaCreation.templates.articleCount', { count: linkedCount })
+                                : t('umedaCreation.templates.workCount', { count: linkedCount })}
+                            </Text>
+                          ) : null}
+                          {agg?.avg_views != null ? (
+                            <Text style={styles.metaText}>
+                              {linkedCount > 0 ? '· ' : ''}
+                              {tplIsArticle
+                                ? t('umedaCreation.templates.avgReadsShort', { views: formatCompactMetric(agg.avg_views) })
+                                : t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}
+                            </Text>
+                          ) : null}
                         </View>
                       ) : null}
-                      <Text style={styles.metaText}>
-                        {t('umedaCreation.templates.workCount', { count: linkedCount })}
-                      </Text>
-                      {agg?.avg_views != null ? (
-                        <Text style={styles.metaText}>
-                          · {t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -401,89 +439,89 @@ export function CreationTemplatesView({
     const parent = selectedTemplate.parent_template_id ? templateMap.get(selectedTemplate.parent_template_id) : undefined;
     const agg = aggregatesById.get(selectedTemplate.id);
     const linkedWorks = workCountByTemplate.get(selectedTemplate.id) ?? [];
+    const tplIsArticle = selectedTemplate.kind === 'article';
 
     return (
       <View style={styles.detailRoot}>
-        {/* Sub-toolbar */}
+        {/* Single-row compact detail bar (phone omits duplicate title already shown in CreationScreen header) */}
         <View style={styles.detailHeader}>
-          <View style={styles.detailTitleRow}>
-            <View style={styles.versionBadge}>
+          {splitPane ? (
+            <View style={styles.detailTitleRow}>
               <View style={[styles.dot, { backgroundColor: dotColor }]} />
-              <Text style={styles.versionBadgeText}>{selectedTemplate.version}</Text>
+              <Text style={styles.versionText}>{selectedTemplate.version}</Text>
+              <Text numberOfLines={1} style={styles.detailTitle}>{selectedTemplate.title}</Text>
             </View>
-            <Text numberOfLines={1} style={styles.detailTitle}>{selectedTemplate.title}</Text>
-          </View>
+          ) : null}
 
-          <View style={styles.detailModeTrack} accessibilityRole="tablist">
-            {(
-              [
-                ['read', t('umedaCreation.mobile.readMode'), undefined],
-                ['edit', t('umedaCreation.mobile.editMode'), undefined],
-                ['performance', t('umedaCreation.templates.tabPerformance'), linkedWorks.length > 0 ? String(linkedWorks.length) : undefined],
-              ] as const
-            ).map(([modeKey, label, badge]) => {
-              const active = detailTab === modeKey;
-              return (
-                <Pressable
-                  key={modeKey}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setDetailTab(modeKey)}
-                  style={[styles.detailModeItem, active && styles.detailModeItemActive]}
-                >
-                  <Text numberOfLines={1} style={active ? styles.detailModeTextActive : styles.detailModeText}>
-                    {label}
-                  </Text>
-                  {badge ? <Text style={styles.detailModeBadge}>{badge}</Text> : null}
-                </Pressable>
-              );
-            })}
-          </View>
+          <View style={styles.detailControlsRow}>
+            <View style={styles.detailModeTrack} accessibilityRole="tablist">
+              {(
+                [
+                  ['read', t('umedaCreation.mobile.readMode'), undefined],
+                  ['edit', t('umedaCreation.mobile.editMode'), undefined],
+                  ['performance', t('umedaCreation.mobile.tabPerformanceShort'), linkedWorks.length > 0 ? String(linkedWorks.length) : undefined],
+                ] as const
+              ).map(([modeKey, label, badge]) => {
+                const active = detailTab === modeKey;
+                return (
+                  <Pressable
+                    key={modeKey}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setDetailTab(modeKey)}
+                    style={[styles.detailModeItem, active && styles.detailModeItemActive]}
+                  >
+                    <Text numberOfLines={1} style={active ? styles.detailModeTextActive : styles.detailModeText}>
+                      {label}
+                    </Text>
+                    {badge ? <Text style={styles.detailModeBadge}>{badge}</Text> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
 
-          <View style={styles.quickActionRow}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={t('umedaCreation.templates.forkVersion')}
               onPress={() => void handleForkTemplate(selectedTemplate)}
-              style={styles.smallActionBtn}
+              style={styles.iconBtn}
               testID="creation.template.fork"
             >
-              <Copy size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-              <Text style={styles.smallActionText}>{t('umedaCreation.templates.forkVersion')}</Text>
+              <Copy size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => onCompareInAnalytics(selectedTemplate.id)}
-              style={styles.smallActionBtn}
-            >
-              <BarChart3 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-              <Text style={styles.smallActionText}>{t('umedaCreation.templates.viewInAnalytics')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('umedaCreation.delete')}
-              onPress={() => handleDeleteTemplate(selectedTemplate)}
+              accessibilityLabel={t('umedaCreation.templates.moreActions')}
+              onPress={() => openDetailOverflow(selectedTemplate)}
               style={styles.iconBtn}
             >
-              <Trash2 size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.destructive} />
+              <MoreHorizontal size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
             </Pressable>
           </View>
         </View>
 
         {detailTab === 'read' ? (
           <View style={styles.readerBody}>
-            {selectedTemplate.summary || parent ? (
+            {(selectedTemplate.summary || parent || !splitPane) ? (
               <View style={styles.readerMetaBanner}>
-                {parent ? (
-                  <Text style={styles.metaText}>
-                    {t('umedaCreation.templates.evolveFrom', { version: `${parent.version} · ${parent.title}` })}
-                  </Text>
-                ) : null}
+                <View style={styles.metaRow}>
+                  <View style={[styles.dot, { backgroundColor: dotColor }]} />
+                  <Text style={styles.metaSecondary}>{selectedTemplate.version}</Text>
+                  {selectedTemplate.status !== 'active' ? (
+                    <Text style={styles.metaText}>{`· ${t(`umedaCreation.templates.status.${selectedTemplate.status}`)}`}</Text>
+                  ) : null}
+                  {parent ? (
+                    <Text style={styles.metaText}>
+                      {`· ${t('umedaCreation.templates.evolveFrom', { version: parent.version })}`}
+                    </Text>
+                  ) : null}
+                </View>
                 {selectedTemplate.summary ? (
                   <Text style={styles.summaryText}>{selectedTemplate.summary}</Text>
                 ) : null}
               </View>
             ) : null}
-            <MarkdownFileReader markdown={selectedTemplate.content_md || '*（正文为空）*'} />
+            <MarkdownFileReader markdown={selectedTemplate.content_md || t('umedaCreation.templates.emptyBodyFallback')} />
           </View>
         ) : detailTab === 'edit' ? (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.readerBody}>
@@ -523,6 +561,32 @@ export function CreationTemplatesView({
                 ))}
               </View>
 
+              <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesLabel')}</Text>
+              {existingSeries.length > 0 ? (
+                <View style={styles.kindPickRow}>
+                  <MainWindowOptionButton
+                    label={t('umedaCreation.ungrouped')}
+                    selected={!editSeriesTitle.trim()}
+                    onPress={() => setEditSeriesTitle('')}
+                  />
+                  {existingSeries.map((s) => (
+                    <MainWindowOptionButton
+                      key={s.id}
+                      label={s.title}
+                      selected={editSeriesTitle.trim() === s.title}
+                      onPress={() => setEditSeriesTitle(s.title)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              <TextInput
+                style={styles.input}
+                value={editSeriesTitle}
+                onChangeText={setEditSeriesTitle}
+                placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
+                placeholderTextColor={colors.textPlaceholder}
+              />
+
               <Text style={styles.fieldLabel}>{t('umedaCreation.templates.summaryLabel')}</Text>
               <TextInput
                 style={styles.input}
@@ -531,30 +595,6 @@ export function CreationTemplatesView({
                 placeholder={t('umedaCreation.templates.summaryPlaceholder')}
                 placeholderTextColor={colors.textPlaceholder}
               />
-
-              <View style={styles.twoColRow}>
-                <View style={styles.colField}>
-                  <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesTitleShort')}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={editSeriesTitle}
-                    onChangeText={setEditSeriesTitle}
-                    placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
-                    placeholderTextColor={colors.textPlaceholder}
-                  />
-                </View>
-                <View style={styles.colField}>
-                  <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesIdShort')}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={editSeriesId}
-                    onChangeText={setEditSeriesId}
-                    placeholder="series-a"
-                    placeholderTextColor={colors.textPlaceholder}
-                    autoCapitalize="none"
-                  />
-                </View>
-              </View>
 
               <Text style={styles.fieldLabel}>{t('umedaCreation.templates.tagsLabel')}</Text>
               <TextInput
@@ -594,11 +634,21 @@ export function CreationTemplatesView({
               <View style={styles.perfSummaryCard}>
                 <Text style={styles.sectionTitle}>{t('umedaCreation.templates.linkedPerformanceTitle')}</Text>
                 <View style={styles.metricsGrid}>
-                  <PerfCell label={t('umedaCreation.templates.avgViews')} value={formatCompactMetric(agg.avg_views)} />
-                  <PerfCell label={t('umedaCreation.metrics.twoSecBounce')} value={formatPercent(agg.avg_two_sec_bounce)} />
-                  <PerfCell label={t('umedaCreation.metrics.fiveSecCompletion')} value={formatPercent(agg.avg_five_sec_completion)} />
+                  <PerfCell
+                    label={tplIsArticle ? t('umedaCreation.templates.avgReads') : t('umedaCreation.templates.avgViews')}
+                    value={formatCompactMetric(agg.avg_views)}
+                  />
+                  {!tplIsArticle ? (
+                    <>
+                      <PerfCell label={t('umedaCreation.metrics.twoSecBounce')} value={formatPercent(agg.avg_two_sec_bounce)} />
+                      <PerfCell label={t('umedaCreation.metrics.fiveSecCompletion')} value={formatPercent(agg.avg_five_sec_completion)} />
+                    </>
+                  ) : null}
                   <PerfCell label={t('umedaCreation.metrics.avgWatch')} value={formatSecondsCompact(agg.avg_watch_sec)} />
-                  <PerfCell label={t('umedaCreation.metrics.completion')} value={formatPercent(agg.avg_completion_rate)} />
+                  <PerfCell
+                    label={tplIsArticle ? t('umedaCreation.metrics.readCompletion') : t('umedaCreation.metrics.completion')}
+                    value={formatPercent(agg.avg_completion_rate)}
+                  />
                   <PerfCell label={t('umedaCreation.analytics.engagement')} value={formatPercent(agg.avg_engagement_rate, 2)} />
                 </View>
               </View>
@@ -607,33 +657,65 @@ export function CreationTemplatesView({
             {linkedWorks.length === 0 ? (
               <Text style={styles.emptyCopy}>{t('umedaCreation.templates.noLinkedWorks')}</Text>
             ) : (
-              <View style={styles.cardList}>
-                {linkedWorks.map((w) => {
+              <View style={styles.groupCard}>
+                {linkedWorks.map((w, idx) => {
                   const totalViews = w.publications.reduce((s, p) => s + (p.latest_metrics?.views ?? 0), 0);
                   return (
-                    <Pressable
-                      key={w.id}
-                      accessibilityRole="button"
-                      onPress={() => onOpenWork(w.id)}
-                      style={({ pressed }) => [styles.templateCard, pressed && styles.pressed]}
-                    >
-                      <View style={styles.rowTop}>
-                        <Text numberOfLines={1} style={styles.cardTitle}>
-                          {w.slug ? `${w.slug} · ` : ''}
-                          {w.title}
-                        </Text>
-                        <Text style={styles.statValue}>
-                          {totalViews > 0 ? formatCompactMetric(totalViews) : t('umedaCreation.templates.noMetricsYet')}
-                        </Text>
-                      </View>
-                      <Text style={styles.metaText}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
-                    </Pressable>
+                    <View key={w.id}>
+                      {idx > 0 ? <View style={styles.rowDivider} /> : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => onOpenWork(w.id)}
+                        style={({ pressed }) => [styles.templateRow, pressed && styles.pressed]}
+                      >
+                        <View style={styles.rowTop}>
+                          <Text numberOfLines={1} style={styles.cardTitle}>
+                            {w.slug ? `${w.slug} · ` : ''}
+                            {w.title}
+                          </Text>
+                          <Text style={styles.statValue}>
+                            {totalViews > 0 ? formatCompactMetric(totalViews) : t('umedaCreation.templates.noMetricsYet')}
+                          </Text>
+                        </View>
+                        <Text style={styles.metaText}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
+                      </Pressable>
+                    </View>
                   );
                 })}
               </View>
             )}
           </ScrollView>
         )}
+
+        {/* Android / Fallback Overflow Sheet */}
+        {overflowOpen ? (
+          <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOverflowOpen(false)}>
+            <View style={styles.modalRoot}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{t('umedaCreation.templates.moreActions')}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setOverflowOpen(false)} style={styles.iconBtn}>
+                  <X size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+                </Pressable>
+              </View>
+              <ScrollView contentContainerStyle={styles.sheetList}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setOverflowOpen(false); onCompareInAnalytics(selectedTemplate.id); }}
+                  style={styles.sheetOptionRow}
+                >
+                  <Text style={styles.sheetOptionText}>{t('umedaCreation.templates.viewInAnalytics')}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setOverflowOpen(false); handleDeleteTemplate(selectedTemplate); }}
+                  style={styles.sheetOptionRow}
+                >
+                  <Text style={styles.sheetOptionTextDanger}>{t('umedaCreation.delete')}</Text>
+                </Pressable>
+              </ScrollView>
+            </View>
+          </Modal>
+        ) : null}
       </View>
     );
   };
@@ -651,7 +733,7 @@ export function CreationTemplatesView({
         renderListPane()
       )}
 
-      {/* Create Template Modal */}
+      {/* Create Template Modal (Unified Series Picker) */}
       <Modal visible={createOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCreateOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalRoot}>
           <View style={styles.modalHeader}>
@@ -675,21 +757,36 @@ export function CreationTemplatesView({
                 <TextInput style={styles.input} value={newTitle} onChangeText={setNewTitle} placeholder={t('umedaCreation.templates.titlePlaceholder')} placeholderTextColor={colors.textPlaceholder} />
               </View>
             </View>
-            <View style={styles.twoColRow}>
-              <View style={styles.colField}>
-                <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesTitleShort')}</Text>
-                <TextInput style={styles.input} value={newSeriesTitle} onChangeText={setNewSeriesTitle} placeholder={t('umedaCreation.form.seriesTitlePlaceholder')} placeholderTextColor={colors.textPlaceholder} />
+            <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesLabel')}</Text>
+            {existingSeries.length > 0 ? (
+              <View style={styles.kindPickRow}>
+                <MainWindowOptionButton
+                  label={t('umedaCreation.ungrouped')}
+                  selected={!newSeriesTitle.trim()}
+                  onPress={() => setNewSeriesTitle('')}
+                />
+                {existingSeries.map((s) => (
+                  <MainWindowOptionButton
+                    key={s.id}
+                    label={s.title}
+                    selected={newSeriesTitle.trim() === s.title}
+                    onPress={() => setNewSeriesTitle(s.title)}
+                  />
+                ))}
               </View>
-              <View style={styles.colField}>
-                <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesIdShort')}</Text>
-                <TextInput style={styles.input} value={newSeriesId} onChangeText={setNewSeriesId} placeholder="series-a" placeholderTextColor={colors.textPlaceholder} autoCapitalize="none" />
-              </View>
-            </View>
+            ) : null}
+            <TextInput
+              style={styles.input}
+              value={newSeriesTitle}
+              onChangeText={setNewSeriesTitle}
+              placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
+              placeholderTextColor={colors.textPlaceholder}
+            />
             <Text style={styles.fieldLabel}>{t('umedaCreation.templates.summaryLabel')}</Text>
             <TextInput style={styles.input} value={newSummary} onChangeText={setNewSummary} placeholder={t('umedaCreation.templates.summaryPlaceholder')} placeholderTextColor={colors.textPlaceholder} />
             <View style={styles.editorLabelRow}>
               <Text style={styles.fieldLabel}>{t('umedaCreation.templates.editorTitle')}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setNewContent(TEMPLATE_SKELETON_ZH)} style={styles.inlineTextBtn}>
+              <Pressable accessibilityRole="button" onPress={() => setNewContent(defaultSkeleton)} style={styles.inlineTextBtn}>
                 <Pencil size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
                 <Text style={styles.smallActionText}>{t('umedaCreation.templates.insertSkeleton')}</Text>
               </Pressable>
@@ -730,64 +827,70 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   splitListPane: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
   splitDetailPane: { flex: 1, minWidth: 0 },
   listContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  seriesGroup: { gap: spacing.sm },
+  seriesGroup: { gap: spacing.xs },
   groupTitle: {
     fontSize: typeScale.footnote,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.semibold,
     color: colors.textTertiary,
+    paddingHorizontal: spacing.xs,
   },
-  cardList: { gap: spacing.sm },
-  templateCard: {
+  groupCard: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.container,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
+    overflow: 'hidden',
   },
-  templateCardSelected: {
-    borderColor: colors.borderStrong,
+  rowDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.md,
+    backgroundColor: colors.border,
+  },
+  templateRow: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    gap: spacing.xs,
+  },
+  templateRowSelected: {
     backgroundColor: colors.surfaceChip,
   },
   pressed: { opacity: 0.78 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  versionBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.surfaceChip,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  versionBadgeText: {
-    fontSize: typeScale.caption,
+  dot: { width: 8, height: 8, borderRadius: radius.pill, flexShrink: 0 },
+  versionText: {
+    fontSize: typeScale.footnote,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.semibold,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
+    fontFamily: monoFont,
   },
-  dot: { width: 8, height: 8, borderRadius: radius.pill },
+  versionTextMuted: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+    fontFamily: monoFont,
+  },
   cardTitle: {
     flex: 1,
-    fontSize: typeScale.body,
-    lineHeight: lineHeight.body,
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.medium,
     color: colors.textPrimary,
   },
-  statusChip: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.micro,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xs,
-  },
-  statusChipText: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
+  cardTitleMuted: {
+    flex: 1,
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
+  },
+  statusDraftText: {
+    fontSize: typeScale.micro,
+    lineHeight: lineHeight.micro,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
   },
   summaryText: {
     fontSize: typeScale.footnote,
@@ -796,7 +899,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textSecondary,
   },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
-  inlineMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  metaSecondary: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
+  },
   metaText: {
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
@@ -812,21 +920,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   detailRoot: { flex: 1, backgroundColor: colors.surface },
   detailHeader: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
   },
   detailTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   detailTitle: {
     flex: 1,
-    fontSize: typeScale.subtitle,
-    lineHeight: lineHeight.subtitle,
+    fontSize: typeScale.body,
+    lineHeight: lineHeight.body,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
+  detailControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   detailModeTrack: {
+    flex: 1,
     flexDirection: 'row',
     backgroundColor: colors.surfaceChip,
     borderRadius: radius.control,
@@ -864,29 +979,17 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
   },
-  quickActionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
-  smallActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   smallActionText: {
     fontSize: typeScale.footnote,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.medium,
     color: colors.textPrimary,
   },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
+  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   readerBody: { flex: 1 },
   readerMetaBanner: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
@@ -896,7 +999,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   twoColRow: { flexDirection: 'row', gap: spacing.sm },
   versionCol: { width: 96, gap: spacing.xs },
   titleCol: { flex: 1, gap: spacing.xs },
-  colField: { flex: 1, gap: spacing.xs },
   kindPickRow: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
   fieldLabel: {
     fontSize: typeScale.footnote,
@@ -944,21 +1046,18 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
   perfCell: {
-    minWidth: 92,
-    backgroundColor: colors.surface,
-    borderRadius: radius.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.sm,
-    gap: spacing.xs,
+    width: '33.33%',
+    paddingRight: spacing.xs,
+    gap: 2,
   },
   statValue: {
     fontSize: typeScale.bodySmall,
     lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
+    fontFamily: monoFont,
   },
   modalRoot: { flex: 1, backgroundColor: colors.surface },
   modalHeader: {
@@ -975,6 +1074,30 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.subtitle,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
+  },
+  sheetList: { padding: spacing.lg, gap: spacing.xs },
+  sheetOptionRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.container,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  sheetOptionText: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.regular,
+    color: colors.textPrimary,
+  },
+  sheetOptionTextDanger: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.medium,
+    color: colors.destructive,
   },
   modalBody: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xxl },
   modalFooter: {

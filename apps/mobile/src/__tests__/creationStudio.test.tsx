@@ -2,11 +2,11 @@
 /**
  * 测试价值
  * - 生产入口与可观察结果：CreationScreen 四个视图（作品矩阵、创作模板、复盘对比、内容资产）与详情交互：
- *   展示作品与跨设备实体文件提示、打开作品详情展示平台分发与指标、切换创作模板读取 Markdown 与派生版本、
- *   切换复盘对比按模板版本卡联动筛选明细，以及内容资产列表展示与系统 Vault 隔离检查。
+ *   验证正常已同步态静默不显示同步行、作品页以轻量摘要替代 2×2 大 KPI 卡、写作作品仅展示文章阶段、
+ *   创作模板派生新版本、复盘页隔离视频/写作口径并按版本条联动筛选明细，以及内容资产列表展示与系统 Vault 隔离检查。
  * - 规则依据：docs/dev-rules/umeda-client-architecture.md（移动端原生页面直接消费本地 SQLite + Vault 同步运行时）。
- * - 现有覆盖缺口：新增移动端 `/creation` 页面与 4 个子视图尚无组件渲染与交互回归覆盖。
- * - 最小失败输入：1 部带分发与指标的作品、2 个演进版本模板、1 条内容资产；切 tab 或筛选时崩溃或漏展示即失败。
+ * - 现有覆盖缺口：验证异常显性化同步静默、文章阶段过滤防误选、视频/写作复盘口径隔离不回归。
+ * - 最小失败输入：已同步态仍渲染绿点；复盘对比混算文章与视频；切换 Tab 或筛选时崩溃。
  * - tier：unit（替换 runtime 端口，无网络/文件系统/真实等待）。
  */
 import { act, createElement as el } from 'react';
@@ -65,10 +65,11 @@ vi.mock('react-native-svg', async () => {
 });
 
 vi.mock('@/components/AppText', () => ({
-  Text: ({ children }: any) => el('span', {}, children),
-  TextInput: ({ value, onChangeText, accessibilityLabel, placeholder }: any) =>
+  Text: ({ children, testID }: any) => el('span', { 'data-testid': testID }, children),
+  TextInput: ({ value, onChangeText, accessibilityLabel, placeholder, testID }: any) =>
     el('input', {
       value: value ?? '',
+      'data-testid': testID,
       'aria-label': accessibilityLabel ?? placeholder,
       onChange: (e: any) => onChangeText?.(e.target.value),
     }),
@@ -121,7 +122,7 @@ vi.mock('lucide-react-native', () =>
   Object.fromEntries(
     [
       'BarChart3', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Cloud', 'Copy', 'ExternalLink',
-      'FileText', 'Film', 'GitBranch', 'HardDrive', 'Menu', 'Pencil', 'Plus', 'RefreshCw',
+      'FileText', 'Film', 'GitBranch', 'HardDrive', 'Link2', 'Menu', 'MoreHorizontal', 'Pencil', 'Plus', 'RefreshCw',
       'Search', 'SlidersHorizontal', 'Trash2', 'X',
     ].map((name) => [name, () => null]),
   ),
@@ -134,7 +135,7 @@ vi.mock('@/theme', async () => {
   return {
     ...tokens,
     monoFont: 'Menlo',
-    useTheme: () => ({ colors: tokens.lightColors }),
+    useTheme: () => ({ colors: tokens.lightColors, mode: 'light' }),
     useThemedStyles: (factory: any) => factory(tokens.lightColors),
   };
 });
@@ -291,6 +292,85 @@ const sampleComparisons: CreationMetricComparisonRow[] = [
     published_at: 1_700_100_000_000,
     snapshot: sampleWork.publications[0].latest_metrics!,
     engagement_rate: 5.84,
+    delta_views: 320,
+    latest_captured_at: 1_700_172_000_000,
+  },
+  {
+    work_id: sampleWork.id,
+    work_title: sampleWork.title,
+    work_kind: 'video',
+    series_id: 'naval',
+    series_title: '纳瓦尔宝典',
+    slug: 'ep04',
+    template_id: 'naval/v3',
+    template_version: 'V3',
+    template_title: '黄金5秒反差开场',
+    previous_template_id: 'naval/v2',
+    previous_template_version: 'V2',
+    duration_sec: 380,
+    publication_id: 'pub-bili-4',
+    platform: 'bilibili',
+    platform_title: '【纳瓦尔宝典 04】杠杆的真相',
+    platform_url: null,
+    published_at: 1_700_090_000_000,
+    snapshot: {
+      id: 'snap-bili-1',
+      publication_id: 'pub-bili-4',
+      captured_at: 1_700_172_000_000,
+      hours_since_publish: 23,
+      views: 500,
+      likes: 18,
+      comments: 2,
+      favorites: 10,
+      shares: 1,
+      new_followers: 2,
+      completion_rate: null,
+      avg_watch_sec: null,
+      ctr: null,
+      platform_extra: {},
+      source: 'agent_capture',
+      note: '',
+    },
+    engagement_rate: 6.2,
+    latest_captured_at: 1_700_172_000_000,
+  },
+  {
+    work_id: 'notes/a01',
+    work_title: '深度长文测试',
+    work_kind: 'article',
+    series_id: 'notes',
+    series_title: '工具笔记',
+    slug: 'a01',
+    template_id: null,
+    template_version: null,
+    template_title: null,
+    previous_template_id: null,
+    previous_template_version: null,
+    duration_sec: null,
+    publication_id: 'pub-art-1',
+    platform: 'wechat_mp',
+    platform_title: '深度长文测试',
+    platform_url: null,
+    published_at: 1_700_100_000_000,
+    snapshot: {
+      id: 'snap-art-1',
+      publication_id: 'pub-art-1',
+      captured_at: 1_700_172_000_000,
+      hours_since_publish: 18,
+      views: 920,
+      likes: 40,
+      comments: 6,
+      favorites: 22,
+      shares: 10,
+      new_followers: 8,
+      completion_rate: 31.2,
+      avg_watch_sec: 64,
+      ctr: null,
+      platform_extra: {},
+      source: 'agent_capture',
+      note: '',
+    },
+    engagement_rate: 8.48,
   },
 ];
 
@@ -376,7 +456,7 @@ describe('Mobile CreationScreen', () => {
     });
   };
 
-  it('navigates all four Creation tabs, opens work detail, forks template, and cross-filters analytics', async () => {
+  it('silences normal sync state, isolates analytics by kind, and navigates all four Creation tabs', async () => {
     expect(isSystemVaultId(CREATION_VAULT_ID)).toBe(true);
     expect(isSystemVaultId('umeda-default')).toBe(false);
 
@@ -384,8 +464,12 @@ describe('Mobile CreationScreen', () => {
       root.render(<CreationScreen />);
     });
 
-    // 1. Works tab renders compact 2×2 KPI, single-row filter bar, and opens detail showing publications and Mac device hint
-    expect(host.querySelector('[data-testid="creation.works.kpi"]')).not.toBeNull();
+    // 1. Quiet normal sync state (no green dot / synced text when synced cleanly)
+    expect(host.querySelector('[data-testid="creation.syncNow"]')).toBeNull();
+
+    // 2. Works tab shows quiet summary + filter bar (no 2×2 KPI card) and opens detail
+    expect(host.querySelector('[data-testid="creation.works.kpi"]')).toBeNull();
+    expect(host.querySelector('[data-testid="creation.works.summary"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="creation.works.filterBar"]')).not.toBeNull();
     expect(host.textContent).toContain('杠杆的真相');
     expect(host.textContent).toContain('V2→V3');
@@ -394,7 +478,7 @@ describe('Mobile CreationScreen', () => {
     expect(host.textContent).toContain('成片 MP4');
     await click('[data-testid="creation.back"]');
 
-    // 2. Templates tab renders versions, opens Markdown reader, and forks next version
+    // 3. Templates tab renders versions, opens Markdown reader, and forks next version
     await click('[data-testid="creation.tab.templates"]');
     expect(host.textContent).toContain('黄金5秒反差开场');
     await click('[data-testid="creation.template.row.naval/v3"]');
@@ -408,12 +492,20 @@ describe('Mobile CreationScreen', () => {
     );
     await click('[data-testid="creation.back"]');
 
-    // 3. Analytics tab renders version scorecard and performance breakdown
+    // 4. Analytics tab rolls up Douyin (18.5k) + Bilibili (500) -> 1.9w per work and isolates video vs article
     await click('[data-testid="creation.tab.analytics"]');
-    expect(host.querySelector('[data-testid="creation.analytics.scorecard.naval/v3"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="creation.analytics.row.pub-dy-4"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="creation.analytics.version.naval/v3"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="creation.analytics.row.work:naval/ep04"]')).not.toBeNull();
+    expect(host.textContent).toContain('1.9w');
+    expect(host.querySelector('[data-testid="creation.analytics.row.pub-art-1"]')).toBeNull();
+    await click('[data-testid="creation.analytics.expand.naval/ep04"]');
+    expect(host.textContent).toContain('500');
 
-    // 4. Assets tab renders reusable content assets
+    await click('[data-testid="creation.analytics.kind.article"]');
+    expect(host.querySelector('[data-testid="creation.analytics.row.pub-art-1"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="creation.analytics.row.work:naval/ep04"]')).toBeNull();
+
+    // 5. Assets tab renders reusable content assets
     await click('[data-testid="creation.tab.assets"]');
     expect(host.textContent).toContain('Sulafat 旁白音色');
     expect(host.textContent).toContain('MacBook Pro');

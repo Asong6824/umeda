@@ -11,6 +11,7 @@ import {
   GitBranch,
   MoreHorizontal,
   Plus,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -53,6 +54,7 @@ import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { requestCreation } from './client';
 import { CreationSelect } from './CreationSelect';
+import { CreationSeriesPicker, type CreationSeriesOption } from './CreationSeriesPicker';
 import { orderTemplatesForEvolution, templateColorVar } from './creationPalette';
 import './CreationTemplateEditor.css';
 
@@ -152,7 +154,6 @@ export function CreationTemplatesView({
     setKosLocale(i18n.language);
   }, [i18n.language]);
 
-  // Lazily load KOS vault file index so [[wikilink]] and @mention work directly inside the template editor.
   const [kosFiles, setKosFiles] = useState<VaultSummary[]>([]);
   useEffect(() => {
     let alive = true;
@@ -177,9 +178,7 @@ export function CreationTemplatesView({
         });
       })
       .catch(() => {});
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, []);
   const kosFilesRef = useRef<VaultSummary[]>(kosFiles);
   kosFilesRef.current = kosFiles;
@@ -195,7 +194,7 @@ export function CreationTemplatesView({
   const [editorTab, setEditorTab] = useState<EditorTab>('content');
   const [propsOpen, setPropsOpen] = useState(false);
 
-  // New template inline composer (triggered from global header or empty state)
+  // New template inline composer
   const [createOpen, setCreateOpen] = useState(false);
   const [newVersion, setNewVersion] = useState('V1');
   const [newTitle, setNewTitle] = useState('');
@@ -205,22 +204,33 @@ export function CreationTemplatesView({
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    if (createSignal > 0) {
-      setCreateOpen(true);
-    }
+    if (createSignal > 0) setCreateOpen(true);
   }, [createSignal]);
 
   const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
   const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
   const templateById = useMemo(() => new Map(orderedTemplates.map((tpl) => [tpl.id, tpl])), [orderedTemplates]);
 
-  const seriesOptions = useMemo(() => {
+  const seriesOptions = useMemo<CreationSeriesOption[]>(() => {
+    const map = new Map<string, string>();
+    for (const tpl of orderedTemplates) {
+      if (tpl.series_id) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
+    }
+    for (const w of works) {
+      if (w.series_id && !map.has(w.series_id)) map.set(w.series_id, w.series_title || w.series_id);
+    }
+    return [...map.entries()].map(([id, title]) => ({ id, title }));
+  }, [orderedTemplates, works]);
+
+  const templateSeriesOptions = useMemo(() => {
     const map = new Map<string, string>();
     for (const tpl of orderedTemplates) {
       if (tpl.series_id) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
     }
     return [...map.entries()];
   }, [orderedTemplates]);
+
+  const hasFilter = query.trim().length > 0 || statusFilter !== 'all' || seriesFilter !== 'all';
 
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -368,11 +378,9 @@ export function CreationTemplatesView({
     setSaving(true);
     try {
       const nextMeta = { ...snap.existingMeta };
-      if (snap.codeRefs.trim()) {
-        nextMeta.code_refs = snap.codeRefs.trim();
-      } else {
-        delete nextMeta.code_refs;
-      }
+      if (snap.codeRefs.trim()) nextMeta.code_refs = snap.codeRefs.trim();
+      else delete nextMeta.code_refs;
+
       await requestCreation({
         operation: 'upsert_template',
         template: {
@@ -407,9 +415,7 @@ export function CreationTemplatesView({
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     autosaveTimerRef.current = setTimeout(() => {
       autosaveTimerRef.current = null;
-      if (dirtyRef.current) {
-        void persistCurrentDraft(true);
-      }
+      if (dirtyRef.current) void persistCurrentDraft(true);
     }, 900);
   }, [persistCurrentDraft]);
 
@@ -573,8 +579,10 @@ export function CreationTemplatesView({
   );
 
   const hasExtraProps = Boolean(
-    draftSummary.trim() || draftSeriesId.trim() || draftSeriesTitle.trim() || draftCodeRefs.trim() || draftTags.trim(),
+    draftSummary.trim() || draftSeriesTitle.trim() || draftCodeRefs.trim() || draftTags.trim(),
   );
+
+  const isSelectedArticle = selectedTemplate?.kind === 'article';
 
   return (
     <div
@@ -626,7 +634,7 @@ export function CreationTemplatesView({
                   })),
                 ]}
               />
-              {seriesOptions.length > 0 && (
+              {templateSeriesOptions.length > 1 && (
                 <CreationSelect
                   size="xs"
                   className="min-w-0 flex-1"
@@ -635,16 +643,34 @@ export function CreationTemplatesView({
                   onValueChange={setSeriesFilter}
                   options={[
                     { value: 'all', label: t('umedaCreation.allSeries') },
-                    ...seriesOptions.map(([sid, stitle]) => ({
+                    ...templateSeriesOptions.map(([sid, stitle]) => ({
                       value: sid,
                       label: stitle,
                     })),
                   ]}
                 />
               )}
+              {hasFilter && (
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  tone="quiet"
+                  compact
+                  aria-label={t('umedaCreation.resetFilters')}
+                  title={t('umedaCreation.resetFilters')}
+                  className="w-7 shrink-0 px-0"
+                  onClick={() => {
+                    setQuery('');
+                    setStatusFilter('all');
+                    setSeriesFilter('all');
+                  }}
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                </Button>
+              )}
             </div>
 
-            {/* Inline Create Composer */}
+            {/* Inline Create Composer (Unified Series Picker — no raw series_id input) */}
             {createOpen && (
               <div className="mt-1 flex flex-col gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3">
                 <div className="grid grid-cols-3 gap-1.5">
@@ -662,20 +688,16 @@ export function CreationTemplatesView({
                     placeholder={t('umedaCreation.templates.titlePlaceholder')}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <Input
-                    size="sm"
-                    value={newSeriesId}
-                    onChange={setNewSeriesId}
-                    placeholder={t('umedaCreation.templates.seriesIdShort')}
-                  />
-                  <Input
-                    size="sm"
-                    value={newSeriesTitle}
-                    onChange={setNewSeriesTitle}
-                    placeholder={t('umedaCreation.templates.seriesTitleShort')}
-                  />
-                </div>
+                <CreationSeriesPicker
+                  size="sm"
+                  seriesOptions={seriesOptions}
+                  seriesId={newSeriesId}
+                  seriesTitle={newSeriesTitle}
+                  onChange={({ seriesId, seriesTitle }) => {
+                    setNewSeriesId(seriesId);
+                    setNewSeriesTitle(seriesTitle);
+                  }}
+                />
                 {orderedTemplates.length > 0 && (
                   <CreationSelect
                     size="sm"
@@ -712,7 +734,7 @@ export function CreationTemplatesView({
             )}
           </div>
 
-          {/* Left Template List */}
+          {/* Left Template List (active state silent; kind-aware units) */}
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
             {groupedTemplates.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-10 text-center">
@@ -743,15 +765,15 @@ export function CreationTemplatesView({
                         aria-expanded={!isCollapsed}
                         className="mb-1 flex w-full items-center justify-between rounded-lg px-2 py-1 text-left transition-colors hover:bg-[var(--surface-hover-soft)]"
                       >
-                        <span className="inline-flex items-center gap-1 text-11 font-semibold text-[var(--text-tertiary)]">
+                        <span className="inline-flex min-w-0 items-center gap-1 text-11 font-semibold text-[var(--text-tertiary)]">
                           {isCollapsed ? (
-                            <ChevronRight size={12} aria-hidden="true" />
+                            <ChevronRight size={12} className="shrink-0" aria-hidden="true" />
                           ) : (
-                            <ChevronDown size={12} aria-hidden="true" />
+                            <ChevronDown size={12} className="shrink-0" aria-hidden="true" />
                           )}
-                          {group.title}
+                          <span className="truncate">{group.title}</span>
                         </span>
-                        <span className="text-11 text-[var(--text-tertiary)] tabular-nums">{group.items.length}</span>
+                        <span className="shrink-0 text-11 text-[var(--text-tertiary)] tabular-nums">{group.items.length}</span>
                       </button>
 
                       {!isCollapsed && (
@@ -761,6 +783,8 @@ export function CreationTemplatesView({
                             const color = templateColorVar(tpl.id, orderedTemplateIds);
                             const agg = aggregatesByTemplateId.get(tpl.id);
                             const workCount = worksCountByTemplateId.get(tpl.id) ?? 0;
+                            const tplIsArticle = tpl.kind === 'article';
+                            const isArchived = tpl.status === 'archived';
 
                             return (
                               <li key={tpl.id}>
@@ -783,42 +807,63 @@ export function CreationTemplatesView({
                                     <div className="flex min-w-0 items-center gap-1.5">
                                       <span
                                         className="h-2 w-2 shrink-0 rounded-full"
-                                        style={{ backgroundColor: color }}
+                                        style={{ backgroundColor: color, opacity: isArchived ? 0.55 : 1 }}
                                         aria-hidden="true"
                                       />
-                                      <span className="shrink-0 text-12 font-semibold text-[var(--text-primary)] tabular-nums">
+                                      <span
+                                        className={cn(
+                                          'shrink-0 text-12 font-semibold tabular-nums',
+                                          isArchived ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-primary)]',
+                                        )}
+                                      >
                                         {tpl.version}
                                       </span>
                                       <span
                                         className={cn(
                                           'truncate text-13',
-                                          isSelected ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]',
+                                          isSelected
+                                            ? 'font-medium text-[var(--text-primary)]'
+                                            : isArchived
+                                              ? 'text-[var(--text-tertiary)]'
+                                              : 'text-[var(--text-secondary)]',
                                         )}
                                         title={tpl.title}
                                       >
                                         {tpl.title}
                                       </span>
                                     </div>
-                                    {tpl.status !== 'archived' && (
-                                      <span
-                                        className={cn(
-                                          'shrink-0 text-10 font-medium',
-                                          tpl.status === 'active'
-                                            ? 'text-[var(--status-success)]'
-                                            : 'text-[var(--warning-fg)]',
-                                        )}
-                                      >
-                                        {t(`umedaCreation.templates.status.${tpl.status}`)}
+                                    {/* Exception-driven: active is quiet; only draft/archived annotate */}
+                                    {tpl.status === 'draft' && (
+                                      <span className="shrink-0 text-10 font-medium text-[var(--warning-fg)]">
+                                        {t('umedaCreation.templates.status.draft')}
+                                      </span>
+                                    )}
+                                    {isArchived && (
+                                      <span className="shrink-0 text-10 text-[var(--text-tertiary)]">
+                                        {t('umedaCreation.templates.status.archivedShort')}
                                       </span>
                                     )}
                                   </div>
 
-                                  <div className="flex items-center gap-2 pl-3.5 text-11 text-[var(--text-tertiary)] tabular-nums">
-                                    <span>{t('umedaCreation.templates.workCount', { count: workCount })}</span>
-                                    {agg && agg.avg_views !== null && (
-                                      <span>· {t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}</span>
-                                    )}
-                                  </div>
+                                  {(workCount > 0 || (agg && agg.avg_views !== null)) && (
+                                    <div className="flex items-center gap-2 pl-3.5 text-11 text-[var(--text-tertiary)] tabular-nums">
+                                      {workCount > 0 && (
+                                        <span>
+                                          {tplIsArticle
+                                            ? t('umedaCreation.templates.articleCount', { count: workCount })
+                                            : t('umedaCreation.templates.workCount', { count: workCount })}
+                                        </span>
+                                      )}
+                                      {agg && agg.avg_views !== null && (
+                                        <span>
+                                          {workCount > 0 ? '· ' : ''}
+                                          {tplIsArticle
+                                            ? t('umedaCreation.templates.avgReadsShort', { views: formatCompactMetric(agg.avg_views) })
+                                            : t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </button>
                               </li>
                             );
@@ -929,6 +974,12 @@ export function CreationTemplatesView({
                       <BarChart3 size={13} className="mr-2" aria-hidden="true" />
                       {t('umedaCreation.templates.viewInAnalytics')}
                     </DropdownMenuItem>
+                    {parentTemplate && (
+                      <DropdownMenuItem onSelect={() => onSelectTemplate(parentTemplate.id)}>
+                        <GitBranch size={13} className="mr-2" aria-hidden="true" />
+                        {t('umedaCreation.templates.openParent', { version: parentTemplate.version })}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="danger" onSelect={() => setDeleteTarget(selectedTemplate)}>
                       <Trash2 size={13} className="mr-2" aria-hidden="true" />
@@ -943,7 +994,6 @@ export function CreationTemplatesView({
             <div className="min-h-0 flex-1 overflow-y-auto">
               {editorTab === 'content' ? (
                 <div className="mx-auto flex w-full max-w-[820px] flex-col px-8 pb-16 pt-6">
-                  {/* Frameless Document Title */}
                   <input
                     type="text"
                     aria-label={t('umedaCreation.templates.titleLabel')}
@@ -953,7 +1003,7 @@ export function CreationTemplatesView({
                     className="w-full border-0 bg-transparent text-[22px] font-semibold leading-snug text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
                   />
 
-                  {/* Single Compact Metadata Line */}
+                  {/* Single Compact Metadata Line (no duplicate parent button; auto-sized version input) */}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5">
                       <span
@@ -964,10 +1014,11 @@ export function CreationTemplatesView({
                       <input
                         type="text"
                         aria-label={t('umedaCreation.templates.versionLabel')}
+                        size={Math.max(3, Math.min(14, draftVersion.length + 1))}
                         value={draftVersion}
                         onChange={(e) => { setDraftVersion(e.target.value); scheduleAutosave(); }}
                         placeholder="V1"
-                        className="w-9 border-0 bg-transparent text-12 font-semibold text-[var(--text-primary)] outline-none tabular-nums"
+                        className="min-w-[36px] max-w-[120px] border-0 bg-transparent text-12 font-semibold text-[var(--text-primary)] outline-none tabular-nums"
                       />
                     </span>
 
@@ -1011,18 +1062,6 @@ export function CreationTemplatesView({
                       />
                     )}
 
-                    {parentTemplate && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectTemplate(parentTemplate.id)}
-                        title={t('umedaCreation.templates.evolveFrom', { version: `${parentTemplate.version} · ${parentTemplate.title}` })}
-                        className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-11 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-hover-soft)] hover:text-[var(--text-primary)]"
-                      >
-                        <GitBranch size={11} aria-hidden="true" />
-                        <span>{parentTemplate.version}</span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
                       onClick={() => setPropsOpen((v) => !v)}
@@ -1044,7 +1083,7 @@ export function CreationTemplatesView({
                     </button>
                   </div>
 
-                  {/* Collapsible Low-Frequency Properties (collapsed by default) */}
+                  {/* Collapsible Low-Frequency Properties (Unified Series Picker — no raw series_id input) */}
                   {propsOpen && (
                     <div className="mt-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3.5">
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1063,20 +1102,17 @@ export function CreationTemplatesView({
                           <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
                             {t('umedaCreation.templates.seriesLabel')}
                           </label>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <Input
-                              size="sm"
-                              value={draftSeriesId}
-                              onChange={(v) => { setDraftSeriesId(v); scheduleAutosave(); }}
-                              placeholder={t('umedaCreation.templates.seriesIdShort')}
-                            />
-                            <Input
-                              size="sm"
-                              value={draftSeriesTitle}
-                              onChange={(v) => { setDraftSeriesTitle(v); scheduleAutosave(); }}
-                              placeholder={t('umedaCreation.templates.seriesTitleShort')}
-                            />
-                          </div>
+                          <CreationSeriesPicker
+                            size="sm"
+                            seriesOptions={seriesOptions}
+                            seriesId={draftSeriesId}
+                            seriesTitle={draftSeriesTitle}
+                            onChange={({ seriesId, seriesTitle }) => {
+                              setDraftSeriesId(seriesId);
+                              setDraftSeriesTitle(seriesTitle);
+                              scheduleAutosave();
+                            }}
+                          />
                         </div>
                         <div>
                           <label className="mb-1 block text-11 text-[var(--text-tertiary)]">
@@ -1104,7 +1140,6 @@ export function CreationTemplatesView({
                     </div>
                   )}
 
-                  {/* Hairline Divider & Uninterrupted KOS LiveMarkdownEditor */}
                   <div className="my-4 border-b border-[var(--border-default)]" />
 
                   {draftContent.trim().length === 0 && (
@@ -1152,11 +1187,11 @@ export function CreationTemplatesView({
                       <h2 className="text-15 font-semibold text-[var(--text-primary)]">
                         {draftVersion || selectedTemplate.version} · {draftTitle || selectedTemplate.title}
                       </h2>
-                      <p className="mt-0.5 text-12 text-[var(--text-tertiary)]">
-                        {parentTemplate
-                          ? t('umedaCreation.templates.deltaHint', { version: parentTemplate.version })
-                          : t('umedaCreation.templates.linkedPerformanceHint')}
-                      </p>
+                      {parentTemplate && (
+                        <p className="mt-0.5 text-12 text-[var(--text-tertiary)]">
+                          {t('umedaCreation.templates.deltaHint', { version: parentTemplate.version })}
+                        </p>
+                      )}
                     </div>
 
                     {attachableWorks.length > 0 && (
@@ -1190,36 +1225,60 @@ export function CreationTemplatesView({
 
                   {/* Compact KPI Summary vs Parent Version */}
                   {selectedAgg && (
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                      {[
-                        {
-                          label: t('umedaCreation.templates.avgViews'),
-                          value: formatCompactMetric(selectedAgg.avg_views),
-                          delta: formatDeltaBadge(selectedAgg.avg_views, parentAgg?.avg_views ?? null, '', false),
-                        },
-                        {
-                          label: t('umedaCreation.metrics.twoSecBounce'),
-                          value: selectedAgg.avg_two_sec_bounce !== null ? `${selectedAgg.avg_two_sec_bounce}%` : '—',
-                          delta: formatDeltaBadge(selectedAgg.avg_two_sec_bounce, parentAgg?.avg_two_sec_bounce ?? null, '%', true),
-                        },
-                        {
-                          label: t('umedaCreation.metrics.fiveSecCompletion'),
-                          value: selectedAgg.avg_five_sec_completion !== null ? `${selectedAgg.avg_five_sec_completion}%` : '—',
-                          delta: formatDeltaBadge(selectedAgg.avg_five_sec_completion, parentAgg?.avg_five_sec_completion ?? null, '%', false),
-                        },
-                        {
-                          label: t('umedaCreation.metrics.avgWatch'),
-                          value: selectedAgg.avg_watch_sec !== null
-                            ? `${selectedAgg.avg_watch_sec}s${selectedAgg.avg_watch_ratio !== null ? ` (${selectedAgg.avg_watch_ratio}%)` : ''}`
-                            : '—',
-                          delta: formatDeltaBadge(selectedAgg.avg_watch_sec, parentAgg?.avg_watch_sec ?? null, 's', false),
-                        },
-                        {
-                          label: t('umedaCreation.metrics.completion'),
-                          value: selectedAgg.avg_completion_rate !== null ? `${selectedAgg.avg_completion_rate}%` : '—',
-                          delta: formatDeltaBadge(selectedAgg.avg_completion_rate, parentAgg?.avg_completion_rate ?? null, '%', false),
-                        },
-                      ].map((kpi) => (
+                    <div className={cn('grid grid-cols-2 gap-2.5', isSelectedArticle ? 'sm:grid-cols-4' : 'sm:grid-cols-5')}>
+                      {(isSelectedArticle
+                        ? [
+                            {
+                              label: t('umedaCreation.templates.avgReads'),
+                              value: formatCompactMetric(selectedAgg.avg_views),
+                              delta: formatDeltaBadge(selectedAgg.avg_views, parentAgg?.avg_views ?? null, '', false),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.avgWatch'),
+                              value: selectedAgg.avg_watch_sec !== null ? `${selectedAgg.avg_watch_sec}s` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_watch_sec, parentAgg?.avg_watch_sec ?? null, 's', false),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.readCompletion'),
+                              value: selectedAgg.avg_completion_rate !== null ? `${selectedAgg.avg_completion_rate}%` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_completion_rate, parentAgg?.avg_completion_rate ?? null, '%', false),
+                            },
+                            {
+                              label: t('umedaCreation.analytics.engagement'),
+                              value: selectedAgg.avg_engagement_rate !== null ? `${selectedAgg.avg_engagement_rate}%` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_engagement_rate, parentAgg?.avg_engagement_rate ?? null, '%', false),
+                            },
+                          ]
+                        : [
+                            {
+                              label: t('umedaCreation.templates.avgViews'),
+                              value: formatCompactMetric(selectedAgg.avg_views),
+                              delta: formatDeltaBadge(selectedAgg.avg_views, parentAgg?.avg_views ?? null, '', false),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.twoSecBounce'),
+                              value: selectedAgg.avg_two_sec_bounce !== null ? `${selectedAgg.avg_two_sec_bounce}%` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_two_sec_bounce, parentAgg?.avg_two_sec_bounce ?? null, '%', true),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.fiveSecCompletion'),
+                              value: selectedAgg.avg_five_sec_completion !== null ? `${selectedAgg.avg_five_sec_completion}%` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_five_sec_completion, parentAgg?.avg_five_sec_completion ?? null, '%', false),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.avgWatch'),
+                              value: selectedAgg.avg_watch_sec !== null
+                                ? `${selectedAgg.avg_watch_sec}s${selectedAgg.avg_watch_ratio !== null ? ` (${selectedAgg.avg_watch_ratio}%)` : ''}`
+                                : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_watch_sec, parentAgg?.avg_watch_sec ?? null, 's', false),
+                            },
+                            {
+                              label: t('umedaCreation.metrics.completion'),
+                              value: selectedAgg.avg_completion_rate !== null ? `${selectedAgg.avg_completion_rate}%` : '—',
+                              delta: formatDeltaBadge(selectedAgg.avg_completion_rate, parentAgg?.avg_completion_rate ?? null, '%', false),
+                            },
+                          ]
+                      ).map((kpi) => (
                         <div
                           key={kpi.label}
                           className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3.5 py-2.5"
@@ -1243,7 +1302,6 @@ export function CreationTemplatesView({
                     </div>
                   )}
 
-                  {/* Linked Works List */}
                   {linkedWorks.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-default)] px-5 py-10 text-center text-13 text-[var(--text-secondary)]">
                       {t('umedaCreation.templates.noLinkedWorks')}
@@ -1267,12 +1325,12 @@ export function CreationTemplatesView({
                             >
                               <div className="flex min-w-0 items-center gap-2">
                                 {w.slug && (
-                                  <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-medium text-[var(--text-secondary)] tabular-nums">
+                                  <span className="shrink-0 text-12 font-medium text-[var(--text-tertiary)] tabular-nums">
                                     {w.slug}
                                   </span>
                                 )}
                                 {verPair && (
-                                  <span className="shrink-0 rounded-full border border-[var(--border-default)] px-1.5 py-0.5 text-10 font-medium text-[var(--text-secondary)] tabular-nums">
+                                  <span className="shrink-0 text-11 font-medium text-[var(--text-secondary)] tabular-nums">
                                     {verPair}
                                   </span>
                                 )}
@@ -1287,7 +1345,7 @@ export function CreationTemplatesView({
                                 {snap ? (
                                   <>
                                     <span>
-                                      {t('umedaCreation.metrics.views')}{' '}
+                                      {w.kind === 'article' ? t('umedaCreation.metrics.reads') : t('umedaCreation.metrics.videoViews')}{' '}
                                       <strong className="font-semibold text-[var(--text-primary)]">
                                         {formatCompactMetric(snap.views)}
                                       </strong>
@@ -1295,7 +1353,10 @@ export function CreationTemplatesView({
                                     {b2 !== null && <span>2s {b2}%</span>}
                                     {c5 !== null && <span>5s {c5}%</span>}
                                     {snap.completion_rate !== null && (
-                                      <span>{t('umedaCreation.metrics.completion')} {snap.completion_rate}%</span>
+                                      <span>
+                                        {w.kind === 'article' ? t('umedaCreation.metrics.readCompletion') : t('umedaCreation.metrics.completion')}{' '}
+                                        {snap.completion_rate}%
+                                      </span>
                                     )}
                                   </>
                                 ) : (

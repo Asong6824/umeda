@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Cloud, ExternalLink, HardDrive, Pencil, Trash2, X } from 'lucide-react-native';
+import { Check, ChevronDown, Cloud, ExternalLink, HardDrive, MoreHorizontal, X } from 'lucide-react-native';
 import type {
   CreationAsset,
   CreationAssetKind,
@@ -23,7 +23,7 @@ import { Text, TextInput } from '@/components/AppText';
 import { MainWindowActionButton, MainWindowEmptyState, MainWindowOptionButton } from '@/components/MobilePrimitives';
 import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
-import { CREATION_ASSET_KINDS, isSafeExternalUrl, parseCsvTags } from './creationHelpers';
+import { CREATION_ASSET_KINDS, CREATION_EDITABLE_ASSET_KINDS, isSafeExternalUrl, parseCsvTags } from './creationHelpers';
 
 interface CreationAssetsViewProps {
   query: string;
@@ -46,6 +46,8 @@ export function CreationAssetsView({
 
   const [kindFilter, setKindFilter] = useState<CreationAssetKind | 'all'>('all');
   const [kindPickerOpen, setKindPickerOpen] = useState(false);
+  const [actionTarget, setActionTarget] = useState<CreationAsset | null>(null);
+  const [allAssets, setAllAssets] = useState<CreationAsset[]>([]);
   const [assets, setAssets] = useState<CreationAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -60,6 +62,8 @@ export function CreationAssetsView({
   const [formCloudUrl, setFormCloudUrl] = useState('');
   const [formTags, setFormTags] = useState('');
 
+  const hasFilter = kindFilter !== 'all' || query.trim().length > 0;
+
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -70,16 +74,33 @@ export function CreationAssetsView({
     })
       .then((res) => {
         if (!alive) return;
-        setAssets(res.assets ?? []);
+        const nextAssets = res.assets ?? [];
+        setAssets(nextAssets);
+        if (!hasFilter) setAllAssets(nextAssets);
         setLoading(false);
       })
       .catch(() => {
         if (alive) setLoading(false);
       });
-    return () => {
-      alive = false;
-    };
-  }, [execute, kindFilter, query, version]);
+    return () => { alive = false; };
+  }, [execute, kindFilter, query, hasFilter, version]);
+
+  const hasLegacyTemplateAsset = useMemo(
+    () => (allAssets.length > 0 ? allAssets : assets).some((a) => a.kind === 'template'),
+    [allAssets, assets],
+  );
+
+  const filterKinds = useMemo(() => {
+    const list: CreationAssetKind[] = [...CREATION_EDITABLE_ASSET_KINDS];
+    if (hasLegacyTemplateAsset) list.push('template');
+    return list;
+  }, [hasLegacyTemplateAsset]);
+
+  const formKinds = useMemo(() => {
+    const list: CreationAssetKind[] = [...CREATION_EDITABLE_ASSET_KINDS];
+    if (editingId && formKind === 'template' && !list.includes('template')) list.push('template');
+    return list;
+  }, [editingId, formKind]);
 
   useEffect(() => {
     if (createSignal > 0) {
@@ -89,7 +110,7 @@ export function CreationAssetsView({
 
   const openCreateModal = () => {
     setEditingId(null);
-    setFormKind(kindFilter !== 'all' ? kindFilter : 'reference');
+    setFormKind(kindFilter !== 'all' && kindFilter !== 'template' ? kindFilter : 'reference');
     setFormTitle('');
     setFormDesc('');
     setFormUrl('');
@@ -171,6 +192,36 @@ export function CreationAssetsView({
     );
   };
 
+  const openAssetOverflow = (asset: CreationAsset) => {
+    if (Platform.OS === 'ios') {
+      const items: Array<{ key: 'edit' | 'url' | 'cloud' | 'delete'; label: string; destructive?: boolean }> = [
+        { key: 'edit', label: t('umedaCreation.edit') },
+      ];
+      if (isSafeExternalUrl(asset.url)) {
+        items.push({ key: 'url', label: t('umedaCreation.mobile.openLink') });
+      }
+      if (isSafeExternalUrl(asset.cloud_ref?.web_url)) {
+        items.push({ key: 'cloud', label: t('umedaCreation.mobile.openCloud') });
+      }
+      items.push({ key: 'delete', label: t('umedaCreation.delete'), destructive: true });
+
+      void showActionMenu<'edit' | 'url' | 'cloud' | 'delete'>({
+        cancelLabel: t('umedaCreation.cancel'),
+        userInterfaceStyle: themeMode,
+        items,
+      }).then((result) => {
+        if (result.kind === 'action') {
+          if (result.key === 'edit') openEditModal(asset);
+          else if (result.key === 'url' && asset.url) openUrl(asset.url);
+          else if (result.key === 'cloud' && asset.cloud_ref?.web_url) openUrl(asset.cloud_ref.web_url);
+          else handleDelete(asset);
+        }
+      });
+      return;
+    }
+    setActionTarget(asset);
+  };
+
   const kindLabel = (kind: string) => {
     if (CREATION_ASSET_KINDS.includes(kind)) {
       return t(`umedaCreation.assetKind.${kind}`);
@@ -186,7 +237,7 @@ export function CreationAssetsView({
         userInterfaceStyle: themeMode,
         items: [
           { key: 'all', label: `${t('umedaCreation.kind.allTypes')}${kindFilter === 'all' ? ' ✓' : ''}` },
-          ...CREATION_ASSET_KINDS.map((k) => ({
+          ...filterKinds.map((k) => ({
             key: k,
             label: `${t(`umedaCreation.assetKind.${k}`)}${kindFilter === k ? ' ✓' : ''}`,
           })),
@@ -238,87 +289,124 @@ export function CreationAssetsView({
             />
           </MainWindowEmptyState>
         ) : (
-          <View style={styles.cardList}>
-            {assets.map((asset) => (
-              <View key={asset.id} style={styles.assetCard} testID={`creation.asset.row.${asset.id}`}>
-                <View style={styles.cardTopRow}>
-                  <View style={styles.kindChip}>
-                    <Text style={styles.kindChipText}>{kindLabel(asset.kind)}</Text>
-                  </View>
-                  <Text numberOfLines={1} style={styles.cardTitle}>{asset.title}</Text>
-                  <View style={styles.iconActionRow}>
+          <View style={styles.groupCard}>
+            {assets.map((asset, idx) => {
+              const primaryUrl = isSafeExternalUrl(asset.url)
+                ? asset.url
+                : isSafeExternalUrl(asset.cloud_ref?.web_url)
+                  ? asset.cloud_ref!.web_url!
+                  : null;
+
+              return (
+                <View key={asset.id}>
+                  {idx > 0 ? <View style={styles.rowDivider} /> : null}
+                  <View style={styles.assetRowWrap} testID={`creation.asset.row.${asset.id}`}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t('umedaCreation.edit')}
-                      onPress={() => openEditModal(asset)}
-                      style={styles.iconBtn}
+                      onPress={() => {
+                        if (primaryUrl) openUrl(primaryUrl);
+                        else openEditModal(asset);
+                      }}
+                      style={({ pressed }) => [styles.assetRowMain, pressed && styles.pressed]}
                     >
-                      <Pencil size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                      <View style={styles.cardTopRow}>
+                        <View style={styles.kindChip}>
+                          <Text style={styles.kindChipText}>{kindLabel(asset.kind)}</Text>
+                        </View>
+                        <Text numberOfLines={1} style={styles.cardTitle}>{asset.title}</Text>
+                      </View>
+
+                      {asset.description ? (
+                        <Text numberOfLines={2} style={styles.descText}>{asset.description}</Text>
+                      ) : null}
+
+                      {(asset.local_path || primaryUrl) ? (
+                        <View style={styles.metaFooterRow}>
+                          {asset.local_path ? (
+                            <View style={styles.inlineMeta}>
+                              <HardDrive size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                              <Text numberOfLines={1} style={styles.metaText}>
+                                {asset.device_hint ? `${asset.device_hint} · ` : ''}
+                                {asset.local_path}
+                              </Text>
+                            </View>
+                          ) : primaryUrl ? (
+                            <View style={styles.inlineMeta}>
+                              {isSafeExternalUrl(asset.url) ? (
+                                <ExternalLink size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                              ) : (
+                                <Cloud size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                              )}
+                              <Text numberOfLines={1} style={styles.metaText}>{primaryUrl}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      ) : null}
                     </Pressable>
+
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t('umedaCreation.delete')}
-                      onPress={() => handleDelete(asset)}
+                      accessibilityLabel={t('umedaCreation.templates.moreActions')}
+                      onPress={() => openAssetOverflow(asset)}
                       style={styles.iconBtn}
                     >
-                      <Trash2 size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.destructive} />
+                      <MoreHorizontal size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
                     </Pressable>
                   </View>
                 </View>
-
-                {asset.description ? (
-                  <Text style={styles.descText}>{asset.description}</Text>
-                ) : null}
-
-                {asset.tags.length > 0 ? (
-                  <View style={styles.tagRow}>
-                    {asset.tags.map((tag) => (
-                      <View key={tag} style={styles.tagChip}>
-                        <Text style={styles.tagText}>#{tag}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-
-                {asset.local_path ? (
-                  <View style={styles.inlineMeta}>
-                    <HardDrive size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                    <Text numberOfLines={1} style={styles.metaText}>
-                      {asset.device_hint ? `${asset.device_hint} · ` : ''}
-                      {asset.local_path}
-                    </Text>
-                  </View>
-                ) : null}
-
-                {isSafeExternalUrl(asset.url) || isSafeExternalUrl(asset.cloud_ref?.web_url) ? (
-                  <View style={styles.linkRow}>
-                    {isSafeExternalUrl(asset.url) ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => openUrl(asset.url!)}
-                        style={styles.linkBtn}
-                      >
-                        <ExternalLink size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-                        <Text style={styles.linkBtnText}>{t('umedaCreation.mobile.openLink')}</Text>
-                      </Pressable>
-                    ) : null}
-                    {isSafeExternalUrl(asset.cloud_ref?.web_url) ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => openUrl(asset.cloud_ref!.web_url!)}
-                        style={styles.linkBtn}
-                      >
-                        <Cloud size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-                        <Text style={styles.linkBtnText}>{t('umedaCreation.mobile.openCloud')}</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
       </ScrollView>
+
+      {/* Android / Fallback Asset Action Sheet */}
+      {actionTarget ? (
+        <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setActionTarget(null)}>
+          <View style={styles.modalRoot}>
+            <View style={styles.modalHeader}>
+              <Text numberOfLines={1} style={styles.modalTitle}>{actionTarget.title}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setActionTarget(null)} style={styles.iconBtn}>
+                <X size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={styles.sheetList}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => { const a = actionTarget; setActionTarget(null); openEditModal(a); }}
+                style={styles.sheetOptionRow}
+              >
+                <Text style={styles.sheetOptionText}>{t('umedaCreation.edit')}</Text>
+              </Pressable>
+              {isSafeExternalUrl(actionTarget.url) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { const u = actionTarget.url!; setActionTarget(null); openUrl(u); }}
+                  style={styles.sheetOptionRow}
+                >
+                  <Text style={styles.sheetOptionText}>{t('umedaCreation.mobile.openLink')}</Text>
+                </Pressable>
+              ) : null}
+              {isSafeExternalUrl(actionTarget.cloud_ref?.web_url) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { const u = actionTarget.cloud_ref!.web_url!; setActionTarget(null); openUrl(u); }}
+                  style={styles.sheetOptionRow}
+                >
+                  <Text style={styles.sheetOptionText}>{t('umedaCreation.mobile.openCloud')}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => { const a = actionTarget; setActionTarget(null); handleDelete(a); }}
+                style={styles.sheetOptionRow}
+              >
+                <Text style={styles.sheetOptionTextDanger}>{t('umedaCreation.delete')}</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </Modal>
+      ) : null}
 
       {/* Android / Fallback Kind Picker Modal */}
       {kindPickerOpen ? (
@@ -339,7 +427,7 @@ export function CreationAssetsView({
                 <Text style={styles.sheetOptionText}>{t('umedaCreation.kind.allTypes')}</Text>
                 {kindFilter === 'all' ? <Check size={iconSize.md} strokeWidth={iconStroke.medium} color={colors.activeGlyph} /> : null}
               </Pressable>
-              {CREATION_ASSET_KINDS.map((k) => (
+              {filterKinds.map((k) => (
                 <Pressable
                   key={k}
                   accessibilityRole="button"
@@ -369,7 +457,7 @@ export function CreationAssetsView({
           <ScrollView contentContainerStyle={styles.modalBody}>
             <Text style={styles.fieldLabel}>{t('umedaCreation.templates.kindLabel')}</Text>
             <View style={styles.wrapChipsRow}>
-              {CREATION_ASSET_KINDS.map((k) => (
+              {formKinds.map((k) => (
                 <MainWindowOptionButton
                   key={k}
                   label={t(`umedaCreation.assetKind.${k}`)}
@@ -484,15 +572,32 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   wrapChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   centerBox: { paddingVertical: spacing.xxl, alignItems: 'center', justifyContent: 'center' },
-  cardList: { gap: spacing.sm },
-  assetCard: {
+  groupCard: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.container,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
+    overflow: 'hidden',
   },
+  rowDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.md,
+    backgroundColor: colors.border,
+  },
+  assetRowWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.md,
+    gap: spacing.xs,
+  },
+  assetRowMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+  },
+  pressed: { opacity: 0.78 },
   cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   kindChip: {
     backgroundColor: colors.surfaceChip,
@@ -508,57 +613,26 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: typeScale.body,
-    lineHeight: lineHeight.body,
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.medium,
     color: colors.textPrimary,
   },
-  iconActionRow: { flexDirection: 'row', alignItems: 'center' },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
+  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   descText: {
     fontSize: typeScale.footnote,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
     color: colors.textSecondary,
   },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  tagChip: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  tagText: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
-    fontWeight: fontWeight.regular,
-    color: colors.textTertiary,
-  },
-  inlineMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  metaFooterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  inlineMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1, minWidth: 0 },
   metaText: {
     flex: 1,
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
-  },
-  linkRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  linkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.control,
-    backgroundColor: colors.surfaceChip,
-  },
-  linkBtnText: {
-    fontSize: typeScale.footnote,
-    lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.medium,
-    color: colors.textPrimary,
   },
   modalRoot: { flex: 1, backgroundColor: colors.surface },
   modalHeader: {
@@ -571,6 +645,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderBottomColor: colors.border,
   },
   modalTitle: {
+    flex: 1,
     fontSize: typeScale.subtitle,
     lineHeight: lineHeight.subtitle,
     fontWeight: fontWeight.semibold,
@@ -597,6 +672,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.regular,
     color: colors.textPrimary,
+  },
+  sheetOptionTextDanger: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.medium,
+    color: colors.destructive,
   },
   modalBody: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xxl },
   modalFooter: {

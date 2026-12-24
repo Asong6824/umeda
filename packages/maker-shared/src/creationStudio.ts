@@ -129,6 +129,10 @@ export const CREATION_STAGES_BY_KIND: Record<CreationKnownKind, readonly Creatio
   article: ['planned', 'drafting', 'approved', 'published', 'archived'],
 };
 
+export function stagesForCreationKind(kind: CreationKind): readonly CreationStage[] {
+  return CREATION_STAGES_BY_KIND[kind as CreationKnownKind] ?? CREATION_STAGES_BY_KIND.video;
+}
+
 export const CREATION_ARTIFACT_ROLES: readonly CreationArtifactRole[] = [
   'video',
   'cover',
@@ -139,6 +143,7 @@ export const CREATION_ARTIFACT_ROLES: readonly CreationArtifactRole[] = [
   'other',
 ];
 
+/** All recognized asset kinds (retains legacy `'template'` for backward-compatible reads). */
 export const CREATION_ASSET_KINDS: readonly CreationKnownAssetKind[] = [
   'voice',
   'bgm',
@@ -146,6 +151,45 @@ export const CREATION_ASSET_KINDS: readonly CreationKnownAssetKind[] = [
   'reference',
   'guideline',
 ];
+
+/** Active asset kinds for new creation/filtering (creation templates live in their dedicated tab). */
+export const CREATION_EDITABLE_ASSET_KINDS: readonly CreationKnownAssetKind[] = [
+  'voice',
+  'bgm',
+  'reference',
+  'guideline',
+];
+
+/**
+ * Derive a stable, deterministic series_id from a human-entered series title.
+ * Reuses an existing series's id when the title matches (case-insensitively) so users never
+ * need to hand-type or remember internal slug ids.
+ */
+export function deriveCreationSeriesId(
+  seriesTitle: string | null | undefined,
+  existingSeries: ReadonlyArray<{ id: string; title: string }> = [],
+): string | null {
+  const trimmed = (seriesTitle ?? '').trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  const matched = existingSeries.find(
+    (entry) => entry.title.trim().toLowerCase() === lower || entry.id.trim().toLowerCase() === lower,
+  );
+  if (matched) return matched.id;
+  if (/^[a-z0-9][a-z0-9._-]{0,47}$/.test(lower)) return lower;
+
+  const asciiPrefix = lower
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  let hash = 2166136261;
+  for (let i = 0; i < lower.length; i += 1) {
+    hash ^= lower.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const suffix = (hash >>> 0).toString(36).slice(0, 6).padStart(4, '0');
+  return asciiPrefix ? `${asciiPrefix}-${suffix}` : `series-${suffix}`;
+}
 
 /** Optional local file/directory and/or cloud object binding attached to a work. */
 export interface CreationLocalArtifact {
@@ -262,6 +306,8 @@ export interface CreationMetricSnapshot {
   id: string;
   publication_id: string;
   captured_at: number;
+  verified_at?: number | null;
+  batch_id?: string | null;
   hours_since_publish: number | null;
   views: number | null;
   likes: number | null;
@@ -340,6 +386,14 @@ export interface CreationOverviewStats {
   avg_completion_rate: number | null;
 }
 
+export type CreationWindowMatchKind = 'latest' | 'exact' | 'interpolated' | 'uncovered';
+
+export interface CreationGrowthPoint {
+  hours: number;
+  views: number;
+  captured_at: number;
+}
+
 export interface CreationMetricComparisonRow {
   work_id: string;
   work_title: string;
@@ -360,6 +414,27 @@ export interface CreationMetricComparisonRow {
   published_at: number | null;
   snapshot: CreationMetricSnapshot;
   engagement_rate: number | null;
+  window_match?: CreationWindowMatchKind;
+  window_target_hours?: number | null;
+  window_anchor_hours?: [number, number] | null;
+  delta_views?: number | null;
+  previous_captured_at?: number | null;
+  latest_captured_at?: number | null;
+  current_age_hours?: number | null;
+  snapshot_count?: number;
+  growth_points?: CreationGrowthPoint[];
+}
+
+export interface CreationWorkMetricSummary {
+  work_id: string;
+  /** Aggregated pseudo-row representing this work across its covered platforms. */
+  row: CreationMetricComparisonRow;
+  /** Individual per-platform comparison rows, sorted by views descending. */
+  platforms: CreationMetricComparisonRow[];
+  /** Number of platforms with covered data for the current window. */
+  covered_platform_count: number;
+  /** Earliest latest_captured_at among active platforms (useful for staleness warnings). */
+  oldest_captured_at: number | null;
 }
 
 export interface CreationUpsertWorkInput {
@@ -406,6 +481,7 @@ export interface CreationRecordMetricEntry {
   platform?: CreationPlatform;
   platform_item_id?: string;
   captured_at?: number;
+  batch_id?: string | null;
   views?: number | null;
   likes?: number | null;
   comments?: number | null;
@@ -450,7 +526,7 @@ export type CreationRequest =
   | { operation: 'list_assets'; kind?: CreationAssetKind; query?: string }
   | { operation: 'upsert_asset'; asset: CreationUpsertAssetInput }
   | { operation: 'delete_asset'; id: string }
-  | { operation: 'list_templates'; kind?: CreationKind; series_id?: string; status?: CreationTemplateStatus; query?: string }
+  | { operation: 'list_templates'; kind?: CreationKind; series_id?: string; status?: CreationTemplateStatus; query?: string; omit_content?: boolean }
   | { operation: 'get_template'; id: string }
   | { operation: 'upsert_template'; template: CreationUpsertTemplateInput }
   | { operation: 'delete_template'; id: string }
@@ -651,6 +727,345 @@ export interface CreationTemplateAggregate {
   total_new_followers: number;
 }
 
+export function windowToleranceHours(targetHours: number): number {
+  return Math.max(4, Math.min(36, Math.round(targetHours * 0.25 * 10) / 10));
+}
+
+function interpolateNumber(a: number | null, b: number | null, ratio: number, decimals: number): number | null {
+  if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+  const val = a + (b - a) * ratio;
+  if (decimals === 0) return Math.round(val);
+  const factor = 10 ** decimals;
+  return Math.round(val * factor) / factor;
+}
+
+/**
+ * Resolve a fair snapshot at `targetHours` after publish for irregular ad-hoc captures:
+ * 1. `exact`: real snapshot within tolerance (±25%, clamped to 4h..36h).
+ * 2. `interpolated`: bracketed between an earlier and a later capture -> linear estimate.
+ * 3. `uncovered`: no point within tolerance and not bracketed -> returns latest real snapshot
+ *    tagged `uncovered` so UI can disclose coverage honestly and exclude it from averages.
+ */
+export function resolveWindowSnapshot(
+  snaps: readonly CreationMetricSnapshot[],
+  targetHours: number,
+): {
+  snapshot: CreationMetricSnapshot;
+  match: CreationWindowMatchKind;
+  anchorHours: [number, number] | null;
+} {
+  const latest = snaps[snaps.length - 1];
+  if (!Number.isFinite(targetHours) || targetHours <= 0) {
+    return { snapshot: latest, match: 'latest', anchorHours: null };
+  }
+
+  const aged = snaps
+    .filter((s) => typeof s.hours_since_publish === 'number' && Number.isFinite(s.hours_since_publish) && s.hours_since_publish >= 0)
+    .sort((a, b) => (a.hours_since_publish as number) - (b.hours_since_publish as number));
+
+  if (aged.length === 0) {
+    return { snapshot: latest, match: 'uncovered', anchorHours: null };
+  }
+
+  const tolerance = windowToleranceHours(targetHours);
+  let best: CreationMetricSnapshot | null = null;
+  let bestDiff = Number.POSITIVE_INFINITY;
+  for (const snap of aged) {
+    const diff = Math.abs((snap.hours_since_publish as number) - targetHours);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = snap;
+    }
+  }
+  if (best && bestDiff <= tolerance) {
+    return { snapshot: best, match: 'exact', anchorHours: null };
+  }
+
+  let before: CreationMetricSnapshot | null = null;
+  let after: CreationMetricSnapshot | null = null;
+  for (const snap of aged) {
+    const h = snap.hours_since_publish as number;
+    if (h < targetHours) before = snap;
+    else if (h > targetHours && !after) after = snap;
+  }
+
+  if (before && after) {
+    const h1 = before.hours_since_publish as number;
+    const h2 = after.hours_since_publish as number;
+    const span = h2 - h1;
+    if (span > 0) {
+      const ratio = (targetHours - h1) / span;
+      const extra: Record<string, number | string | null> = {};
+      const b2 = interpolateNumber(getTwoSecBounceRate(before), getTwoSecBounceRate(after), ratio, 2);
+      if (b2 !== null) extra.two_sec_bounce_rate = b2;
+      const c5 = interpolateNumber(getFiveSecCompletionRate(before), getFiveSecCompletionRate(after), ratio, 2);
+      if (c5 !== null) extra.five_sec_completion_rate = c5;
+      const fr = interpolateNumber(getFeedRatio(before), getFeedRatio(after), ratio, 1);
+      if (fr !== null) extra.feed_ratio = fr;
+
+      const interpolated: CreationMetricSnapshot = {
+        id: `${before.id}~${after.id}@${targetHours}h`,
+        publication_id: before.publication_id,
+        captured_at: Math.round(before.captured_at + (after.captured_at - before.captured_at) * ratio),
+        hours_since_publish: targetHours,
+        views: interpolateNumber(before.views, after.views, ratio, 0),
+        likes: interpolateNumber(before.likes, after.likes, ratio, 0),
+        comments: interpolateNumber(before.comments, after.comments, ratio, 0),
+        favorites: interpolateNumber(before.favorites, after.favorites, ratio, 0),
+        shares: interpolateNumber(before.shares, after.shares, ratio, 0),
+        new_followers: interpolateNumber(before.new_followers, after.new_followers, ratio, 0),
+        completion_rate: interpolateNumber(before.completion_rate, after.completion_rate, ratio, 2),
+        avg_watch_sec: interpolateNumber(before.avg_watch_sec, after.avg_watch_sec, ratio, 1),
+        ctr: interpolateNumber(before.ctr, after.ctr, ratio, 2),
+        platform_extra: extra,
+        source: after.source,
+        note: '',
+      };
+      return {
+        snapshot: interpolated,
+        match: 'interpolated',
+        anchorHours: [h1, h2],
+      };
+    }
+  }
+
+  return { snapshot: latest, match: 'uncovered', anchorHours: null };
+}
+
+export function describeElapsedAge(
+  timestampMs: number | null | undefined,
+  nowMs: number = Date.now(),
+): { unit: 'now' | 'minutes' | 'hours' | 'days'; value: number } | null {
+  if (typeof timestampMs !== 'number' || !Number.isFinite(timestampMs) || timestampMs <= 0) return null;
+  const diffMs = Math.max(0, nowMs - timestampMs);
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 5) return { unit: 'now', value: 0 };
+  if (mins < 60) return { unit: 'minutes', value: mins };
+  const hours = Math.round((diffMs / 3_600_000) * 10) / 10;
+  if (hours < 24) return { unit: 'hours', value: Math.max(1, Math.round(hours)) };
+  return { unit: 'days', value: Math.max(1, Math.floor(diffMs / 86_400_000)) };
+}
+
+/** Exception-driven staleness check: flags active (<14d old) content unrefreshed for >24h. */
+export function isComparisonRowStale(
+  row: Pick<CreationMetricComparisonRow, 'latest_captured_at' | 'current_age_hours' | 'snapshot'>,
+  nowMs: number = Date.now(),
+): boolean {
+  const lastCheck = row.latest_captured_at ?? row.snapshot.verified_at ?? row.snapshot.captured_at;
+  if (!Number.isFinite(lastCheck) || lastCheck <= 0) return false;
+  const staleMs = nowMs - lastCheck;
+  if (staleMs < 24 * 3_600_000) return false;
+  if (typeof row.current_age_hours === 'number' && row.current_age_hours > 14 * 24) return false;
+  return true;
+}
+
+function weightedMeanRounded(
+  pairs: ReadonlyArray<{ value: number; weight: number }>,
+  decimals = 2,
+): number | null {
+  if (pairs.length === 0) return null;
+  let weightSum = 0;
+  let weightedTotal = 0;
+  for (const p of pairs) {
+    const w = p.weight > 0 ? p.weight : 1;
+    weightSum += w;
+    weightedTotal += p.value * w;
+  }
+  if (weightSum <= 0) return null;
+  const factor = 10 ** decimals;
+  return Math.round((weightedTotal / weightSum) * factor) / factor;
+}
+
+function mergePlatformGrowthPoints(
+  platforms: readonly CreationMetricComparisonRow[],
+): CreationGrowthPoint[] {
+  const curves = platforms
+    .map((p) => (p.growth_points ?? []).filter((pt) => Number.isFinite(pt.hours) && Number.isFinite(pt.views)))
+    .filter((pts) => pts.length > 0);
+  if (curves.length === 0) return [];
+  if (curves.length === 1) return curves[0];
+
+  const hourSet = new Set<number>();
+  for (const pts of curves) {
+    for (const pt of pts) hourSet.add(Math.round(pt.hours * 10) / 10);
+  }
+  const sortedHours = [...hourSet].sort((a, b) => a - b);
+
+  const evalCurve = (pts: readonly CreationGrowthPoint[], h: number): number => {
+    if (h < pts[0].hours) return 0;
+    if (h >= pts[pts.length - 1].hours) return pts[pts.length - 1].views;
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (h >= a.hours && h <= b.hours) {
+        const span = b.hours - a.hours;
+        if (span <= 0) return b.views;
+        return Math.round(a.views + ((b.views - a.views) * (h - a.hours)) / span);
+      }
+    }
+    return pts[pts.length - 1].views;
+  };
+
+  return sortedHours.map((hours) => {
+    let totalViews = 0;
+    let maxCaptured = 0;
+    for (const pts of curves) {
+      totalViews += evalCurve(pts, hours);
+      for (const pt of pts) {
+        if (Math.abs(pt.hours - hours) < 0.15 && pt.captured_at > maxCaptured) {
+          maxCaptured = pt.captured_at;
+        }
+      }
+    }
+    return { hours, views: totalViews, captured_at: maxCaptured };
+  });
+}
+
+/**
+ * Group multi-platform comparison rows into one unified summary row per Work:
+ * - Counts (views, likes, comments, favorites, shares, followers) sum across covered platforms.
+ * - Rates (2s bounce, 5s completion, completion, avg watch, feed ratio) compute views-weighted
+ *   averages ONLY across platforms that report each metric (null platforms never dilute rates).
+ */
+export function aggregateComparisonRowsByWork(
+  rows: readonly CreationMetricComparisonRow[],
+): CreationWorkMetricSummary[] {
+  const byWork = new Map<string, CreationMetricComparisonRow[]>();
+  for (const row of rows) {
+    const list = byWork.get(row.work_id) ?? [];
+    list.push(row);
+    byWork.set(row.work_id, list);
+  }
+
+  const summaries: CreationWorkMetricSummary[] = [];
+  for (const [workId, group] of byWork.entries()) {
+    const sortedPlatforms = [...group].sort((a, b) => (b.snapshot.views ?? -1) - (a.snapshot.views ?? -1));
+    const covered = sortedPlatforms.filter((r) => r.window_match !== 'uncovered');
+    const active = covered.length > 0 ? covered : sortedPlatforms;
+    const primary = active[0];
+
+    const sumOrNull = (pick: (s: CreationMetricSnapshot) => number | null): number | null => {
+      let total = 0;
+      let any = false;
+      for (const r of active) {
+        const v = pick(r.snapshot);
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          total += v;
+          any = true;
+        }
+      }
+      return any ? total : null;
+    };
+
+    const weightedRate = (pick: (s: CreationMetricSnapshot) => number | null, decimals = 2): number | null => {
+      const pairs: Array<{ value: number; weight: number }> = [];
+      for (const r of active) {
+        const v = pick(r.snapshot);
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          pairs.push({ value: v, weight: r.snapshot.views ?? 1 });
+        }
+      }
+      return weightedMeanRounded(pairs, decimals);
+    };
+
+    const extra: Record<string, number | string | null> = {};
+    const b2 = weightedRate(getTwoSecBounceRate, 2);
+    if (b2 !== null) extra.two_sec_bounce_rate = b2;
+    const c5 = weightedRate(getFiveSecCompletionRate, 2);
+    if (c5 !== null) extra.five_sec_completion_rate = c5;
+    const fr = weightedRate(getFeedRatio, 1);
+    if (fr !== null) extra.feed_ratio = fr;
+
+    const publishTimes = sortedPlatforms
+      .map((r) => r.published_at)
+      .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+    const earliestPublished = publishTimes.length > 0 ? Math.min(...publishTimes) : null;
+
+    const capturedTimes = sortedPlatforms
+      .map((r) => r.latest_captured_at ?? r.snapshot.verified_at ?? r.snapshot.captured_at)
+      .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+    const latestCaptured = capturedTimes.length > 0 ? Math.max(...capturedTimes) : primary.snapshot.captured_at;
+    const oldestCaptured = capturedTimes.length > 0 ? Math.min(...capturedTimes) : null;
+
+    const ageHoursList = active
+      .map((r) => r.snapshot.hours_since_publish)
+      .filter((h): h is number => typeof h === 'number' && Number.isFinite(h));
+    const maxHoursSincePublish = ageHoursList.length > 0 ? Math.max(...ageHoursList) : null;
+
+    const currentAgeList = sortedPlatforms
+      .map((r) => r.current_age_hours)
+      .filter((h): h is number => typeof h === 'number' && Number.isFinite(h));
+    const maxCurrentAge = currentAgeList.length > 0 ? Math.max(...currentAgeList) : null;
+
+    let deltaViewsSum = 0;
+    let hasDelta = false;
+    for (const r of active) {
+      if (typeof r.delta_views === 'number' && Number.isFinite(r.delta_views)) {
+        deltaViewsSum += r.delta_views;
+        hasDelta = true;
+      }
+    }
+
+    const windowMatch: CreationWindowMatchKind =
+      covered.length === 0
+        ? 'uncovered'
+        : active.some((r) => r.window_match === 'interpolated')
+          ? 'interpolated'
+          : active.some((r) => r.window_match === 'exact')
+            ? 'exact'
+            : 'latest';
+
+    const mergedSnapshot: CreationMetricSnapshot = {
+      id: sortedPlatforms.length === 1 ? primary.snapshot.id : `work:${workId}:${primary.snapshot.id}`,
+      publication_id: sortedPlatforms.length === 1 ? primary.publication_id : `work:${workId}`,
+      captured_at: latestCaptured,
+      verified_at: latestCaptured,
+      hours_since_publish: maxHoursSincePublish,
+      views: sumOrNull((s) => s.views),
+      likes: sumOrNull((s) => s.likes),
+      comments: sumOrNull((s) => s.comments),
+      favorites: sumOrNull((s) => s.favorites),
+      shares: sumOrNull((s) => s.shares),
+      new_followers: sumOrNull((s) => s.new_followers),
+      completion_rate: weightedRate((s) => s.completion_rate, 2),
+      avg_watch_sec: weightedRate((s) => s.avg_watch_sec, 1),
+      ctr: weightedRate((s) => s.ctr, 2),
+      platform_extra: extra,
+      source: primary.snapshot.source,
+      note: primary.snapshot.note,
+    };
+
+    const mergedRow: CreationMetricComparisonRow = {
+      ...primary,
+      publication_id: mergedSnapshot.publication_id,
+      platform: sortedPlatforms.length === 1 ? primary.platform : 'all',
+      platform_title: primary.work_title || primary.platform_title,
+      platform_url: sortedPlatforms.length === 1 ? primary.platform_url : null,
+      published_at: earliestPublished,
+      snapshot: mergedSnapshot,
+      engagement_rate: computeEngagementRate(mergedSnapshot),
+      window_match: windowMatch,
+      window_target_hours: primary.window_target_hours ?? null,
+      window_anchor_hours: sortedPlatforms.length === 1 ? (primary.window_anchor_hours ?? null) : null,
+      delta_views: hasDelta ? deltaViewsSum : null,
+      latest_captured_at: latestCaptured,
+      current_age_hours: maxCurrentAge,
+      snapshot_count: sortedPlatforms.reduce((sum, r) => sum + (r.snapshot_count ?? 1), 0),
+      growth_points: mergePlatformGrowthPoints(sortedPlatforms),
+    };
+
+    summaries.push({
+      work_id: workId,
+      row: mergedRow,
+      platforms: sortedPlatforms,
+      covered_platform_count: covered.length,
+      oldest_captured_at: oldestCaptured,
+    });
+  }
+
+  return summaries;
+}
+
 function meanRounded(values: number[], decimals = 2): number | null {
   if (values.length === 0) return null;
   const factor = 10 ** decimals;
@@ -660,16 +1075,19 @@ function meanRounded(values: number[], decimals = 2): number | null {
 
 /**
  * Aggregate playback comparison rows by template version for side-by-side evolution analysis.
- * Keeps template lineage ordering (oldest -> newest) when templates are provided.
+ * Automatically collapses multi-platform rows for the same work_id into 1 work sample and
+ * excludes `uncovered` window rows so irregular captures never dilute template averages.
  */
 export function computeTemplateAggregates(
   rows: readonly CreationMetricComparisonRow[],
   templates: readonly CreationTemplate[] = [],
 ): CreationTemplateAggregate[] {
   const tplById = new Map(templates.map((t) => [t.id, t]));
+  const coveredRows = rows.filter((row) => row.window_match !== 'uncovered');
+  const perWorkRows = aggregateComparisonRowsByWork(coveredRows).map((summary) => summary.row);
   const buckets = new Map<string, CreationMetricComparisonRow[]>();
 
-  for (const row of rows) {
+  for (const row of perWorkRows) {
     const key = row.template_id ?? '__unlinked__';
     const list = buckets.get(key) ?? [];
     list.push(row);

@@ -31,12 +31,12 @@ import { MainWindowActionButton, MainWindowEmptyState, MainWindowOptionButton } 
 import { fontWeight, iconSize, iconStroke, lineHeight, monoFont, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { CreationWorkDetail } from './CreationWorkDetail';
 import {
-  CREATION_STAGES_ORDER,
-  formatPercent,
+  deriveCreationSeriesId,
   parseCsvTags,
   parseOptionalNumber,
   resolveStageDotColor,
   resolveTemplateAccentColor,
+  stagesForCreationKind,
 } from './creationHelpers';
 
 interface CreationWorksViewProps {
@@ -99,11 +99,10 @@ export function CreationWorksView({
   const [collapsedSeries, setCollapsedSeries] = useState<Record<string, boolean>>({});
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  // Create work modal
+  // Create work modal (unified series picker — no raw series_id input)
   const [createOpen, setCreateOpen] = useState(false);
   const [newKind, setNewKind] = useState<'video' | 'article'>('video');
   const [newTitle, setNewTitle] = useState('');
-  const [newSeriesId, setNewSeriesId] = useState('');
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
   const [newStage, setNewStage] = useState<CreationStage>('planned');
@@ -113,12 +112,31 @@ export function CreationWorksView({
   const [newTags, setNewTags] = useState('');
   const [creating, setCreating] = useState(false);
 
+  const templateMap = useMemo(() => new Map(templates.map((tpl) => [tpl.id, tpl])), [templates]);
+
+  const seriesChoices = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const w of allWorks) {
+      if (w.series_id) map.set(w.series_id, w.series_title || w.series_id);
+    }
+    for (const tpl of templates) {
+      if (tpl.series_id && !map.has(tpl.series_id)) map.set(tpl.series_id, tpl.series_title || tpl.series_id);
+    }
+    return [...map.entries()];
+  }, [allWorks, templates]);
+
+  const existingSeriesEntries = useMemo(
+    () => seriesChoices.map(([id, title]) => ({ id, title })),
+    [seriesChoices],
+  );
+
   useEffect(() => {
     if (createSignal > 0) {
-      setNewKind(kindFilter === 'article' ? 'article' : 'video');
+      const nextKind = kindFilter === 'article' ? 'article' : 'video';
+      setNewKind(nextKind);
       setNewTitle('');
-      setNewSeriesId(seriesFilter !== 'all' ? seriesFilter : '');
-      setNewSeriesTitle('');
+      const matchedSeries = seriesFilter !== 'all' ? seriesChoices.find(([sid]) => sid === seriesFilter) : undefined;
+      setNewSeriesTitle(matchedSeries ? matchedSeries[1] : '');
       setNewSlug('');
       setNewStage('planned');
       setNewTemplateId(templateFilter !== 'all' ? templateFilter : '');
@@ -127,19 +145,17 @@ export function CreationWorksView({
       setNewTags('');
       setCreateOpen(true);
     }
-  }, [createSignal, kindFilter, seriesFilter, templateFilter]);
+  }, [createSignal, kindFilter, seriesFilter, seriesChoices, templateFilter]);
 
-  const templateMap = useMemo(() => new Map(templates.map((tpl) => [tpl.id, tpl])), [templates]);
+  const availableNewStages = useMemo(() => stagesForCreationKind(newKind), [newKind]);
 
-  const seriesChoices = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const w of allWorks) {
-      if (w.series_id) {
-        map.set(w.series_id, w.series_title || w.series_id);
-      }
+  const handleNewKindChange = (nextKind: 'video' | 'article') => {
+    setNewKind(nextKind);
+    const validStages = stagesForCreationKind(nextKind);
+    if (!validStages.includes(newStage)) {
+      setNewStage(nextKind === 'article' ? 'drafting' : 'planned');
     }
-    return [...map.entries()];
-  }, [allWorks]);
+  };
 
   const groupedWorks = useMemo(() => {
     const groups = new Map<string, { key: string; title: string; items: CreationWorkWithPublications[] }>();
@@ -153,7 +169,18 @@ export function CreationWorksView({
     return [...groups.values()];
   }, [works, t]);
 
-  const hasFilterOptions = seriesChoices.length > 0 || templates.length > 0;
+  const hasBothKinds = useMemo(() => {
+    const src = allWorks.length > 0 ? allWorks : works;
+    let hasVideo = false;
+    let hasArticle = false;
+    for (const w of src) {
+      if (w.kind === 'article') hasArticle = true;
+      else hasVideo = true;
+    }
+    return hasVideo && hasArticle;
+  }, [allWorks, works]);
+
+  const hasFilterOptions = seriesChoices.length > 1 || templates.length > 0;
   const activeSheetFilterCount = (seriesFilter !== 'all' ? 1 : 0) + (templateFilter !== 'all' ? 1 : 0);
 
   const filterTriggerLabel = useMemo(() => {
@@ -180,13 +207,15 @@ export function CreationWorksView({
     setCreating(true);
     try {
       const dur = parseOptionalNumber(newDurationSec);
+      const trimmedSeriesTitle = newSeriesTitle.trim();
+      const derivedSeriesId = deriveCreationSeriesId(trimmedSeriesTitle, existingSeriesEntries);
       const res = await execute({
         operation: 'upsert_work',
         work: {
           kind: newKind,
           title,
-          series_id: newSeriesId.trim() || null,
-          series_title: newSeriesTitle.trim() || null,
+          series_id: derivedSeriesId,
+          series_title: trimmedSeriesTitle || null,
           slug: newSlug.trim() || null,
           stage: newStage,
           template_id: newTemplateId || null,
@@ -209,54 +238,37 @@ export function CreationWorksView({
 
   const renderListPane = () => (
     <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} testID="creation.works.list">
-      {/* Compact 2×2 Overview KPI Card (reclaims >200pt of vertical space) */}
-      {stats ? (
-        <View style={styles.kpiCard} testID="creation.works.kpi">
-          <View style={styles.kpiRow}>
-            <View style={[styles.kpiCell, styles.kpiCellRightBorder]}>
-              <Text style={styles.kpiValue}>{String(stats.total_works)}</Text>
-              <Text numberOfLines={1} style={styles.kpiLabel}>{t('umedaCreation.stats.totalWorks')}</Text>
-            </View>
-            <View style={styles.kpiCell}>
-              <Text style={styles.kpiValue}>{String(stats.published_publications)}</Text>
-              <Text numberOfLines={1} style={styles.kpiLabel}>{t('umedaCreation.stats.published')}</Text>
-            </View>
-          </View>
-          <View style={styles.kpiHorizontalDivider} />
-          <View style={styles.kpiRow}>
-            <View style={[styles.kpiCell, styles.kpiCellRightBorder]}>
-              <Text style={styles.kpiValue}>{formatCompactMetric(stats.total_views)}</Text>
-              <Text numberOfLines={1} style={styles.kpiLabel}>{t('umedaCreation.stats.totalViews')}</Text>
-            </View>
-            <View style={styles.kpiCell}>
-              <Text style={styles.kpiValue}>{formatPercent(stats.avg_completion_rate)}</Text>
-              <Text numberOfLines={1} style={styles.kpiLabel}>{t('umedaCreation.stats.avgCompletion')}</Text>
-            </View>
-          </View>
-        </View>
-      ) : null}
-
-      {/* Single-row non-scrolling filter bar: [全部|视频|写作] + [全部系列 ⌄] */}
+      {/* Single-row non-scrolling filter bar + quiet one-line summary (replaces bulky 2×2 KPI card) */}
       <View style={styles.filterBar} testID="creation.works.filterBar">
-        <View style={styles.kindSegmentTrack} accessibilityRole="tablist">
-          {KIND_SEGMENTS.map((kindKey) => {
-            const active = kindFilter === kindKey;
-            return (
-              <Pressable
-                key={kindKey}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                onPress={() => onKindFilterChange(kindKey)}
-                style={[styles.kindSegmentBtn, active && styles.kindSegmentBtnActive]}
-                testID={`creation.works.kind.${kindKey}`}
-              >
-                <Text numberOfLines={1} style={active ? styles.kindSegmentTextActive : styles.kindSegmentText}>
-                  {t(`umedaCreation.kind.${kindKey}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {hasBothKinds ? (
+          <View style={styles.kindSegmentTrack} accessibilityRole="tablist">
+            {KIND_SEGMENTS.map((kindKey) => {
+              const active = kindFilter === kindKey;
+              return (
+                <Pressable
+                  key={kindKey}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => onKindFilterChange(kindKey)}
+                  style={[styles.kindSegmentBtn, active && styles.kindSegmentBtnActive]}
+                  testID={`creation.works.kind.${kindKey}`}
+                >
+                  <Text numberOfLines={1} style={active ? styles.kindSegmentTextActive : styles.kindSegmentText}>
+                    {t(`umedaCreation.kind.${kindKey}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : stats ? (
+          <Text numberOfLines={1} style={styles.summaryCompactText} testID="creation.works.summary">
+            {t('umedaCreation.summaryLine', {
+              works: stats.total_works,
+              published: stats.published_publications,
+              views: formatCompactMetric(stats.total_views),
+            })}
+          </Text>
+        ) : <View />}
 
         {hasFilterOptions ? (
           <Pressable
@@ -276,6 +288,16 @@ export function CreationWorksView({
           </Pressable>
         ) : null}
       </View>
+
+      {hasBothKinds && stats ? (
+        <Text numberOfLines={1} style={styles.summaryCompactText} testID="creation.works.summary">
+          {t('umedaCreation.summaryLine', {
+            works: stats.total_works,
+            published: stats.published_publications,
+            views: formatCompactMetric(stats.total_views),
+          })}
+        </Text>
+      ) : null}
 
       {loading && works.length === 0 ? (
         <View style={styles.centerBox}>
@@ -298,6 +320,9 @@ export function CreationWorksView({
       ) : (
         groupedWorks.map((group) => {
           const isCollapsed = collapsedSeries[group.key] === true;
+          const groupHasMixedKinds =
+            group.items.some((item) => item.kind === 'article')
+            && group.items.some((item) => item.kind !== 'article');
           return (
             <View key={group.key} style={styles.seriesGroup}>
               <Pressable
@@ -322,11 +347,17 @@ export function CreationWorksView({
                     const prevTpl = w.previous_template_id ? templateMap.get(w.previous_template_id) : undefined;
                     const versionLabel = formatTemplateVersionPair(tpl?.version, prevTpl?.version);
                     const totalViews = w.publications.reduce((sum, p) => sum + (p.latest_metrics?.views ?? 0), 0);
-                    const totalLikes = w.publications.reduce((sum, p) => sum + (p.latest_metrics?.likes ?? 0), 0);
-                    const platformNames = [...new Set(w.publications.map((p) => platformDisplayLabel(p.platform, i18n.language)))];
+                    const publishedPlatforms = [...new Set(
+                      w.publications
+                        .filter((p) => p.status === 'published')
+                        .map((p) => platformDisplayLabel(p.platform, i18n.language)),
+                    )];
+                    const allPlatforms = [...new Set(w.publications.map((p) => platformDisplayLabel(p.platform, i18n.language)))];
                     const metricUnit = w.kind === 'video'
                       ? t('umedaCreation.mobile.viewsShort')
                       : t('umedaCreation.mobile.readsShort');
+                    // Silent published stage when published platforms are already shown
+                    const showStage = w.stage !== 'published' || publishedPlatforms.length === 0;
 
                     return (
                       <View key={w.id}>
@@ -344,11 +375,13 @@ export function CreationWorksView({
                         >
                           <View style={styles.workRowTop}>
                             <View style={styles.workTitleWrap}>
-                              {w.kind === 'video' ? (
-                                <Film size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                              ) : (
-                                <FileText size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                              )}
+                              {groupHasMixedKinds ? (
+                                w.kind === 'video' ? (
+                                  <Film size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                                ) : (
+                                  <FileText size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                                )
+                              ) : null}
                               <Text numberOfLines={2} style={styles.workRowTitle}>
                                 {w.slug ? `${w.slug} · ` : ''}
                                 {w.title}
@@ -362,17 +395,21 @@ export function CreationWorksView({
                             ) : null}
                           </View>
 
-                          <View style={styles.workMetaLine}>
-                            <View style={[styles.dot, { backgroundColor: resolveStageDotColor(colors, w.stage) }]} />
-                            <Text style={styles.metaPrimary}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
-                            {platformNames.length > 0 ? (
+                          <View style={groupHasMixedKinds ? styles.workMetaLineIndented : styles.workMetaLine}>
+                            {showStage ? (
+                              <>
+                                <View style={[styles.dot, { backgroundColor: resolveStageDotColor(colors, w.stage) }]} />
+                                <Text style={styles.metaPrimary}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
+                              </>
+                            ) : null}
+                            {allPlatforms.length > 0 ? (
                               <Text numberOfLines={1} style={styles.metaText}>
-                                {`· ${platformNames.join('/')}`}
+                                {`${showStage ? '· ' : ''}${allPlatforms.join('/')}`}
                               </Text>
                             ) : null}
                             {versionLabel ? (
                               <View style={styles.versionInline}>
-                                <Text style={styles.metaText}>·</Text>
+                                {(showStage || allPlatforms.length > 0) ? <Text style={styles.metaText}>·</Text> : null}
                                 <View
                                   style={[
                                     styles.versionDot,
@@ -381,11 +418,6 @@ export function CreationWorksView({
                                 />
                                 <Text style={styles.versionInlineText}>{versionLabel}</Text>
                               </View>
-                            ) : null}
-                            {totalLikes > 0 ? (
-                              <Text style={styles.metaText}>
-                                {`· ${t('umedaCreation.mobile.likesShort')} ${formatCompactMetric(totalLikes)}`}
-                              </Text>
                             ) : null}
                           </View>
                         </Pressable>
@@ -412,6 +444,7 @@ export function CreationWorksView({
               loading={detailLoading}
               templates={templates}
               orderedTemplateIds={orderedTemplateIds}
+              existingSeries={existingSeriesEntries}
               settings={settings}
               execute={execute}
               onRefresh={onRefresh}
@@ -429,6 +462,7 @@ export function CreationWorksView({
           loading={detailLoading}
           templates={templates}
           orderedTemplateIds={orderedTemplateIds}
+          existingSeries={existingSeriesEntries}
           settings={settings}
           execute={execute}
           onRefresh={onRefresh}
@@ -472,7 +506,7 @@ export function CreationWorksView({
           </View>
 
           <ScrollView contentContainerStyle={styles.filterSheetBody}>
-            {seriesChoices.length > 0 ? (
+            {seriesChoices.length > 1 ? (
               <View style={styles.sheetSection}>
                 <Text style={styles.sheetSectionTitle}>{t('umedaCreation.templates.seriesLabel')}</Text>
                 <View style={styles.sheetGroupCard}>
@@ -571,7 +605,7 @@ export function CreationWorksView({
         </View>
       </Modal>
 
-      {/* Create Work Modal */}
+      {/* Create Work Modal (Unified Series Picker + Kind-filtered Stages) */}
       <Modal visible={createOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCreateOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalRoot}>
           <View style={styles.modalHeader}>
@@ -586,12 +620,12 @@ export function CreationWorksView({
               <MainWindowOptionButton
                 label={t('umedaCreation.kind.video')}
                 selected={newKind === 'video'}
-                onPress={() => setNewKind('video')}
+                onPress={() => handleNewKindChange('video')}
               />
               <MainWindowOptionButton
                 label={t('umedaCreation.kind.article')}
                 selected={newKind === 'article'}
-                onPress={() => setNewKind('article')}
+                onPress={() => handleNewKindChange('article')}
               />
             </View>
             <Text style={styles.fieldLabel}>{t('umedaCreation.form.titlePlaceholder')}</Text>
@@ -602,22 +636,30 @@ export function CreationWorksView({
               placeholder={t('umedaCreation.form.titlePlaceholder')}
               placeholderTextColor={colors.textPlaceholder}
             />
-            <Text style={styles.fieldLabel}>{t('umedaCreation.form.seriesTitlePlaceholder')}</Text>
+            <Text style={styles.fieldLabel}>{t('umedaCreation.templates.seriesLabel')}</Text>
+            {seriesChoices.length > 0 ? (
+              <View style={styles.wrapChipsRow}>
+                <MainWindowOptionButton
+                  label={t('umedaCreation.ungrouped')}
+                  selected={!newSeriesTitle.trim()}
+                  onPress={() => setNewSeriesTitle('')}
+                />
+                {seriesChoices.map(([sid, stitle]) => (
+                  <MainWindowOptionButton
+                    key={sid}
+                    label={stitle}
+                    selected={newSeriesTitle.trim() === stitle}
+                    onPress={() => setNewSeriesTitle(stitle)}
+                  />
+                ))}
+              </View>
+            ) : null}
             <TextInput
               style={styles.input}
               value={newSeriesTitle}
               onChangeText={setNewSeriesTitle}
               placeholder={t('umedaCreation.form.seriesTitlePlaceholder')}
               placeholderTextColor={colors.textPlaceholder}
-            />
-            <Text style={styles.fieldLabel}>{t('umedaCreation.form.seriesIdPlaceholder')}</Text>
-            <TextInput
-              style={styles.input}
-              value={newSeriesId}
-              onChangeText={setNewSeriesId}
-              placeholder={t('umedaCreation.form.seriesIdPlaceholder')}
-              placeholderTextColor={colors.textPlaceholder}
-              autoCapitalize="none"
             />
             <Text style={styles.fieldLabel}>{t('umedaCreation.form.slugPlaceholder')}</Text>
             <TextInput
@@ -630,7 +672,7 @@ export function CreationWorksView({
             />
             <Text style={styles.fieldLabel}>{t('umedaCreation.stage.label')}</Text>
             <View style={styles.wrapChipsRow}>
-              {CREATION_STAGES_ORDER.map((st) => (
+              {availableNewStages.map((st) => (
                 <MainWindowOptionButton
                   key={st}
                   label={t(`umedaCreation.stage.${st}`)}
@@ -659,15 +701,19 @@ export function CreationWorksView({
                 </View>
               </>
             ) : null}
-            <Text style={styles.fieldLabel}>{t('umedaCreation.mobile.durationSecPlaceholder')}</Text>
-            <TextInput
-              style={styles.input}
-              value={newDurationSec}
-              onChangeText={setNewDurationSec}
-              placeholder={t('umedaCreation.mobile.durationSecPlaceholder')}
-              placeholderTextColor={colors.textPlaceholder}
-              keyboardType="numeric"
-            />
+            {newKind === 'video' ? (
+              <>
+                <Text style={styles.fieldLabel}>{t('umedaCreation.mobile.durationSecPlaceholder')}</Text>
+                <TextInput
+                  style={styles.input}
+                  value={newDurationSec}
+                  onChangeText={setNewDurationSec}
+                  placeholder={t('umedaCreation.mobile.durationSecPlaceholder')}
+                  placeholderTextColor={colors.textPlaceholder}
+                  keyboardType="numeric"
+                />
+              </>
+            ) : null}
             <Text style={styles.fieldLabel}>{t('umedaCreation.form.tagsPlaceholder')}</Text>
             <TextInput
               style={styles.input}
@@ -710,49 +756,19 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   splitDetailPane: { flex: 1, minWidth: 0 },
   listContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
 
-  /* Compact 2×2 KPI Card */
-  kpiCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  kpiRow: { flexDirection: 'row' },
-  kpiCell: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: 2,
-  },
-  kpiCellRightBorder: {
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: colors.border,
-  },
-  kpiHorizontalDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-  },
-  kpiValue: {
-    fontSize: typeScale.subtitle,
-    lineHeight: lineHeight.subtitle,
-    fontWeight: fontWeight.semibold,
-    color: colors.textPrimary,
-    fontFamily: monoFont,
-  },
-  kpiLabel: {
-    fontSize: typeScale.caption,
-    lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.regular,
-    color: colors.textTertiary,
-  },
-
-  /* Single-row non-scrolling filter bar */
+  /* Single-row filter bar & quiet summary */
   filterBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+  },
+  summaryCompactText: {
+    flexShrink: 1,
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
   },
   kindSegmentTrack: {
     flexDirection: 'row',
@@ -843,10 +859,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
-    fontFamily: monoFont,
   },
 
-  /* Clean grouped warm-paper work card list */
   groupCard: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.container,
@@ -908,6 +922,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textTertiary,
   },
   workMetaLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  workMetaLineIndented: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',

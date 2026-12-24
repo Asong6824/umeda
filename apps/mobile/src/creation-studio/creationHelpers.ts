@@ -1,5 +1,9 @@
 import {
+  CREATION_ASSET_KINDS as SHARED_ASSET_KINDS,
+  CREATION_EDITABLE_ASSET_KINDS as SHARED_EDITABLE_ASSET_KINDS,
   assignTemplatePaletteSlot,
+  deriveCreationSeriesId,
+  stagesForCreationKind,
   type CreationAssetKind,
   type CreationPaletteSlot,
   type CreationPublicationStatus,
@@ -7,6 +11,8 @@ import {
   type CreationTemplate,
 } from '@umeda/maker-shared/creation-studio';
 import type { ThemeColors } from '@/theme';
+
+export { deriveCreationSeriesId, stagesForCreationKind };
 
 export const CREATION_STAGES_ORDER: readonly CreationStage[] = [
   'planned',
@@ -28,13 +34,8 @@ export const CREATION_PUB_STATUSES: readonly CreationPublicationStatus[] = [
   'archived',
 ];
 
-export const CREATION_ASSET_KINDS: readonly CreationAssetKind[] = [
-  'voice',
-  'bgm',
-  'template',
-  'reference',
-  'guideline',
-];
+export const CREATION_ASSET_KINDS: readonly CreationAssetKind[] = SHARED_ASSET_KINDS;
+export const CREATION_EDITABLE_ASSET_KINDS: readonly CreationAssetKind[] = SHARED_EDITABLE_ASSET_KINDS;
 
 export function orderTemplatesForEvolution(templates: readonly CreationTemplate[]): CreationTemplate[] {
   return [...templates].sort((a, b) => {

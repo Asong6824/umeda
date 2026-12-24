@@ -73,7 +73,9 @@
     "seriesTitlePlaceholder": "系列名稱（可選，如 專題系列）",
     "slugPlaceholder": "編號（可選，如 01）",
     "summaryPlaceholder": "一句话摘要或制作备注（可选）",
-    "tagsPlaceholder": "标签，用逗号分隔"
+    "tagsPlaceholder": "标签，用逗号分隔",
+    "moreOptions": "更多選項（編號、摘要、實體檔案）",
+    "newSeriesOption": "+ 新增系列…"
   },
   "artifacts": {
     "title": "实体文件绑定",
@@ -89,7 +91,11 @@
     "reveal": "Finder",
     "open": "打开",
     "otherDevice": "位于 {{device}}",
-    "notOnThisDevice": "本机不存在"
+    "notOnThisDevice": "本机不存在",
+    "bindMenu": "綁定",
+    "emptyShort": "暫未綁定實體檔案",
+    "deleteConfirmTitle": "移除實體檔案綁定",
+    "deleteConfirmDesc": "將解除「{{label}}」的綁定記錄，不會刪除本機檔案。"
   },
   "links": {
     "title": "工作管理與 KOS 關聯",
@@ -99,7 +105,9 @@
     "linkedWork": "已關聯工作項",
     "template": "關聯範本",
     "previousTemplate": "升級前範本（可選）",
-    "none": "無"
+    "none": "無",
+    "manage": "管理關聯",
+    "doneEditing": "完成"
   },
   "publication": {
     "sectionTitle": "各平台分发与数据",
@@ -116,7 +124,9 @@
     "publishedAt": "发布时间",
     "collection": "所属合集",
     "tags": "话题标签（逗号分隔）",
-    "notes": "备注（审核、置顶评论等）"
+    "notes": "备注（审核、置顶评论等）",
+    "deleteConfirmTitle": "刪除平台分發記錄",
+    "deleteConfirmDesc": "將刪除「{{label}}」的分發記錄及其所有歷史數據快照。"
   },
   "metrics": {
     "record": "补录数据",
@@ -143,7 +153,11 @@
     "feedRatio": "推薦頁佔比",
     "twoSecBouncePlaceholder": "2s 跳出率 %（如 48.5）",
     "fiveSecCompletionPlaceholder": "5s 完播率 %（如 23.7）",
-    "feedRatioPlaceholder": "推薦頁佔比 %（如 73.5）"
+    "feedRatioPlaceholder": "推薦頁佔比 %（如 73.5）",
+    "videoViews": "播放",
+    "reads": "閱讀",
+    "readCompletion": "讀完率",
+    "snapshotHistoryCount": "歷史快照 ({{count}})"
   },
   "stats": {
     "totalWorks": "作品总数",
@@ -211,7 +225,28 @@
     "chartTabFunnel": "留存漏斗",
     "reviewTableTitle": "複盤明細",
     "summaryCompact": "{{count}} 筆記錄 · {{views}} 播放/閱讀",
-    "avgCompletionShort": "均完播 {{value}}%"
+    "avgCompletionShort": "均完播 {{value}}%",
+    "articlesCol": "包含篇目",
+    "articleAndTemplate": "篇目 / 範本",
+    "sampleArticles": "{{count}} 篇樣本",
+    "funnelArticleReadHint": "全文讀完比例",
+    "summaryCompactVideo": "{{count}} 支影片 · {{views}} 播放",
+    "summaryCompactArticle": "{{count}} 篇文章 · {{views}} 閱讀",
+    "avgReadCompletionShort": "均讀完 {{value}}%",
+    "chartTabGrowth": "成長曲線",
+    "growthHint": "按發布後小時數疊加累計播放，不定時採樣也能直觀對比起量速度",
+    "interpolatedHint": "按 {{before}}h–{{after}}h 實測線性估算",
+    "interpolatedShort": "估算",
+    "uncoveredWindow": "未滿 {{hours}}h",
+    "latestAgeShort": "最新 {{age}}h",
+    "capturedJustNow": "剛剛採集",
+    "capturedMinsAgo": "{{count}}m前採",
+    "capturedHoursAgo": "{{count}}h前採",
+    "capturedDaysAgo": "{{count}}天前採",
+    "staleCaptureHint": "超過 24h 未更新",
+    "expandPlatforms": "展開各平台明細",
+    "collapsePlatforms": "收起各平台明細",
+    "uncoveredExcludedNote": "{{count}} 條未滿視窗不計入均值"
   },
   "assets": {
     "title": "可复用内容资产",
@@ -223,7 +258,11 @@
     "localPathPlaceholder": "可选：绑定本机实体文件或目录路径",
     "empty": "还没有录入内容资产",
     "emptyHint": "可以手动录入，或让 Agent 把你的音色预设、BGM 配置、创作规范和爆款参考整理进来。",
-    "urlPlaceholder": "連結（可選，https://…）"
+    "urlPlaceholder": "連結（可選，https://…）",
+    "searchPlaceholder": "搜尋資產名稱、說明或標籤…",
+    "count": "{{count}} 項資產",
+    "deleteConfirmTitle": "刪除內容資產",
+    "deleteConfirmDesc": "將從資產庫移除「{{title}}」，不會刪除本機實體檔案。"
   },
   "errors": {
     "loadFailed": "加载创作数据失败。",
@@ -284,14 +323,20 @@
     "status": {
       "active": "生效中",
       "draft": "草稿",
-      "archived": "歷史版本"
+      "archived": "歷史版本",
+      "archivedShort": "歷史"
     },
     "properties": "屬性",
     "moreActions": "更多操作",
     "tabContent": "範本正文",
     "tabPerformance": "關聯作品與數據",
     "seriesIdShort": "系列標識",
-    "codeRefsPlaceholder": "關聯腳本或設定路徑（可選）"
+    "codeRefsPlaceholder": "關聯腳本或設定路徑（可選）",
+    "articleCount": "{{count}} 篇使用",
+    "avgReads": "平均閱讀",
+    "avgReadsShort": "均閱 {{views}}",
+    "openParent": "開啟上一版 ({{version}})",
+    "emptyBodyFallback": "*（內文為空）*"
   },
   "close": "關閉",
   "resetFilters": "重設篩選",
@@ -345,6 +390,9 @@
     "likesShort": "讚",
     "windowLatestShort": "累計",
     "metricPickerLabel": "對比指標",
-    "assetCount": "{{count}} 項資產"
-  }
+    "assetCount": "{{count}} 項資產",
+    "filterShort": "篩選",
+    "tabPerformanceShort": "表現"
+  },
+  "cloudStorageMenu": "雲端儲存設定"
 }

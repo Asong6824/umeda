@@ -183,13 +183,15 @@ const works: CreationWorkWithPublications[] = episodeSeeds.map((ep) => {
   };
 });
 
-const comparisons: CreationMetricComparisonRow[] = works.map((w) => {
+const comparisons: CreationMetricComparisonRow[] = works.flatMap((w) => {
   const pub = w.publications[0];
   const snap = pub.latest_metrics!;
   const tpl = w.template_id ? tplMap.get(w.template_id) : undefined;
   const prev = w.previous_template_id ? tplMap.get(w.previous_template_id) : undefined;
   const interactions = (snap.likes ?? 0) + (snap.favorites ?? 0) + (snap.comments ?? 0) + (snap.shares ?? 0);
-  return {
+  const ageH = snap.hours_since_publish ?? 24;
+  const views = snap.views ?? 0;
+  const baseRow: CreationMetricComparisonRow = {
     work_id: w.id,
     work_title: w.title,
     work_kind: w.kind,
@@ -208,9 +210,93 @@ const comparisons: CreationMetricComparisonRow[] = works.map((w) => {
     platform_url: pub.platform_url,
     published_at: pub.published_at,
     snapshot: snap,
-    engagement_rate: snap.views ? Math.round((interactions / snap.views) * 10000) / 100 : null,
+    engagement_rate: views ? Math.round((interactions / views) * 10000) / 100 : null,
+    window_match: 'latest',
+    delta_views: w.slug === '03' ? 46 : w.slug === '05' ? 28 : null,
+    latest_captured_at: now - (w.slug === '01' ? 30 * HOUR : 3 * HOUR),
+    current_age_hours: ageH + 3,
+    snapshot_count: 3,
+    growth_points: [
+      { hours: Math.max(2, Math.round(ageH * 0.2)), views: Math.round(views * 0.24), captured_at: now - Math.round(ageH * 0.8) * HOUR },
+      { hours: Math.max(4, Math.round(ageH * 0.55)), views: Math.round(views * 0.68), captured_at: now - Math.round(ageH * 0.45) * HOUR },
+      { hours: ageH, views, captured_at: now - 3 * HOUR },
+    ],
   };
+
+  // Multi-platform realism: episodes 03 and 04 also published on Bilibili (without Douyin 2s/5s funnel fields)
+  if (w.slug === '03' || w.slug === '04') {
+    const biliViews = w.slug === '03' ? 118 : 64;
+    const biliPubId = `${pub.id}-bili`;
+    const biliSnap = {
+      ...snap,
+      id: `${snap.id}-bili`,
+      publication_id: biliPubId,
+      hours_since_publish: ageH + 12,
+      views: biliViews,
+      likes: w.slug === '03' ? 6 : 3,
+      favorites: w.slug === '03' ? 4 : 2,
+      comments: 1,
+      shares: 0,
+      new_followers: 1,
+      completion_rate: null,
+      avg_watch_sec: null,
+      platform_extra: {},
+    };
+    const biliRow: CreationMetricComparisonRow = {
+      ...baseRow,
+      publication_id: biliPubId,
+      platform: 'bilibili',
+      platform_title: `【设计方法论 ${w.slug}】${w.title}`,
+      published_at: (pub.published_at ?? now) - 12 * HOUR,
+      snapshot: biliSnap,
+      engagement_rate: Math.round((((biliSnap.likes ?? 0) + (biliSnap.favorites ?? 0) + 1) / biliViews) * 10000) / 100,
+      delta_views: w.slug === '03' ? 12 : null,
+      latest_captured_at: now - 5 * HOUR,
+      growth_points: [
+        { hours: 10, views: Math.round(biliViews * 0.4), captured_at: now - 24 * HOUR },
+        { hours: ageH + 12, views: biliViews, captured_at: now - 5 * HOUR },
+      ],
+    };
+    return [baseRow, biliRow];
+  }
+
+  return [baseRow];
 });
+
+const assets = [
+  {
+    id: 'asset-voice-1',
+    kind: 'voice',
+    title: '标准旁白音色（Sulafat）',
+    description: '用于设计方法论系列视频的主旁白音色预设，语速 1.05x，句间停顿 180ms。',
+    tags: ['tts', 'video'],
+    url: null,
+    local_path: '/Users/asong/Studio/presets/sulafat-voice.json',
+    device_hint: 'MacBook Pro',
+    local_exists: true,
+    cloud_ref: null,
+    knowledge_links: [],
+    meta: {},
+    created_at: now - 96 * HOUR,
+    updated_at: now - 24 * HOUR,
+  },
+  {
+    id: 'asset-ref-1',
+    kind: 'reference',
+    title: '高留存前 5 秒对比案例合集（含超长中英混排标题与链接压测 Verification_2026_Final）',
+    description: '整理 12 个前 5 秒完播率超过 30% 的产品设计拆解案例，包含开场反差句型与首帧构图规范，超过两行时自动截断避免撑高双栏卡片。',
+    tags: ['hook', 'benchmark'],
+    url: 'https://example.com/design-hooks-benchmark-collection-2026',
+    local_path: null,
+    device_hint: null,
+    local_exists: false,
+    cloud_ref: null,
+    knowledge_links: [],
+    meta: {},
+    created_at: now - 48 * HOUR,
+    updated_at: now - 12 * HOUR,
+  },
+];
 
 void mountPage({
   host: () => ({
@@ -223,6 +309,15 @@ void mountPage({
         }
         if (request.operation === 'list_templates') {
           return { ok: true, templates };
+        }
+        if (request.operation === 'list_assets') {
+          const q = request.query?.trim().toLowerCase() ?? '';
+          const filtered = assets.filter((a) => {
+            if (request.kind && a.kind !== request.kind) return false;
+            if (q && !a.title.toLowerCase().includes(q) && !a.description.toLowerCase().includes(q)) return false;
+            return true;
+          });
+          return { ok: true, assets: filtered };
         }
         if (request.operation === 'list_works') {
           return {

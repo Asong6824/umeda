@@ -3,8 +3,10 @@ import {
   computeHoursSincePublish,
   CREATION_ARTIFACT_ROLES,
   DEFAULT_CREATION_PLATFORMS_BY_KIND,
+  resolveWindowSnapshot,
   type CreationArtifactRole,
   type CreationAsset,
+  type CreationGrowthPoint,
   type CreationLocalArtifact,
   type CreationLocalArtifactInput,
   type CreationMetricComparisonRow,
@@ -26,6 +28,7 @@ import {
   type CreationUpsertPublicationInput,
   type CreationUpsertTemplateInput,
   type CreationUpsertWorkInput,
+  type CreationWindowMatchKind,
   type CreationWork,
   type CreationWorkDetail,
   type CreationWorkWithPublications,
@@ -91,7 +94,7 @@ export interface CreationSyncFileRow {
   updated_at: number;
 }
 
-export const CREATION_STUDIO_SCHEMA_VERSION = 5;
+export const CREATION_STUDIO_SCHEMA_VERSION = 6;
 
 export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }> = [
   {
@@ -234,6 +237,13 @@ export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }>
         updated_at INTEGER NOT NULL
       )`,
       `CREATE INDEX IF NOT EXISTS idx_creation_sync_files_dirty ON creation_sync_files(dirty, deleted)`,
+    ],
+  },
+  {
+    toVersion: 6,
+    sql: [
+      `ALTER TABLE creation_metric_snapshots ADD COLUMN verified_at INTEGER`,
+      `ALTER TABLE creation_metric_snapshots ADD COLUMN batch_id TEXT`,
     ],
   },
 ];
@@ -398,6 +408,8 @@ interface MetricRow {
   id: string;
   publication_id: string;
   captured_at: number;
+  verified_at?: number | null;
+  batch_id?: string | null;
   hours_since_publish: number | null;
   views: number | null;
   likes: number | null;
@@ -640,6 +652,8 @@ function mapMetricRow(row: MetricRow): CreationMetricSnapshot {
     id: row.id,
     publication_id: row.publication_id,
     captured_at: row.captured_at,
+    verified_at: row.verified_at ?? null,
+    batch_id: row.batch_id ?? null,
     hours_since_publish: row.hours_since_publish,
     views: row.views,
     likes: row.likes,
@@ -654,6 +668,29 @@ function mapMetricRow(row: MetricRow): CreationMetricSnapshot {
     source: row.source === 'agent_capture' ? 'agent_capture' : 'manual',
     note: row.note,
   };
+}
+
+function canonicalExtraJson(extra: Record<string, number | string | null> | null | undefined): string {
+  if (!extra || typeof extra !== 'object') return '{}';
+  const entries = Object.entries(extra)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(Object.fromEntries(entries));
+}
+
+function sameMetricValues(a: CreationMetricSnapshot, b: CreationMetricSnapshot): boolean {
+  return (
+    (a.views ?? null) === (b.views ?? null)
+    && (a.likes ?? null) === (b.likes ?? null)
+    && (a.comments ?? null) === (b.comments ?? null)
+    && (a.favorites ?? null) === (b.favorites ?? null)
+    && (a.shares ?? null) === (b.shares ?? null)
+    && (a.new_followers ?? null) === (b.new_followers ?? null)
+    && (a.completion_rate ?? null) === (b.completion_rate ?? null)
+    && (a.avg_watch_sec ?? null) === (b.avg_watch_sec ?? null)
+    && (a.ctr ?? null) === (b.ctr ?? null)
+    && canonicalExtraJson(a.platform_extra) === canonicalExtraJson(b.platform_extra)
+  );
 }
 
 function mapAssetRow(row: AssetRow): CreationAsset {
@@ -797,14 +834,16 @@ function publicationInsertStatement(publication: CreationPublication): { sql: st
 function metricInsertStatement(snapshot: CreationMetricSnapshot): { sql: string; params: unknown[] } {
   return {
     sql: `INSERT OR REPLACE INTO creation_metric_snapshots (
-      id, publication_id, captured_at, hours_since_publish, views, likes, comments,
-      favorites, shares, new_followers, completion_rate, avg_watch_sec, ctr,
-      platform_extra_json, source, note
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, publication_id, captured_at, verified_at, batch_id, hours_since_publish,
+      views, likes, comments, favorites, shares, new_followers, completion_rate,
+      avg_watch_sec, ctr, platform_extra_json, source, note
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     params: [
       snapshot.id,
       snapshot.publication_id,
       snapshot.captured_at,
+      snapshot.verified_at ?? null,
+      snapshot.batch_id ?? null,
       snapshot.hours_since_publish ?? null,
       snapshot.views ?? null,
       snapshot.likes ?? null,
@@ -995,16 +1034,42 @@ export class CreationStudioStore {
 
   private async attachPublicationsAndLatest(works: CreationWork[]): Promise<CreationWorkWithPublications[]> {
     if (works.length === 0) return [];
-    const pubRows = await this.queryRows<PublicationRow>('SELECT * FROM creation_publications ORDER BY created_at ASC');
-    const metricRows = await this.queryRows<MetricRow>('SELECT * FROM creation_metric_snapshots ORDER BY captured_at DESC');
+    let pubRows: PublicationRow[];
+    if (works.length <= 500) {
+      const placeholders = works.map(() => '?').join(', ');
+      pubRows = await this.queryRows<PublicationRow>(
+        `SELECT * FROM creation_publications WHERE work_id IN (${placeholders}) ORDER BY created_at ASC`,
+        works.map((w) => w.id),
+      );
+    } else {
+      pubRows = await this.queryRows<PublicationRow>('SELECT * FROM creation_publications ORDER BY created_at ASC');
+    }
+
+    if (pubRows.length === 0) {
+      return works.map((work) => ({ ...work, publications: [] }));
+    }
+
+    const metricRows = await this.queryRows<MetricRow & { _snap_count: number }>(
+      `WITH ranked AS (
+        SELECT id, publication_id, captured_at, verified_at, batch_id, hours_since_publish,
+               views, likes, comments, favorites, shares, new_followers, completion_rate,
+               avg_watch_sec, ctr, platform_extra_json, source, note,
+               ROW_NUMBER() OVER (PARTITION BY publication_id ORDER BY captured_at DESC, rowid DESC) AS _rn,
+               COUNT(*) OVER (PARTITION BY publication_id) AS _snap_count
+        FROM creation_metric_snapshots
+      )
+      SELECT id, publication_id, captured_at, verified_at, batch_id, hours_since_publish,
+             views, likes, comments, favorites, shares, new_followers, completion_rate,
+             avg_watch_sec, ctr, platform_extra_json, source, note, _snap_count
+      FROM ranked
+      WHERE _rn = 1`,
+    );
 
     const latestByPub = new Map<string, CreationMetricSnapshot>();
     const countByPub = new Map<string, number>();
     for (const row of metricRows) {
-      countByPub.set(row.publication_id, (countByPub.get(row.publication_id) ?? 0) + 1);
-      if (!latestByPub.has(row.publication_id)) {
-        latestByPub.set(row.publication_id, mapMetricRow(row));
-      }
+      countByPub.set(row.publication_id, Number(row._snap_count ?? 1));
+      latestByPub.set(row.publication_id, mapMetricRow(row));
     }
 
     const pubsByWork = new Map<string, CreationPublicationWithLatest[]>();
@@ -1275,6 +1340,24 @@ export class CreationStudioStore {
       });
     }
 
+    // When published_at is backfilled or corrected, recompute hours_since_publish on existing snapshots
+    if (existing && publication.published_at !== existing.published_at) {
+      const existingSnaps = await this.queryRows<{ id: string; captured_at: number }>(
+        'SELECT id, captured_at FROM creation_metric_snapshots WHERE publication_id = ?',
+        [publication.id],
+      );
+      if (existingSnaps.length > 0) {
+        for (const snap of existingSnaps) {
+          const nextHours = computeHoursSincePublish(publication.published_at, snap.captured_at);
+          statements.push({
+            sql: 'UPDATE creation_metric_snapshots SET hours_since_publish = ? WHERE id = ?',
+            params: [nextHours, snap.id],
+          });
+        }
+        statements.push(markDirtyStatement(creationMetricsVaultPath(workId), 'metrics', workId, false, now));
+      }
+    }
+
     await this.runBatch(statements);
     return publication;
   }
@@ -1308,6 +1391,8 @@ export class CreationStudioStore {
     const skipped: Array<{ index: number; reason: string }> = [];
     const statements: Array<{ sql: string; params?: unknown[] }> = [];
     const affectedWorkIds = new Set<string>();
+    const defaultBatchId = entries.length > 1 ? `batch_${this.randomId().slice(0, 10)}` : null;
+    const latestByPubCache = new Map<string, CreationMetricSnapshot | null>();
 
     for (let i = 0; i < entries.length; i += 1) {
       const entry = entries[i];
@@ -1339,11 +1424,15 @@ export class CreationStudioStore {
         ? Math.round(entry.captured_at)
         : now;
       const hoursSincePublish = computeHoursSincePublish(pubRow.published_at, capturedAt);
+      const entryNote = (entry.note ?? '').slice(0, 1000);
+      const batchId = entry.batch_id?.trim() || defaultBatchId;
 
-      const snapshot: CreationMetricSnapshot = {
+      const candidate: CreationMetricSnapshot = {
         id: `snap_${this.randomId().slice(0, 12)}`,
         publication_id: pubRow.id,
         captured_at: capturedAt,
+        verified_at: capturedAt,
+        batch_id: batchId,
         hours_since_publish: hoursSincePublish,
         views: toNonNegIntOrNull(entry.views),
         likes: toNonNegIntOrNull(entry.likes),
@@ -1356,12 +1445,46 @@ export class CreationStudioStore {
         ctr: toNumberOrNull(entry.ctr),
         platform_extra: entry.platform_extra ?? {},
         source: entry.source === 'agent_capture' ? 'agent_capture' : 'manual',
-        note: (entry.note ?? '').slice(0, 1000),
+        note: entryNote,
       };
 
-      recorded.push(snapshot);
+      // Write coalescing: if an ad-hoc scrape observes identical numbers as the latest snapshot,
+      // refresh verified_at in-place instead of appending duplicate rows.
+      let latest = latestByPubCache.get(pubRow.id);
+      if (latest === undefined) {
+        const existingRows = await this.queryRows<MetricRow>(
+          'SELECT * FROM creation_metric_snapshots WHERE publication_id = ? ORDER BY captured_at DESC, rowid DESC LIMIT 1',
+          [pubRow.id],
+        );
+        latest = existingRows[0] ? mapMetricRow(existingRows[0]) : null;
+        latestByPubCache.set(pubRow.id, latest);
+      }
+
+      if (
+        latest
+        && capturedAt >= latest.captured_at
+        && sameMetricValues(latest, candidate)
+        && (!entryNote || entryNote === latest.note)
+      ) {
+        const nextVerifiedAt = Math.max(latest.verified_at ?? latest.captured_at, capturedAt);
+        const coalesced: CreationMetricSnapshot = {
+          ...latest,
+          verified_at: nextVerifiedAt,
+        };
+        latestByPubCache.set(pubRow.id, coalesced);
+        recorded.push(coalesced);
+        affectedWorkIds.add(pubRow.work_id);
+        statements.push({
+          sql: 'UPDATE creation_metric_snapshots SET verified_at = ? WHERE id = ?',
+          params: [nextVerifiedAt, latest.id],
+        });
+        continue;
+      }
+
+      latestByPubCache.set(pubRow.id, candidate);
+      recorded.push(candidate);
       affectedWorkIds.add(pubRow.work_id);
-      statements.push(metricInsertStatement(snapshot));
+      statements.push(metricInsertStatement(candidate));
     }
 
     for (const workId of affectedWorkIds) {
@@ -1419,6 +1542,7 @@ export class CreationStudioStore {
       metricsByPub.set(row.publication_id, list);
     }
 
+    const now = this.now();
     const comparisons: CreationMetricComparisonRow[] = [];
     for (const pubRow of pubRows) {
       const work = workById.get(pubRow.work_id);
@@ -1430,20 +1554,45 @@ export class CreationStudioStore {
       const snaps = metricsByPub.get(pubRow.id);
       if (!snaps || snaps.length === 0) continue;
 
-      let chosen: CreationMetricSnapshot | null = null;
+      const latestReal = snaps[snaps.length - 1];
+      const prevReal = snaps.length >= 2 ? snaps[snaps.length - 2] : null;
+      const latestCapturedAt = Math.max(latestReal.verified_at ?? latestReal.captured_at, latestReal.captured_at);
+      const currentAgeHours = computeHoursSincePublish(pubRow.published_at, now);
+
+      let chosen: CreationMetricSnapshot;
+      let windowMatch: CreationWindowMatchKind = 'latest';
+      let windowTargetHours: number | null = null;
+      let windowAnchorHours: [number, number] | null = null;
+
       if (mode === 'window' && typeof req.target_hours === 'number' && req.target_hours > 0) {
-        let bestDiff = Number.POSITIVE_INFINITY;
-        for (const snap of snaps) {
-          if (snap.hours_since_publish === null) continue;
-          const diff = Math.abs(snap.hours_since_publish - req.target_hours);
-          if (diff < bestDiff) { bestDiff = diff; chosen = snap; }
-        }
-        chosen ??= snaps[snaps.length - 1];
+        windowTargetHours = req.target_hours;
+        const resolved = resolveWindowSnapshot(snaps, req.target_hours);
+        chosen = resolved.snapshot;
+        windowMatch = resolved.match;
+        windowAnchorHours = resolved.anchorHours;
       } else {
-        chosen = snaps[snaps.length - 1];
+        chosen = latestReal;
       }
 
-      if (!chosen) continue;
+      const deltaViews =
+        mode === 'latest'
+        && prevReal
+        && typeof latestReal.views === 'number'
+        && typeof prevReal.views === 'number'
+          ? latestReal.views - prevReal.views
+          : null;
+
+      const growthPoints: CreationGrowthPoint[] = [];
+      for (const s of snaps) {
+        if (typeof s.hours_since_publish === 'number' && Number.isFinite(s.hours_since_publish) && typeof s.views === 'number') {
+          growthPoints.push({
+            hours: s.hours_since_publish,
+            views: s.views,
+            captured_at: s.captured_at,
+          });
+        }
+      }
+
       const tpl = work.template_id ? tplById.get(work.template_id) : undefined;
       const prevTpl = work.previous_template_id ? tplById.get(work.previous_template_id) : undefined;
       const durationSec = typeof work.production_meta?.duration_sec === 'number'
@@ -1470,6 +1619,15 @@ export class CreationStudioStore {
         published_at: pubRow.published_at,
         snapshot: chosen,
         engagement_rate: computeEngagementRate(chosen),
+        window_match: windowMatch,
+        window_target_hours: windowTargetHours,
+        window_anchor_hours: windowAnchorHours,
+        delta_views: deltaViews,
+        previous_captured_at: prevReal?.captured_at ?? null,
+        latest_captured_at: latestCapturedAt,
+        current_age_hours: currentAgeHours,
+        snapshot_count: snaps.length,
+        growth_points: growthPoints,
       });
     }
 
@@ -1559,11 +1717,15 @@ export class CreationStudioStore {
     if (filter.series_id) { clauses.push('series_id = ?'); params.push(filter.series_id); }
     if (filter.status) { clauses.push('status = ?'); params.push(filter.status); }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const q = filter.query?.trim().toLowerCase();
+    const columns = filter.omit_content && !q
+      ? `id, kind, series_id, series_title, version, title, summary, '' AS content_md,
+         parent_template_id, status, tags_json, knowledge_links_json, meta_json, created_at, updated_at`
+      : '*';
     const rows = await this.queryRows<TemplateRow>(
-      `SELECT * FROM creation_templates ${where} ORDER BY COALESCE(series_id, '') ASC, created_at ASC`,
+      `SELECT ${columns} FROM creation_templates ${where} ORDER BY COALESCE(series_id, '') ASC, created_at ASC`,
       params,
     );
-    const q = filter.query?.trim().toLowerCase();
     return rows.map(mapTemplateRow).filter((tpl) => {
       if (!q) return true;
       return tpl.title.toLowerCase().includes(q)

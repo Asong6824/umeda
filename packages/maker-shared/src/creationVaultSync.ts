@@ -152,6 +152,8 @@ export function parseWorkMetrics(bytes: Uint8Array, fallbackWorkId: string): {
     .filter((s): s is CreationMetricSnapshot => !!s && typeof s === 'object' && typeof s.id === 'string' && typeof s.publication_id === 'string')
     .map((s) => ({
       ...s,
+      verified_at: typeof s.verified_at === 'number' && Number.isFinite(s.verified_at) ? s.verified_at : null,
+      batch_id: typeof s.batch_id === 'string' && s.batch_id.trim() ? s.batch_id : null,
       platform_extra: s.platform_extra && typeof s.platform_extra === 'object' ? s.platform_extra : {},
       source: s.source === 'agent_capture' ? ('agent_capture' as const) : ('manual' as const),
       note: typeof s.note === 'string' ? s.note : '',
@@ -368,7 +370,20 @@ export function mergeMetricSnapshots(
 ): CreationMetricSnapshot[] {
   const byId = new Map<string, CreationMetricSnapshot>();
   for (const snap of remote) byId.set(snap.id, snap);
-  for (const snap of local) byId.set(snap.id, snap);
+  for (const snap of local) {
+    const prev = byId.get(snap.id);
+    if (!prev) {
+      byId.set(snap.id, snap);
+    } else {
+      const maxVerified = Math.max(prev.verified_at ?? 0, snap.verified_at ?? 0);
+      byId.set(snap.id, {
+        ...prev,
+        ...snap,
+        verified_at: maxVerified > 0 ? maxVerified : null,
+        batch_id: snap.batch_id ?? prev.batch_id ?? null,
+      });
+    }
+  }
   return [...byId.values()].sort((a, b) => a.captured_at - b.captured_at || a.id.localeCompare(b.id));
 }
 

@@ -18,8 +18,10 @@ import * as path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  aggregateComparisonRowsByWork,
   computeTemplateAggregates,
   formatTemplateVersionPair,
+  resolveWindowSnapshot,
   suggestNextTemplateVersion,
 } from '@umeda/maker-shared/creation-studio';
 import { createLibraryDbCore, type SqliteDatabaseConstructor } from '../../umeda-brain/libraryDbCore';
@@ -191,7 +193,65 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
     expect(rec.skipped).toHaveLength(1);
 
     const win24 = await store.execute({ operation: 'query_metrics', mode: 'window', target_hours: 24 });
-    expect(win24.comparisons?.find((c) => c.platform === 'douyin')?.snapshot.views).toBe(12000);
+    expect(win24.comparisons?.find((c) => c.platform === 'douyin')).toMatchObject({
+      window_match: 'exact',
+      snapshot: { views: 12000 },
+    });
+
+    // Write coalescing: re-scraping identical metrics updates verified_at in place without duplicate rows
+    const dupCheckTime = publishTime + 74 * 3_600_000;
+    const dupRec = await store.execute({
+      operation: 'record_metrics',
+      entries: [
+        { publication_id: douyinId, captured_at: dupCheckTime, views: 35000, completion_rate: 28.4, source: 'agent_capture' },
+      ],
+    });
+    expect(dupRec.recorded?.[0]?.verified_at).toBe(dupCheckTime);
+
+    // list_works attaches only the latest snapshot + total count per publication via SQL window query
+    const listed = await store.execute({ operation: 'list_works' });
+    const pubs = listed.works?.find((w) => w.id === 'naval/ep01')?.publications ?? [];
+    expect(pubs.find((p) => p.platform === 'douyin')).toMatchObject({
+      snapshot_count: 2,
+      latest_metrics: { views: 35000, completion_rate: 28.4, verified_at: dupCheckTime },
+    });
+    expect(pubs.find((p) => p.platform === 'bilibili')).toMatchObject({
+      snapshot_count: 1,
+      latest_metrics: { views: 4200, completion_rate: 44.0 },
+    });
+
+    // Honest window alignment: 72h is exact on douyin (72h), uncovered on bilibili (only 24h)
+    const win72 = await store.execute({ operation: 'query_metrics', mode: 'window', target_hours: 72 });
+    expect(win72.comparisons?.find((c) => c.platform === 'douyin')?.window_match).toBe('exact');
+    expect(win72.comparisons?.find((c) => c.platform === 'bilibili')?.window_match).toBe('uncovered');
+
+    // Bracketed linear interpolation when irregular captures straddle target hours (10h + 40h -> 24h)
+    const interp = resolveWindowSnapshot(
+      [
+        {
+          id: 's1', publication_id: 'p1', captured_at: 10 * 3_600_000, hours_since_publish: 10,
+          views: 100, likes: 10, comments: 0, favorites: 0, shares: 0, new_followers: 0,
+          completion_rate: 20, avg_watch_sec: 10, ctr: null, platform_extra: {}, source: 'agent_capture', note: '',
+        },
+        {
+          id: 's2', publication_id: 'p1', captured_at: 40 * 3_600_000, hours_since_publish: 40,
+          views: 400, likes: 40, comments: 0, favorites: 0, shares: 0, new_followers: 0,
+          completion_rate: 50, avg_watch_sec: 25, ctr: null, platform_extra: {}, source: 'agent_capture', note: '',
+        },
+      ],
+      24,
+    );
+    expect(interp.match).toBe('interpolated');
+    expect(interp.anchorHours).toEqual([10, 40]);
+    expect(interp.snapshot.views).toBe(240);
+
+    // Correcting published_at recomputes hours_since_publish on existing snapshots
+    await store.execute({
+      operation: 'upsert_publication',
+      publication: { id: douyinId, work_id: 'naval/ep01', platform: 'douyin', published_at: publishTime + 2 * 3_600_000 },
+    });
+    const timeline = await store.execute({ operation: 'query_metrics', mode: 'timeline', publication_id: douyinId });
+    expect(timeline.snapshots?.map((s) => s.hours_since_publish)).toEqual([22, 70]);
   });
 
   it('migrates an existing v1 database cleanly to v2 and converts legacy source_json on read', async () => {
@@ -345,6 +405,16 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
     expect(suggestNextTemplateVersion('V3')).toBe('V4');
     expect(suggestNextTemplateVersion('V3.1')).toBe('V3.2');
 
+    // omit_content strips markdown bodies while keeping template metadata intact
+    const summaries = await store.execute({ operation: 'list_templates', omit_content: true });
+    expect(summaries.templates?.find((tpl) => tpl.id === 'naval/v3')).toMatchObject({
+      version: 'V3',
+      title: '黄金 5 秒反差开场',
+      content_md: '',
+    });
+    const fullList = await store.execute({ operation: 'list_templates' });
+    expect(fullList.templates?.find((tpl) => tpl.id === 'naval/v3')?.content_md).toContain('零术语反差开场');
+
     // Create ep01 (V2) and ep04 (V3, remade from V2 -> "V2→V3")
     await store.execute({
       operation: 'upsert_work',
@@ -384,6 +454,10 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
       operation: 'upsert_publication',
       publication: { work_id: 'naval/ep04', platform: 'douyin', status: 'published', published_at: clock - 20 * 3_600_000 },
     });
+    const pub4Bili = await store.execute({
+      operation: 'upsert_publication',
+      publication: { work_id: 'naval/ep04', platform: 'bilibili', status: 'published', published_at: clock - 58 * 3_600_000 },
+    });
 
     await store.execute({
       operation: 'record_metrics',
@@ -410,6 +484,14 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
           completion_rate: 0.8,
           platform_extra: { two_sec_bounce_rate: 40.41, five_sec_completion_rate: 23.5, feed_ratio: 93.5 },
         },
+        {
+          publication_id: pub4Bili.publication!.id,
+          captured_at: clock,
+          views: 9,
+          likes: 1,
+          favorites: 0,
+          new_followers: 0,
+        },
       ],
     });
 
@@ -417,7 +499,7 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
     expect(filteredWorks.works?.map((w) => w.id)).toEqual(['naval/ep04']);
 
     const metrics = await store.execute({ operation: 'query_metrics', mode: 'latest', series_id: 'naval' });
-    const row4 = metrics.comparisons?.find((c) => c.work_id === 'naval/ep04');
+    const row4 = metrics.comparisons?.find((c) => c.work_id === 'naval/ep04' && c.platform === 'douyin');
     expect(row4).toMatchObject({
       template_id: 'naval/v3',
       template_version: 'V3',
@@ -427,13 +509,21 @@ describe('CreationStudioStore (entity file bindings & portable assets)', () => {
     });
     expect(formatTemplateVersionPair(row4?.template_version, row4?.previous_template_version)).toBe('V2→V3');
 
+    // Cross-platform rollup merges Douyin (728) + Bilibili (9) into 1 work sample (737) without diluting 2s/5s
+    const workRollups = aggregateComparisonRowsByWork(metrics.comparisons ?? []);
+    const ep04Summary = workRollups.find((w) => w.work_id === 'naval/ep04');
+    expect(ep04Summary?.platforms).toHaveLength(2);
+    expect(ep04Summary?.row.snapshot.views).toBe(737);
+    expect(ep04Summary?.row.snapshot.platform_extra.two_sec_bounce_rate).toBe(40.41);
+
     const listedTemplates = (await store.execute({ operation: 'list_templates', series_id: 'naval' })).templates ?? [];
     const aggs = computeTemplateAggregates(metrics.comparisons ?? [], listedTemplates);
     expect(aggs).toHaveLength(2);
     const v3Agg = aggs.find((a) => a.template_id === 'naval/v3');
     expect(v3Agg).toMatchObject({
-      avg_views: 728,
-      avg_views_per_hour: 36.4,
+      sample_count: 1,
+      total_views: 737,
+      avg_views: 737,
       avg_feed_ratio: 93.5,
       avg_two_sec_bounce: 40.41,
       avg_two_sec_retention: 59.59,

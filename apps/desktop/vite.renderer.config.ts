@@ -426,6 +426,7 @@ const rendererConfig = {
         './components/settings/**/*.tsx',
         '!./components/settings/**/__tests__/**',
         './features/billing/BillingPage.tsx',
+        './features/creation-studio/CreationPage.tsx',
       ],
     },
     watch: {

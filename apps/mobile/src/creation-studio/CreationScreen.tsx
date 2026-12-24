@@ -189,11 +189,15 @@ function CreationContent() {
     else if (tab === 'templates') setSelectedTemplateId(null);
   }, [tab]);
 
+  // Exception-driven visibility: stay silent when synced cleanly; surface only syncing / pending / error / offline
   const syncTone = syncStatus?.last_error
     ? 'error'
     : (syncStatus && syncStatus.pending_count > 0) || syncing
       ? 'queued'
-      : 'ok';
+      : syncStatus && !syncStatus.last_synced_at
+        ? 'offline'
+        : 'ok';
+  const showSyncStatus = !phoneDrillActive && syncTone !== 'ok';
 
   const syncLabel = useMemo(() => {
     if (syncing) return t('umedaCreation.sync.syncing');
@@ -201,7 +205,6 @@ function CreationContent() {
     if (syncStatus && syncStatus.pending_count > 0) {
       return t('umedaCreation.sync.pending', { count: syncStatus.pending_count });
     }
-    if (syncStatus?.last_synced_at) return t('umedaCreation.sync.synced');
     return t('umedaCreation.sync.offline');
   }, [syncing, syncStatus, t]);
 
@@ -211,11 +214,12 @@ function CreationContent() {
     else if (tab === 'assets') setAssetCreateSignal((n) => n + 1);
   };
 
-  const tabCount = (key: StudioTab): number | undefined => {
-    if (key === 'works') return allWorks.length > 0 ? allWorks.length : undefined;
-    if (key === 'templates') return orderedTemplates.length > 0 ? orderedTemplates.length : undefined;
-    return undefined;
-  };
+  const resolvedHeaderTitle =
+    phoneDrillActive && tab === 'works' && workDetail
+      ? workDetail.work.title
+      : phoneDrillActive && tab === 'templates'
+        ? (orderedTemplates.find((tpl) => tpl.id === selectedTemplateId)?.title ?? t('umedaCreation.tabs.templates'))
+        : t('umedaCreation.title');
 
   if (!runtime) {
     return (
@@ -246,66 +250,105 @@ function CreationContent() {
     <View style={[styles.root, { paddingTop: window.insets.top, paddingBottom: window.insets.bottom }]}>
       <Stack.Screen options={{ gestureEnabled: !phoneDrillActive }} />
 
-      {/* Top Header (unified with Work Management Stitch chrome) */}
+      {/* Top Header: true absolute-centered title on phone so 1-left vs 2-right controls never skew it */}
       <View style={styles.headerRow} testID="creation.header">
-        {phoneDrillActive ? (
-          <HomeHeaderGlassButton
-            accessibilityLabel={t('umedaCreation.back')}
-            onPress={handleDrillBack}
-            testID="creation.back"
-          >
-            <ChevronLeft size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-          </HomeHeaderGlassButton>
-        ) : navigation && !navigation.persistent ? (
-          <HomeHeaderGlassButton
-            accessibilityLabel={t('umedaCreation.mobile.menuLabel')}
-            onPress={navigation.openMenu}
-            testID="creation.menu"
-          >
-            <Menu size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-          </HomeHeaderGlassButton>
-        ) : null}
-
-        <View style={pane.persistent ? styles.headerTitleWrapLeft : styles.headerTitleWrapCenter}>
-          <View style={styles.titleLine}>
-            <Text numberOfLines={1} style={styles.headerTitle}>
-              {phoneDrillActive && tab === 'works' && workDetail
-                ? workDetail.work.title
-                : phoneDrillActive && tab === 'templates'
-                  ? (orderedTemplates.find((tpl) => tpl.id === selectedTemplateId)?.title ?? t('umedaCreation.tabs.templates'))
-                  : t('umedaCreation.title')}
-            </Text>
-            <QuietSyncIndicator active={syncing} />
-          </View>
-          {!phoneDrillActive ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('umedaCreation.sync.syncNow')}
-              onPress={() => runtime.wake()}
-              style={styles.syncLine}
-              testID="creation.syncNow"
+        <View style={styles.headerLeft}>
+          {phoneDrillActive ? (
+            <HomeHeaderGlassButton
+              accessibilityLabel={t('umedaCreation.back')}
+              onPress={handleDrillBack}
+              testID="creation.back"
             >
-              <View
-                style={[
-                  styles.syncDot,
-                  {
-                    backgroundColor:
-                      syncTone === 'error'
-                        ? colors.statusError
-                        : syncTone === 'queued'
-                          ? colors.activeGlyph
-                          : colors.statusDone,
-                  },
-                ]}
-              />
-              <Text numberOfLines={1} style={styles.syncText}>{syncLabel}</Text>
-            </Pressable>
+              <ChevronLeft size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+            </HomeHeaderGlassButton>
+          ) : navigation && !navigation.persistent ? (
+            <HomeHeaderGlassButton
+              accessibilityLabel={t('umedaCreation.mobile.menuLabel')}
+              onPress={navigation.openMenu}
+              testID="creation.menu"
+            >
+              <Menu size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+            </HomeHeaderGlassButton>
           ) : null}
         </View>
 
-        {!phoneDrillActive ? (
-          <View style={styles.headerActions}>
-            {tab !== 'analytics' ? (
+        {pane.persistent ? (
+          <View style={styles.headerTitleWrapLeft}>
+            <View style={styles.titleLine}>
+              <Text numberOfLines={1} style={styles.headerTitle}>
+                {resolvedHeaderTitle}
+              </Text>
+              <QuietSyncIndicator active={syncing} />
+            </View>
+            {showSyncStatus ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('umedaCreation.sync.syncNow')}
+                onPress={() => runtime.wake()}
+                style={styles.syncLine}
+                testID="creation.syncNow"
+              >
+                <View
+                  style={[
+                    styles.syncDot,
+                    {
+                      backgroundColor:
+                        syncTone === 'error'
+                          ? colors.statusError
+                          : syncTone === 'queued'
+                            ? colors.activeGlyph
+                            : colors.textTertiary,
+                    },
+                  ]}
+                />
+                <Text numberOfLines={1} style={styles.syncText}>{syncLabel}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.headerTitleOverlay,
+              phoneDrillActive ? styles.headerTitleOverlayDrill : styles.headerTitleOverlayRoot,
+            ]}
+          >
+            <View style={styles.titleLine}>
+              <Text numberOfLines={1} style={styles.headerTitle}>
+                {resolvedHeaderTitle}
+              </Text>
+              <QuietSyncIndicator active={syncing} />
+            </View>
+            {showSyncStatus ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('umedaCreation.sync.syncNow')}
+                onPress={() => runtime.wake()}
+                style={styles.syncLine}
+                testID="creation.syncNow"
+              >
+                <View
+                  style={[
+                    styles.syncDot,
+                    {
+                      backgroundColor:
+                        syncTone === 'error'
+                          ? colors.statusError
+                          : syncTone === 'queued'
+                            ? colors.activeGlyph
+                            : colors.textTertiary,
+                    },
+                  ]}
+                />
+                <Text numberOfLines={1} style={styles.syncText}>{syncLabel}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+
+        <View style={styles.headerActions}>
+          {!phoneDrillActive && tab !== 'analytics' ? (
+            <>
               <HomeHeaderGlassButton
                 accessibilityLabel={t('umedaCreation.mobile.searchToggle')}
                 onPress={() => {
@@ -320,10 +363,6 @@ function CreationContent() {
                   <Search size={iconSize.md} strokeWidth={iconStroke.regular} color={query.length > 0 ? colors.activeGlyph : colors.textPrimary} />
                 )}
               </HomeHeaderGlassButton>
-            ) : (
-              <View style={styles.headerActionSpacer} />
-            )}
-            {tab !== 'analytics' ? (
               <HomeHeaderGlassButton
                 accessibilityLabel={
                   tab === 'works'
@@ -337,20 +376,17 @@ function CreationContent() {
               >
                 <Plus size={iconSize.md} strokeWidth={iconStroke.medium} color={colors.textPrimary} />
               </HomeHeaderGlassButton>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.headerActionSpacer} />
-        )}
+            </>
+          ) : null}
+        </View>
       </View>
 
-      {/* Equal-width 4-segment non-scrolling top switcher (matches Work Management) */}
+      {/* Equal-width 4-segment non-scrolling top switcher (clean labels, no cramped partial counts) */}
       {!phoneDrillActive ? (
         <View style={styles.segmentedWrap}>
           <View accessibilityRole="tablist" style={styles.segmentedTrack}>
             {STUDIO_TABS.map((key) => {
               const active = tab === key;
-              const count = tabCount(key);
               const label = pane.persistent
                 ? t(`umedaCreation.tabs.${key}`)
                 : t(`umedaCreation.mobile.tabShort.${key}`);
@@ -366,9 +402,6 @@ function CreationContent() {
                   <Text numberOfLines={1} style={active ? styles.segmentLabelActive : styles.segmentLabel}>
                     {label}
                   </Text>
-                  {count !== undefined ? (
-                    <Text style={active ? styles.segmentCountActive : styles.segmentCount}>{String(count)}</Text>
-                  ) : null}
                 </Pressable>
               );
             })}
@@ -384,7 +417,9 @@ function CreationContent() {
                 placeholder={
                   tab === 'templates'
                     ? t('umedaCreation.templates.searchPlaceholder')
-                    : t('umedaCreation.searchPlaceholder')
+                    : tab === 'assets'
+                      ? t('umedaCreation.assets.searchPlaceholder')
+                      : t('umedaCreation.searchPlaceholder')
                 }
                 placeholderTextColor={colors.textPlaceholder}
                 accessibilityLabel={t('umedaCreation.searchPlaceholder')}
@@ -405,7 +440,7 @@ function CreationContent() {
         </View>
       ) : null}
 
-      {/* Active Tab Body (supports full-screen swipe-back when drilled into phone detail) */}
+      {/* Active Tab Body */}
       <SwipeBackContainer
         enabled={phoneDrillActive}
         onSwipeBack={handleDrillBack}
@@ -501,6 +536,7 @@ export default function CreationScreen() {
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   headerRow: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -510,13 +546,33 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingVertical: spacing.xs,
     backgroundColor: colors.surface,
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 1,
+  },
   headerTitleWrapLeft: { flex: 1, minWidth: 0, gap: 2 },
-  headerTitleWrapCenter: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  headerTitleOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  headerTitleOverlayRoot: {
+    paddingHorizontal: 112,
+  },
+  headerTitleOverlayDrill: {
+    paddingHorizontal: 68,
+  },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headerTitle: {
     flexShrink: 1,
-    fontSize: typeScale.subtitle,
-    lineHeight: lineHeight.subtitle,
+    fontSize: typeScale.body,
+    lineHeight: lineHeight.body,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
@@ -528,8 +584,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.regular,
     color: colors.textSecondary,
   },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  headerActionSpacer: { width: 44, height: 44 },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    zIndex: 1,
+  },
   segmentedWrap: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
@@ -569,18 +629,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
-  },
-  segmentCount: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
-    fontWeight: fontWeight.regular,
-    color: colors.textTertiary,
-  },
-  segmentCountActive: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
-    fontWeight: fontWeight.medium,
-    color: colors.textSecondary,
   },
   searchBar: {
     minHeight: 40,

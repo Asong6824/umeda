@@ -73,7 +73,9 @@
     "seriesTitlePlaceholder": "シリーズ名（任意）",
     "slugPlaceholder": "番号（任意・例：01）",
     "summaryPlaceholder": "Short summary or notes (optional)",
-    "tagsPlaceholder": "Tags separated by commas"
+    "tagsPlaceholder": "Tags separated by commas",
+    "moreOptions": "その他のオプション（番号・要約・ファイル）",
+    "newSeriesOption": "+ 新しいシリーズ…"
   },
   "artifacts": {
     "title": "Bound local files",
@@ -89,7 +91,11 @@
     "reveal": "Finder",
     "open": "Open",
     "otherDevice": "On {{device}}",
-    "notOnThisDevice": "Not on this device"
+    "notOnThisDevice": "Not on this device",
+    "bindMenu": "紐付け",
+    "emptyShort": "ローカルファイルは未紐付けです",
+    "deleteConfirmTitle": "ファイル紐付けを解除",
+    "deleteConfirmDesc": "「{{label}}」の紐付けを解除します（ローカルファイルは削除されません）。"
   },
   "links": {
     "title": "Work Management & KOS links",
@@ -99,7 +105,9 @@
     "linkedWork": "Linked work item",
     "template": "紐付けテンプレート",
     "previousTemplate": "移行元テンプレート（任意）",
-    "none": "なし"
+    "none": "なし",
+    "manage": "管理",
+    "doneEditing": "完了"
   },
   "publication": {
     "sectionTitle": "Platform distribution & metrics",
@@ -116,7 +124,9 @@
     "publishedAt": "Published at",
     "collection": "Collection / playlist",
     "tags": "Hashtags (comma separated)",
-    "notes": "Notes (moderation, pinned comment, etc.)"
+    "notes": "Notes (moderation, pinned comment, etc.)",
+    "deleteConfirmTitle": "配信記録を削除",
+    "deleteConfirmDesc": "「{{label}}」の配信記録とすべての指標スナップショットを削除します。"
   },
   "metrics": {
     "record": "Log metrics",
@@ -143,7 +153,11 @@
     "feedRatio": "おすすめ比率",
     "twoSecBouncePlaceholder": "2秒離脱率 %（例：48.5）",
     "fiveSecCompletionPlaceholder": "5秒維持率 %（例：23.7）",
-    "feedRatioPlaceholder": "おすすめ比率 %（例：73.5）"
+    "feedRatioPlaceholder": "おすすめ比率 %（例：73.5）",
+    "videoViews": "再生",
+    "reads": "閲覧",
+    "readCompletion": "読了率",
+    "snapshotHistoryCount": "履歴スナップショット ({{count}})"
   },
   "stats": {
     "totalWorks": "Total works",
@@ -211,7 +225,28 @@
     "chartTabFunnel": "リテンション",
     "reviewTableTitle": "実績一覧",
     "summaryCompact": "{{count}} 件 · 再生 {{views}}",
-    "avgCompletionShort": "平均完走 {{value}}%"
+    "avgCompletionShort": "平均完走 {{value}}%",
+    "articlesCol": "対象記事",
+    "articleAndTemplate": "記事 / テンプレート",
+    "sampleArticles": "{{count}} 件の記事",
+    "funnelArticleReadHint": "記事末尾まで読まれた割合",
+    "summaryCompactVideo": "{{count}} 本 · {{views}} 再生",
+    "summaryCompactArticle": "{{count}} 記事 · {{views}} 閲覧",
+    "avgReadCompletionShort": "平均読了 {{value}}%",
+    "chartTabGrowth": "成長曲線",
+    "growthHint": "公開後の経過時間ごとに累計再生数を重ね、不定期取得でも初速を比較",
+    "interpolatedHint": "{{before}}h〜{{after}}h の実測値から線形推定",
+    "interpolatedShort": "推定",
+    "uncoveredWindow": "{{hours}}h 未満",
+    "latestAgeShort": "最新 {{age}}h",
+    "capturedJustNow": "たった今取得",
+    "capturedMinsAgo": "{{count}}分前",
+    "capturedHoursAgo": "{{count}}時間前",
+    "capturedDaysAgo": "{{count}}日前",
+    "staleCaptureHint": "24時間以上未更新",
+    "expandPlatforms": "プラットフォーム別の内訳を展開",
+    "collapsePlatforms": "プラットフォーム別の内訳を折りたたむ",
+    "uncoveredExcludedNote": "{{count}}件は期間未満のため平均から除外"
   },
   "assets": {
     "title": "Reusable content assets",
@@ -223,7 +258,11 @@
     "localPathPlaceholder": "Optional: bind a local file or directory path",
     "empty": "No content assets yet",
     "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
-    "urlPlaceholder": "URL（任意・https://…）"
+    "urlPlaceholder": "URL（任意・https://…）",
+    "searchPlaceholder": "アセット名・説明・タグを検索…",
+    "count": "{{count}} 件のアセット",
+    "deleteConfirmTitle": "アセットを削除",
+    "deleteConfirmDesc": "「{{title}}」をアセット一覧から削除します（ローカルファイルは残ります）。"
   },
   "errors": {
     "loadFailed": "Failed to load creation data.",
@@ -284,14 +323,20 @@
     "status": {
       "active": "運用中",
       "draft": "下書き",
-      "archived": "過去版"
+      "archived": "過去版",
+      "archivedShort": "履歴"
     },
     "properties": "属性",
     "moreActions": "その他の操作",
     "tabContent": "本文",
     "tabPerformance": "紐づく作品と実績",
     "seriesIdShort": "シリーズ ID",
-    "codeRefsPlaceholder": "関連スクリプトや設定ファイル（任意）"
+    "codeRefsPlaceholder": "関連スクリプトや設定ファイル（任意）",
+    "articleCount": "{{count}} 記事で使用",
+    "avgReads": "平均閲覧",
+    "avgReadsShort": "平均 {{views}}",
+    "openParent": "前の版を開く ({{version}})",
+    "emptyBodyFallback": "*（本文は空です）*"
   },
   "close": "閉じる",
   "resetFilters": "フィルターをリセット",
@@ -345,6 +390,9 @@
     "likesShort": "いいね",
     "windowLatestShort": "累計",
     "metricPickerLabel": "指標",
-    "assetCount": "{{count}} 件の資産"
-  }
+    "assetCount": "{{count}} 件の資産",
+    "filterShort": "絞り込み",
+    "tabPerformanceShort": "実績"
+  },
+  "cloudStorageMenu": "クラウドストレージ設定"
 }

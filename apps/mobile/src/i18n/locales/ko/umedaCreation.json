@@ -73,7 +73,9 @@
     "seriesTitlePlaceholder": "시리즈 이름 (선택)",
     "slugPlaceholder": "번호 (선택, 예: 01)",
     "summaryPlaceholder": "Short summary or notes (optional)",
-    "tagsPlaceholder": "Tags separated by commas"
+    "tagsPlaceholder": "Tags separated by commas",
+    "moreOptions": "추가 옵션 (번호, 요약, 파일)",
+    "newSeriesOption": "+ 새 시리즈…"
   },
   "artifacts": {
     "title": "Bound local files",
@@ -89,7 +91,11 @@
     "reveal": "Finder",
     "open": "Open",
     "otherDevice": "On {{device}}",
-    "notOnThisDevice": "Not on this device"
+    "notOnThisDevice": "Not on this device",
+    "bindMenu": "연결",
+    "emptyShort": "연결된 로컬 파일 없음",
+    "deleteConfirmTitle": "파일 연결 제거",
+    "deleteConfirmDesc": "\"{{label}}\" 연결 기록만 제거하며 로컬 파일은 삭제하지 않습니다."
   },
   "links": {
     "title": "Work Management & KOS links",
@@ -99,7 +105,9 @@
     "linkedWork": "Linked work item",
     "template": "연결된 템플릿",
     "previousTemplate": "이전 템플릿 (선택)",
-    "none": "없음"
+    "none": "없음",
+    "manage": "관리",
+    "doneEditing": "완료"
   },
   "publication": {
     "sectionTitle": "Platform distribution & metrics",
@@ -116,7 +124,9 @@
     "publishedAt": "Published at",
     "collection": "Collection / playlist",
     "tags": "Hashtags (comma separated)",
-    "notes": "Notes (moderation, pinned comment, etc.)"
+    "notes": "Notes (moderation, pinned comment, etc.)",
+    "deleteConfirmTitle": "게시 기록 삭제",
+    "deleteConfirmDesc": "\"{{label}}\" 게시 기록과 모든 지표 스냅샷을 삭제합니다."
   },
   "metrics": {
     "record": "Log metrics",
@@ -143,7 +153,11 @@
     "feedRatio": "추천 피드 비중",
     "twoSecBouncePlaceholder": "2초 이탈률 % (예: 48.5)",
     "fiveSecCompletionPlaceholder": "5초 유지율 % (예: 23.7)",
-    "feedRatioPlaceholder": "추천 피드 비중 % (예: 73.5)"
+    "feedRatioPlaceholder": "추천 피드 비중 % (예: 73.5)",
+    "videoViews": "조회",
+    "reads": "조회",
+    "readCompletion": "완독률",
+    "snapshotHistoryCount": "스냅샷 기록 ({{count}})"
   },
   "stats": {
     "totalWorks": "Total works",
@@ -211,7 +225,28 @@
     "chartTabFunnel": "유지율 퍼널",
     "reviewTableTitle": "성과 내역",
     "summaryCompact": "{{count}}건 · 조회 {{views}}",
-    "avgCompletionShort": "평균 완주 {{value}}%"
+    "avgCompletionShort": "평균 완주 {{value}}%",
+    "articlesCol": "포함 글",
+    "articleAndTemplate": "글 / 템플릿",
+    "sampleArticles": "글 {{count}}편",
+    "funnelArticleReadHint": "끝까지 읽은 비율",
+    "summaryCompactVideo": "영상 {{count}}편 · 조회 {{views}}",
+    "summaryCompactArticle": "글 {{count}}편 · 조회 {{views}}",
+    "avgReadCompletionShort": "평균 완독 {{value}}%",
+    "chartTabGrowth": "성장 곡선",
+    "growthHint": "게시 후 경과 시간별로 누적 조회수를 겹쳐 비정기 수집에서도 초기 속도를 비교",
+    "interpolatedHint": "{{before}}h–{{after}}h 실측 기준 선형 추정",
+    "interpolatedShort": "추정",
+    "uncoveredWindow": "{{hours}}h 미만",
+    "latestAgeShort": "최신 {{age}}h",
+    "capturedJustNow": "방금 수집",
+    "capturedMinsAgo": "{{count}}분 전",
+    "capturedHoursAgo": "{{count}}시간 전",
+    "capturedDaysAgo": "{{count}}일 전",
+    "staleCaptureHint": "24시간 이상 미갱신",
+    "expandPlatforms": "플랫폼별 세부 내역 펼치기",
+    "collapsePlatforms": "플랫폼별 세부 내역 접기",
+    "uncoveredExcludedNote": "기간 미만 {{count}}건 평균 제외"
   },
   "assets": {
     "title": "Reusable content assets",
@@ -223,7 +258,11 @@
     "localPathPlaceholder": "Optional: bind a local file or directory path",
     "empty": "No content assets yet",
     "emptyHint": "Add reusable assets manually, or ask your Agent to register voices, BGM presets, templates, and references.",
-    "urlPlaceholder": "URL (선택, https://…)"
+    "urlPlaceholder": "URL (선택, https://…)",
+    "searchPlaceholder": "자산 이름, 설명 또는 태그 검색…",
+    "count": "자산 {{count}}개",
+    "deleteConfirmTitle": "콘텐츠 자산 삭제",
+    "deleteConfirmDesc": "자산 라이브러리에서 \"{{title}}\"을(를) 제거하며 로컬 파일은 삭제하지 않습니다."
   },
   "errors": {
     "loadFailed": "Failed to load creation data.",
@@ -284,14 +323,20 @@
     "status": {
       "active": "사용 중",
       "draft": "초안",
-      "archived": "이전 버전"
+      "archived": "이전 버전",
+      "archivedShort": "보관"
     },
     "properties": "속성",
     "moreActions": "더 보기",
     "tabContent": "본문",
     "tabPerformance": "연결된 작품 및 성과",
     "seriesIdShort": "시리즈 ID",
-    "codeRefsPlaceholder": "관련 스크립트 또는 설정 파일 (선택)"
+    "codeRefsPlaceholder": "관련 스크립트 또는 설정 파일 (선택)",
+    "articleCount": "{{count}}편 사용",
+    "avgReads": "평균 조회",
+    "avgReadsShort": "평균 {{views}}",
+    "openParent": "이전 버전 열기 ({{version}})",
+    "emptyBodyFallback": "*(본문 비어 있음)*"
   },
   "close": "닫기",
   "resetFilters": "필터 초기화",
@@ -345,6 +390,9 @@
     "likesShort": "좋아요",
     "windowLatestShort": "누적",
     "metricPickerLabel": "지표",
-    "assetCount": "자산 {{count}}개"
-  }
+    "assetCount": "자산 {{count}}개",
+    "filterShort": "필터",
+    "tabPerformanceShort": "성과"
+  },
+  "cloudStorageMenu": "클라우드 저장소 설정"
 }

@@ -5,6 +5,15 @@ import { SidebarIconButton } from '@/components/sidebar/SidebarIconButton';
 import { cn } from '@/lib/utils';
 import { useCreationAvailable } from './client';
 
+let preloaded = false;
+function preloadCreationRoute(): void {
+  if (preloaded) return;
+  preloaded = true;
+  void import('./CreationPage').catch(() => {
+    preloaded = false;
+  });
+}
+
 export function CreationNavEntry({ compact = false }: { compact?: boolean }) {
   const available = useCreationAvailable();
   const navigate = useNavigate();
@@ -18,7 +27,7 @@ export function CreationNavEntry({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex justify-center">
+      <div className="flex justify-center" onMouseEnter={preloadCreationRoute} onFocus={preloadCreationRoute}>
         <SidebarIconButton
           icon={Feather}
           label={label}
@@ -33,6 +42,8 @@ export function CreationNavEntry({ compact = false }: { compact?: boolean }) {
     <div className="px-3 pb-1">
       <button
         type="button"
+        onMouseEnter={preloadCreationRoute}
+        onFocus={preloadCreationRoute}
         onClick={() => navigate('/creation')}
         aria-current={active ? 'page' : undefined}
         className={cn(
