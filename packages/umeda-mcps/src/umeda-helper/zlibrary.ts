@@ -46,6 +46,6 @@ export function registerZlibraryTools(registry: XdtHelperToolRegistry, current: 
     handler: () => call({ operation: 'quota' }) });
   registry.register({ name: 'download_zlibrary_book', category: 'knowledge', inputShape: {
     book_id: bookId, hash, vault_id: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(),
-  }, description: `把 Z-Library 上的一本书下载到 Umeda 资料库（默认第一个资料库），PDF／EPUB 会直接出现在书架里，主人不需要手动下载再导入。只在主人明确要这本书时调用，先用 search_zlibrary_books 取得 book_id 与 hash 并说明是哪一本。回执 status=local_saved 只表示本机已保存，sync_status=not_confirmed 表示尚未确认同步到其他设备；下载失败不要自动重试，先查询书架核对。${UNTRUSTED}`,
+  }, description: `把 Z-Library 上的一本书下载到 KOS（默认第一个 KOS 库），PDF／EPUB 会直接出现在书架里，主人不需要手动下载再导入。只在主人明确要这本书时调用，先用 search_zlibrary_books 取得 book_id 与 hash 并说明是哪一本。回执 status=local_saved 只表示本机已保存，sync_status=not_confirmed 表示尚未确认同步到其他设备；下载失败不要自动重试，先查询书架核对。${UNTRUSTED}`,
   handler: args => call({ ...args, operation: 'download' }) });
 }

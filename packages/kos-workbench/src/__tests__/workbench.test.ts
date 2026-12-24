@@ -40,6 +40,7 @@ import { DASHBOARD_CARD_IDS, DEFAULT_BENTO_LAYOUT, migratePulseCardLayout, norma
 import { dashboardWorkSource } from '../dashboard/work';
 import { loadReaders } from '../reader/load';
 import { WEB_CLIP_PREFIX, webClipFromClipboard, webClipFromShare, type WebClipResult } from '../library/webClip';
+import { planLegacyConvergence } from '../library/legacyConvergence';
 
 // Unit: public lazy loader. Gap: service tests never load the reader bundle.
 // Minimal failure: native rejection / script executes without exposing Readers.
@@ -1944,5 +1945,70 @@ describe('hybrid spatial whiteboard engine', () => {
     // 4. Canvas search finds matching nodes and edge labels.
     expect(searchBoardElements('登录', engine.getNodes(), engine.getEdges(), []).map(m => m.id)).toEqual([s1]);
     expect(searchBoardElements('审批', engine.getNodes(), engine.getEdges(), []).map(m => `${m.kind}:${m.id}`)).toEqual([`edge:${e1}`]);
+  });
+
+  // Unit / KOS convergence 2026-12-24: capture() writes cards under cards/ instead of 10_收件箱/,
+  // and planLegacyConvergence separates identity-preserving moves from recoverable trash while
+  // never touching 90_系统/umeda/, pending edits, target conflicts, or unmatched unpacked EPUBs.
+  it('writes capture notes into cards/ and plans safe reversible legacy folder convergence', async () => {
+    const data = fixture(); await data.initialize();
+    const service = new LibraryService(data.host); await service.initialize();
+    try {
+      const createdPath = await service.capture('notes', '灵感速记', '正文内容');
+      expect(createdPath).toMatch(/^cards\/.+\.md$/);
+      const savedFile = service.files('notes').find(f => f.path === createdPath)!;
+      const parsed = splitMarkdown(await service.readText('notes', savedFile));
+      expect(parseMetadata(parsed.frontmatter)).toMatchObject({ type: 'card', title: '灵感速记', generated_by: 'human' });
+      expect(parsed.body).toContain('正文内容');
+    } finally { service.dispose(); }
+
+    const doc = (path: string, extra: Partial<import('@umeda/device-link').VaultSummary> = {}): import('@umeda/device-link').VaultSummary => ({
+      path, revision: 2, hash: 'a'.repeat(64), size: 10, modifiedAt: 1, deleted: false,
+      documentId: `doc:${path}`, frontmatter: '', excerpt: '', ...extra,
+    });
+    const plan = planLegacyConvergence({
+      pendingPaths: ['22_知识库/pending.md'],
+      files: [
+        doc('90_系统/umeda/bookshelf.json'),
+        doc('90_系统/evals/README.md'),
+        doc('AGENTS.md'),
+        doc('00_工作台/今日工作台.md', { frontmatter: 'type: dashboard' }),
+        doc('00_工作台/手写笔记.md', { frontmatter: 'type: note' }),
+        doc('10_收件箱/web-abc.md'),
+        doc('11_原材料/书籍/好书.pdf'),
+        doc('11_原材料/书籍/某书.pdf的替身'),
+        doc('11_原材料/书籍/已入库书.epub/content.opf'),
+        doc('书籍/已入库书 (作者).epub'),
+        doc('11_原材料/书籍/未入库书.epub/content.opf'),
+        doc('20_处理区/摘录/ch01.md'),
+        doc('22_知识库/AI/vlm.md'),
+        doc('22_知识库/pending.md'),
+        doc('31_项目/文章.md'),
+        doc('cards/AI/conflict.md'),
+        doc('22_知识库/AI/conflict.md'),
+        doc('test/iPad.md', { frontmatter: 'tags: [umeda-acceptance]' }),
+      ],
+    });
+    expect(plan.moves.map(m => `${m.from} -> ${m.to}`)).toEqual([
+      '00_工作台/手写笔记.md -> materials/工作台/手写笔记.md',
+      '10_收件箱/web-abc.md -> materials/web-abc.md',
+      '11_原材料/书籍/好书.pdf -> 书籍/好书.pdf',
+      '11_原材料/书籍/未入库书.epub/content.opf -> materials/书籍/未入库书.epub/content.opf',
+      '20_处理区/摘录/ch01.md -> materials/摘录/ch01.md',
+      '22_知识库/AI/vlm.md -> cards/AI/vlm.md',
+      '31_项目/文章.md -> cards/项目资料/文章.md',
+    ]);
+    expect(plan.trashes.map(t => `${t.path}:${t.reason}`)).toEqual([
+      '00_工作台/今日工作台.md:legacy_auto_dashboard',
+      '11_原材料/书籍/已入库书.epub/content.opf:unpacked_epub_duplicate',
+      '11_原材料/书籍/某书.pdf的替身:broken_finder_alias',
+      '90_系统/evals/README.md:legacy_system_doc',
+      'AGENTS.md:legacy_framework_doc',
+      'test/iPad.md:acceptance_fixture',
+    ]);
+    expect(plan.skipped).toEqual([
+      expect.objectContaining({ path: '22_知识库/AI/conflict.md', reason: 'target_conflict' }),
+      expect.objectContaining({ path: '22_知识库/pending.md', reason: 'pending_change' }),
+    ]);
   });
 });

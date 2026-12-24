@@ -30,6 +30,7 @@ import { executeBookshelfRequest } from '../bookshelf';
 import { executeKnowledgeRequest } from '../knowledge';
 import { bookshelfTrashBooks } from '../../../../../../packages/kos-workbench/src/bookshelf/model';
 import { BOOKSHELF_PATH } from '../../../../../../packages/kos-workbench/src/library/paths';
+import { readerIdentity } from '../../../../../../packages/kos-workbench/src/reader/identity';
 import { startWebClipperSocket } from '../web-clipper';
 import { runLegacyWorkRetirement } from '../retire-legacy-work';
 
@@ -301,10 +302,28 @@ describe('legacy work retirement runner', () => {
     const data = fixture(); await data.initialize();
     await data.seed('books/SystemDesign.pdf', 'PDF-BYTES');
     await data.seed('cards/Note.md', '---\ntitle: 架构笔记\n---\n内容正文\n');
+    await data.seed('31_项目/legacy.md', '---\ntitle: 旧文档\n---\n旧内容\n');
     const service = new LibraryService(data.host); await service.initialize();
     try {
+      const listed = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes' });
+      expect(listed.documents).toEqual(expect.arrayContaining([
+        expect.objectContaining({ path: 'cards/Note.md', title: '架构笔记' }),
+      ]));
       const readReply = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: 'cards/Note.md' });
+      expect(readReply.title).toBe('架构笔记');
       expect(readReply.text).toContain('内容正文');
+      const searched = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes', query: '内容正文' });
+      expect(searched.documents).toEqual(expect.arrayContaining([
+        expect.objectContaining({ title: '架构笔记' }),
+      ]));
+      const legacyCreate = await executeKnowledgeRequest(service, { operation: 'write', vault_id: 'notes', path: '31_项目/new.md', text: '# Forbidden', expected_hash: null });
+      expect(legacyCreate).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_LEGACY_PATH' });
+      const legacyRead = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: '31_项目/legacy.md' });
+      const legacyUpdate = await executeKnowledgeRequest(service, {
+        operation: 'write', vault_id: 'notes', path: '31_项目/legacy.md', text: '---\ntitle: 旧文档\n---\n更新后内容\n',
+        expected_hash: (legacyRead.source as { hash: string }).hash,
+      });
+      expect(legacyUpdate).toMatchObject({ status: 'local_saved' });
       const source = readReply.source as { hash: string };
       const sysDelete = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: BOOKSHELF_PATH, expected_hash: source.hash });
       expect(sysDelete).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
@@ -357,5 +376,96 @@ describe('legacy work retirement runner', () => {
       await sql.dispose();
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  // Value: production executeKnowledgeRequest must cover identity-preserving move,
+  // reading highlight projection (without exposing 90_系统/), whiteboard listing/reading/placing
+  // with idempotency & CAS, and AI card provenance stamping. Tier: unit (in-memory relay).
+  it('supports move, reading highlights, whiteboards, card placement and AI provenance through LibraryService', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('books/Design.pdf', 'PDF-BYTES');
+    await data.seed('cards/Seed.md', '---\ntype: card\ncard_id: seed-1\ntitle: 核心概念\n---\n概念正文\n');
+    await data.seed('cards/Draft.md', '---\ntitle: 草稿卡\n---\n草稿正文\n');
+    await data.seed('whiteboards/Research.canvas', JSON.stringify({
+      nodes: [{ id: 'n1', type: 'text', x: 100, y: 120, width: 240, height: 140, text: '研究问题' }],
+      edges: [],
+    }));
+    const service = new LibraryService(data.host); await service.initialize();
+    try {
+      const book = service.files('notes').find(f => f.path === 'books/Design.pdf')!;
+      const { readingPath } = readerIdentity('notes', book);
+      await data.seed(readingPath, JSON.stringify({
+        version: 1, path: book.path, documentId: book.documentId, documentHash: book.hash,
+        progress: { location: 'pdf:12', progress: 0.4, positionLabel: '第 12 页', updatedAt: '2026-12-24T10:00:00Z' },
+        annotations: [
+          { id: 'h1', location: 'pdf:12', positionLabel: '第 12 页', text: '系统边界决定演化速度', note: '关键洞察', color: 'yellow', createdAt: '2026-12-24T10:01:00Z', updatedAt: '2026-12-24T10:01:00Z' },
+          { id: 'h2', location: 'pdf:13', positionLabel: '第 13 页', text: '已删高亮', note: '', color: 'blue', createdAt: '2026-12-24T10:00:00Z', updatedAt: '2026-12-24T10:00:00Z' },
+        ],
+        deleted: { h2: '2026-12-24T10:02:00Z' },
+      }));
+      await service.refresh(true);
+
+      // 1. Reading highlights (single book + global query, never leaks 90_系统/ path).
+      const bookHl = await executeKnowledgeRequest(service, { operation: 'highlights', vault_id: 'notes', path: 'books/Design.pdf' });
+      expect(bookHl).toMatchObject({ title: 'Design.pdf', progress: { positionLabel: '第 12 页' }, total_matched: 1 });
+      expect((bookHl.highlights as Array<{ id: string; text: string }>).map(h => h.id)).toEqual(['h1']);
+      expect(JSON.stringify(bookHl)).not.toContain('90_系统/');
+      const globalHl = await executeKnowledgeRequest(service, { operation: 'highlights', vault_id: 'notes', query: '关键洞察' });
+      expect(globalHl).toMatchObject({ total_matched: 1, unreadable: 0 });
+      expect(JSON.stringify(globalHl)).not.toContain('90_系统/');
+
+      // 2. Whiteboards: list, read, place card with edge, idempotent retry, CAS conflict.
+      const boards = await executeKnowledgeRequest(service, { operation: 'whiteboards', vault_id: 'notes' });
+      expect(boards.whiteboards).toEqual([expect.objectContaining({ path: 'whiteboards/Research.canvas', title: 'Research', format: 'canvas' })]);
+      const beforeBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Research.canvas' });
+      expect(beforeBoard.items).toHaveLength(1);
+      const boardRev = beforeBoard.revision as number;
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
+        card_path: 'cards/Seed.md', expected_revision: boardRev + 99,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
+      const placed = await executeKnowledgeRequest(service, {
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
+        card_path: 'cards/Seed.md', expected_revision: boardRev, connect_from_node_id: 'n1', link_label: '支撑依据',
+      });
+      expect(placed).toMatchObject({ status: 'local_saved', board_path: 'whiteboards/Research.canvas', card_path: 'cards/Seed.md' });
+      await service.refresh(true);
+      const afterBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Research.canvas' });
+      expect(afterBoard.items).toHaveLength(2);
+      expect(afterBoard.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: 'card', card_path: 'cards/Seed.md', card_title: '核心概念', resolved: true }),
+      ]));
+      expect(afterBoard.links).toEqual([expect.objectContaining({ from: 'n1', to: placed.node_id, label: '支撑依据' })]);
+      const duplicate = await executeKnowledgeRequest(service, {
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
+        card_path: 'cards/Seed.md', expected_revision: afterBoard.revision as number,
+      });
+      expect(duplicate).toMatchObject({ status: 'already_placed', node_id: placed.node_id });
+
+      // 3. Identity-preserving move + guards against legacy root & system path.
+      const draft = service.files('notes').find(f => f.path === 'cards/Draft.md')!;
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'move', vault_id: 'notes', from_path: 'cards/Draft.md', to_path: '31_项目/Draft.md', expected_revision: draft.revision,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_LEGACY_PATH' });
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'move', vault_id: 'notes', from_path: readingPath, to_path: 'cards/leak.md', expected_revision: 1,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+      const moved = await executeKnowledgeRequest(service, {
+        operation: 'move', vault_id: 'notes', from_path: 'cards/Draft.md', to_path: 'cards/Final.md', expected_revision: draft.revision,
+      });
+      expect(moved).toMatchObject({ status: 'local_queued', from: 'cards/Draft.md', to: 'cards/Final.md', document_id: draft.documentId });
+      await service.refresh(true);
+      expect(service.files('notes').some(f => f.path === 'cards/Final.md' && f.documentId === draft.documentId)).toBe(true);
+
+      // 4. AI card provenance stamping & system path read/write denial.
+      const aiWrite = await executeKnowledgeRequest(service, {
+        operation: 'write', vault_id: 'notes', path: 'cards/ai-summary.md', text: '---\ntitle: AI 总结\n---\n结论内容\n', expected_hash: null,
+      });
+      expect(aiWrite).toMatchObject({ status: 'local_saved' });
+      const aiRead = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: 'cards/ai-summary.md' });
+      expect(String(aiRead.text)).toContain('generated_by: ai');
+      expect(await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: readingPath })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+      expect(await executeKnowledgeRequest(service, { operation: 'write', vault_id: 'notes', path: BOOKSHELF_PATH, text: '{}', expected_hash: null })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+    } finally { service.dispose(); }
   });
 });

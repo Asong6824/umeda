@@ -13,10 +13,10 @@ import {
   type VaultSummary,
   type VaultFile,
 } from '@umeda/device-link';
-import { EDIT_MAX_BYTES, summaryFromText, localDay, parseMetadata } from '../documents';
+import { EDIT_MAX_BYTES, summaryFromText, parseMetadata, patchMarkdown } from '../documents';
 import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
-import { LEGACY_INBOX_ROOT, READING_ROOT, isLegacyWorkPath, isSystemPath } from './paths';
+import { CARDS_ROOT, READING_ROOT, isLegacyWorkPath, isSystemPath } from './paths';
 import { planWorkRetirement, type WorkRetirementEntry, type WorkRetirementItem, type WorkRetirementPlan } from './workRetirement';
 import { mergeReadingStates } from '../reader/state';
 import { isWhiteboard } from '../cards/model';
@@ -1406,13 +1406,11 @@ export class LibraryService {
     });
   }
   async capture(vaultId: string, title: string, body: string): Promise<string> {
-    const safe =
-      title
-        .trim()
-        .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
-        .slice(0, 120) || '随手记';
-    const path = `${LEGACY_INBOX_ROOT}${localDay()}-${safe}-${uniqueId().slice(-8)}.md`;
-    await this.saveText(vaultId, path, `# ${title.trim() || '随手记'}\n\n${body}\n`, 0);
+    const id = uniqueId();
+    const heading = title.trim() || '随手记';
+    const path = `${CARDS_ROOT}${id}.md`;
+    const document = patchMarkdown('', { type: 'card', card_id: id, title: heading, generated_by: 'human' }, `\n${body}\n`);
+    await this.saveText(vaultId, path, document, 0);
     return path;
   }
   dispose() {

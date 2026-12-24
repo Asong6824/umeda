@@ -259,8 +259,29 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
     try {
       const overview = parsePayload(await client.callTool({ name: 'list_tools', arguments: {} }));
       expect(overview.categories).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'knowledge' })]));
+      const kosSearch = parsePayload(await client.callTool({ name: 'list_tools', arguments: { query: 'KOS 知识库 书架' } }));
+      expect((kosSearch.items as Array<{ key: string }>).map(item => item.key)).toEqual(expect.arrayContaining(['kos.knowledge']));
       const tools = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'knowledge' } }));
-      expect(tools.tools).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'query_bookshelf_books' }), expect.objectContaining({ name: 'manage_bookshelf_tab' }), expect.objectContaining({ name: 'classify_bookshelf_book' })]));
+      expect(tools.tools).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'move_knowledge_document' }),
+        expect.objectContaining({ name: 'read_reading_highlights' }),
+        expect.objectContaining({ name: 'list_whiteboards' }),
+        expect.objectContaining({ name: 'read_whiteboard' }),
+        expect.objectContaining({ name: 'place_whiteboard_card' }),
+        expect.objectContaining({ name: 'query_bookshelf_books' }),
+        expect.objectContaining({ name: 'manage_bookshelf_tab' }),
+        expect.objectContaining({ name: 'classify_bookshelf_book' }),
+      ]));
+      expect(await call('move_knowledge_document', { vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'move', vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 });
+      expect(await call('read_reading_highlights', { vault_id: 'notes', path: 'books/a.pdf' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'highlights', vault_id: 'notes', path: 'books/a.pdf' });
+      expect(await call('list_whiteboards', { vault_id: 'notes' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'whiteboards', vault_id: 'notes' });
+      expect(await call('read_whiteboard', { vault_id: 'notes', path: 'whiteboards/Map.canvas' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Map.canvas' });
+      expect(await call('place_whiteboard_card', { vault_id: 'notes', board_path: 'whiteboards/Map.canvas', card_path: 'cards/b.md', expected_revision: 3, connect_from_node_id: 'n1', link_label: '关联' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Map.canvas', card_path: 'cards/b.md', expected_revision: 3, connect_from_node_id: 'n1', link_label: '关联' });
       expect(await call('query_bookshelf_books', { query: 'AI', limit: 1 })).toMatchObject({ ok: true, scope: 'host_library_catalog' });
       expect(bookshelf).toHaveBeenLastCalledWith(context, { operation: 'books', query: 'AI', limit: 1 });
       expect(await call('manage_bookshelf_tab', { action: 'create', tab_id: '../unsafe', name: 'AI' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
@@ -269,7 +290,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: true, scope: 'local_mirror' });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'vaults' });
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'missing CAS' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
-      expect(knowledge).toHaveBeenCalledTimes(1);
+      expect(knowledge).toHaveBeenCalledTimes(6);
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null })).toMatchObject({ ok: true });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'write', vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null });
       restricted = true;
@@ -279,7 +300,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       restricted = false; context = undefined;
       expect(await call('query_bookshelf_books')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
-      expect(knowledge).toHaveBeenCalledTimes(2);
+      expect(knowledge).toHaveBeenCalledTimes(7);
     } finally { await client.close(); await server.close(); }
     enabled = false;
     const disabledServer = createXdtHelperMcpServer(deps, { agentKind, workingDir: '/fixture', sessionId: 'current' });
@@ -292,7 +313,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       const called = parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'list_knowledge_vaults', args: {} } }));
       expect(called).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
       expect(parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'query_bookshelf_books', args: {} } }))).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
-      expect(knowledge).toHaveBeenCalledTimes(2);
+      expect(knowledge).toHaveBeenCalledTimes(7);
     } finally { await disabledClient.close(); await disabledServer.close(); }
   }
 });

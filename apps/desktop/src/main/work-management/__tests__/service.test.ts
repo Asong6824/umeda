@@ -62,6 +62,31 @@ describe('work management host boundary', () => {
     state.db.tx.mockResolvedValueOnce({ ok: false, errorCode: 'WORK_VERSION_CONFLICT' });
     await expect(state.handlers.get('umeda-work:execute')!({}, create, state.stamp)).rejects.toMatchObject({ code: 'WORK_VERSION_CONFLICT' });
   });
+  it('strips legacy KOS import footers for Agent reads while preserving them on Agent description updates', async () => {
+    const suffix = '\n\n---\nKOS 导入来源：31_项目/demo/demo.md\n原始状态：idea\n以下保留原始元数据；当前业务状态以 Umeda 为准，不自动回写原文档。\n\n```yaml\ntype: project\n```\n';
+    const rawDescription = '核心正文' + suffix;
+    state.db.tx.mockResolvedValueOnce({ item: { id: 'p1', kind: 'project', title: 'Demo', description: rawDescription }, records: [] });
+    const got = await executeWorkManagement({ sessionId: 'execution', agentKind: 'codex', workingDir: '/fixture' }, { operation: 'get', id: 'p1' });
+    expect((got.item as { description: string }).description).toBe('核心正文');
+
+    state.db.tx.mockResolvedValueOnce({
+      record: { request_id: 'r1', changes: [{ before: { id: 'p1', description: rawDescription }, after: { id: 'p1', description: '新版' + suffix } }] },
+    });
+    const rec = await executeWorkManagement({ sessionId: 'execution', agentKind: 'codex', workingDir: '/fixture' }, { operation: 'record', request_id: 'r1' });
+    const [change] = (rec.record as { changes: Array<{ before: { description: string }; after: { description: string } }> }).changes;
+    expect(change.before.description).toBe('核心正文');
+    expect(change.after.description).toBe('新版');
+
+    state.db.queryOne.mockResolvedValueOnce({ cleared_at: 0 }).mockResolvedValueOnce({ data: JSON.stringify({ id: 'p1', description: rawDescription }) });
+    state.db.tx.mockResolvedValueOnce({ items: [{ id: 'p1', revision: 2 }], status: 'local_saved' });
+    await executeWorkManagement({ sessionId: 'execution', agentKind: 'codex', workingDir: '/fixture' }, {
+      operation: 'update', request_id: 'u1', summary: 'edit body',
+      changes: [{ id: 'p1', expected_revision: 1, description: '更新后的正文' }],
+    });
+    expect(state.db.tx).toHaveBeenLastCalledWith('umedaWork.execute', expect.objectContaining({
+      request: expect.objectContaining({ changes: [expect.objectContaining({ id: 'p1', description: '更新后的正文' + suffix })] }),
+    }));
+  });
 });
 
 // Regression: business sync must honor the same system proxy as other app HTTP

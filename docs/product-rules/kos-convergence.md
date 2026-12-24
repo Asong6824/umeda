@@ -4,6 +4,14 @@
 > [卡片与白板实现范围](../kos-cards-and-whiteboards.md)。讨论过程、旧 KOS 与 Heptabase 的
 > 用户故事对照见[收敛讨论稿](../kos-user-stories-discussion.md)。只作用于个人 Umeda。
 
+## 2026-12-24：统一沿用 KOS 命名，收口 Agent 工具与旧编号目录
+
+主人确认知识库模块统一沿用 **KOS** 命名，并推进以下三项收口：
+
+- **工作管理与 KOS 边界清晰**：`get_work_item`／`get_work_progress_record` 面向 Agent 读取时通过 `splitWorkDescription` 剥离早期 `KOS 导入来源：` 兼容尾注，避免 Agent 把已退役旧文档误判为活跃文件；Agent 更新正文时宿主保留原尾注不误删。MCP `knowledge`、`work`、`creation` 类目与工具描述统一使用 KOS 命名，并在控制目录登记 `kos.knowledge`。
+- **KOS 工具可读性与新建约束**：`list_knowledge_documents`、`search_knowledge_documents` 与 `read_knowledge_document` 一并返回文档 `title`（解决 `cards/<id>.md` 等无语义文件名对 Agent 不可读的问题）；`write_knowledge_document` 创建新文件时拦截已废弃的旧数字前缀目录（`KNOWLEDGE_LEGACY_PATH`），引导写入 `cards/` 或 `materials/`，既有旧文件更新不受影响。
+- **新路径收口与可回退旧目录收敛**：`LibraryService.capture()` 改为写入 `cards/<id>.md` 卡片，删除已不再挂载的旧版 `ui/App.tsx`／`Bento.tsx`／`layout.ts`（保留 `core/` 兼容解析器）。新增纯规划器 `planLegacyConvergence` 与可回退维护脚本 `scripts/kos-legacy-convergence.ts`（`plan`/`apply`/`rollback`），将旧编号目录中的有效文档保身份 `move` 至 `cards/`、`materials/`、`书籍/`，旧框架模板、自动日报、损坏的 Finder 替身与重复解包 EPUB 走可恢复墓碑软删，`90_系统/umeda/` 不受触碰。
+
 ## 2026-12-13：内部存储结构可优化，系统区对外不可见
 
 主人确认：KOS 已独立于 Obsidian，内部保存结构可以一并优化，不再受旧插件时代的目录约定约束。

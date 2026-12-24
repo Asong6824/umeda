@@ -13,13 +13,11 @@ import { emptyVaultReplica, syncVault, VaultClient } from '@umeda/device-link';
 import { CloudVault } from '../../../../../../packages/device-link-relay/cloudflare/vault';
 import type { ObjectStorage } from '../../../../../../packages/device-link-relay/cloudflare/runtime';
 import { WorkbenchStore } from '../../../../../../packages/kos-workbench/src/store';
-import { patchMarkdown, parseMetadata, splitMarkdown } from '../../../../../../packages/kos-workbench/src/documents';
-import { contentDigest, needsReview } from '../../../../../../packages/kos-workbench/src/cards/model';
+import { patchMarkdown } from '../../../../../../packages/kos-workbench/src/documents';
 import type { WorkbenchHost } from '../../../../../../packages/kos-workbench/src/host';
 import { createVaultSyncLoop } from '../service';
 import { VaultFolder } from '../disk';
 import { bootstrapManagedVaults, stageManagedVault, migrateManagedVaults, managedVaultRoot, vaultReplicaRoot } from '../managed';
-import { createKnowledgeTools } from '../knowledge';
 
 const temporary: string[] = [];
 afterEach(async () => { await Promise.all(temporary.splice(0).map(p => fs.rm(p, { recursive: true, force: true }))); });
@@ -61,118 +59,6 @@ async function setup() {
 }
 
 describe('Vault replicas', () => {
-  // Unit: production knowledge callback over the managed mirror.
-  // Rule: KOS 收敛 2026-12-13 — Umeda system files are neither Agent-visible nor Agent-writable.
-  // Gap: the cases below cover conflicts, pagination and route isolation, not the system area.
-  // Minimal failure: an Agent lists, reads or overwrites a review snapshot under 90_系统/.
-  it('keeps Umeda system files out of Agent listing, reading and writing', async () => {
-    const h = await setup(), baseUrl = 'https://relay.invalid', userData = path.join(h.root, 'profile');
-    const directory = managedVaultRoot(userData, baseUrl, 'notes'), snapshot = '90_系统/umeda/reviews/snapshot.md';
-    await fs.mkdir(path.join(directory, '90_系统/umeda/reviews'), { recursive: true });
-    await fs.mkdir(path.join(directory, 'cards'), { recursive: true });
-    await fs.writeFile(path.join(userData, 'vault-sync.json'), JSON.stringify({ version: 1, vaults: [{ id: 'notes', name: 'Notes', managed: true, directory }] }));
-    await fs.writeFile(path.join(directory, 'cards/a.md'), '# owner card');
-    await fs.writeFile(path.join(directory, snapshot), 'accepted body');
-    const execute = createKnowledgeTools(() => ({ userData, baseUrl, isCurrent: () => true }));
-    const context = { sessionId: 'current', agentKind: 'codex' as const, workingDir: '/unrelated-code' };
-    expect((await execute(context, { operation: 'documents', vault_id: 'notes' })).documents).toEqual([{ path: 'cards/a.md', format: 'text' }]);
-    expect((await execute(context, { operation: 'documents', vault_id: 'notes', query: 'accepted' })).documents).toEqual([]);
-    expect(await execute(context, { operation: 'read', vault_id: 'notes', path: snapshot })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
-    expect(await execute(context, { operation: 'write', vault_id: 'notes', path: snapshot, expected_hash: null, text: 'overwrite' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
-    expect(await fs.readFile(path.join(directory, snapshot), 'utf8')).toBe('accepted body');
-  });
-
-  // Unit: production knowledge callback + disk + existing sync + real CloudVault handler.
-  // Rule: Umeda resource architecture / local-storage; existing replica tests do not exercise
-  // Agent access, conditional creation, source hashes, chunk reads or route isolation.
-  // Minimal failure: Agent writes using a hash read before another writer edited the file.
-  it('lets Agents read/search offline and conditionally save through the existing mirror', async () => {
-    const h = await setup(), baseUrl = 'https://relay.invalid', userData = path.join(h.root, 'profile');
-    const directory = managedVaultRoot(userData, baseUrl, 'notes');
-    await fs.mkdir(directory, { recursive: true });
-    await fs.writeFile(path.join(userData, 'vault-sync.json'), JSON.stringify({ version: 1, vaults: [{ id: 'notes', name: 'Notes', managed: true, directory }] }));
-    await fs.writeFile(path.join(directory, 'a.md'), '---\ncustom: keep\n---\n# original');
-    await fs.writeFile(path.join(directory, 'b.txt'), 'original second');
-    await fs.writeFile(path.join(directory, 'c.pdf'), 'unparsed attachment');
-    const execute = createKnowledgeTools(() => ({ userData, baseUrl, isCurrent: () => true }));
-    const context = { sessionId: 'current', agentKind: 'codex' as const, workingDir: '/unrelated-code' };
-    expect(await execute(context, { operation: 'vaults' })).toMatchObject({ vaults: [{ id: 'notes', name: 'Notes' }] });
-    const listed = await execute(context, { operation: 'documents', vault_id: 'notes', limit: 1 });
-    expect(listed).toMatchObject({ documents: [{ path: 'a.md' }], next_after_path: 'a.md' });
-    expect(JSON.stringify(listed)).not.toContain(userData);
-    const search = await execute(context, { operation: 'documents', vault_id: 'notes', query: 'original', limit: 1 });
-    expect(search.documents).toHaveLength(1);
-    const second = await execute(context, { operation: 'documents', vault_id: 'notes', query: 'original', after_path: 'a.md' });
-    expect(second).toMatchObject({ documents: [{ source: { path: 'b.txt' } }], partial: true, excluded_attachments: 1 });
-    const first = await execute(context, { operation: 'read', vault_id: 'notes', path: 'a.md', limit: 5 });
-    const hash = (first.source as { hash: string }).hash;
-    expect(first).toMatchObject({ text: '---\nc', next_offset: 5 });
-    const rest = await execute(context, { operation: 'read', vault_id: 'notes', path: 'a.md', offset: 5, expected_hash: hash });
-    expect(String(first.text) + rest.text).toBe('---\ncustom: keep\n---\n# original');
-    expect(await execute(context, { operation: 'write', vault_id: 'notes', path: 'a.md', expected_hash: null, text: 'must not overwrite' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
-    await fs.writeFile(path.join(directory, 'a.md'), 'concurrent edit');
-    expect(await execute(context, { operation: 'read', vault_id: 'notes', path: 'a.md', offset: 5, expected_hash: hash })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
-    expect(await execute(context, { operation: 'write', vault_id: 'notes', path: 'a.md', expected_hash: hash, text: 'stale' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
-    expect(await fs.readFile(path.join(directory, 'a.md'), 'utf8')).toBe('concurrent edit');
-    const fresh = await execute(context, { operation: 'read', vault_id: 'notes', path: 'a.md' });
-    const saved = await execute(context, { operation: 'write', vault_id: 'notes', path: 'a.md', expected_hash: (fresh.source as { hash: string }).hash, text: 'Agent saved offline' });
-    expect(saved).toMatchObject({ status: 'local_saved', sync_status: 'not_confirmed' });
-    const history = path.join(vaultReplicaRoot(userData, baseUrl, 'notes'), 'history');
-    const versions = (await fs.readdir(history)).filter(name => !name.endsWith('.json'));
-    expect(await fs.readFile(path.join(history, versions[0]), 'utf8')).toBe('concurrent edit');
-    // No special Agent upload path: the ordinary mirror publishes the saved bytes.
-    const client = new VaultClient(baseUrl, (async (url, init) => h.cloud.handle(new Request(String(url), init))) as typeof fetch);
-    await syncVault(client, 'notes', new VaultFolder(directory, history), emptyVaultReplica(), async () => {});
-    const phone = await h.replica('phone'); await phone.run();
-    expect(await fs.readFile(path.join(phone.folder, 'a.md'), 'utf8')).toBe('Agent saved offline');
-    const other = createKnowledgeTools(() => ({ userData, baseUrl: 'https://other.invalid', isCurrent: () => true }));
-    expect(await other(context, { operation: 'read', vault_id: 'notes', path: 'a.md' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_VAULT_NOT_AVAILABLE' });
-    for (const relative of ['../outside.md', '.obsidian/config.md', 'linked/private.md', 'c.pdf']) {
-      const result = await execute(context, { operation: 'read', vault_id: 'notes', path: relative });
-      expect(result.ok).toBe(false);
-    }
-    // Payload pagination must resume at the first omitted result, even with long UTF-8 excerpts.
-    for (let index = 0; index < 100; index++) await fs.writeFile(path.join(directory, `page-${String(index).padStart(3, '0')}.md`), '命中'.repeat(200));
-    const page = await execute(context, { operation: 'documents', vault_id: 'notes', path_prefix: 'page-', query: '命中', limit: 100 });
-    const results = page.documents as Array<{ source: { path: string } }>;
-    expect(results.length).toBeLessThan(100);
-    expect(page.next_after_path).toBe(results.at(-1)?.source.path);
-    const next = await execute(context, { operation: 'documents', vault_id: 'notes', path_prefix: 'page-', query: '命中', limit: 100, after_path: String(page.next_after_path) });
-    expect(results.length + (next.documents as unknown[]).length).toBe(100);
-    // Card-format writes acquire host provenance, keep identity, and cannot self-approve.
-    // Legacy byte-for-byte writes above remain compatible; only new/explicit cards opt in.
-    const createdCard = await execute(context, { operation: 'write', vault_id: 'notes', path: 'cards/ai.md', expected_hash: null, text: '# Generated card\n\nAn idea' });
-    const cardText = await fs.readFile(path.join(directory, 'cards', 'ai.md'), 'utf8');
-    const cardMeta = parseMetadata(splitMarkdown(cardText).frontmatter);
-    expect(cardMeta).toMatchObject({ type: 'card', generated_by: 'ai' });
-    expect(needsReview(cardText)).toBe(true);
-    const accepted = patchMarkdown(cardText, { kos_reviewed_hash: contentDigest(cardText), human_field: 'keep' });
-    await fs.writeFile(path.join(directory, 'cards', 'ai.md'), accepted);
-    const acceptedRead = await execute(context, { operation: 'read', vault_id: 'notes', path: 'cards/ai.md' });
-    const retagged = await execute(context, { operation: 'write', vault_id: 'notes', path: 'cards/ai.md', expected_hash: (acceptedRead.source as { hash: string }).hash, text: patchMarkdown(accepted, { tags: ['topic'], card_id: 'must-not-replace' }) });
-    const afterTag = await fs.readFile(path.join(directory, 'cards', 'ai.md'), 'utf8');
-    expect(parseMetadata(splitMarkdown(afterTag).frontmatter)).toMatchObject({ card_id: cardMeta.card_id, human_field: 'keep' });
-    expect(needsReview(afterTag)).toBe(false);
-    const forged = patchMarkdown(afterTag, {}, 'A new AI conclusion');
-    const edited = await execute(context, { operation: 'write', vault_id: 'notes', path: 'cards/ai.md', expected_hash: (retagged.source as { hash: string }).hash, text: patchMarkdown(forged, { generated_by: 'human', kos_reviewed_hash: contentDigest(forged) }) });
-    expect(edited.status).toBe('local_saved');
-    const finalCard = await fs.readFile(path.join(directory, 'cards', 'ai.md'), 'utf8');
-    expect(needsReview(finalCard)).toBe(true);
-    expect(parseMetadata(splitMarkdown(finalCard).frontmatter).generated_by).toBe('ai');
-    expect(await execute(context, { operation: 'write', vault_id: 'notes', path: 'cards/ai.md', expected_hash: (edited.source as { hash: string }).hash, text: '---\ntype: [broken\n---\nMust not erase the card ID' })).toMatchObject({ ok: false, errorCode: 'INVALID_CARD_METADATA' });
-    expect(await fs.readFile(path.join(directory, 'cards', 'ai.md'), 'utf8')).toBe(finalCard);
-    expect((createdCard.source as { hash: string }).hash).not.toBe((edited.source as { hash: string }).hash);
-    const humanCard = patchMarkdown('', { type: 'card', card_id: 'human-note', generated_by: 'human' }, 'My own idea');
-    await fs.writeFile(path.join(directory, 'cards', 'human.md'), humanCard);
-    const humanRead = await execute(context, { operation: 'read', vault_id: 'notes', path: 'cards/human.md' });
-    await execute(context, { operation: 'write', vault_id: 'notes', path: 'cards/human.md', expected_hash: (humanRead.source as { hash: string }).hash, text: patchMarkdown(humanCard, { tags: ['organized'] }) });
-    const organized = await fs.readFile(path.join(directory, 'cards', 'human.md'), 'utf8');
-    expect(parseMetadata(splitMarkdown(organized).frontmatter).generated_by).toBe('human');
-    expect(needsReview(organized)).toBe(false);
-    const changed = createKnowledgeTools(() => ({ userData, baseUrl, isCurrent: () => false }));
-    expect(await changed(context, { operation: 'write', vault_id: 'notes', path: 'new.md', expected_hash: null, text: 'wrong owner' })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SCOPE_CHANGED' });
-    await expect(fs.stat(path.join(directory, 'new.md'))).rejects.toMatchObject({ code: 'ENOENT' });
-  });
   // Unit / U01: a fresh profile creates owned storage; an existing binding is never replaced.
   // Two fresh installs use the same remote ID. Import verifies bytes and preserves the original.
   it('creates a managed library without configuration and stages an existing vault without changing its source', async () => {

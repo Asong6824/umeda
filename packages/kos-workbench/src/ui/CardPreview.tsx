@@ -35,13 +35,25 @@ export function CardPreview({ store, vaultId, file, page = 1, scrollable = false
         return;
       }
       if (picture && file.size > 8 * 1024 * 1024) throw new Error('PREVIEW_TOO_LARGE');
-      const bytes = await store.readBytes(vaultId, file, () => alive);
-      if (!alive) return;
       if (pdf) {
-        const readers = await loadReaders(); if (!alive || !canvas.current) return;
-        const release = await readers.mountPdfPreview(bytes, canvas.current, page, () => alive);
+        const [readers, stream] = await Promise.all([
+          loadReaders(),
+          store.host.call<{ fileUrl?: string | null }>('bookResource', {
+            action: 'stream',
+            vaultId,
+            file,
+          }).catch(() => null),
+        ]);
+        if (!alive || !canvas.current) return;
+        const source = stream?.fileUrl
+          ? { url: stream.fileUrl, length: file.size }
+          : await store.readBytes(vaultId, file, () => alive);
+        if (!alive || !canvas.current) return;
+        const release = await readers.mountPdfPreview(source, canvas.current, page, () => alive);
         if (alive) dispose = release; else release();
       } else {
+        const bytes = await store.readBytes(vaultId, file, () => alive);
+        if (!alive) return;
         const ext = file.path.split('.').at(-1)!.toLowerCase();
         const type = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
         const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type }));

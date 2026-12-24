@@ -23,6 +23,7 @@ import { DashboardApp } from '../ui/DashboardApp';
 import { HybridWhiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import type { DashboardWorkSource } from '../dashboard/work';
 import { MoveDocument } from '../ui/LibraryTools';
+import { CardPreview } from '../ui/CardPreview';
 
 const pdfJsMock = vi.hoisted(() => ({
   getDocument: vi.fn(),
@@ -30,10 +31,11 @@ const pdfJsMock = vi.hoisted(() => ({
   TextLayer: class { async render() {} },
 }));
 vi.mock('pdfjs-dist', () => pdfJsMock);
-const reader = vi.hoisted(() => ({ mount: vi.fn() }));
+const reader = vi.hoisted(() => ({ mount: vi.fn(), preview: vi.fn((..._args: unknown[]) => Promise.resolve(() => {})) }));
 vi.mock('../reader/load', () => ({ loadReaders: async () => ({
   PdfReaderAdapter: class { mount(input: unknown) { return reader.mount(input); } },
   EpubReaderAdapter: class { mount(input: unknown) { return reader.mount(input); } },
+  mountPdfPreview: (...args: unknown[]) => reader.preview(...args),
 }) }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const deferred = <T,>() => {
@@ -1050,4 +1052,35 @@ it('navigates desktop EPUB with Arrow/PageDown/PageUp/Space keys without bottom 
   });
   expect(next).toHaveBeenCalledTimes(3);
   expect(previous).toHaveBeenCalledTimes(3);
+});
+
+// Unit / Whiteboard zero-copy PDF preview: when Desktop supplies a umeda-book:// streamUrl,
+// CardPreview must pass { url, length } to mountPdfPreview without calling store.readBytes().
+it('streams whiteboard PDF previews via bookResource without duplicating chunk cache bytes', async () => {
+  const prevIO = globalThis.IntersectionObserver;
+  globalThis.IntersectionObserver = class {
+    constructor(private cb: IntersectionObserverCallback) {}
+    observe() { this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
+    disconnect() {}
+    unobserve() {}
+    takeRecords() { return []; }
+    root = null; rootMargin = ''; thresholds = [];
+  } as unknown as typeof IntersectionObserver;
+  try {
+    reader.preview.mockClear();
+    const readBytes = vi.fn(async () => new Uint8Array([1, 2, 3]));
+    store.readBytes = readBytes;
+    (store.host.call as ReturnType<typeof vi.fn>).mockImplementation(async (op: string) =>
+      op === 'bookResource' ? { fileUrl: 'umeda-book://file/notes/abc' } : undefined);
+    const pdfFile = { ...file('书籍/Book.pdf'), size: 2048 };
+    await act(async () => {
+      root.render(createElement(CardPreview, { store, vaultId: 'notes', file: pdfFile, page: 2 }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(readBytes).not.toHaveBeenCalled();
+    expect(reader.preview).toHaveBeenCalledWith({ url: 'umeda-book://file/notes/abc', length: 2048 }, expect.any(HTMLCanvasElement), 2, expect.any(Function));
+  } finally {
+    globalThis.IntersectionObserver = prevIO;
+  }
 });

@@ -22,8 +22,25 @@ export const LEGACY_INBOX_ROOT = '10_收件箱/';
 export const LEGACY_WORK_ROOTS = ['30_目标/', '31_项目/', '32_任务/', '26_目标/', '30_项目/', '31_任务/'] as const;
 
 /**
+ * Legacy numbered roots from the pre-convergence kos-framework layout.
+ * Existing files stay readable and movable until converged, but new writes must use
+ * `cards/`, `materials/`, `whiteboards/` or `书籍/`.
+ */
+export const LEGACY_NUMBERED_ROOTS = [
+  '00_工作台/',
+  '10_收件箱/',
+  '11_原材料/',
+  '20_处理区/',
+  '22_知识库/',
+  ...LEGACY_WORK_ROOTS,
+  '80_Skills/',
+] as const;
+
+/**
  * System data is never user content. Reading records, review snapshots and bookshelf
  * classification stay out of lists, search, trash, links and Agent tools.
  */
 export const isSystemPath = (path: string) => path.startsWith(SYSTEM_ROOT);
+export const isUmedaSystemPath = (path: string) => path.startsWith(UMEDA_SYSTEM_ROOT);
 export const isLegacyWorkPath = (path: string) => LEGACY_WORK_ROOTS.some(root => path.startsWith(root));
+export const isLegacyNumberedPath = (path: string) => LEGACY_NUMBERED_ROOTS.some(root => path.startsWith(root));

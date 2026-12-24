@@ -39,11 +39,11 @@ export function registerWorkManagementTools(registry: XdtHelperToolRegistry, cur
     kind: z.enum(['goal', 'project', 'task']).optional(), query: z.string().max(200).optional(), project_id: id.optional(), goal_id: id.optional(),
     trashed: z.boolean().optional(), knowledge_vault_id: id.optional(), knowledge_document_id: z.string().trim().min(1).max(256).optional(), knowledge_path: z.string().trim().min(1).max(1024).optional(),
     after: id.optional(), limit: z.number().int().min(1).max(50).optional(),
-  }, description: '主人明确要求时，按需查找 Umeda 的业务目标、项目、任务（与执行 Session 不同）。支持 trashed=true 查看回收站，或按 knowledge_vault_id + knowledge_document_id/path 反查关联某篇知识资料的工作对象。各 Agent 共用当前宿主的同一份记录；返回有界摘要，不读取全部正文或 KOS。', handler: args => call({ ...args, operation: 'list' }) });
+  }, description: '主人明确要求时，按需查找 Umeda 的业务目标、项目、任务（与执行 Session 不同）。支持 trashed=true 查看回收站，或按 knowledge_vault_id + knowledge_document_id/path 反查关联某篇 KOS 文档的工作对象。各 Agent 共用当前宿主的同一份记录；返回有界摘要，不读取全部正文或 KOS。', handler: args => call({ ...args, operation: 'list' }) });
   registry.register({ name: 'get_work_item', category: 'work', inputShape: { id, before_record: z.number().int().positive().safe().optional() },
     description: '按主人请求读取一个业务对象、revision、直接关联 ID 和该对象最近工作记录。before_record 使用 next_before_record 读取更早记录；关联对象和 KOS 正文须按需另读，不递归装载。进度为有依据的人工／Agent 报告，不是宿主独立验证。', handler: args => call({ ...args, operation: 'get' }) });
   registry.register({ name: 'create_work_item', category: 'work', inputShape: { request_id: id, kind: z.enum(['goal', 'project', 'task']), title, description: description.optional(), project_ids: ids.optional(), goal_ids: ids.optional(), knowledge_links: knowledgeLinks.optional() },
-    description: '按主人要求新建简单的目标、项目或业务任务，只有标题必需，无需先建立完整层级。request_id 为本次操作生成并在重试时保持不变；关系用已有对象 ID，可附带 knowledge_links 关联知识库资料。目标／项目初始 doing，任务 todo；本机保存，不表示其他设备已同步。', handler: args => call({ ...args, operation: 'create' }) });
+    description: '按主人要求新建简单的目标、项目或业务任务，只有标题必需，无需先建立完整层级。request_id 为本次操作生成并在重试时保持不变；关系用已有对象 ID，可附带 knowledge_links 关联 KOS 文档。目标／项目初始 doing，任务 todo；本机保存，不表示其他设备已同步。', handler: args => call({ ...args, operation: 'create' }) });
   registry.register({ name: 'get_work_progress_record', category: 'work', inputShape: { request_id: id },
     description: '按需读取一份工作记录的完整 JSON，含本次变更前后、来源执行任务与引擎、验证自述和更新依据；用于核实历史或取回丢失回执。不会读取代码、原始工具日志或关联 KOS 正文。', handler: args => call({ ...args, operation: 'record' }) });
   registry.register({ name: 'update_work_progress', category: 'work', inputShape: {
