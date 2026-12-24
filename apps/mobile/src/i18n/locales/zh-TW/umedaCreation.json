@@ -331,6 +331,20 @@
     "viewsPerHour": "播/h",
     "deltaVsParent": "較 {{version}}",
     "allKinds": "全部類型",
-    "unassigned": "未關聯模板"
+    "unassigned": "未關聯模板",
+    "tabShort": {
+      "works": "作品",
+      "templates": "範本",
+      "analytics": "複盤",
+      "assets": "資產"
+    },
+    "filterSheetTitle": "篩選作品",
+    "filterActive": "篩選 ({{count}})",
+    "viewsShort": "播放",
+    "readsShort": "閱讀",
+    "likesShort": "讚",
+    "windowLatestShort": "累計",
+    "metricPickerLabel": "對比指標",
+    "assetCount": "{{count}} 項資產"
   }
 }

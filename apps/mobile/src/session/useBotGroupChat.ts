@@ -1,4 +1,5 @@
-const useChatServerGroup = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
+const EMPTY_CHAT_SERVER_GROUP = { state: { kind: 'missing' as const }, data: null, items: [] as any[], loading: false, listHidden: false, isListHidden: () => false, acceptListState: async () => {} };
+const useChatServerGroup = (..._a: unknown[]): any => EMPTY_CHAT_SERVER_GROUP;
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';

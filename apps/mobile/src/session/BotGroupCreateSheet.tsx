@@ -24,7 +24,7 @@ import { FormSheet } from './FormSheet';
 import { orderedTeammates } from './teammateNavigation';
 import { useHostTeammates } from './useHostTeammates';
 import { useCloudGroupCandidates } from './useBotGroupSettingsManagement';
-const chatMemberAvatar = (..._a: unknown[]): any => null;
+const chatMemberAvatar = (..._a: unknown[]): any => ({});
 import { botGroupMemberAvatar } from './botGroupRemote';
 
 export function BotGroupCreateSheet(props: {

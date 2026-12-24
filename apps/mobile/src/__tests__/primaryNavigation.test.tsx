@@ -22,6 +22,8 @@ vi.mock('react-native', async () => {
   }, children);
   return {
     View, ScrollView: View, KeyboardAvoidingView: View,
+    Modal: ({ visible, children }: any) => (visible ? createElement('div', { role: 'dialog' }, children) : null),
+    Image: () => null,
     Pressable: ({ children, onPress, disabled, testID, accessibilityLabel, accessibilityState }: any) => createElement('button', {
       onClick: onPress, disabled, 'data-testid': testID, 'aria-label': accessibilityLabel, 'aria-selected': accessibilityState?.selected,
     }, children),
@@ -36,7 +38,13 @@ vi.mock('@/components/AppText', () => ({
   Text: ({ children }: any) => el('span', {}, children),
   TextInput: ({ value, onChangeText, accessibilityLabel }: any) => el('input', { value, 'aria-label': accessibilityLabel, onChange: (event: any) => onChangeText(event.target.value) }),
 }));
+vi.mock('react-native-svg', () => ({
+  default: ({ children, testID, viewBox }: any) => el('svg', { 'data-testid': testID, viewBox }, children),
+  Path: ({ d, fill, fillRule }: any) => el('path', { d, fill, fillRule }),
+}));
 vi.mock('@/components/MobilePrimitives', () => ({ MainWindowOptionButton: ({ label, onPress, disabled }: any) => el('button', { onClick: onPress, disabled }, label) }));
+vi.mock('@/components/SwipeBackContainer', () => ({ SwipeBackContainer: ({ children, testID }: any) => el('div', { 'data-testid': testID }, children) }));
+vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async () => ({ kind: 'cancel' })) }));
 vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ title, leading, onBack }: any) => el('header', {}, leading, title, onBack ? el('button', { onClick: onBack }, 'Back') : null) }));
 vi.mock('@/session/HomeHeaderGlassButton', () => ({ HomeHeaderGlassButton: ({ children, accessibilityLabel, onPress, testID }: any) => el('button', { onClick: onPress, 'aria-label': accessibilityLabel, 'data-testid': testID }, children) }));
 vi.mock('@/session/HomeChromeDrawer', () => ({ HomeChromeDrawer: ({ open, onClosed, navigationContent }: any) => open
@@ -54,7 +62,7 @@ vi.mock('@/auth/authOwnerGeneration', () => ({ subscribeMobileAuthOwner: () => (
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelayRouteGeneration: () => 0 }));
 vi.mock('@/config/standalone', () => ({ UMEDA_STANDALONE: true }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => h.push }));
-vi.mock('expo-router', () => ({ usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
+vi.mock('expo-router', () => ({ Stack: { Screen: () => null }, usePathname: () => h.path, useRouter: () => ({ replace: h.replace, setParams: h.setParams, canGoBack: () => false }), useLocalSearchParams: () => ({}), usePreventRemove: () => () => {} }));
 vi.mock('expo-crypto', () => ({ randomUUID: vi.fn(() => 'fixture-command') }));
 vi.mock('lucide-react-native', () => Object.fromEntries(['BookOpen', 'Calendar', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Feather', 'FileText', 'Home', 'Laptop', 'LayoutDashboard', 'Library', 'Link2', 'List', 'ListTodo', 'Monitor', 'Pencil', 'Plug', 'Plus', 'RotateCcw', 'Search', 'Settings', 'Menu', 'PanelLeftClose', 'PanelLeftOpen', 'Trash2', 'X'].map(name => [name, () => null])));
 const translate = (key: string, options?: { kind?: string }) => key + (options?.kind ? ` ${options.kind}` : '');
@@ -263,6 +271,7 @@ it('switches between list and timeline view and renders timeline items', async (
   expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'timeline' }));
   expect(host.querySelector('[data-testid="work.timelineWorkspace"]')).not.toBeNull();
   expect(host.querySelector('[data-testid="work.timeline"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="work.timeline.vertical"]')).toBeNull();
   expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).not.toBeNull();
   expect(host.querySelector('[data-testid="work.timeline.item.task-1"]')).not.toBeNull();
 
@@ -318,6 +327,8 @@ it('differentiates iPad wide, iPad portrait, and iPhone Work Management presenta
   expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).toBeNull();
   await click('[data-testid="work.timeline.toggleSidebar"]');
   expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).not.toBeNull();
+  await click('[data-testid="work.timeline.closeSidebarModal"]');
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).toBeNull();
 
   // 3. iPhone compact (390x844): single-row phone header, search collapsed until toggled, timeline inspector drills into detail.
   h.window = { ...h.window, width: 390, height: 844, regularWidth: false };
@@ -328,7 +339,15 @@ it('differentiates iPad wide, iPad portrait, and iPhone Work Management presenta
   expect(host.querySelector('input[aria-label="umedaWork.search"]')).toBeNull();
   await click('[data-testid="work.phoneSearchToggle"]');
   expect(host.querySelector('input[aria-label="umedaWork.search"]')).not.toBeNull();
-  // Currently on phone timeline: tap item shows bottom inspector, openDetail drills into detail.
+  // Currently on phone timeline: uses vertical timeline layout; tap item shows bottom inspector, openDetail drills into detail.
+  expect(host.querySelector('[data-testid="work.timeline.vertical"]')).not.toBeNull();
+  // Phone timeline collapses grouping into a single picker pill and opens Calendar in a Modal sheet.
+  expect(host.querySelector('[data-testid="work.timeline.groupPicker"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).toBeNull();
+  await click('[data-testid="work.timeline.toggleSidebar"]');
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).not.toBeNull();
+  await click('[data-testid="work.timeline.closeSidebarModal"]');
+  expect(host.querySelector('[data-testid="work.timeline.sidebar"]')).toBeNull();
   await click('[data-testid="work.timeline.item.task-1"]');
   expect(host.querySelector('[data-testid="work.timeline.inspector"]')!.textContent).toContain('Claude Code');
   await click('[data-testid="work.timeline.openDetail"]');
@@ -344,6 +363,7 @@ it('uses instant screen transitions for every primary navigation destination wit
     .filter((entry): entry is Extract<typeof primaryNavigationEntries[number], { path: string }> => 'path' in entry)
     .map(entry => entry.path);
   expect(paths.length).toBeGreaterThan(0);
+  expect(primaryNavigationEntries.find(entry => 'path' in entry && entry.path === '/vault')?.label).toBe('umedaWork.kos');
   for (const path of paths) {
     const routeName = primaryPathToRouteName(path);
     expect(primaryNavigationScreenAnimation(routeName, undefined, false, true)).toBe('none');

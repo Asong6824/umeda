@@ -1,10 +1,7 @@
 import { ErrorNotice } from '@/components/ErrorNotice';
-import { Host, List, ListItem, Text as NativeText } from '@expo/ui';
-import { List as SwiftUIList } from '@expo/ui/swift-ui';
-import { scrollContentBackground } from '@expo/ui/swift-ui/modifiers';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,21 +9,20 @@ import { Text } from '@/components/AppText';
 import { MainWindowActionButton } from '@/components/MobilePrimitives';
 import { mobileInteractionStyles } from '@/components/mobileInteractionStyles';
 import { DeviceManagementDialogs } from '@/device-link/DeviceManagementDialogs';
-import { DeviceInformationFields } from '@/device-link/DeviceInformationFields';
 import { platformLabel, toDeviceListItem } from '@/device-link/devices';
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 import { useDeviceManagement } from '@/device-link/useDeviceManagement';
 import {
   SimpleStackHeader,
-  simpleScreenSafeAreaEdges,
+  simpleScrollInsetProps,
+  simpleScrollScreenSafeAreaEdges,
 } from '@/platform/chrome';
+import { ActionInfoRow, InfoRow, SettingsGroup } from '@/session/SettingsGroupRows';
 import { goBackGuarded } from '@/utils/backGuard';
 import { useGuardedPush } from '@/utils/useGuardedPush';
 import { useTheme, useThemedStyles, iconSize, iconStroke, type ThemeColors } from '@/theme';
 import { Monitor } from 'lucide-react-native';
 import { fontWeight, lineHeight, spacing, typeScale } from '@/theme/tokens';
-
-const DeviceInformationList = Platform.OS === 'ios' ? SwiftUIList : List;
 
 export default function DeviceInformationScreen() {
   const { accountGeneration } = useAuth();
@@ -44,7 +40,7 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
   const manager = useDeviceManagement(apiFetch, useIsFocused());
   const revoked = useRevokedDevices();
   const { t } = useTranslation();
-  const { mode, colors } = useTheme();
+  const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const push = useGuardedPush();
@@ -54,7 +50,7 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
     ? toDeviceListItem(device, Date.now(), revoked)
     : null;
   const unknown = t('devices.management.unknown');
-  const fields = device
+  const fields: Array<[string, string]> = device
     ? [
         ['name', device.name],
         ['status', presentation?.statusLabel ?? unknown],
@@ -74,7 +70,6 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
         ],
         [
           'lastSeen',
-          // 与设备列表同一条相对时间规则(刚刚 / N 分钟 / N 小时 / N 天前,更早显示日期)。
           device.online
             ? t('devices.management.currentlyOnline')
             : presentation?.state === 'offline'
@@ -87,7 +82,7 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
   const busy = manager.loading || manager.renameSaving || manager.deleteSaving;
   return (
     <SafeAreaView
-      edges={simpleScreenSafeAreaEdges()}
+      edges={simpleScrollScreenSafeAreaEdges()}
       style={styles.screen}
       testID="deviceInformation.screen"
     >
@@ -107,77 +102,91 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
         backTestID="deviceInformation.back"
         onBack={back}
       />
-      {manager.loading && !device ? (
-        <ActivityIndicator color={colors.textSecondary} style={styles.loading} />
-      ) : null}
-      {manager.error ? (
-        <ErrorNotice accessibilityRole="alert" style={styles.errorBlock} message={manager.error}>
-          <MainWindowActionButton
-            action={{
-              busy: manager.loading,
-              label: t('devices.management.retry'),
-              onPress: manager.refresh,
-              testID: 'deviceInformation.retry',
-            }}
-            style={styles.retryButton}
-          />
-        </ErrorNotice>
-      ) : null}
-      {!device && !manager.loading && !manager.error ? (
-        <Text style={styles.notFound}>
-          {t('devices.management.notFound')}
-        </Text>
-      ) : null}
-      {device ? (
-        <Host style={styles.host} colorScheme={mode}>
-          <DeviceInformationList
-            {...(Platform.OS === 'ios'
-              ? { modifiers: [scrollContentBackground('hidden')] }
-              : {})}
-          >
-            <DeviceInformationFields fields={fields} />
-            <ListItem
-              onPress={() => {
-                if (!busy) manager.openRename(device);
+      <ScrollView
+        {...simpleScrollInsetProps}
+        contentContainerStyle={styles.content}
+        style={styles.scroll}
+      >
+        {manager.loading && !device ? (
+          <ActivityIndicator color={colors.textSecondary} style={styles.loading} />
+        ) : null}
+        {manager.error ? (
+          <ErrorNotice accessibilityRole="alert" style={styles.errorBlock} message={manager.error}>
+            <MainWindowActionButton
+              action={{
+                busy: manager.loading,
+                label: t('devices.management.retry'),
+                onPress: manager.refresh,
+                testID: 'deviceInformation.retry',
               }}
-              testID="deviceInformation.rename"
-            >
-              {t('devices.list.menu.renameDevice')}
-            </ListItem>
-            <ListItem
-              onPress={() => {
-                if (!busy) manager.openDelete(device);
-              }}
-              testID="deviceInformation.delete"
-            >
-              <NativeText textStyle={{ color: colors.destructive }}>
-                {t('devices.management.deleteDevice')}
-              </NativeText>
-            </ListItem>
+              style={styles.retryButton}
+            />
+          </ErrorNotice>
+        ) : null}
+        {!device && !manager.loading && !manager.error ? (
+          <Text style={styles.notFound}>
+            {t('devices.management.notFound')}
+          </Text>
+        ) : null}
+        {device ? (
+          <>
+            <SettingsGroup title={t('devices.management.details')}>
+              {fields.map(([key, value]) => (
+                <InfoRow
+                  key={key}
+                  label={t(`devices.management.fields.${key}`)}
+                  testID={`deviceInformation.field.${key}`}
+                  value={value}
+                />
+              ))}
+            </SettingsGroup>
             {presentation?.canOpen ? (
-              <ListItem
-                onPress={() =>
-                  push({
-                    pathname: '/devices/[deviceId]',
-                    params: { deviceId, name: device.name },
-                  })
-                }
-                testID="deviceInformation.tasks"
-              >
-                {t('devices.list.menu.showDeviceTasks')}
-              </ListItem>
+              <SettingsGroup>
+                <ActionInfoRow
+                  accessibilityLabel={t('devices.list.menu.showDeviceTasks')}
+                  label={t('devices.list.menu.showDeviceTasks')}
+                  onPress={() =>
+                    push({
+                      pathname: '/devices/[deviceId]',
+                      params: { deviceId, name: device.name },
+                    })
+                  }
+                  testID="deviceInformation.tasks"
+                />
+                <ActionInfoRow
+                  accessibilityLabel={t('remoteDesktop.title')}
+                  label={t('remoteDesktop.title')}
+                  onPress={() => push({ pathname: '/devices/desktop/[deviceId]', params: { deviceId, deviceName: device.name } })}
+                  testID="deviceInformation.remoteDesktopRow"
+                />
+              </SettingsGroup>
             ) : null}
-            {presentation?.canOpen ? (
-              <ListItem
-                onPress={() => push({ pathname: '/devices/desktop/[deviceId]', params: { deviceId, deviceName: device.name } })}
-                testID="deviceInformation.remoteDesktopRow"
-              >
-                {t('remoteDesktop.title')}
-              </ListItem>
-            ) : null}
-          </DeviceInformationList>
-        </Host>
-      ) : null}
+            <SettingsGroup>
+              <ActionInfoRow
+                accessibilityLabel={t('devices.list.menu.renameDevice')}
+                chevron={false}
+                disabled={busy}
+                label={t('devices.list.menu.renameDevice')}
+                onPress={() => {
+                  if (!busy) manager.openRename(device);
+                }}
+                testID="deviceInformation.rename"
+              />
+              <ActionInfoRow
+                accessibilityLabel={t('devices.management.deleteDevice')}
+                chevron={false}
+                destructive
+                disabled={busy}
+                label={t('devices.management.deleteDevice')}
+                onPress={() => {
+                  if (!busy) manager.openDelete(device);
+                }}
+                testID="deviceInformation.delete"
+              />
+            </SettingsGroup>
+          </>
+        ) : null}
+      </ScrollView>
       <DeviceManagementDialogs manager={manager} onDeleted={back} />
     </SafeAreaView>
   );
@@ -185,13 +194,11 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   screen: { backgroundColor: colors.surface, flex: 1 },
-  host: { backgroundColor: colors.surface, flex: 1 },
+  scroll: { flex: 1 },
+  content: { gap: spacing.xl, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   headerButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
   loading: { paddingVertical: spacing.lg },
-  errorBlock: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
-  // 报错说明:13/18 errorText(黑白系)。
-  errorText: { color: colors.errorText, fontSize: typeScale.footnote, fontWeight: fontWeight.regular, lineHeight: lineHeight.caption },
+  errorBlock: { marginBottom: spacing.md },
   retryButton: { alignSelf: 'flex-start' },
-  // 成句的说明文字:13/18 textSecondary。
-  notFound: { color: colors.textSecondary, fontSize: typeScale.footnote, fontWeight: fontWeight.regular, lineHeight: lineHeight.caption, padding: spacing.lg },
+  notFound: { color: colors.textSecondary, fontSize: typeScale.footnote, fontWeight: fontWeight.regular, lineHeight: lineHeight.caption, paddingVertical: spacing.md },
 });

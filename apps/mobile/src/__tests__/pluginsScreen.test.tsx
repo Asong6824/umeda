@@ -59,6 +59,7 @@ vi.mock("@/plugins/PluginManagementMenu", () => ({
 }));
 vi.mock("@/plugins/PluginManagementConfirmation", () => ({ PluginManagementConfirmation: () => null }));
 vi.mock("@/plugins/PluginNotice", () => ({ PluginNotice: (p: any) => { fixture.props.set(p.testID ?? "notice", p); return createElement("span", null, p.title); } }));
+vi.mock("@/components/SwipeBackContainer", () => ({ SwipeBackContainer: ({ children, testID }: any) => createElement("div", { "data-testid": testID }, children) }));
 vi.mock("react-native", async () => {
   const React = await import("react");
   const view = ({ children }: any) =>

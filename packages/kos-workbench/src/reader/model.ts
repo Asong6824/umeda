@@ -108,6 +108,10 @@ export interface ReaderAdapterMount {
   annotations?: ReaderAnnotation[];
   onState(state: ReaderAdapterState): void;
   onSelection(selection: ReaderSelection | null): void;
+  /** Invoked on a clean non-selection tap inside an isolated reader surface (e.g. EPUB iframe). */
+  onTap?: () => void;
+  /** Invoked when the reader scrolls or turns pages so transient chrome can stay out of the way. */
+  onScrollActivity?: () => void;
 }
 
 export interface ReaderAdapter {

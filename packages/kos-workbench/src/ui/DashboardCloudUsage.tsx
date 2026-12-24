@@ -33,13 +33,14 @@ function share(value: number, total: number, locale: string): string {
   return `${number.format(percent)}%`;
 }
 
-export function DashboardCloudUsage({ store, vaultId, usage, loading, failed, locale, onRefresh }: {
+export function DashboardCloudUsage({ store, vaultId, usage, loading, failed, locale, compact = false, onRefresh }: {
   store: LibraryModel;
   vaultId: string;
   usage: VaultUsage | null | undefined;
   loading: boolean;
   failed: boolean;
   locale: string;
+  compact?: boolean;
   onRefresh(): void;
 }) {
   const copy = dashboardCopy(locale);
@@ -86,9 +87,9 @@ export function DashboardCloudUsage({ store, vaultId, usage, loading, failed, lo
       <li className="dashboard-subpanel"><i className="dashboard-cloud-key live" aria-hidden="true" /><span>{copy.cloudLive}</span>
         <strong>{formatBytes(usage.liveObjectBytes)}</strong>
         {usage.complete && <small>{share(usage.liveObjectBytes, usage.blobBytes, locale)}</small>}</li>
-      {retained !== null && (retained > 0 || usage.tombstones > 0) && <li className="dashboard-subpanel"><i className="dashboard-cloud-key retained" aria-hidden="true" /><span>{copy.cloudRetained}</span>
+      {retained !== null && (retained > 0 || usage.tombstones > 0) && <li className="dashboard-subpanel"><i className="dashboard-cloud-key retained" aria-hidden="true" /><span>{compact ? copy.cloudRetainedCompact : copy.cloudRetained}</span>
         <strong>{formatBytes(retained)}</strong>
-        <small>{share(retained, usage.blobBytes, locale)} · {number.format(usage.tombstones)} {copy.cloudDeleted}</small></li>}
+        <small>{compact ? share(retained, usage.blobBytes, locale) : `${share(retained, usage.blobBytes, locale)} · ${number.format(usage.tombstones)} ${copy.cloudDeleted}`}</small></li>}
       <li className="dashboard-cloud-files"><span>{copy.cloudFiles}</span>
         <strong>{number.format(usage.liveFiles)} / {number.format(usage.fileLimit)}</strong></li>
     </ul>

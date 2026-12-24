@@ -7,10 +7,11 @@ import { UMEDA_LOCAL_OWNER } from '@/config/standalone';
 import { getActiveSelfHostedRelay, selfHostedRelayAuthorizationFor, waitForSelfHostedRelayRoute } from '@/device-link/selfHostedRelayRouting';
 import { configureStandaloneRelay } from '@/device-link/selfHostedRelay';
 import { AskCardAuthContext, type AskCardAuth } from '@/session/askCardAuth';
+import { UMEDA_BRAND_AVATAR_URI } from '@/components/MobileUserAvatar';
 import { i18n } from '@/i18n';
 
 const user: MobileUser = {
-  id: UMEDA_LOCAL_OWNER, name: 'Umeda', avatar: null, email: null,
+  id: UMEDA_LOCAL_OWNER, name: 'Umeda', avatar: UMEDA_BRAND_AVATAR_URI, email: null,
   membershipKind: 'personal', membershipRole: 'owner', orgId: null, orgName: null,
   orgLogoUrl: null, passportId: '',
 };

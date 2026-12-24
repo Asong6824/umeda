@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeChromeDrawer } from '@/session/HomeChromeDrawer';
+import { UMEDA_BRAND_AVATAR_URI } from '@/components/MobileUserAvatar';
 
 type GestureEvent = { translationX: number; velocityX: number };
 const driver = vi.hoisted(() => ({
@@ -23,7 +24,8 @@ vi.mock('react-native', async () => {
   };
   return {
     View, ScrollView: View, Pressable: View,
-    Image: ({ source }: { source: { uri: string } }) => createElement('img', { src: source.uri }),
+    Image: ({ source }: { source: { uri?: string } | string | number }) =>
+      createElement('img', { src: typeof source === 'object' && source ? source.uri : String(source) }),
     AccessibilityInfo: { setAccessibilityFocus: vi.fn() },
     BackHandler: { addEventListener: () => ({ remove() {} }) },
     findNodeHandle: () => null,
@@ -73,8 +75,17 @@ vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ l
 vi.mock('lucide-react-native', () => Object.fromEntries(
   ['Building2', 'LogOut', 'Monitor', 'Puzzle', 'Search', 'Settings', 'UsersRound'].map(name => [name, () => null]),
 ));
+vi.mock('react-native-svg', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ children, testID, viewBox }: { children?: ReactNode; testID?: string; viewBox?: string }) =>
+      createElement('svg', { 'data-testid': testID, viewBox }, children),
+    Path: ({ d, fill, fillRule }: { d?: string; fill?: string; fillRule?: string }) =>
+      createElement('path', { d, fill, fillRule }),
+  };
+});
 vi.mock('@/components/AppText', async () => ({ Text: (await import('react-native')).View }));
-vi.mock('@/theme', () => ({ useThemedStyles: () => ({}), useTheme: () => ({ colors: {} }) }));
+vi.mock('@/theme', () => ({ useThemedStyles: () => ({}), useTheme: () => ({ colors: { activeGlyph: '#B4502C' } }) }));
 vi.mock('@/hooks/useReduceMotion', () => ({ useReduceMotionEnabled: () => driver.reduceMotion }));
 // The drawer tests navigation/animation; plugin polling belongs to its own boundary.
 vi.mock('@/plugins/PluginMenuUnreadDot', () => ({ PluginMenuUnreadDot: () => null }));
@@ -116,6 +127,24 @@ describe('home navigation drawer', () => {
     expect(account.querySelector('img')).toBeNull();
     await act(async () => root.render(<HomeChromeDrawer {...props} user={{ ...props.user, avatar: 'https://example.com/new-person.png' }} />));
     expect([...account.querySelectorAll('img')].map(image => image.src)).toEqual(['https://example.com/new-person.png', props.user.orgLogoUrl]);
+  });
+
+  // Regression: standalone Umeda local user previously passed avatar: null, rendering a "U" initial
+  // in the sidebar drawer instead of the backgroundless terracotta sea otter SVG mark (unit).
+  it('renders the backgroundless terracotta SVG otter mark instead of a U initial for the standalone local user', async () => {
+    await act(async () => root.render(
+      <HomeChromeDrawer
+        {...props}
+        accountActionsAvailable={false}
+        user={{ ...props.user, name: 'Umeda', email: null, membershipKind: 'personal', orgName: null, orgLogoUrl: null, avatar: UMEDA_BRAND_AVATAR_URI }}
+      />,
+    ));
+    const account = container.querySelector('[data-testid="home.chromeDrawer.account"]')!;
+    expect(account.textContent).toBe('Umeda');
+    expect(account.querySelector('img')).toBeNull();
+    const otterSvg = account.querySelector('svg[data-testid="umeda.otterMark"]');
+    expect(otterSvg).not.toBeNull();
+    expect(otterSvg?.querySelector('path')?.getAttribute('fill')).toBe('#B4502C');
   });
 
   // Local identity has no account lifecycle; hide its switch/logout actions (unit).

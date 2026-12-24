@@ -54,6 +54,7 @@ const CUSTOM_IMG_SCHEMES = [
   'cindy-remote-media:',
   'umeda-media:',
   'cindy-media:',
+  'umeda-book:',
 ];
 const CUSTOM_MEDIA_SCHEMES = [
   // Task-file video uses the same guarded local-file handler as image previews.
@@ -147,7 +148,7 @@ export function buildContentSecurityPolicy(ctx: CspContext): string {
   // the texture failure (`.catch(() => null)`), and every textured GLB renders
   // as an untextured white model. blob: URLs can only reference objects the
   // renderer itself created, so this grants no new network egress.
-  const connectSrc = ["'self'", 'blob:', 'xdt-model:', 'umeda-media:', 'cindy-media:'];
+  const connectSrc = ["'self'", 'blob:', 'xdt-model:', 'umeda-media:', 'cindy-media:', 'umeda-book:'];
   if (isDev) {
     // Dev is not the attack surface (remote-debugging-port is already open in
     // dev); be permissive so HMR / dev tooling never breaks.

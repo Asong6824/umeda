@@ -372,10 +372,10 @@ export function HomeChromeDrawer({
               <ListTodo color={colors.textSecondary} size={iconSize.md} strokeWidth={iconStroke.regular} />
               <Text numberOfLines={1} style={styles.menuLabel}>{t('umedaWork.title')}</Text>
             </Pressable> : null}
-            {onOpenVault ? <Pressable accessibilityRole="button" accessibilityLabel={t('files.vault.title')}
+            {onOpenVault ? <Pressable accessibilityRole="button" accessibilityLabel={t('umedaWork.kos')}
               onPress={onOpenVault} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}>
               <Library color={colors.textSecondary} size={iconSize.md} strokeWidth={iconStroke.regular} />
-              <Text numberOfLines={1} style={styles.menuLabel}>{t('files.vault.title')}</Text>
+              <Text numberOfLines={1} style={styles.menuLabel}>{t('umedaWork.kos')}</Text>
             </Pressable> : null}
             {onOpenBookshelf ? <Pressable accessibilityRole="button" accessibilityLabel={t('umedaWork.bookshelf')}
               onPress={onOpenBookshelf} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}>

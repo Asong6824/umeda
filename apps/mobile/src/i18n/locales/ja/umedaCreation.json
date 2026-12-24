@@ -331,6 +331,20 @@
     "viewsPerHour": "views/h",
     "deltaVsParent": "vs {{version}}",
     "allKinds": "All kinds",
-    "unassigned": "No template"
+    "unassigned": "No template",
+    "tabShort": {
+      "works": "作品",
+      "templates": "テンプレ",
+      "analytics": "分析",
+      "assets": "資産"
+    },
+    "filterSheetTitle": "作品を絞り込む",
+    "filterActive": "絞り込み ({{count}})",
+    "viewsShort": "再生",
+    "readsShort": "閲覧",
+    "likesShort": "いいね",
+    "windowLatestShort": "累計",
+    "metricPickerLabel": "指標",
+    "assetCount": "{{count}} 件の資産"
   }
 }

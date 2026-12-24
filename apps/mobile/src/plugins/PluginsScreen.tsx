@@ -40,6 +40,8 @@ import {
   type RemoteResource,
 } from "@umeda/device-link";
 import { Text, TextInput } from "@/components/AppText";
+import { SwipeBackContainer } from "@/components/SwipeBackContainer";
+import { UMEDA_STANDALONE } from "@/config/standalone";
 import { useAuth } from "@/auth/AuthContext";
 import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import { useDeviceManagement } from "@/device-link/useDeviceManagement";
@@ -198,7 +200,8 @@ function PluginDirectory() {
     management.state.online &&
     !managementPending;
 
-  const searchVisible = Platform.OS === "ios" && (!selected || wide);
+  const useNativeDirectory = Platform.OS === "ios" && !UMEDA_STANDALONE;
+  const searchVisible = useNativeDirectory && (!selected || wide);
   const latestQuery = useRef(query);
   latestQuery.current = query;
   const searchBar = useMemo(() => {
@@ -509,14 +512,15 @@ function PluginDirectory() {
       </View>
     );
   };
-  const renderRow = (row: HostedRemoteCollectionItem) => (
-    <View
-      key={row.key}
-      style={[
-        styles.row,
-        selected?.row.key === row.key && wide && styles.selected,
-      ]}
-    >
+  const renderRow = (row: HostedRemoteCollectionItem, index: number) => (
+    <View key={row.key}>
+      {index > 0 ? <View style={styles.rowDivider} /> : null}
+      <View
+        style={[
+          styles.row,
+          selected?.row.key === row.key && wide && styles.selected,
+        ]}
+      >
       <Pressable
         accessibilityRole="button"
         onPress={() => open(row)}
@@ -564,10 +568,11 @@ function PluginDirectory() {
       >
         <Info color={colors.textTertiary} size={iconSize.md} />
       </Pressable>
+      </View>
     </View>
   );
   const directory =
-    Platform.OS === "ios" ? (
+    useNativeDirectory ? (
       <View style={[styles.directory, wide && styles.sidebar]}>
         <PluginDirectoryView
           targets={targets}
@@ -637,7 +642,11 @@ function PluginDirectory() {
               {t("plugins.installed")}
             </Text>
           </View>
-          <View style={styles.groupCard}>{items.map(renderRow)}</View>
+          {items.length > 0 ? (
+            <View style={styles.groupCard}>
+              {items.map((row, index) => renderRow(row, index))}
+            </View>
+          ) : null}
           {!directoryLoading && !listFailed && !items.length ? (
             <View style={styles.empty}>
               <Puzzle size={iconSize.xl} color={colors.textTertiary} />
@@ -1018,6 +1027,7 @@ function PluginDirectory() {
         <Text style={styles.preview}>{t("plugins.selectPlugin")}</Text>
       </View>
     );
+  const hasInnerDetail = Boolean(selected && !wide);
   return (
     <SafeAreaView edges={simpleScreenSafeAreaEdges()} style={styles.root}>
       <SimpleStackHeader
@@ -1062,7 +1072,9 @@ function PluginDirectory() {
           ) : undefined
         }
       />
-      {Platform.OS === "ios" ? <Stack.Screen options={searchOptions} /> : null}
+      {Platform.OS === "ios" ? (
+        <Stack.Screen options={{ ...searchOptions, gestureEnabled: !hasInnerDetail }} />
+      ) : null}
       {selected ? (
         <PluginTaskPicker
           key={selected.row.key}
@@ -1103,7 +1115,7 @@ function PluginDirectory() {
       <View style={styles.layout}>
         {wide || !selected ? directory : null}
         {wide || selected ? (
-          <View style={styles.main}>
+          <SwipeBackContainer enabled={hasInnerDetail} onSwipeBack={goBack} style={styles.main} testID="plugins.detailSwipeBack">
             {selected?.surface ? (
               <View style={[styles.main, detailOpen && styles.hidden]}>
                 <PluginPage
@@ -1138,7 +1150,7 @@ function PluginDirectory() {
                 />
               </View>
             ) : null}
-          </View>
+          </SwipeBackContainer>
         ) : null}
       </View>
     </SafeAreaView>
@@ -1179,6 +1191,8 @@ const makeStyles = (c: ThemeColors) =>
       paddingHorizontal: spacing.md,
       minHeight: 44,
       borderRadius: radius.control,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.border,
       backgroundColor: c.surfaceElevated,
     },
     input: {
@@ -1191,8 +1205,15 @@ const makeStyles = (c: ThemeColors) =>
     selected: { backgroundColor: c.surfaceChip },
     groupCard: {
       borderRadius: radius.container,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.border,
       backgroundColor: c.surfaceElevated,
       overflow: "hidden",
+    },
+    rowDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: spacing.md,
+      backgroundColor: c.border,
     },
     row: { flexDirection: "row", alignItems: "center" },
     rowMain: {

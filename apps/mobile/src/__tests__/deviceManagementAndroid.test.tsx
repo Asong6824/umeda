@@ -39,7 +39,7 @@ vi.mock("lucide-react-native", () => {
     captured.icons.push({ name, props });
     return null;
   };
-  return { Monitor: icon("Monitor"), Pencil: icon("Pencil"), Trash2: icon("Trash2") };
+  return { ChevronRight: icon("ChevronRight"), Monitor: icon("Monitor"), Pencil: icon("Pencil"), Trash2: icon("Trash2") };
 });
 vi.mock("@/platform/gestureHandler", () => ({
   ClassicSwipeable: ({

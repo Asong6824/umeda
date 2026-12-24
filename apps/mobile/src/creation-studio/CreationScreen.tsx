@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, Menu, Plus, RefreshCw, Search, X } from 'lucide-react-native';
+import { ChevronLeft, Menu, Plus, Search, X } from 'lucide-react-native';
 import type {
   CreationKind,
   CreationMetricComparisonRow,
@@ -15,8 +16,9 @@ import type {
   CreationWorkWithPublications,
 } from '@umeda/maker-shared/creation-studio';
 import { Text, TextInput } from '@/components/AppText';
-import { MainWindowEmptyState, MainWindowOptionButton } from '@/components/MobilePrimitives';
+import { MainWindowEmptyState } from '@/components/MobilePrimitives';
 import { QuietSyncIndicator } from '@/components/QuietSyncIndicator';
+import { SwipeBackContainer } from '@/components/SwipeBackContainer';
 import { getMobileAuthOwner, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { useSelfHostedRelayRouteGeneration } from '@/device-link/selfHostedRelay';
 import { workPaneLayout } from '@/navigation/primaryNavigationLayout';
@@ -32,6 +34,7 @@ import { orderTemplatesForEvolution } from './creationHelpers';
 import { mobileCreation, subscribeCreationChanges } from './runtime';
 
 type StudioTab = 'works' | 'templates' | 'analytics' | 'assets';
+const STUDIO_TABS: readonly StudioTab[] = ['works', 'templates', 'analytics', 'assets'];
 
 function CreationContent() {
   const { t } = useTranslation();
@@ -91,7 +94,6 @@ function CreationContent() {
     [runtime, t],
   );
 
-  // Load settings once
   useEffect(() => {
     if (!runtime) return;
     let alive = true;
@@ -101,7 +103,6 @@ function CreationContent() {
     return () => { alive = false; };
   }, [runtime]);
 
-  // Load templates & sync status
   useEffect(() => {
     if (!runtime) return;
     let alive = true;
@@ -117,7 +118,6 @@ function CreationContent() {
     return () => { alive = false; };
   }, [runtime, version]);
 
-  // Load template comparisons when viewing templates tab
   useEffect(() => {
     if (!runtime || tab !== 'templates') return;
     let alive = true;
@@ -130,7 +130,6 @@ function CreationContent() {
   const hasActiveFilter =
     kindFilter !== 'all' || seriesFilter !== 'all' || templateFilter !== 'all' || deferredQuery.trim().length > 0;
 
-  // Load works
   useEffect(() => {
     if (!runtime) {
       setLoading(false);
@@ -160,7 +159,6 @@ function CreationContent() {
     return () => { alive = false; };
   }, [runtime, kindFilter, seriesFilter, templateFilter, deferredQuery, hasActiveFilter, version]);
 
-  // Load selected work detail
   useEffect(() => {
     if (!runtime || !selectedWorkId) {
       setWorkDetail(null);
@@ -186,6 +184,17 @@ function CreationContent() {
 
   const phoneDrillActive = !pane.persistent && ((tab === 'works' && selectedWorkId !== null) || (tab === 'templates' && selectedTemplateId !== null));
 
+  const handleDrillBack = useCallback(() => {
+    if (tab === 'works') setSelectedWorkId(null);
+    else if (tab === 'templates') setSelectedTemplateId(null);
+  }, [tab]);
+
+  const syncTone = syncStatus?.last_error
+    ? 'error'
+    : (syncStatus && syncStatus.pending_count > 0) || syncing
+      ? 'queued'
+      : 'ok';
+
   const syncLabel = useMemo(() => {
     if (syncing) return t('umedaCreation.sync.syncing');
     if (syncStatus?.last_error) return t('umedaCreation.sync.offline');
@@ -202,6 +211,12 @@ function CreationContent() {
     else if (tab === 'assets') setAssetCreateSignal((n) => n + 1);
   };
 
+  const tabCount = (key: StudioTab): number | undefined => {
+    if (key === 'works') return allWorks.length > 0 ? allWorks.length : undefined;
+    if (key === 'templates') return orderedTemplates.length > 0 ? orderedTemplates.length : undefined;
+    return undefined;
+  };
+
   if (!runtime) {
     return (
       <View style={[styles.root, { paddingTop: window.insets.top, paddingBottom: window.insets.bottom }]}>
@@ -212,7 +227,7 @@ function CreationContent() {
               onPress={navigation.openMenu}
               testID="creation.menu"
             >
-              <Menu size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+              <Menu size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
             </HomeHeaderGlassButton>
           ) : null}
           <Text style={styles.headerTitle}>{t('umedaCreation.title')}</Text>
@@ -229,32 +244,29 @@ function CreationContent() {
 
   return (
     <View style={[styles.root, { paddingTop: window.insets.top, paddingBottom: window.insets.bottom }]}>
-      {/* Top Header */}
+      <Stack.Screen options={{ gestureEnabled: !phoneDrillActive }} />
+
+      {/* Top Header (unified with Work Management Stitch chrome) */}
       <View style={styles.headerRow} testID="creation.header">
         {phoneDrillActive ? (
-          <Pressable
-            accessibilityRole="button"
+          <HomeHeaderGlassButton
             accessibilityLabel={t('umedaCreation.back')}
-            onPress={() => {
-              if (tab === 'works') setSelectedWorkId(null);
-              else if (tab === 'templates') setSelectedTemplateId(null);
-            }}
-            style={styles.iconBtn}
+            onPress={handleDrillBack}
             testID="creation.back"
           >
             <ChevronLeft size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
-          </Pressable>
+          </HomeHeaderGlassButton>
         ) : navigation && !navigation.persistent ? (
           <HomeHeaderGlassButton
             accessibilityLabel={t('umedaCreation.mobile.menuLabel')}
             onPress={navigation.openMenu}
             testID="creation.menu"
           >
-            <Menu size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+            <Menu size={iconSize.action} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
           </HomeHeaderGlassButton>
         ) : null}
 
-        <View style={styles.headerTitleWrap}>
+        <View style={pane.persistent ? styles.headerTitleWrapLeft : styles.headerTitleWrapCenter}>
           <View style={styles.titleLine}>
             <Text numberOfLines={1} style={styles.headerTitle}>
               {phoneDrillActive && tab === 'works' && workDetail
@@ -273,7 +285,19 @@ function CreationContent() {
               style={styles.syncLine}
               testID="creation.syncNow"
             >
-              <RefreshCw size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+              <View
+                style={[
+                  styles.syncDot,
+                  {
+                    backgroundColor:
+                      syncTone === 'error'
+                        ? colors.statusError
+                        : syncTone === 'queued'
+                          ? colors.activeGlyph
+                          : colors.statusDone,
+                  },
+                ]}
+              />
               <Text numberOfLines={1} style={styles.syncText}>{syncLabel}</Text>
             </Pressable>
           ) : null}
@@ -282,26 +306,25 @@ function CreationContent() {
         {!phoneDrillActive ? (
           <View style={styles.headerActions}>
             {tab !== 'analytics' ? (
-              <Pressable
-                accessibilityRole="button"
+              <HomeHeaderGlassButton
                 accessibilityLabel={t('umedaCreation.mobile.searchToggle')}
                 onPress={() => {
                   if (searchOpen) setQuery('');
                   setSearchOpen((v) => !v);
                 }}
-                style={styles.iconBtn}
                 testID="creation.searchToggle"
               >
                 {searchOpen ? (
-                  <X size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                  <X size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.activeGlyph} />
                 ) : (
-                  <Search size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                  <Search size={iconSize.md} strokeWidth={iconStroke.regular} color={query.length > 0 ? colors.activeGlyph : colors.textPrimary} />
                 )}
-              </Pressable>
-            ) : null}
+              </HomeHeaderGlassButton>
+            ) : (
+              <View style={styles.headerActionSpacer} />
+            )}
             {tab !== 'analytics' ? (
-              <Pressable
-                accessibilityRole="button"
+              <HomeHeaderGlassButton
                 accessibilityLabel={
                   tab === 'works'
                     ? t('umedaCreation.newWork')
@@ -310,75 +333,85 @@ function CreationContent() {
                       : t('umedaCreation.assets.add')
                 }
                 onPress={handlePrimaryCreate}
-                style={styles.addBtn}
                 testID="creation.add"
               >
-                <Plus size={iconSize.lg} strokeWidth={iconStroke.regular} color={colors.ctaText} />
-              </Pressable>
+                <Plus size={iconSize.md} strokeWidth={iconStroke.medium} color={colors.textPrimary} />
+              </HomeHeaderGlassButton>
             ) : null}
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.headerActionSpacer} />
+        )}
       </View>
 
-      {/* Collapsible Search Input */}
-      {searchOpen && !phoneDrillActive && tab !== 'analytics' ? (
-        <View style={styles.searchWrap}>
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={
-              tab === 'templates'
-                ? t('umedaCreation.templates.searchPlaceholder')
-                : t('umedaCreation.searchPlaceholder')
-            }
-            placeholderTextColor={colors.textPlaceholder}
-            accessibilityLabel={t('umedaCreation.searchPlaceholder')}
-            autoFocus
-          />
-        </View>
-      ) : null}
-
-      {/* 4-Tab Segmented Switcher (hidden while drilled into detail on phone) */}
+      {/* Equal-width 4-segment non-scrolling top switcher (matches Work Management) */}
       {!phoneDrillActive ? (
-        <View style={styles.tabStripWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabStrip}>
-            <MainWindowOptionButton
-              label={t('umedaCreation.tabs.works')}
-              badge={allWorks.length > 0 ? String(allWorks.length) : undefined}
-              selected={tab === 'works'}
-              variant="segmented"
-              onPress={() => setTab('works')}
-              testID="creation.tab.works"
-            />
-            <MainWindowOptionButton
-              label={t('umedaCreation.tabs.templates')}
-              badge={orderedTemplates.length > 0 ? String(orderedTemplates.length) : undefined}
-              selected={tab === 'templates'}
-              variant="segmented"
-              onPress={() => setTab('templates')}
-              testID="creation.tab.templates"
-            />
-            <MainWindowOptionButton
-              label={t('umedaCreation.tabs.analytics')}
-              selected={tab === 'analytics'}
-              variant="segmented"
-              onPress={() => setTab('analytics')}
-              testID="creation.tab.analytics"
-            />
-            <MainWindowOptionButton
-              label={t('umedaCreation.tabs.assets')}
-              selected={tab === 'assets'}
-              variant="segmented"
-              onPress={() => setTab('assets')}
-              testID="creation.tab.assets"
-            />
-          </ScrollView>
+        <View style={styles.segmentedWrap}>
+          <View accessibilityRole="tablist" style={styles.segmentedTrack}>
+            {STUDIO_TABS.map((key) => {
+              const active = tab === key;
+              const count = tabCount(key);
+              const label = pane.persistent
+                ? t(`umedaCreation.tabs.${key}`)
+                : t(`umedaCreation.mobile.tabShort.${key}`);
+              return (
+                <Pressable
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setTab(key)}
+                  style={[styles.segmentItem, active && styles.segmentItemActive]}
+                  testID={`creation.tab.${key}`}
+                >
+                  <Text numberOfLines={1} style={active ? styles.segmentLabelActive : styles.segmentLabel}>
+                    {label}
+                  </Text>
+                  {count !== undefined ? (
+                    <Text style={active ? styles.segmentCountActive : styles.segmentCount}>{String(count)}</Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {searchOpen && tab !== 'analytics' ? (
+            <View style={styles.searchBar}>
+              <Search size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+              <TextInput
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={
+                  tab === 'templates'
+                    ? t('umedaCreation.templates.searchPlaceholder')
+                    : t('umedaCreation.searchPlaceholder')
+                }
+                placeholderTextColor={colors.textPlaceholder}
+                accessibilityLabel={t('umedaCreation.searchPlaceholder')}
+                autoFocus
+              />
+              {query.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('umedaCreation.cancel')}
+                  onPress={() => setQuery('')}
+                  style={styles.clearSearchBtn}
+                >
+                  <X size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       ) : null}
 
-      {/* Active Tab Body */}
-      <View style={styles.body}>
+      {/* Active Tab Body (supports full-screen swipe-back when drilled into phone detail) */}
+      <SwipeBackContainer
+        enabled={phoneDrillActive}
+        onSwipeBack={handleDrillBack}
+        style={styles.body}
+        testID="creation.body"
+      >
         {tab === 'works' ? (
           <CreationWorksView
             works={works}
@@ -453,7 +486,7 @@ function CreationContent() {
             onRefresh={refresh}
           />
         )}
-      </View>
+      </SwipeBackContainer>
     </View>
   );
 }
@@ -470,70 +503,108 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
     minHeight: 56,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  headerTitleWrap: { flex: 1, minWidth: 0, gap: spacing.xs },
+  headerTitleWrapLeft: { flex: 1, minWidth: 0, gap: 2 },
+  headerTitleWrapCenter: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headerTitle: {
     flexShrink: 1,
-    fontSize: typeScale.title,
-    lineHeight: lineHeight.title,
+    fontSize: typeScale.subtitle,
+    lineHeight: lineHeight.subtitle,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
   syncLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  syncDot: { width: 6, height: 6, borderRadius: radius.pill },
   syncText: {
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-  },
-  addBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.cta,
-  },
-  searchWrap: {
+  headerActionSpacer: { width: 44, height: 44 },
+  segmentedWrap: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    gap: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  searchInput: {
-    minHeight: 44,
+  segmentedTrack: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceChip,
+    borderRadius: radius.container,
+    padding: 3,
+    gap: 2,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.control,
+    paddingHorizontal: spacing.xs,
+  },
+  segmentItemActive: {
     backgroundColor: colors.surfaceElevated,
+  },
+  segmentLabel: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textSecondary,
+  },
+  segmentLabelActive: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  segmentCount: {
+    fontSize: typeScale.micro,
+    lineHeight: lineHeight.micro,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+  },
+  segmentCountActive: {
+    fontSize: typeScale.micro,
+    lineHeight: lineHeight.micro,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
+  },
+  searchBar: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surfaceElevated,
+  },
+  searchInput: {
+    flex: 1,
     fontSize: typeScale.bodySmall,
     fontWeight: fontWeight.regular,
     color: colors.textPrimary,
+    paddingVertical: spacing.xs,
   },
-  tabStripWrap: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  tabStrip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
+  clearSearchBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   body: { flex: 1, minHeight: 0 },
   emptyWrap: { flex: 1, padding: spacing.lg, justifyContent: 'center' },

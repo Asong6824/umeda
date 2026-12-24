@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { VaultSummary } from '@umeda/device-link';
+import { VAULT_FILE_MAX_BYTES, type VaultSummary } from '@umeda/device-link';
 import type { LibraryModel, SearchResults } from '../library/model';
 import { displayTitle } from '../documents';
 import { isSystemPath } from '../library/paths';
@@ -118,7 +118,7 @@ export function LibraryFiles({ store, vaultId, cards, inbox = false, onOpen, onC
         <button className="document-row row-main knowledge-card-open" onClick={() => onOpen(file, query ? match?.location : undefined)}><Icon name={entry?.domain ? 'link' : kind === 'excerpt' ? 'quote' : kind === 'material' ? 'book' : 'note'} /><span className="row-main"><strong>{title}</strong><small className="card-row-meta">{[!inbox && kind && t(CARD_KIND_LABEL[kind]), entry?.domain, entry?.kind === 'link' ? t('webClipLink') : entry?.kind === 'excerpt' ? t('webClipExcerpt') : null, inbox && entry && entry.timestamp > 0 && Number.isFinite(entry.timestamp) && new Date(entry.timestamp).toLocaleDateString()].filter(Boolean).join(' · ')}</small>{job && <small role="status">{status === 'ready' ? t('availableOffline') : status === 'error' ? t('downloadPaused') : t('downloadPending')}</small>}{(snippets.get(file.path) || file.excerpt) && <CardSummary excerpt={snippets.get(file.path) ?? file.excerpt} title={title} inline />}</span></button>
         {!file.deleted && <details className="file-actions"><summary aria-label={`${t('moreActions')} · ${title}`}><Icon name="more" /></summary><div className="offline-actions">
           {!!boards.length && onPlace && <button onClick={() => setPlacing(file)}>{t('addToBoard')}</button>}
-          {/\.(pdf|epub)$/i.test(file.path) && (book?.complete ? <small>{book.bytes ? t('bookIndexed') : t('bookNoText')}</small> : <button disabled={!!bookJob || file.size > 32 * 1024 * 1024} onClick={() => void extract(file)}>{book?.count ? t('resumeIndexing') : t('indexBook')}</button>)}
+          {/\.(pdf|epub)$/i.test(file.path) && (book?.complete ? <small>{book.bytes ? t('bookIndexed') : t('bookNoText')}</small> : <button disabled={!!bookJob || file.size > VAULT_FILE_MAX_BYTES} onClick={() => void extract(file)}>{book?.count ? t('resumeIndexing') : t('indexBook')}</button>)}
           <button disabled={busy} onClick={() => void act(() => job && status !== 'error' ? store.cancelOffline(vaultId, job.path) : store.pinOffline(vaultId, file.path))}>{job && status !== 'error' ? t('unpinOffline') : status === 'error' ? t('retry') : t('keepOffline')}</button>
           {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setMoving(file)}>{t('moveDocument')}</button>}
           {file.revision > 0 && snapshot.catalog.capabilities?.includes('vault-library-v1') && <button disabled={busy} onClick={() => setDeleting(file)}>{t('moveToTrash')}</button>}</div></details>}

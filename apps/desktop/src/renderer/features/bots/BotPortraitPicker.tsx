@@ -3,9 +3,9 @@ import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
-import umedaPortrait from '@/assets/umeda/mark-avatar-light.png';
-import umedaPortraitDark from '@/assets/umeda/mark-avatar-dark.png';
+import umedaOtterSvg from '@/assets/umeda/otter-mark-terracotta.svg';
 import galleryDark from '@/assets/umeda/portrait-gallery-dark.png';
+import { UmedaOtterMark } from '@/components/icons/UmedaOtterMark';
 import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
 import { BOT_COMPANION_PORTRAIT_COUNT, BOT_PORTRAIT_COLUMNS, BOT_PORTRAIT_ROWS } from '../../../shared/botPortraitCatalog';
 import { Tip } from '@/components/ui/tooltip';
@@ -27,7 +27,7 @@ export async function galleryPortrait(index: number): Promise<string> {
     throw new Error('Unknown portrait');
   }
   const image = new Image();
-  image.src = index === 0 ? umedaPortrait : gallery;
+  image.src = index === 0 ? umedaOtterSvg : gallery;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
@@ -69,7 +69,6 @@ export function BotPortraitPicker({
 }) {
   const { t } = useTranslation();
   const dark = useIsDarkMode();
-  const previewPortrait = dark ? umedaPortraitDark : umedaPortrait;
   const previewGallery = dark ? galleryDark : gallery;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -248,16 +247,19 @@ export function BotPortraitPicker({
                       type="button"
                       aria-label={label}
                       onClick={() => void select(index)}
-                      className="aspect-square rounded-full outline-none ring-offset-2 ring-offset-[var(--confirm-bg)] hover:ring-1 hover:ring-[var(--border-default)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                      style={{
-                        backgroundImage: `url(${index === 0 ? previewPortrait : previewGallery})`,
-                        backgroundSize: index === 0 ? 'cover' : `${BOT_PORTRAIT_COLUMNS * 100}% ${BOT_PORTRAIT_ROWS * 100}%`,
-                        backgroundPosition:
-                          index === 0
-                            ? 'center'
-                            : `${((cell % BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_COLUMNS - 1)}% ${(Math.floor(cell / BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_ROWS - 1)}%`,
-                      }}
-                    />
+                      className="flex aspect-square items-center justify-center rounded-full outline-none ring-offset-2 ring-offset-[var(--confirm-bg)] hover:ring-1 hover:ring-[var(--border-default)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      style={
+                        index === 0
+                          ? undefined
+                          : {
+                              backgroundImage: `url(${previewGallery})`,
+                              backgroundSize: `${BOT_PORTRAIT_COLUMNS * 100}% ${BOT_PORTRAIT_ROWS * 100}%`,
+                              backgroundPosition: `${((cell % BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_COLUMNS - 1)}% ${(Math.floor(cell / BOT_PORTRAIT_COLUMNS) * 100) / (BOT_PORTRAIT_ROWS - 1)}%`,
+                            }
+                      }
+                    >
+                      {index === 0 ? <UmedaOtterMark className="h-[80%] w-[80%]" /> : null}
+                    </button>
                   </Tip>
                 );
               })}

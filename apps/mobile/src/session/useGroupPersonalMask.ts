@@ -3,7 +3,8 @@ import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import type { ChatMaskAction, ChatMaskMention, ChatMaskSettings, ChatMaskState, BotGroupRemoteActionId } from '@umeda/maker-shared/botGroupChat';
-const useChatClient = (..._a: unknown[]): any => null;
+const EMPTY_CHAT_CLIENT = { enabled: false, owner: '', current: () => false, client: null };
+const useChatClient = (..._a: unknown[]): any => EMPTY_CHAT_CLIENT;
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 
 type RemoteAct = (action: BotGroupRemoteActionId, input?: Record<string, unknown>) => Promise<unknown>;

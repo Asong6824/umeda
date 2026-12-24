@@ -1,3 +1,5 @@
+import { UMEDA_STANDALONE } from '@/config/standalone';
+import { DeviceManagementList as UmedaDeviceManagementList } from './DeviceManagementList.shared';
 import { deviceDisplayName } from './deviceName';
 import { useMemo, useState } from 'react';
 import { Host, ListItem } from '@expo/ui';
@@ -32,7 +34,12 @@ import type { DeviceManagementListProps } from './DeviceManagementList.types';
  * 在线 / 可控的设备在前;离线设备单独成组,默认只露出最近在线的几台。
  * 右滑重命名、左滑删除;下拉刷新走系统 refreshable。
  */
-export function DeviceManagementList({
+export function DeviceManagementList(props: DeviceManagementListProps) {
+  if (UMEDA_STANDALONE) return <UmedaDeviceManagementList {...props} />;
+  return <LegacyIosDeviceManagementList {...props} />;
+}
+
+function LegacyIosDeviceManagementList({
   rows,
   busy,
   onOpen,

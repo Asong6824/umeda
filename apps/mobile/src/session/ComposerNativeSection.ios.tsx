@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { Section, Text } from '@expo/ui/swift-ui';
 import { font, foregroundStyle, listRowBackground } from '@expo/ui/swift-ui/modifiers';
+import { UMEDA_STANDALONE } from '@/config/standalone';
 import { useTheme } from '@/theme';
 import type { ComposerNativeSectionProps } from './ComposerNativeSection';
 import { ComposerSectionSettingsHeader } from './composerSectionHeader';
@@ -16,7 +17,7 @@ export function ComposerNativeSection({ title, ...props }: ComposerNativeSection
           {title}
         </Text>
       ) : undefined}
-      modifiers={[listRowBackground(colors.surfaceTranslucent)]}
+      modifiers={[listRowBackground(UMEDA_STANDALONE ? colors.surfaceElevated : colors.surfaceTranslucent)]}
     />
   );
 }

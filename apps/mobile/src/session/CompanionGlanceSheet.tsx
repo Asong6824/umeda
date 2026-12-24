@@ -30,7 +30,8 @@ import { companionGlanceOutputs } from './companionProfileData';
 import { useRemoteCompanionQuery } from './useRemoteCompanionQuery';
 import type { useCompanionGlanceTodos } from './useCompanionGlanceTodos';
 
-const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });
+const EMPTY_CLOUD_COMPANION_HOME = { supported: false, actors: [] as any[], cindyIds: [] as string[], deviceNames: {} as Record<string, string>, error: null, home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} };
+const useCloudCompanionHome = (..._a: unknown[]): any => EMPTY_CLOUD_COMPANION_HOME;
 import { remoteSessionStore, useRemoteHomeSessions } from './remoteSessionStore';
 import { taskTeammateKey, isTeammateTask } from './teammateTaskSource';
 import type { RemoteSession } from './types';

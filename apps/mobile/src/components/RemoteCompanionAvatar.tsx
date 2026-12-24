@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import type { RemoteResourceAvatar } from '@umeda/device-link';
 import { Text } from '@/components/AppText';
+import { UmedaOtterMark } from '@/components/UmedaOtterMark';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { createMobileMakerTransport } from '@/device-link/mobileMakerTransport';
@@ -11,8 +12,9 @@ import { createPeerFileCache } from '@/device-link/peerFileCache';
 import { useTheme } from '@/theme';
 import { lineHeight, radius, typeScale } from '@/theme/tokens';
 
+const UMEDA_OTTER_PRESET_URI = 'cindy://avatar/preset/cindy';
+
 const presets: Record<string, readonly [number, number]> = {
-  'cindy://avatar/preset/cindy': [require('../../assets/umeda/mark-avatar-light.png'), require('../../assets/umeda/mark-avatar-dark.png')],
   'cindy://avatar/preset/dash': [require('../../assets/umeda/avatar-4-light.png'), require('../../assets/umeda/avatar-4-dark.png')],
   'cindy://avatar/preset/lizi': [require('../../assets/umeda/avatar-3-light.png'), require('../../assets/umeda/avatar-3-dark.png')],
 };
@@ -56,6 +58,17 @@ export function RemoteCompanionAvatar({ avatar, imageUrl, deviceId, name, online
     })().catch(() => undefined);
     return () => { cancelled = true; };
   }, [auth.apiFetch, auth.user?.id, avatar?.kind, binding, deviceId, identity, imageUrl, invoke, online, owner, realm, value]);
+  if (!imageUrl && value.toLowerCase() === UMEDA_OTTER_PRESET_URI) {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.brandFrame, { width: size, height: size }]}
+      >
+        <UmedaOtterMark dimension={Math.round(size * 0.86)} testID="remoteCompanion.otterMark" />
+      </View>
+    );
+  }
   const source = (!imageUrl && presets[value]?.[mode === 'dark' ? 1 : 0]) || (image?.binding === binding ? { uri: image.uri } : null);
   if (source && !failed) return <Image source={source} onError={() => setFailed(true)} style={[styles.image, { width: size, height: size }]} />;
   const glyph = avatar?.kind === 'emoji' ? value : avatar?.fallbackText || Array.from(name)[0];
@@ -65,6 +78,7 @@ export function RemoteCompanionAvatar({ avatar, imageUrl, deviceId, name, online
   </View>;
 }
 const styles = StyleSheet.create({
+  brandFrame: { alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   image: { width: 40, height: 40, borderRadius: radius.pill },
   frame: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, overflow: 'hidden' },
 });

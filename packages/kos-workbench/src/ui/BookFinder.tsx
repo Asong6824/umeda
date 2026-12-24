@@ -5,15 +5,17 @@ import { Icon } from './Icons';
 /**
  * 找书：从书架进入的独立界面。搜索或看推荐，一键下载进资料库，下载完成即出现在书架。
  *
- * 镜像不是常规控件：可用镜像由主进程自动挑选，主人不需要先选地址再测延迟。连不上时先说清楚
- * 发生了什么，再给重试；延迟表与「换用镜像」收在「诊断」里。
- * 账号密码只在这一刻交给主进程做一次登录请求，不保存在界面状态之外的地方。
+ * 遵循异常显性化与 OOUX：
+ * - 正常态隐藏镜像诊断与充裕额度，收进顶栏「…」菜单；仅连接异常或额度紧张时显性浮出。
+ * - 外部候选书以「辨识同名多版本」为核心心智：紧凑行卡直接呈现书名、作者（有则显）、
+ *   格式 · 大小 · 年份（P0 版本决策依据）与单步下载动作。
  */
 export type BookFinderCall = (request: Record<string, unknown>) => Promise<Record<string, unknown>>;
 export interface DownloadedBook { vault_id: string; path: string; hash: string; title: string; deduped: boolean }
 
 interface FoundBook { book_id: string; hash: string; title: string; author: string; year: string; format: string; size: number; description: string }
 interface Probe { origin: string; reachable: boolean; ms: number; detail: string }
+type FinderFeed = 'search' | 'recommended' | 'most-popular';
 
 const sizeLabel = (bytes: number) => !bytes ? '' : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 const booksOf = (value: unknown): FoundBook[] => (Array.isArray((value as { books?: unknown })?.books) ? (value as { books: FoundBook[] }).books : []);
@@ -42,19 +44,32 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   const [ready, setReady] = useState(false), [loggedIn, setLoggedIn] = useState(false);
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [query, setQuery] = useState(''), [books, setBooks] = useState<FoundBook[]>([]), [searched, setSearched] = useState(false);
+  const [activeFeed, setActiveFeed] = useState<FinderFeed>('search');
   const [busy, setBusy] = useState(''), [downloading, setDownloading] = useState(''), [notice, setNotice] = useState('');
   const [error, setError] = useState(''), [errorCode, setErrorCode] = useState('');
-  const [quota, setQuota] = useState('');
+  const [quotaInfo, setQuotaInfo] = useState<{ used: number; limit: number } | null>(null);
   const [connecting, setConnecting] = useState(false), [unreachable, setUnreachable] = useState(false), [origin, setOrigin] = useState('');
   const [diagnostics, setDiagnostics] = useState(false), [probes, setProbes] = useState<Probe[] | null>(null), [probing, setProbing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [owned, setOwned] = useState<Record<string, DownloadedBook>>({});
   const [agentOpen, setAgentOpen] = useState(false), [agentText, setAgentText] = useState(''), [agentBusy, setAgentBusy] = useState(false);
-  const searchInput = useRef<HTMLInputElement>(null), emailInput = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null), emailInput = useRef<HTMLInputElement>(null), menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey); };
+  }, [menuOpen]);
 
   const showError = (failure: unknown) => {
     const code = failureCode(failure);
     setError(failureMessage(failure)); setErrorCode(code);
-    if (code === 'ZLIB_SESSION_EXPIRED') { setLoggedIn(false); setBooks([]); setSearched(false); setQuota(''); setNotice(t('zlibSessionExpired')); }
+    if (code === 'ZLIB_SESSION_EXPIRED') { setLoggedIn(false); setBooks([]); setSearched(false); setQuotaInfo(null); setNotice(t('zlibSessionExpired')); }
   };
   const run = async (label: string, request: Record<string, unknown>) => {
     setBusy(label); setError(''); setErrorCode('');
@@ -65,7 +80,9 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   const loadQuota = async () => {
     try {
       const value = await call({ operation: 'quota' });
-      if (typeof value.downloadsLimit === 'number') setQuota(tf('zlibQuota', { used: Number(value.downloadsToday ?? 0), limit: value.downloadsLimit }));
+      if (typeof value.downloadsLimit === 'number') {
+        setQuotaInfo({ used: Number(value.downloadsToday ?? 0), limit: value.downloadsLimit });
+      }
     } catch { /* 额度只是辅助信息，读取失败不打断找书。 */ }
   };
   /** 让主进程挑一个现在可用且最快的镜像；apply 时换镜像并退出登录。 */
@@ -78,7 +95,7 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       if (typeof value.origin === 'string') setOrigin(value.origin);
       const results = probesOf(value);
       if (results.length) setProbes(results);
-      if (apply) { setBooks([]); setSearched(false); setQuota(''); setOwned({}); setNotice(t('zlibSwitched')); }
+      if (apply) { setBooks([]); setSearched(false); setQuotaInfo(null); setOwned({}); setNotice(t('zlibSwitched')); }
       else if (!signedIn && typeof value.previous === 'string' && typeof value.origin === 'string' && value.previous !== value.origin) setNotice(t('zlibAutoSwitched'));
     } catch (failure) { showError(failure); }
     finally { setConnecting(false); }
@@ -97,9 +114,9 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
     if (typeof value.origin === 'string') setOrigin(value.origin);
     if (value.switched) setNotice(t('zlibAutoSwitched'));
   };
-  const search = async (request: Record<string, unknown>) => {
+  const search = async (request: Record<string, unknown>, feed: FinderFeed) => {
+    setActiveFeed(feed);
     const value = await run('search', request);
-    // 失败时保留上一次结果，只在错误行里说清楚发生了什么；不把网络失败说成「没有找到」。
     if (!value) return;
     setSearched(true); setBooks(booksOf(value));
   };
@@ -114,12 +131,14 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       await downloaded(result);
       setOwned(current => ({ ...current, [book.book_id]: result }));
       setNotice(t(result.deduped ? 'zlibExists' : 'zlibSaved'));
+      void loadQuota();
     } catch (failure) { showError(failure); }
     finally { setDownloading(''); }
   };
   const logout = async () => {
+    setMenuOpen(false);
     const value = await run('logout', { operation: 'logout' });
-    if (value) { setLoggedIn(false); setBooks([]); setSearched(false); setQuota(''); setOwned({}); }
+    if (value) { setLoggedIn(false); setBooks([]); setSearched(false); setQuotaInfo(null); setOwned({}); }
   };
   const handOff = async () => {
     setAgentBusy(true); setError(''); setErrorCode('');
@@ -138,7 +157,6 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call]);
-  // 未登录时先替主人把可用镜像挑好，登录表单不用等；已登录的会话不因一次探测被动摇。
   useEffect(() => { if (ready && !loggedIn) void connect(false); }, [ready, loggedIn]);
   useEffect(() => {
     if (!ready) return;
@@ -149,7 +167,9 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   const ranked = [...(probes ?? [])].sort((a, b) => (a.reachable === b.reachable ? a.ms - b.ms : a.reachable ? -1 : 1));
   const reachable = ranked.filter(item => item.reachable).length;
   const mirrorDown = loggedIn && CONNECTION_CODES.includes(errorCode);
-  /** 诊断是次级入口：随整页一起滚动，不自己开一个滚动区，也不把搜索框和结果挤出屏幕。 */
+  const quotaText = quotaInfo ? tf('zlibQuota', { used: quotaInfo.used, limit: quotaInfo.limit }) : '';
+  const quotaLow = Boolean(quotaInfo && quotaInfo.limit > 0 && (quotaInfo.limit - quotaInfo.used) <= 3);
+
   const mirrorPanel = diagnostics ? <section className="finder-diagnostics" aria-label={t('zlibDiagnostics')}>
     <header>
       <div><h2>{t('zlibDiagnostics')}</h2><p>{t('zlibDiagnosticsHint')}</p></div>
@@ -172,13 +192,34 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   return <section className="finder-screen" aria-label={t('zlibTitle')}>
     <header className="bookshelf-header">
       <div className="finder-heading">
-        <button type="button" className="finder-back" onClick={close} disabled={!!downloading}><Icon name="back" />{t('bookshelf')}</button>
-        <div><h1>{t('zlibTitle')}</h1><p>{t('zlibHint')}</p></div>
+        <button type="button" className="finder-back" onClick={close} disabled={!!downloading} aria-label={t('bookshelf')}><Icon name="back" /><span>{t('bookshelf')}</span></button>
+        <h1>{t('zlibTitle')}</h1>
       </div>
       <div className="bookshelf-header-actions">
-        {loggedIn && quota && <span role="status">{quota}</span>}
-        <button type="button" aria-expanded={diagnostics} onClick={() => { setDiagnostics(value => !value); if (!probes) void probe(); }}>{t('zlibDiagnostics')}</button>
-        {loggedIn && <button type="button" onClick={() => void logout()} disabled={!!busy || !!downloading}>{t('zlibLogout')}</button>}
+        {loggedIn && quotaLow && <span className="finder-quota-warn" role="status">{quotaText}</span>}
+        <div className="bookshelf-menu-anchor" ref={menuRef}>
+          <button
+            type="button"
+            className="bookshelf-icon-btn bookshelf-ghost-btn"
+            aria-label={t('moreActions')}
+            title={t('moreActions')}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(v => !v)}
+          >
+            <Icon name="more" width={16} height={16} />
+          </button>
+          {menuOpen && <div className="bookshelf-popover-menu" role="menu">
+            {loggedIn && quotaText && <div className="bookshelf-popover-meta">{quotaText}</div>}
+            <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setDiagnostics(value => !value); if (!probes) void probe(); }}>
+              <Icon name="settings" width={15} height={15} />
+              <span>{t('zlibDiagnostics')}</span>
+            </button>
+            {loggedIn && <button type="button" role="menuitem" onClick={() => void logout()} disabled={!!busy || !!downloading}>
+              <Icon name="close" width={15} height={15} />
+              <span>{t('zlibLogout')}</span>
+            </button>}
+          </div>}
+        </div>
       </div>
     </header>
     {!ready ? <div className="finder-body">{mirrorPanel}<p className="finder-status">{t('loading')}</p></div>
@@ -191,23 +232,39 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       {unreachable && <div className="finder-blocked" role="alert">
         <strong>{t('zlibAllUnreachable')}</strong>
         <p>{t('zlibAllUnreachableHint')}</p>
-        <button type="button" onClick={() => void connect(false)} disabled={connecting}>{t('zlibRetry')}</button>
+        <div className="finder-diagnostics-actions">
+          <button type="button" onClick={() => void connect(false)} disabled={connecting}>{t('zlibRetry')}</button>
+          <button type="button" onClick={() => { setDiagnostics(true); if (!probes) void probe(); }}>{t('zlibDiagnostics')}</button>
+        </div>
       </div>}
       {error && <p className="finder-error" role="alert">{error}</p>}
     </form></div> : <>
-      <form className="bookshelf-toolbar finder-toolbar" onSubmit={event => { event.preventDefault(); if (!busy && query.trim()) void search({ operation: 'search', query: query.trim(), limit: 20 }); }}>
-        <label className="bookshelf-search finder-search"><Icon name="search" /><input ref={searchInput} aria-label={t('zlibSearch')} placeholder={t('zlibSearch')} maxLength={300} value={query} onChange={event => setQuery(event.target.value)} /></label>
-        <button type="submit" className="finder-primary" disabled={!!busy || !query.trim()}>{busy === 'search' ? t('zlibSearching') : t('zlibSearchAction')}</button>
-        <button type="button" disabled={!!busy} onClick={() => void search({ operation: 'feed', kind: 'recommended' })}>{t('zlibRecommended')}</button>
-        <button type="button" disabled={!!busy} onClick={() => void search({ operation: 'feed', kind: 'most-popular' })}>{t('zlibPopular')}</button>
-      </form>
-      <p className="finder-agent">
-        <span>{t('zlibAgentLine')}</span>
-        <span className="finder-agent-handoff">
-          <button type="button" className="finder-link" aria-expanded={agentOpen} onClick={() => { setAgentOpen(value => !value); if (!agentText && query.trim()) setAgentText(query.trim()); }}>{t('zlibAgentAction')}</button>
-          {t('zlibAgentHint')}
-        </span>
-      </p>
+      <div className="finder-controls">
+        <form className="finder-toolbar" onSubmit={event => { event.preventDefault(); if (!busy && query.trim()) void search({ operation: 'search', query: query.trim(), limit: 20 }, 'search'); }}>
+          <label className="bookshelf-search finder-search">
+            <Icon name="search" width={16} height={16} />
+            <input ref={searchInput} aria-label={t('zlibSearch')} placeholder={t('zlibSearch')} maxLength={300} value={query} onChange={event => setQuery(event.target.value)} />
+            {query.length > 0 && <button type="button" className="bookshelf-search-clear" aria-label={t('close')} onClick={() => setQuery('')}><Icon name="close" width={14} height={14} /></button>}
+          </label>
+          <button type="submit" className="finder-primary" disabled={!!busy || !query.trim()}>{busy === 'search' && activeFeed === 'search' ? t('zlibSearching') : t('zlibSearchAction')}</button>
+          <button
+            type="button"
+            className={`finder-agent-btn${agentOpen ? ' is-open' : ''}`}
+            aria-label={t('zlibAgentAction')}
+            title={t('zlibAgentAction')}
+            aria-expanded={agentOpen}
+            onClick={() => { setAgentOpen(value => !value); if (!agentText && query.trim()) setAgentText(query.trim()); }}
+          >
+            <Icon name="spark" width={15} height={15} />
+            <span>{t('askReadingAgent')}</span>
+          </button>
+        </form>
+        <div className="finder-feed-tabs" role="tablist" aria-label={t('zlibTitle')}>
+          <button type="button" role="tab" aria-selected={activeFeed === 'search'} onClick={() => setActiveFeed('search')}>{t('finderTabResults')}</button>
+          <button type="button" role="tab" aria-selected={activeFeed === 'recommended'} disabled={!!busy} onClick={() => void search({ operation: 'feed', kind: 'recommended' }, 'recommended')}>{t('zlibRecommended')}</button>
+          <button type="button" role="tab" aria-selected={activeFeed === 'most-popular'} disabled={!!busy} onClick={() => void search({ operation: 'feed', kind: 'most-popular' }, 'most-popular')}>{t('zlibPopular')}</button>
+        </div>
+      </div>
       {agentOpen && <form className="finder-agent-form" onSubmit={event => { event.preventDefault(); if (!agentBusy && agentText.trim()) void handOff(); }}>
         <textarea value={agentText} onChange={event => setAgentText(event.target.value)} placeholder={t('zlibAgentPlaceholder')} rows={3} maxLength={600} aria-label={t('zlibAgentAction')} />
         <div><button type="submit" className="finder-primary" disabled={agentBusy || !agentText.trim()}>{t('zlibAgentSend')}</button><button type="button" onClick={() => setAgentOpen(false)} disabled={agentBusy}>{t('close')}</button></div>
@@ -215,14 +272,17 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       {notice && <p className="finder-notice" role="status">{notice}</p>}
       {error && <div className="finder-error" role="alert">
         <span>{error}</span>
-        {mirrorDown && <button type="button" onClick={() => void connect(true)} disabled={connecting}>{t('zlibUseFastest')}</button>}
+        {mirrorDown && <>
+          <button type="button" onClick={() => void connect(true)} disabled={connecting}>{t('zlibUseFastest')}</button>
+          <button type="button" onClick={() => { setDiagnostics(true); if (!probes) void probe(); }}>{t('zlibDiagnostics')}</button>
+        </>}
       </div>}
       <div className="bookshelf-scroll finder-scroll">
         {mirrorPanel}
-        {busy === 'search' ? <div className="bookshelf-grid" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(index => <div key={index} className="bookshelf-book finder-skeleton"><div className="bookshelf-cover" /><div className="finder-skeleton-lines"><i /><i /><i /></div></div>)}</div>
-          : !searched ? <div className="bookshelf-empty"><Icon name="search" width={32} height={32} /><h2>{t('zlibEmptyTitle')}</h2><p>{t('zlibEmpty')}</p></div>
-            : !books.length ? <div className="bookshelf-empty"><Icon name="book" width={32} height={32} /><h2>{t('zlibNoResult')}</h2><p>{t('zlibNoResultHint')}</p></div>
-              : <div className="bookshelf-grid">{books.map(book => <FinderTile key={`${book.book_id}:${book.hash}`} book={book} owned={owned[book.book_id]}
+        {busy === 'search' ? <div className="finder-list" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(index => <div key={index} className="finder-row finder-row-skeleton"><div className="finder-format-badge" /><div className="finder-row-info"><i /><i /></div></div>)}</div>
+          : !searched ? <div className="bookshelf-empty"><Icon name="search" width={28} height={28} /><h2>{t('zlibEmptyTitle')}</h2><p>{t('zlibEmpty')}</p></div>
+            : !books.length ? <div className="bookshelf-empty"><Icon name="book" width={28} height={28} /><h2>{t('zlibNoResult')}</h2><p>{t('zlibNoResultHint')}</p></div>
+              : <div className="finder-list">{books.map(book => <FinderRow key={`${book.book_id}:${book.hash}`} book={book} owned={owned[book.book_id]}
                 busy={!!busy || !!downloading} downloading={downloading === book.book_id}
                 download={() => void download(book)} open={() => { const result = owned[book.book_id]; if (result) open(result); }} />)}</div>}
       </div>
@@ -230,19 +290,21 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   </section>;
 }
 
-function FinderTile({ book, owned, busy, downloading, download, open }: {
+function FinderRow({ book, owned, busy, downloading, download, open }: {
   book: FoundBook; owned?: DownloadedBook; busy: boolean; downloading: boolean; download(): void; open(): void;
 }) {
   const format = (book.format || '').toUpperCase();
-  return <article className="bookshelf-book finder-book">
-    <div className="bookshelf-cover finder-cover" aria-hidden="true"><div className="bookshelf-cover-placeholder"><Icon name="book" width={32} height={32} /><span>{format || '—'}</span></div></div>
-    <div className="bookshelf-book-copy">
-      <strong title={book.title}>{book.title}</strong>
-      <span title={book.author || undefined}>{book.author || t('bookAuthorUnknown')}</span>
-      <div className="bookshelf-book-meta"><span>{format}</span><span>{sizeLabel(book.size)}</span></div>
-      <div className="bookshelf-book-status"><small>{book.year}</small></div>
+  const metaParts = [format, sizeLabel(book.size), book.year].filter(Boolean);
+  return <article className="finder-row">
+    <div className={`finder-format-badge${format === 'EPUB' ? ' is-epub' : ''}`} aria-hidden="true">
+      <span>{format || '—'}</span>
     </div>
-    <div className="finder-book-action">
+    <div className="finder-row-info">
+      <strong title={book.title}>{book.title}</strong>
+      {book.author && <span className="finder-row-author" title={book.author}>{book.author}</span>}
+      {metaParts.length > 0 && <span className="finder-row-meta">{metaParts.join(' · ')}</span>}
+    </div>
+    <div className="finder-row-action">
       {owned ? <button type="button" className="finder-owned" onClick={open}>{t('zlibOpenOwned')}</button>
         : <button type="button" disabled={busy} onClick={download}>{downloading ? t('zlibDownloading') : t('zlibDownload')}</button>}
     </div>

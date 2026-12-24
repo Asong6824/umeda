@@ -29,6 +29,7 @@ import { ScrollView, View } from "react-native";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radius, spacing, useTheme } from "@/theme";
+import { UMEDA_STANDALONE } from "@/config/standalone";
 import type {
   SessionDetailsAction,
   SessionDetailsNativeProps,
@@ -69,7 +70,10 @@ export function SessionDetailsNative({
         >
           <VStack
             spacing={0}
-            modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
+            modifiers={[
+              frame({ maxWidth: Infinity, maxHeight: Infinity }),
+              ...(UMEDA_STANDALONE ? [background(colors.surface)] : []),
+            ]}
           >
             <SessionDetailsNativeHeading title={title} backLabel={backLabel} onBack={onBack} />
             {/* Extend the viewport through the sheet's bottom safe area. Keep the

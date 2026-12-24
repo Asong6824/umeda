@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { Check } from "lucide-react-native";
+import Svg, { Circle as SvgCircle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { Host } from "@expo/ui";
 import {
   Circle,
@@ -29,7 +31,9 @@ import {
   userBubbleSeed,
   type UserBubblePreference,
 } from "@umeda/maker-shared";
+import { UMEDA_STANDALONE } from "@/config/standalone";
 import { Text } from "@/components/AppText";
+import { mobileInteractionStyles } from "@/components/mobileInteractionStyles";
 import {
   SimpleStackHeader,
   simpleScreenSafeAreaEdges,
@@ -39,6 +43,8 @@ import {
   useThemedStyles,
   type ThemeColors,
   fontWeight,
+  iconSize,
+  iconStroke,
   lineHeight,
   radius,
   spacing,
@@ -135,6 +141,114 @@ export function UserBubblePage() {
         </View>
         <Text style={styles.message}>{label("sampleAssistant")}</Text>
       </View>
+      {UMEDA_STANDALONE ? (
+        <ScrollView
+          style={styles.form}
+          contentContainerStyle={styles.umedaContent}
+          scrollEnabled={!dragging}
+        >
+          <Text style={styles.sectionHeader}>{label("presets")}</Text>
+          <View style={styles.card} testID="settings.userBubble.presets">
+            {USER_BUBBLE_PRESETS.map((id, idx) => {
+              const swatch = resolveMobileUserBubbleColors(id, mode, colors);
+              const selected = !custom && preference === id;
+              return (
+                <View key={id}>
+                  {idx > 0 ? <View style={styles.divider} /> : null}
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => select(id)}
+                    style={({ pressed }) => [styles.optionRow, pressed && mobileInteractionStyles.pressed]}
+                    testID={`settings.userBubble.preset.${id}`}
+                  >
+                    <View
+                      style={[
+                        styles.swatchCircle,
+                        {
+                          backgroundColor: swatch?.background ?? colors.surfaceElevated,
+                          borderColor: swatch?.border ?? colors.border,
+                        },
+                      ]}
+                    />
+                    <Text style={styles.optionLabel}>{label(id)}</Text>
+                    {selected ? (
+                      <Check
+                        color={colors.textPrimary}
+                        size={iconSize.md}
+                        strokeWidth={iconStroke.medium}
+                      />
+                    ) : null}
+                  </Pressable>
+                </View>
+              );
+            })}
+            <View style={styles.divider} />
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ selected: custom }}
+              onPress={() => select(parseUserBubblePreference(lastCustom ?? pickerSeed(preference)))}
+              style={({ pressed }) => [styles.optionRow, pressed && mobileInteractionStyles.pressed]}
+              testID="settings.userBubble.preset.custom"
+            >
+              {custom && bubble ? (
+                <View
+                  style={[
+                    styles.swatchCircle,
+                    { backgroundColor: bubble.background, borderColor: bubble.border },
+                  ]}
+                />
+              ) : (
+                <Svg width={24} height={24} viewBox="0 0 24 24">
+                  <Defs>
+                    <LinearGradient id="umedaBubbleRainbow" x1="0" y1="0" x2="1" y2="1">
+                      <Stop offset="0" stopColor={RAINBOW[0]} />
+                      <Stop offset="0.33" stopColor={RAINBOW[2]} />
+                      <Stop offset="0.66" stopColor={RAINBOW[4]} />
+                      <Stop offset="1" stopColor={RAINBOW[5]} />
+                    </LinearGradient>
+                  </Defs>
+                  <SvgCircle
+                    cx="12"
+                    cy="12"
+                    r="11"
+                    fill="url(#umedaBubbleRainbow)"
+                    stroke={colors.border}
+                    strokeWidth="1"
+                  />
+                </Svg>
+              )}
+              <Text style={styles.optionLabel}>{label("custom")}</Text>
+              {custom ? (
+                <Check
+                  color={colors.textPrimary}
+                  size={iconSize.md}
+                  strokeWidth={iconStroke.medium}
+                />
+              ) : null}
+            </Pressable>
+            {custom ? (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.umedaHueRow}>
+                  <UserBubbleHueSlider
+                    label={label("hue")}
+                    value={draft ?? preference}
+                    onDragChange={setDragging}
+                    onChange={setDraft}
+                    onChangeEnd={(hex) => {
+                      setDraft(null);
+                      setLastCustom(hex);
+                      select(parseUserBubblePreference(hex));
+                    }}
+                  />
+                </View>
+              </>
+            ) : null}
+          </View>
+          <Text style={styles.sectionFooter}>{label(custom ? "customHint" : "hint")}</Text>
+        </ScrollView>
+      ) : (
       <Host style={styles.form} colorScheme={mode}>
         <Form
           modifiers={[
@@ -222,6 +336,7 @@ export function UserBubblePage() {
           </Section>
         </Form>
       </Host>
+      )}
     </SafeAreaView>
   );
 }
@@ -254,5 +369,64 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: fontWeight.regular,
     },
     form: { flex: 1, backgroundColor: colors.surface },
+    umedaContent: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xxl,
+      gap: spacing.sm,
+    },
+    sectionHeader: {
+      paddingHorizontal: spacing.sm,
+      color: colors.textTertiary,
+      fontSize: typeScale.caption,
+      lineHeight: lineHeight.caption,
+      fontWeight: fontWeight.regular,
+    },
+    sectionFooter: {
+      paddingHorizontal: spacing.sm,
+      color: colors.textTertiary,
+      fontSize: typeScale.caption,
+      lineHeight: lineHeight.caption,
+      fontWeight: fontWeight.regular,
+    },
+    card: {
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: radius.container,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      overflow: "hidden",
+    },
+    optionRow: {
+      minHeight: 50,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    optionLabel: {
+      flex: 1,
+      color: colors.textPrimary,
+      fontSize: typeScale.body,
+      lineHeight: lineHeight.body,
+      fontWeight: fontWeight.regular,
+    },
+    swatchCircle: {
+      width: 24,
+      height: 24,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+    },
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: spacing.lg,
+      backgroundColor: colors.border,
+    },
+    umedaHueRow: {
+      minHeight: HUE_ROW_HEIGHT + spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      justifyContent: "center",
+    },
     hueRow: { flex: 1, justifyContent: "center" },
   });

@@ -26,6 +26,7 @@ import { dashboardOpenId } from '../../../../packages/kos-workbench/src/dashboar
 import { mobileWork, subscribeWorkChanges } from '@/work-management/runtime';
 import { usePrimaryNavigation } from '@/navigation/PrimaryNavigationContext';
 import type { NavigationLeaveGuard } from '@/navigation/PrimaryNavigationContext';
+import { SwipeBackContainer } from '@/components/SwipeBackContainer';
 
 /** The embedded UI only receives a scoped HTTP and storage port, never filesystem or credentials. */
 export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bookshelf' }) {
@@ -36,6 +37,10 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   const owner = useSyncExternalStore(subscribeMobileAuthOwner, getMobileAuthOwner), generation = useSelfHostedRelayRouteGeneration();
   const webview = useRef<WebView>(null), mounted = useRef(true), ready = useRef(false);
   const [bookshelfSearchActive, setBookshelfSearchActive] = useState(false);
+  const [bookshelfImmersive, setBookshelfImmersive] = useState(false);
+  const [bookshelfZoomed, setBookshelfZoomed] = useState(false);
+  const [readerLayer, setReaderLayer] = useState<{ active: boolean; edgeOnly: boolean }>({ active: false, edgeOnly: false });
+  const [subviewLayer, setSubviewLayer] = useState<{ active: boolean; edgeOnly: boolean }>({ active: false, edgeOnly: false });
   const route = getActiveSelfHostedRelay();
   const goHome = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
   const navigation = usePrimaryNavigation(), pendingLeave = useRef<(() => void) | null>(null), leaveCompleted = useRef(false);
@@ -68,12 +73,14 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
   const mobileLayoutTier = width >= 651 ? (width >= 901 ? 'pad-wide' : 'pad-portrait') : 'phone';
   const mobileLayout: 'compact' | 'regular' = (adaptiveWindow.regularWidth ?? width >= 651) && width >= 651 ? 'regular' : 'compact';
   const themeAndLayoutScript = useMemo(() => {
-    const variables = Object.entries(mobileColors)
-      .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)
-      .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`)
-      .join(';');
+    const variables = [
+      ...Object.entries(mobileColors)
+        .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)
+        .map(([key, value]) => `--mobile-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}:${value}`),
+      `--mobile-safe-bottom:${Math.round(insets.bottom)}px`,
+    ].join(';');
     return `document.documentElement.dataset.theme=${JSON.stringify(mode)};document.documentElement.dataset.mobileColors='true';document.documentElement.dataset.mobileLayout=${JSON.stringify(mobileLayoutTier)};document.documentElement.dataset.mobileSizeClass=${JSON.stringify(mobileLayout)};document.documentElement.style.cssText=${JSON.stringify(variables)};window.dispatchEvent(new CustomEvent('umeda-layout-change',{detail:{mobileLayout:${JSON.stringify(mobileLayout)},tier:${JSON.stringify(mobileLayoutTier)}}}));true;`;
-  }, [mobileColors, mode, mobileLayout, mobileLayoutTier]);
+  }, [mobileColors, mode, mobileLayout, mobileLayoutTier, insets.bottom]);
   const boot = `window.__UMEDA_BOOT__=${JSON.stringify({ platform: 'mobile', theme: mode, locale: i18n.language, hostLibrary: true, colors: mobileColors, mobileLayout, mobileLayoutTier, screen, initialInbox })};true;`;
   useEffect(() => {
     mounted.current = true;
@@ -141,11 +148,28 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         });
         result = { items: (reply.items ?? []).map(({ id, kind, title, status }) => ({ id, kind, title, status })) };
       }
+      else if (message.operation === 'bookshelfReading' && screen === 'bookshelf') {
+        const reading = Boolean(payload.reading);
+        setBookshelfImmersive(reading);
+        setBookshelfZoomed(reading && Boolean(payload.zoomed));
+        result = { ok: true };
+      }
+      else if (message.operation === 'workbenchSubview') {
+        const active = Boolean(payload.active);
+        const edgeOnly = Boolean(payload.edgeOnly);
+        if (payload.layer === 'reader') setReaderLayer({ active, edgeOnly });
+        else if (payload.layer === 'subview') setSubviewLayer({ active, edgeOnly });
+        result = { ok: true };
+      }
       else if (message.operation === 'workOpen') workTarget = { id: dashboardOpenId(payload) };
       else if (message.operation === 'library') {
         const library = mobileLibrary();
         if (!library) throw new Error('unavailable');
         result = await library.call(payload);
+      }
+      else if (message.operation === 'bookResource') {
+        // Mobile native Bookshelf handles books directly; WebView fallback reads via library bytes.
+        result = null;
       }
       else if (message.operation === 'cardAi') {
         if (!validCardAiRequest(payload)) throw new Error('invalid');
@@ -211,10 +235,34 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
       if (id && valid()) webview.current?.injectJavaScript(workbenchReplyScript({ id, error: message, ...(typeof status === 'number' && Number.isInteger(status) ? { status } : {}) }));
     }
   };
-  const isBookshelfPhone = screen === 'bookshelf' && mobileLayout === 'compact';
+  const isBookshelfReading = screen === 'bookshelf' && bookshelfImmersive;
+  const isBookshelfPhone = screen === 'bookshelf' && mobileLayout === 'compact' && !isBookshelfReading;
   const isDashboardPhone = screen === 'dashboard' && mobileLayout === 'compact';
-  const isStitchPhoneHeader = isBookshelfPhone || isDashboardPhone;
-  const isPersistentPadEdgeToEdge = mobileLayout === 'regular' && !!navigation?.persistent;
+  const isStitchPhoneHeader = isBookshelfPhone || isDashboardPhone || isBookshelfReading;
+  const isPersistentPadEdgeToEdge = (mobileLayout === 'regular' && !!navigation?.persistent) || isBookshelfReading;
+  const canPopStack = router.canGoBack();
+  const hasInnerSwipeBack = isBookshelfReading || readerLayer.active || subviewLayer.active;
+  const swipeBackEnabled = hasInnerSwipeBack || canPopStack;
+  const swipeBackEdgeWidth = isBookshelfReading
+    ? (bookshelfZoomed ? 28 : undefined)
+    : readerLayer.active
+      ? (readerLayer.edgeOnly ? 28 : undefined)
+      : subviewLayer.active
+        ? (subviewLayer.edgeOnly ? 28 : undefined)
+        : screen === undefined
+          ? 28
+          : undefined;
+  const handleSwipeBack = useCallback(() => {
+    if (isBookshelfReading || readerLayer.active) {
+      webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-reader-close'));true;");
+      return;
+    }
+    if (subviewLayer.active) {
+      webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-dashboard-close-subview'));true;");
+      return;
+    }
+    requestLeave(goHome);
+  }, [isBookshelfReading, readerLayer.active, subviewLayer.active, requestLeave]);
   const toggleBookshelfPhoneSearch = () => {
     setBookshelfSearchActive(prev => !prev);
     webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-bookshelf-toggle-search'));true;");
@@ -223,7 +271,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
     webview.current?.injectJavaScript("window.dispatchEvent(new Event('umeda-dashboard-refresh'));true;");
   };
 
-  return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: insets.bottom, paddingTop: isPersistentPadEdgeToEdge || isStitchPhoneHeader ? insets.top : 0 }]}>
+  return <View style={[styles.root, { backgroundColor: colors.surface, paddingBottom: isBookshelfReading ? 0 : insets.bottom, paddingTop: isPersistentPadEdgeToEdge || isStitchPhoneHeader ? insets.top : 0 }]}>
     <Stack.Screen options={{ gestureEnabled: false }} />
     {isBookshelfPhone ? (
       <View testID="bookshelf.phoneHeader" style={themed.phoneTopBar}>
@@ -274,7 +322,7 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
       </View>
     ) : !isPersistentPadEdgeToEdge ? (
       <SimpleStackHeader
-        title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('files.vault.title')}
+        title={screen === 'dashboard' ? t('umedaWork.workbench') : screen === 'bookshelf' ? t('umedaWork.bookshelf') : t('umedaWork.kos')}
         onBack={() => requestLeave(goHome)}
         leading={!initialInbox && navigation?.openMenu && !navigation.persistent ? (
           <HomeHeaderGlassButton accessibilityLabel={t('devices.list.a11y.openMenu')} onPress={navigation.openMenu} testID="home.primaryMenu">
@@ -283,14 +331,18 @@ export default function WorkbenchScreen({ screen }: { screen?: 'dashboard' | 'bo
         ) : undefined}
       />
     ) : null}
-    {route?.authMode === 'none' ? <WebView key={`${scope}:${owner.generation}:${generation}:${initialInbox}`} ref={webview} source={source} style={styles.webview}
-      onLoadStart={() => { ready.current = false; }} onLoad={() => { ready.current = true; webview.current?.injectJavaScript(themeAndLayoutScript); }} onError={() => { ready.current = false; }}
-      onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}
-      injectedJavaScriptBeforeContentLoaded={boot} onMessage={event => { void handle(event); }}
-      originWhitelist={['*']} onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('https://umeda-workbench.invalid/')
-        || (request.isTopFrame === false && (request.url === 'about:srcdoc' || request.url.startsWith('blob:https://umeda-workbench.invalid/')))}
-      allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
-      setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false} automaticallyAdjustContentInsets={false} />
+    {route?.authMode === 'none' ? <SwipeBackContainer enabled={swipeBackEnabled} edgeWidth={swipeBackEdgeWidth} onSwipeBack={handleSwipeBack} testID="workbench.swipeBack">
+      <WebView key={`${scope}:${owner.generation}:${generation}:${initialInbox}`} ref={webview} source={source} style={styles.webview}
+        onLoadStart={() => { ready.current = false; setBookshelfImmersive(false); setBookshelfZoomed(false); setReaderLayer({ active: false, edgeOnly: false }); setSubviewLayer({ active: false, edgeOnly: false }); }}
+        onLoad={() => { ready.current = true; webview.current?.injectJavaScript(themeAndLayoutScript); }} onError={() => { ready.current = false; }}
+        onContentProcessDidTerminate={() => { ready.current = false; webview.current?.reload(); }}
+        injectedJavaScriptBeforeContentLoaded={boot} onMessage={event => { void handle(event); }}
+        originWhitelist={['*']} onShouldStartLoadWithRequest={request => request.url === 'about:blank' || request.url.startsWith('https://umeda-workbench.invalid/')
+          || (request.isTopFrame === false && (request.url === 'about:srcdoc' || request.url.startsWith('blob:https://umeda-workbench.invalid/')))}
+        allowsBackForwardNavigationGestures={false}
+        allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
+        setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false} automaticallyAdjustContentInsets={false} />
+    </SwipeBackContainer>
       : <Text>{t('files.vault.empty')}</Text>}
   </View>;
 }

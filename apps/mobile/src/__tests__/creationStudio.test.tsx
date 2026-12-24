@@ -85,6 +85,11 @@ vi.mock('@/components/MobilePrimitives', () => ({
 }));
 
 vi.mock('@/components/QuietSyncIndicator', () => ({ QuietSyncIndicator: () => null }));
+vi.mock('@/components/SwipeBackContainer', () => ({
+  SwipeBackContainer: ({ children, testID }: any) => el('div', { 'data-testid': testID }, children),
+}));
+vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async () => ({ kind: 'cancel' })) }));
+vi.mock('expo-router', () => ({ Stack: { Screen: () => null } }));
 vi.mock('@/session/HomeHeaderGlassButton', () => ({
   HomeHeaderGlassButton: ({ children, onPress, testID }: any) => el('button', { onClick: onPress, 'data-testid': testID }, children),
 }));
@@ -115,9 +120,9 @@ vi.mock('@/navigation/PrimaryNavigationContext', () => ({
 vi.mock('lucide-react-native', () =>
   Object.fromEntries(
     [
-      'BarChart3', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Cloud', 'Copy', 'ExternalLink',
+      'BarChart3', 'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'Cloud', 'Copy', 'ExternalLink',
       'FileText', 'Film', 'GitBranch', 'HardDrive', 'Menu', 'Pencil', 'Plus', 'RefreshCw',
-      'Search', 'Trash2', 'X',
+      'Search', 'SlidersHorizontal', 'Trash2', 'X',
     ].map((name) => [name, () => null]),
   ),
 );
@@ -379,7 +384,9 @@ describe('Mobile CreationScreen', () => {
       root.render(<CreationScreen />);
     });
 
-    // 1. Works tab renders list & opens detail showing publications and Mac device hint
+    // 1. Works tab renders compact 2×2 KPI, single-row filter bar, and opens detail showing publications and Mac device hint
+    expect(host.querySelector('[data-testid="creation.works.kpi"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="creation.works.filterBar"]')).not.toBeNull();
     expect(host.textContent).toContain('杠杆的真相');
     expect(host.textContent).toContain('V2→V3');
     await click('[data-testid="creation.work.row.naval/ep04"]');

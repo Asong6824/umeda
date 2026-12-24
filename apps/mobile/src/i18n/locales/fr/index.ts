@@ -1,5 +1,6 @@
 import umedaWork from './umedaWork.json';
 import umedaCreation from './umedaCreation.json';
+import umedaBookshelf from './umedaBookshelf.json';
 import mcpApps from './mcpApps.json';
 import plugins from './plugins.json';
 import taskTags from './taskTags.json';
@@ -34,6 +35,7 @@ import update from './update.json';
 export default {
   umedaWork,
   umedaCreation,
+  umedaBookshelf,
   mcpApps,
   plugins,
   taskTags,

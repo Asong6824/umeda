@@ -1,2 +1,2 @@
-import WorkbenchScreen from '@/vault/WorkbenchScreen';
-export default function BookshelfRoute() { return <WorkbenchScreen screen="bookshelf" />; }
+import BookshelfScreen from '@/bookshelf/BookshelfScreen';
+export default function BookshelfRoute() { return <BookshelfScreen />; }

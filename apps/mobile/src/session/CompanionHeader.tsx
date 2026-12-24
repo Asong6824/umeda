@@ -14,7 +14,8 @@ import { CompanionPresenceRing } from './CompanionPresenceRing';
 import { CompanionProfileSheet } from './CompanionProfileSheet';
 import { useTeammateNavigation } from './useTeammateNavigation';
 const CloudHomeSwitchSheet = (_props: any) => null;
-const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });
+const EMPTY_CLOUD_COMPANION_HOME = { supported: false, actors: [] as any[], cindyIds: [] as string[], deviceNames: {} as Record<string, string>, error: null, home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} };
+const useCloudCompanionHome = (..._a: unknown[]): any => EMPTY_CLOUD_COMPANION_HOME;
 import { useIsFocused, useRouter } from 'expo-router';
 
 /** Presence dot before the computer name (the list's dot, sized for a 12pt line). */

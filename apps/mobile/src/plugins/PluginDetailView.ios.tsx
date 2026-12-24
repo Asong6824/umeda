@@ -53,6 +53,8 @@ import { ComposerNativeRow } from "@/session/ComposerNativeRow";
 import { useNativeGlassButtonStyle } from "@/platform/chrome/nativeGlassButtonStyle.ios";
 import { iconSize, motionDuration, radius, spacing, useTheme } from "@/theme";
 import { useReduceMotionEnabled } from "@/hooks/useReduceMotion";
+import { UMEDA_STANDALONE } from "@/config/standalone";
+import { UmedaPluginDetailView } from "./UmedaPluginDetailView";
 import type { PluginDetailViewProps } from "./PluginDetailView";
 import { useMobileKeyboardState } from "@/session/useMobileKeyboardState";
 import { PluginToolChips } from "./PluginToolChips";
@@ -61,6 +63,11 @@ import { PluginNativeNotice } from "./PluginNotice.ios";
 import { pluginDetailNotices } from "./pluginDetailNotices";
 
 export function PluginDetailView(p: PluginDetailViewProps) {
+  if (UMEDA_STANDALONE) return <UmedaPluginDetailView {...p} />;
+  return <LegacyIosPluginDetailView {...p} />;
+}
+
+function LegacyIosPluginDetailView(p: PluginDetailViewProps) {
   const { t, i18n } = useTranslation();
   const { mode, colors } = useTheme();
   const reduceMotion = useReduceMotionEnabled();

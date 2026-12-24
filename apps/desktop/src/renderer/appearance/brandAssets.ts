@@ -5,8 +5,8 @@ import {
 } from '@umeda/maker-shared/appearance-scheme';
 import { isLocalThemeId } from '../../shared/local-themes';
 import type { Theme, ThemeBrandAsset, ThemeType } from '@/themes/types';
-import headDark from '@/assets/head-image-dark.png';
-import headLight from '@/assets/head-image-light.png';
+import otterDark from '@/assets/umeda/otter-mark-terracotta-dark.svg';
+import otterLight from '@/assets/umeda/otter-mark-terracotta.svg';
 import logoDark from '@/assets/logo-dark.png';
 import logoLight from '@/assets/logo-light.png';
 import minimalDark from '@/assets/umeda-wordmark-dark.svg';
@@ -18,8 +18,8 @@ export { logoDark, logoLight };
 /** Semantic asset slots. New schemes are wired here, rather than in each consumer. */
 const packs = {
   illustrated: {
-    light: { icon: { src: headLight }, logo: { src: logoLight } },
-    dark: { icon: { src: headDark }, logo: { src: logoDark } },
+    light: { icon: { src: otterLight }, logo: { src: logoLight } },
+    dark: { icon: { src: otterDark }, logo: { src: logoDark } },
     shareCharacter,
   },
   typographic: {

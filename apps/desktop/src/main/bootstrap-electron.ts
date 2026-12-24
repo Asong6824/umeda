@@ -365,6 +365,7 @@ import {
 } from './device-link/remoteMediaProtocol';
 import { localFileSchemePrivilege, registerLocalFileProtocolHandler } from './localFileProtocol';
 import { audioFileSchemePrivilege, registerAudioFileProtocolHandler } from './audioFileProtocol';
+import { umedaBookSchemePrivilege, registerUmedaBookProtocolHandler } from './kos-library/bookProtocol';
 import {
   buildSystemPathBlocklist,
   getSensitiveMediaBlocklist,
@@ -2894,6 +2895,7 @@ protocol.registerSchemesAsPrivileged([
   cindyMediaSchemePrivilege,
   { ...cindyMediaSchemePrivilege, scheme: 'cindy-media' },
   mcpAppSchemePrivilege,
+  umedaBookSchemePrivilege,
 ]);
 
 import started from 'electron-squirrel-startup';
@@ -9110,6 +9112,7 @@ app.on('ready', async () => {
   registerRemoteMediaProtocolHandler();
   registerCindyMediaProtocolHandler();
   registerMcpAppProtocol();
+  registerUmedaBookProtocolHandler();
 
   // Inject a Content-Security-Policy response header onto the app's own
   // top-level document (defaultSession mainFrame) before any window loads.

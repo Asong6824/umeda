@@ -331,6 +331,20 @@
     "viewsPerHour": "views/h",
     "deltaVsParent": "vs {{version}}",
     "allKinds": "All kinds",
-    "unassigned": "No template"
+    "unassigned": "No template",
+    "tabShort": {
+      "works": "Werke",
+      "templates": "Vorlagen",
+      "analytics": "Analyse",
+      "assets": "Assets"
+    },
+    "filterSheetTitle": "Werke filtern",
+    "filterActive": "Filter ({{count}})",
+    "viewsShort": "Aufrufe",
+    "readsShort": "Leser",
+    "likesShort": "Likes",
+    "windowLatestShort": "Gesamt",
+    "metricPickerLabel": "Kennzahl",
+    "assetCount": "{{count}} Assets"
   }
 }

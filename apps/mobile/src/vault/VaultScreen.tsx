@@ -72,7 +72,7 @@ export default function VaultScreen() {
   const rows: Array<{ id: string; title: string; file: VaultFile | null }> = vaultId ? (catalog.files[vaultId] ?? []).map(file => ({ id: file.path, title: file.path, file }))
     : catalog.vaults.map(vault => ({ id: vault.id, title: vault.name, file: null }));
   return <View style={[styles.root, { paddingBottom: insets.bottom }]}>
-    <SimpleStackHeader title={t('files.vault.title')} onBack={back} syncing={pending} />
+    <SimpleStackHeader title={t('umedaWork.kos')} onBack={back} syncing={pending} />
     <View style={styles.toolbar}>
       <Text style={styles.status}>{t(offline ? 'files.vault.offline' : 'files.vault.cloud')}</Text>
       <Pressable accessibilityRole="button" disabled={pending} onPress={() => void refresh()} style={styles.action}>

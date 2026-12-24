@@ -18,6 +18,13 @@ vi.mock('@/components/AppText', async () => {
   const { createElement } = await import('react');
   return { Text: ({ children }: any) => createElement('span', null, children) };
 });
+vi.mock('react-native-svg', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ children, testID, viewBox }: any) => createElement('svg', { 'data-testid': testID, viewBox }, children),
+    Path: ({ d, fill, fillRule }: any) => createElement('path', { d, fill, fillRule }),
+  };
+});
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => h.auth }));
 vi.mock('@/device-link/DeviceLinkContext', () => ({ useDeviceLink: () => ({ invoke: h.invoke }) }));
 vi.mock('@/device-link/mobileMakerTransport', () => ({ createMobileMakerTransport: () => ({ fetchRemoteMedia: vi.fn() }) }));
@@ -149,12 +156,13 @@ it.each(['https://avatars.example.invalid/bot.png', 'cindy://avatar/preset/cindy
     row: chatRoomRow(snapshot.room, snapshot, 'owner'), online: true, onPress: () => {},
   })));
   if (avatar.startsWith('https:')) expect(host.querySelector('img')?.getAttribute('src')).toBe(avatar);
-  // The Vitest native-asset transform exposes the bundled file path instead of Metro's numeric asset ID.
-  // Existing sentinel still resolves locally; only the owner-approved artwork changes.
-  else if (avatar.startsWith('cindy:')) expect(host.querySelector('img')?.getAttribute('data-asset')).toMatch(/[\\/]umeda[\\/]mark-avatar-light\.png$/);
+  else if (avatar.startsWith('cindy:')) {
+    expect(host.querySelector('svg[data-testid="remoteCompanion.otterMark"]')).not.toBeNull();
+    expect(host.querySelector('img')).toBeNull();
+  }
   else { expect(host.querySelector('img')).toBeNull(); expect(host.textContent).toBe(avatar); }
   expect(h.remoteMedia).not.toHaveBeenCalled(); expect(h.invoke).not.toHaveBeenCalled();
-  expect(host.querySelectorAll('img').length).toBe(avatar === '🦊' ? 0 : 1);
+  expect(host.querySelectorAll('img').length).toBe(avatar.startsWith('https:') ? 1 : 0);
 });
 
 // Cold/offline remount uses the same production avatar component as companion and

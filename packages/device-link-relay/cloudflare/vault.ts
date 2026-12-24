@@ -62,6 +62,29 @@ function publicFile(file: VaultFile, id: string): VaultFile {
   const { path, revision, hash, size, modifiedAt, deleted } = file;
   return { path, revision, hash, size, modifiedAt, deleted, documentId: documentId(id, file), ...(file.aliases ? { aliases: file.aliases } : {}), ...(file.movedTo ? { movedTo: file.movedTo } : {}) };
 }
+/** Parse single HTTP `Range: bytes=start-end` header per RFC 9110. */
+function parseHttpByteRange(header: string, totalSize: number): { start: number; end: number } | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match) return null;
+  const [, rawStart, rawEnd] = match;
+  if (!rawStart && !rawEnd) return null;
+  if (totalSize <= 0) return 'unsatisfiable';
+  let start: number;
+  let end: number;
+  if (!rawStart) {
+    const suffix = Number(rawEnd);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return 'unsatisfiable';
+    start = Math.max(0, totalSize - suffix);
+    end = totalSize - 1;
+  } else {
+    start = Number(rawStart);
+    end = rawEnd ? Number(rawEnd) : totalSize - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return null;
+    if (start >= totalSize || start > end) return 'unsatisfiable';
+    end = Math.min(end, totalSize - 1);
+  }
+  return { start, end };
+}
 const ROOT = 'vault-v1:';
 /** Usage is a billing-shaped read: a short cache keeps repeated card opens off object storage. */
 const USAGE_TTL_MS = 300_000;
@@ -462,6 +485,42 @@ export class CloudVault {
       cancel: async (reason) => { await reader?.cancel(reason).catch(() => undefined); },
     });
   }
+  /** A streaming byte range [start, end] inclusive across one or more R2 objects. */
+  private contentRangeStream(id: string, file: IndexedFile, start: number, end: number): ReadableStream<Uint8Array> {
+    const slices: Array<{ key: string; offset: number; length: number }> = [];
+    let within = start, remaining = end - start + 1;
+    for (const part of contentParts(file)) {
+      if (!remaining) break;
+      if (within >= part.size) { within -= part.size; continue; }
+      const take = Math.min(remaining, part.size - within);
+      slices.push({ key: `vault-v1/${id}/${part.hash}`, offset: within, length: take });
+      remaining -= take;
+      within = 0;
+    }
+    let index = 0;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    return new ReadableStream<Uint8Array>({
+      pull: async (controller) => {
+        try {
+          if (remaining > 0) throw new RelayError('STATE_INVALID', 'file content missing');
+          for (;;) {
+            if (!reader) {
+              if (index >= slices.length) { controller.close(); return; }
+              const slice = slices[index++];
+              const object = await this.bucket.get(slice.key, { range: { offset: slice.offset, length: slice.length } });
+              if (!object) throw new RelayError('STATE_INVALID', 'file content missing');
+              reader = object.body.getReader();
+            }
+            const chunk = await reader.read();
+            if (chunk.done) { reader.releaseLock(); reader = null; continue; }
+            controller.enqueue(chunk.value);
+            return;
+          }
+        } catch (error) { controller.error(error); }
+      },
+      cancel: async (reason) => { await reader?.cancel(reason).catch(() => undefined); },
+    });
+  }
   /** A byte range across however many objects a record is made of. */
   private async rangeBytes(id: string, file: IndexedFile, offset: number, length: number): Promise<Uint8Array> {
     const chunks: Uint8Array[] = [];
@@ -791,7 +850,7 @@ export class CloudVault {
     const path = url.searchParams.get('path');
     if (!isVaultPath(path)) throw new RelayError('BAD_REQUEST', 'invalid vault path');
     const fileKey = this.fileKey(id, path);
-    if (request.method === 'GET') {
+    if (request.method === 'GET' || (action === 'file' && request.method === 'HEAD')) {
       const current = await this.metadata(() => this.storage.get<IndexedFile>(fileKey));
       if (action === 'stat') {
         if (!current) throw new RelayError('NOT_FOUND', 'file not found');
@@ -801,7 +860,7 @@ export class CloudVault {
       if (url.searchParams.get('revision') !== String(current.revision))
         throw new RelayError('CONFLICT', 'file changed');
       const encoding = url.searchParams.get('encoding');
-      if (encoding === 'base64') {
+      if (encoding === 'base64' && request.method === 'GET') {
         const offset = Number(url.searchParams.get('offset') ?? 0),
           length = Math.min(256 * 1024, current.size - offset);
         if (!Number.isSafeInteger(offset) || offset < 0 || offset > current.size)
@@ -814,15 +873,47 @@ export class CloudVault {
           size: current.size,
         });
       }
+      const contentType = encoding === 'text' && /\.(md|txt|json|ya?ml|csv)$/i.test(path)
+        ? 'text/plain; charset=utf-8'
+        : 'application/octet-stream';
+      const baseHeaders: Record<string, string> = {
+        'content-type': contentType,
+        'accept-ranges': 'bytes',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        ...(current.hash ? { etag: `"${current.hash}"` } : {}),
+      };
+      if (request.method === 'HEAD') {
+        return new Response(null, {
+          status: 200,
+          headers: { ...baseHeaders, 'content-length': String(current.size) },
+        });
+      }
+      const rangeHeader = request.headers.get('range');
+      if (rangeHeader) {
+        const parsed = parseHttpByteRange(rangeHeader, current.size);
+        if (parsed === 'unsatisfiable') {
+          return new Response(null, {
+            status: 416,
+            headers: { ...baseHeaders, 'content-range': `bytes */${current.size}` },
+          });
+        }
+        if (parsed) {
+          const length = parsed.end - parsed.start + 1;
+          return new Response(this.contentRangeStream(id, current, parsed.start, parsed.end), {
+            status: 206,
+            headers: {
+              ...baseHeaders,
+              'content-length': String(length),
+              'content-range': `bytes ${parsed.start}-${parsed.end}/${current.size}`,
+            },
+          });
+        }
+      }
       return new Response(this.contentStream(id, current), {
         headers: {
-          'content-type':
-            encoding === 'text' && /\.(md|txt|json|ya?ml|csv)$/i.test(path)
-              ? 'text/plain; charset=utf-8'
-              : 'application/octet-stream',
+          ...baseHeaders,
           'content-length': String(current.size),
-          'cache-control': 'no-store',
-          'x-content-type-options': 'nosniff',
         },
       });
     }

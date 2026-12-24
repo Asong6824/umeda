@@ -47,6 +47,32 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
   const isPhone = layoutTier === 'phone';
   const isPad = layoutTier === 'pad-wide' || layoutTier === 'pad-portrait';
   const isMobile = layoutTier !== 'desktop';
+  const hasDirectReader = !!selected && !view;
+  const hasKnowledgeSubview = !!view;
+
+  useEffect(() => {
+    if (!isMobile) return;
+    void store.host.call('workbenchSubview', {
+      layer: 'reader',
+      active: hasDirectReader,
+      edgeOnly: false,
+    }).catch(() => undefined);
+    return () => {
+      if (hasDirectReader) void store.host.call('workbenchSubview', { layer: 'reader', active: false, edgeOnly: false }).catch(() => undefined);
+    };
+  }, [isMobile, hasDirectReader, store.host]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    void store.host.call('workbenchSubview', {
+      layer: 'subview',
+      active: hasKnowledgeSubview,
+      edgeOnly: view === 'whiteboards' || view === 'graph',
+    }).catch(() => undefined);
+    return () => {
+      if (hasKnowledgeSubview) void store.host.call('workbenchSubview', { layer: 'subview', active: false, edgeOnly: false }).catch(() => undefined);
+    };
+  }, [isMobile, hasKnowledgeSubview, view, store.host]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -55,13 +81,22 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
       reload();
       void store.refresh().catch(() => setNotice(copy.failed));
     };
+    const closeSubview = () => {
+      setView(prev => {
+        if (!prev) return prev;
+        reload();
+        return null;
+      });
+    };
     window.addEventListener('umeda-layout-change', syncLayout);
     window.addEventListener('resize', syncLayout);
     window.addEventListener('umeda-dashboard-refresh', triggerRefresh);
+    window.addEventListener('umeda-dashboard-close-subview', closeSubview);
     return () => {
       window.removeEventListener('umeda-layout-change', syncLayout);
       window.removeEventListener('resize', syncLayout);
       window.removeEventListener('umeda-dashboard-refresh', triggerRefresh);
+      window.removeEventListener('umeda-dashboard-close-subview', closeSubview);
     };
   }, [reload, store, copy.failed]);
 
@@ -296,7 +331,7 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
         </div>;
       }
       case 'cloud': return <DashboardCloudUsage store={store} vaultId={vaultId} usage={cloud?.vaultId === vaultId ? cloud.usage : undefined} loading={!cloud || cloud.vaultId !== vaultId || cloud.loading}
-        failed={!!cloud && cloud.vaultId === vaultId && cloud.failed} locale={locale} onRefresh={() => setCloudVersion(version => version + 1)} />;
+        failed={!!cloud && cloud.vaultId === vaultId && cloud.failed} locale={locale} compact={layoutTier === 'phone'} onRefresh={() => setCloudVersion(version => version + 1)} />;
     }
   };
 

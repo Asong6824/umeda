@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
-import type { VaultSummary, VaultFile, VaultPurgeRequest, VaultPurgeResult } from '@umeda/device-link';
+import { VAULT_FILE_MAX_BYTES, type VaultSummary, type VaultFile, type VaultPurgeRequest, type VaultPurgeResult } from '@umeda/device-link';
 import { filesFromSnapshot, type CloudUsageEntry, type LibraryModel, type WorkbenchSnapshot, type SearchResults, type VaultLinkIndex, type StorageCleanupResult, type StorageReport, type BookTextPart } from './model';
 import { fromBase64 } from './encoding';
 import type { SaveTextOptions } from './service';
@@ -80,16 +80,32 @@ export class LibraryClient implements LibraryModel {
   async move(vaultId: string, path: string, to: string, baseRevision: number) { await this.ready(); this.accept(await this.command<WorkbenchSnapshot>('move', { vaultId, path, to, baseRevision })); }
   async readBytes(vaultId: string, file: VaultSummary, current: () => boolean = () => true, options: { localOnly?: boolean } = {}) {
     await this.ready();
-    if (!file.hash || file.size > 32 * 1024 * 1024) throw new Error('INVALID_LIBRARY_FILE');
+    if (!file.hash || file.size > VAULT_FILE_MAX_BYTES) throw new Error('INVALID_LIBRARY_FILE');
     const bytes = new Uint8Array(file.size);
-    for (let offset = 0; offset < file.size; offset += 256 * 1024) {
+    if (file.size === 0) {
+      if (bytesToHex(sha256(bytes)) !== file.hash) throw new Error('VAULT_HASH_MISMATCH');
+      return bytes;
+    }
+    const command = options.localOnly ? 'readLocalBinaryPart' : 'readBinaryPart';
+    const fetchChunk = async (offset: number) => {
       if (!current()) throw new DOMException('Reader closed', 'AbortError');
       // A distinct command fails closed on an older host instead of ignoring a flag and downloading.
-      const data = fromBase64(await this.command<string>(options.localOnly ? 'readLocalBinaryPart' : 'readBinaryPart', { vaultId, file, offset }));
+      const data = fromBase64(await this.command<string>(command, { vaultId, file, offset }));
       if (!current()) throw new DOMException('Reader closed', 'AbortError');
       if (data.length !== Math.min(256 * 1024, file.size - offset)) throw new Error('INVALID_BINARY_RANGE');
       bytes.set(data, offset);
-    }
+    };
+    // Probe offset 0 first so an unsupported legacy host or missing local cache fails fast in one call.
+    await fetchChunk(0);
+    const remaining: number[] = [];
+    for (let offset = 256 * 1024; offset < file.size; offset += 256 * 1024) remaining.push(offset);
+    let cursor = 0;
+    const concurrency = Math.min(4, remaining.length);
+    const worker = async () => {
+      while (cursor < remaining.length) await fetchChunk(remaining[cursor++]);
+    };
+    if (concurrency > 0) await Promise.all(Array.from({ length: concurrency }, worker));
+    if (!current()) throw new DOMException('Reader closed', 'AbortError');
     if (bytesToHex(sha256(bytes)) !== file.hash) throw new Error('VAULT_HASH_MISMATCH');
     return bytes;
   }

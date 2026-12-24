@@ -25,8 +25,7 @@ import { TEAMMATE_AVATAR } from '@umeda/maker-shared/teammate-status';
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useState } from 'react';
 
-import umedaLight from '@/assets/umeda/mark-avatar-light.png';
-import umedaDark from '@/assets/umeda/mark-avatar-dark.png';
+import { UmedaOtterMark } from '@/components/icons/UmedaOtterMark';
 import rabbitLight from '@/assets/umeda/avatar-4-light.png';
 import rabbitDark from '@/assets/umeda/avatar-4-dark.png';
 import foxLight from '@/assets/umeda/avatar-3-light.png';
@@ -64,9 +63,10 @@ const HUE_TOKENS: Record<BotAvatarHue, string> = {
   graphite: 'var(--bot-avatar-graphite-bg)',
 };
 
+const UMEDA_OTTER_PRESET = 'cindy://avatar/preset/cindy';
+
 const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, readonly [string, string]>> = {
   // Preserve the stored vocabulary and old-client fallback; only bundled artwork changes.
-  'cindy://avatar/preset/cindy': [umedaLight, umedaDark],
   'cindy://avatar/preset/dash': [rabbitLight, rabbitDark],
   'cindy://avatar/preset/lizi': [foxLight, foxDark],
 };
@@ -115,8 +115,26 @@ export interface BotAvatarProps {
 export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
   const dark = useIsDarkMode();
   const emoji = (bot.avatar ?? '').trim();
+  const isOtterPreset = emoji.toLowerCase() === UMEDA_OTTER_PRESET;
   const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()]?.[dark ? 1 : 0] ?? null;
   const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://')) ?? null;
+  if (isOtterPreset && !publicArtwork) {
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          'inline-flex shrink-0 select-none items-center justify-center leading-none',
+          SIZE_CLASSES[size],
+          className,
+        )}
+        style={{
+          ...((size === 'row' || size === 'strip') ? { width: TEAMMATE_AVATAR[size], height: TEAMMATE_AVATAR[size] } : {}),
+        }}
+      >
+        <UmedaOtterMark className="h-[88%] w-[88%]" data-testid="umeda.otterMark" />
+      </span>
+    );
+  }
   // Avatars held elsewhere (another computer, the cloud) are read from this computer's copy first.
   const remoteManaged = !publicArtwork && !bundledArtwork && !!bot.deviceId && isManagedBotAvatarUrl(emoji);
   const cacheSource: CompanionAvatarSource | null = publicArtwork ? { avatar: publicArtwork, deviceId: null }

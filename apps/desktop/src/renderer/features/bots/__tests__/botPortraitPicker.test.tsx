@@ -73,7 +73,8 @@ describe('shared teammate portrait gallery', () => {
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith('data:image/png;base64,cG9ydHJhaXQ='),
     );
-    expect(drawImage.mock.calls[0][0].src).toContain('mark-avatar-light.png');
+    expect(drawImage.mock.calls[0][0].src).toContain('data:image/svg+xml');
+    expect(drawImage.mock.calls[0][0].src).toContain('B4502C');
     expect(drawImage.mock.calls[0].slice(1)).toEqual([0, 0, 1024, 1024, 0, 0, 256, 256]);
   });
 
@@ -140,9 +141,10 @@ it.each(['cindy://avatar/preset/cindy', '🤖', '👩🏽‍💻'])(
     const fallback = <BotAvatar bot={{ name: 'Cindy', avatar }} />;
     const view = render(<BotPortraitPicker fallback={fallback} onChange={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: 'bots.profile.changeAvatar' });
-    if (avatar.startsWith('cindy://'))
-      expect(trigger.querySelector('img')?.getAttribute('src')).toContain('mark-avatar-light.png');
-    else expect(trigger.textContent).toContain(avatar);
+    if (avatar.startsWith('cindy://')) {
+      expect(trigger.querySelector('svg[data-testid="umeda.otterMark"]')).not.toBeNull();
+      expect(trigger.querySelector('img')).toBeNull();
+    } else expect(trigger.textContent).toContain(avatar);
     view.rerender(
       <BotPortraitPicker
         value="data:image/jpeg;base64,/9j/2Q=="

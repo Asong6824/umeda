@@ -30,6 +30,7 @@ import {
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { spacing, useTheme } from "@/theme";
+import { UMEDA_STANDALONE } from "@/config/standalone";
 import type { SessionSearchNativeProps } from "./SessionSearchNative";
 
 export function SessionSearchNative(props: SessionSearchNativeProps) {
@@ -86,6 +87,7 @@ function SearchContent({
           maxWidth: Infinity,
           alignment: "topLeading",
         }),
+        ...(UMEDA_STANDALONE ? [background(colors.surface)] : []),
       ]}
     >
       <Text modifiers={[font({ textStyle: "headline" })]}>

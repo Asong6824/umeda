@@ -41,7 +41,8 @@ import { CompanionThreadRoot } from '@/session/CompanionThreads';
 import { SessionMessageHistory } from '@/session/SessionMessageHistory';
 import { CompanionHeader } from '@/session/CompanionHeader';
 import { CloudHomeUnreachableNotice, isMessageWaitingForCloudHome, useSustained } from '@/session/CloudHomeUnreachableNotice';
-const useCloudCompanionHome = (..._a: unknown[]): any => ({ home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} });
+const EMPTY_CLOUD_COMPANION_HOME = { supported: false, actors: [] as any[], cindyIds: [] as string[], deviceNames: {} as Record<string, string>, error: null, home: null, isHomeHere: true, isShadowed: false, loading: false, refresh: async () => {}, switchHome: async () => {} };
+const useCloudCompanionHome = (..._a: unknown[]): any => EMPTY_CLOUD_COMPANION_HOME;
 import { CHAT_HEADER_BLUR_FADE_INSIDE, ChatIdentityHeader } from '@/session/ChatIdentityHeader';
 import { useHiddenHistoryChase } from '@/session/hiddenHistoryChase';
 import { collectCompanionPluginInvocations, companionPluginSourceMessages } from '@/session/pluginInvocations';
@@ -7601,13 +7602,14 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
     );
   };
 
-  // 工具条布局:左 = [+][权限][计划 chip][模型];右 = [停止][语音][发送]。
-  // 模型放左侧组,不随发送/停止出现而横向跳动。
+  // 工具条布局:手机窄屏(<651pt)为避免卡片内部控件拥挤,将权限模式收入「+」面板,
+  // 卡片底栏仅保留清爽的无框 [+][模型] …… [停止][语音][发送];宽屏保留内联权限钮。
+  const compactPhoneComposerBar = windowDimensions.width < 651;
   const renderComposerToolbar = () => (
     <>
       <ComposerToolbarLeftGroup testID="session.composerToolbarLeft">
         {renderComposerAttachmentButton()}
-        {renderSessionPermissionButton()}
+        {!compactPhoneComposerBar ? renderSessionPermissionButton() : null}
         {!isSharedTaskPeer(deviceId) && !sessionManagedByHost && planModeOn ? (
           <PlanModeChip
             disabled={controlBusy || !canUseRemoteSessionControls}
@@ -10771,6 +10773,27 @@ function SessionScreenContent({ beforeSessionSwitchRef, newSessionActionRef }: S
               </ContextSheetGroup>
               {!isSharedTaskPeer(deviceId) && !sessionManagedByHost ? (
                       <ContextSheetGroup label={t('session.common.groupMode')}>
+                {(() => {
+                  const permPresentation = permissionPresentation(displayPermissionMode, displayPermissionLabel);
+                  const permAccent = permPresentation.accent !== 'neutral'
+                    ? permissionAccentColor(permPresentation.accent, colors)
+                    : null;
+                  return (
+                    <ContextSheetRow
+                      disabled={controlBusy || !canUseRemoteSessionControls}
+                      dismissBeforePress
+                      icon={<permPresentation.Icon color={permAccent ?? colors.textPrimary} size={iconSize.lg} strokeWidth={iconStroke.regular} />}
+                      label={t('session.collab.permissionLabel')}
+                      detail={permPresentation.label}
+                      onPress={() => {
+                        setModelSheetOpen(false);
+                        setPermissionSheetOpen(true);
+                      }}
+                      testID="session.contextSheetPermissionRow"
+                      trailing="chevron"
+                    />
+                  );
+                })()}
                 {planModeSupported ? (
                   // 点击即切换计划模式并关面板(产品决策,不做开关);已开启时显示 ✓,再点退出。
                   <ContextSheetRow
@@ -14236,19 +14259,18 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   // (flexShrink + 文本 numberOfLines,剩余空间归 toolbarSpacer)。
   composerRuntimePill: {
     alignItems: 'center',
-    backgroundColor: colors.sheetActionSurface,
-    borderColor: colors.sheetActionBorder,
+    backgroundColor: 'transparent',
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 0,
     flexDirection: 'row',
     flexShrink: 1,
     gap: spacing.xs,
     minHeight: 34,
     minWidth: 0,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
   composerRuntimePillText: {
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     flexShrink: 1,
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
@@ -14289,9 +14311,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   voicePillFill: { overflow: 'hidden', width: '100%' },
   composerInlineToolButton: {
     alignItems: 'center',
-    backgroundColor: colors.sheetActionSurface,
-    borderColor: colors.sheetActionBorder,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
     borderRadius: radius.pill,
     justifyContent: 'center',
     height: 34,

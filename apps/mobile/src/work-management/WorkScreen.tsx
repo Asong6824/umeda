@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Calendar, Check, ChevronLeft, ChevronRight, FileText, Link2, List, ListTodo, Menu, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react-native';
@@ -9,6 +9,7 @@ import { splitWorkDescription } from '@umeda/maker-shared/work-management';
 import type { WorkSyncStatus, WorkConflict } from '@umeda/maker-shared/work-replication';
 import { Text, TextInput } from '@/components/AppText';
 import { MainWindowOptionButton } from '@/components/MobilePrimitives';
+import { SwipeBackContainer } from '@/components/SwipeBackContainer';
 import { SimpleStackHeader } from '@/platform/chrome/SimpleStackHeader';
 import { MarkdownFileReader } from '@/session/MarkdownFileReader';
 import { getMobileAuthOwner, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
@@ -1175,6 +1176,7 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
           ) : undefined}
         />
       ) : null}
+      <Stack.Screen options={{ gestureEnabled: !(!pane.persistent && hasDetail) }} />
 
       {error ? (
         <View style={styles.errorBanner}>
@@ -1563,7 +1565,9 @@ function WorkContent({ initialId, home }: { initialId: string | null; home: bool
             importantForAccessibility={(!pane.persistent && !hasDetail) || isTabletTimeline ? 'no-hide-descendants' : 'auto'}
             style={[styles.detailPane, ((!pane.persistent && !hasDetail) || isTabletTimeline) && styles.hidden]}
           >
-            {renderDetailBodyContent(false)}
+            <SwipeBackContainer enabled={!pane.persistent && hasDetail} onSwipeBack={back} testID="work.detailSwipeBack">
+              {renderDetailBodyContent(false)}
+            </SwipeBackContainer>
           </View>
         </View>
       )}

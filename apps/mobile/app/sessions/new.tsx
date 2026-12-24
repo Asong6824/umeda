@@ -3488,13 +3488,13 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     );
   };
 
-  // 工具条布局:左 = [+][权限][计划 chip][模型];右 = [语音][创建]。
-  // 模型放左侧组,不随创建按钮出现而横向跳动。
+  // 工具条布局:手机窄屏(<651pt)将权限模式收入「+」面板,卡片底栏去描边减负,留足打字呼吸感。
+  const compactPhoneComposerBar = windowDimensions.width < 651;
   const renderComposerToolbar = () => (
     <>
       <ComposerToolbarLeftGroup testID="newSession.composerToolbarLeft">
         {renderAttachmentToggleButton()}
-        {renderPermissionIconButton()}
+        {!compactPhoneComposerBar ? renderPermissionIconButton() : null}
         {planModeOn ? (
           <PlanModeChip
             disabled={creating}
@@ -5964,6 +5964,24 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
               />
             </ContextSheetGroup>
 <ContextSheetGroup label={t('session.common.groupMode')}>
+              {(() => {
+                const permPresentation = permissionPresentation(displayPermissionMode, displayPermissionLabel);
+                const permAccent = permPresentation.accent !== 'neutral'
+                  ? permissionAccentColor(permPresentation.accent, colors)
+                  : null;
+                return (
+                  <ContextSheetRow
+                    disabled={creating}
+                    dismissBeforePress
+                    icon={<permPresentation.Icon color={permAccent ?? colors.textPrimary} size={iconSize.lg} strokeWidth={iconStroke.regular} />}
+                    label={t('session.collab.permissionLabel')}
+                    detail={permPresentation.label}
+                    onPress={openPermissionPicker}
+                    testID="newSession.contextSheetPermissionRow"
+                    trailing="chevron"
+                  />
+                );
+              })()}
               {planModeSupported ? (
                 // 点击即切换计划模式并关面板(产品决策,不做开关);已开启时显示 ✓,再点退出。
                 <ContextSheetRow
@@ -6993,10 +7011,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   voicePillFill: { overflow: 'hidden', width: '100%' },
   composerIconButton: {
     alignItems: 'center',
-    backgroundColor: colors.sheetActionSurface,
-    borderColor: colors.sheetActionBorder,
+    backgroundColor: 'transparent',
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 0,
     height: MOBILE_COMPOSER_CONTROL_SIZE,
     justifyContent: 'center',
     width: MOBILE_COMPOSER_CONTROL_SIZE,
@@ -7084,20 +7101,19 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   // 只在行宽不足时才收缩截断(flexShrink + 文本 numberOfLines)。
   modelPill: {
     alignItems: 'center',
-    backgroundColor: colors.sheetActionSurface,
-    borderColor: colors.sheetActionBorder,
+    backgroundColor: 'transparent',
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 0,
     flexDirection: 'row',
     flexShrink: 1,
     gap: spacing.xs,
     justifyContent: 'flex-start',
     minHeight: MOBILE_COMPOSER_CONTROL_SIZE,
     minWidth: 0,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
   modelPillText: {
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     flexShrink: 1,
     fontSize: typeScale.caption,
     fontWeight: fontWeight.medium,

@@ -15,8 +15,21 @@ export async function epubCover(bytes: Uint8Array): Promise<{ url: string; relea
 }
 
 /** A transient, lazy page render. Original bytes remain in the host's existing cache. */
-export async function mountPdfPreview(bytes: Uint8Array, canvas: HTMLCanvasElement, pageNumber: number, current: () => boolean) {
-  const loading = getDocument({ data: bytes.slice().buffer });
+export async function mountPdfPreview(
+  source: Uint8Array | { url: string; length?: number },
+  canvas: HTMLCanvasElement,
+  pageNumber: number,
+  current: () => boolean,
+) {
+  const loading = source instanceof Uint8Array
+    ? getDocument({ data: source.slice().buffer })
+    : getDocument({
+      url: source.url,
+      ...(source.length && source.length > 0 ? { length: source.length } : {}),
+      rangeChunkSize: 256 * 1024,
+      disableAutoFetch: true,
+      disableStream: true,
+    });
   let pdf: Awaited<typeof loading.promise> | undefined;
   try {
     pdf = await loading.promise;

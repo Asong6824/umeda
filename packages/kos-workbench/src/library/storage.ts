@@ -76,9 +76,10 @@ export function createLibraryStorage(scope: string, io: StoragePorts) {
     if ((isText(key) || isBinary(key)) && value !== null) {
       const parsed = JSON.parse(value);
       if (typeof parsed !== 'string') throw new Error('INVALID_LIBRARY_CONTENT');
-      const hash = await blob(isBinary(key) ? fromBase64(parsed) : encodeText(parsed));
+      const rawBytes = isBinary(key) ? fromBase64(parsed) : encodeText(parsed);
+      const hash = await blob(rawBytes);
       const st: Statement[] = [{ sql: 'INSERT OR REPLACE INTO library_content(scope,key,hash,kind) VALUES (?,?,?,?)', params: [...params, hash, isBinary(key) ? 'binary' : 'text'] }];
-      st.push({ sql: 'INSERT OR REPLACE INTO library_blob_sizes(scope,hash,bytes) VALUES (?,?,?)', params: [scope, hash, isBinary(key) ? fromBase64(parsed).length : encodeText(parsed).length] });
+      st.push({ sql: 'INSERT OR REPLACE INTO library_blob_sizes(scope,hash,bytes) VALUES (?,?,?)', params: [scope, hash, rawBytes.length] });
       if (isText(key)) st.push(
         { sql: 'INSERT OR REPLACE INTO library_search(scope,key,body) VALUES (?,?,?)', params: [...params, parsed] },
         { sql: 'DELETE FROM library_fts WHERE scope=? AND key=?', params },

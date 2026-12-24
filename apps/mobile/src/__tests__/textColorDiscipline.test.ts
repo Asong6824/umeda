@@ -65,7 +65,6 @@ const isAllowedTextColor = (rel: string, token: string) =>
 // 次数增加会报错;修掉后实际次数低于登记值时测试会提醒收紧。
 const KNOWN_TEXT_COLOR_DEBT = new Map<string, number>([
   ['src/components/MobilePrimitives.tsx mainOptionBadgeTextSelected cta', 1], // 与 textPrimary 两模式同值
-  ['src/plugins/PluginDetailView.tsx toolsToggleText inputCaret', 1], // 展开/收起用光标蓝,待设计裁决
   ['src/plugins/PluginDetailView.ios.tsx foregroundStyle inputCaret', 2], // 同上(iOS 原生)
   ['src/remote-desktop/RemoteDesktopSecuritySettings.tsx inline inputCaret', 1], // 空闲超时可用态用光标蓝文字,待设计裁决
   ['src/session/SharedTaskScreen.tsx dangerText sharedTaskConfirmBackground', 1],

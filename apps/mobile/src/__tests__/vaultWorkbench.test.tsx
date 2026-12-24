@@ -22,7 +22,9 @@ const h = vi.hoisted(() => ({
   navPersistent: false,
   openMenu: vi.fn(),
   stackHeaderMounted: false,
+  stackHeaderTitle: undefined as string | undefined,
   workExecute: vi.fn(), workReplica: vi.fn(), workChanged: undefined as undefined | (() => void),
+  swipeBackProps: null as null | { enabled: boolean; edgeWidth?: number; onSwipeBack: () => void },
 }));
 vi.mock('react-native', async () => {
   const { createElement: hEl } = await import('react');
@@ -50,7 +52,7 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => h.hasHistory, back: h.back, push: h.push, replace: h.replace }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }) }));
-vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack }: { onBack: () => void }) => { h.stackHeaderMounted = true; h.onBack = onBack; return null; } }));
+vi.mock('@/platform/chrome/SimpleStackHeader', () => ({ SimpleStackHeader: ({ onBack, title }: { onBack: () => void; title?: string }) => { h.stackHeaderMounted = true; h.stackHeaderTitle = title; h.onBack = onBack; return null; } }));
 vi.mock('@/session/HomeHeaderGlassButton', async () => {
   const { createElement: hEl } = await import('react');
   return { HomeHeaderGlassButton: ({ children, onPress, testID, accessibilityLabel }: any) => hEl('button', { onClick: onPress, 'data-testid': testID, 'aria-label': accessibilityLabel }, children) };
@@ -74,6 +76,15 @@ vi.mock('@/theme', async () => {
   return { ...tokens, useTheme: () => ({ colors, mode: 'light' }), useThemedStyles: (factory: any) => factory(colors) };
 });
 vi.mock('@/components/AppText', () => ({ Text: () => null }));
+vi.mock('@/components/SwipeBackContainer', async () => {
+  const { createElement: hEl } = await import('react');
+  return {
+    SwipeBackContainer: ({ children, enabled, edgeWidth, onSwipeBack, testID }: any) => {
+      h.swipeBackProps = { enabled, edgeWidth, onSwipeBack };
+      return hEl('div', { 'data-testid': testID, 'data-swipe-enabled': String(enabled), 'data-swipe-edge': edgeWidth ? String(edgeWidth) : 'full' }, children);
+    },
+  };
+});
 vi.mock('@/platform/chrome/showActionMenu', () => ({ showActionMenu: vi.fn(async () => ({ kind: 'cancel' })) }));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ getActiveSelfHostedRelay: () => h.route }));
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelayRouteGeneration: () => 1 }));
@@ -101,8 +112,8 @@ let host: HTMLDivElement, root: Root;
 beforeEach(async () => {
   h.push.mockClear(); h.hasHistory = false; h.back.mockClear(); h.replace.mockClear(); h.inject.mockClear(); h.storage.clear();
   h.library = null; h.reload.mockClear();
-  h.width = 390; h.navPersistent = false; h.openMenu.mockClear(); h.stackHeaderMounted = false;
-  h.workExecute.mockReset(); h.workReplica.mockReset(); h.workChanged = undefined;
+  h.width = 390; h.navPersistent = false; h.openMenu.mockClear(); h.stackHeaderMounted = false; h.stackHeaderTitle = undefined;
+  h.workExecute.mockReset(); h.workReplica.mockReset(); h.workChanged = undefined; h.swipeBackProps = null;
   h.route = { authMode: 'none', baseUrl: 'https://relay.invalid', relayId: 'relay' };
   host = document.createElement('div');
   root = createRoot(host);
@@ -302,6 +313,19 @@ it('renders single-row native menu/search header on iPhone bookshelf and omits o
   expect(h.openMenu).toHaveBeenCalledOnce();
   await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="bookshelf.phoneSearchToggle"]')!.click());
   expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('umeda-bookshelf-toggle-search'));
+  // Opening a book switches iPhone bookshelf into full-bleed immersive reading by hiding the outer shelf header
+  // and enabling full-screen swipe-back that dispatches umeda-reader-close into the WebView.
+  await message('bookshelfReading', { reading: true, zoomed: false });
+  expect(host.querySelector('[data-testid="bookshelf.phoneHeader"]')).toBeNull();
+  expect(h.swipeBackProps?.enabled).toBe(true);
+  expect(h.swipeBackProps?.edgeWidth).toBeUndefined();
+  act(() => h.swipeBackProps?.onSwipeBack());
+  expect(h.inject).toHaveBeenLastCalledWith(expect.stringContaining('umeda-reader-close'));
+  // When zoomed in, swipe-back narrows to the left edge so mid-screen PDF pan stays unobstructed.
+  await message('bookshelfReading', { reading: true, zoomed: true });
+  expect(h.swipeBackProps?.edgeWidth).toBe(28);
+  await message('bookshelfReading', { reading: false, zoomed: false });
+  expect(host.querySelector('[data-testid="bookshelf.phoneHeader"]')).not.toBeNull();
 
   h.width = 1024; h.navPersistent = true; h.stackHeaderMounted = false;
   await act(async () => root.render(createElement(WorkbenchScreen, { screen: 'bookshelf' })));
@@ -337,8 +361,9 @@ it('omits outer stack header for KOS on persistent iPad while keeping stack head
   expect(h.stackHeaderMounted).toBe(false);
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"pad-wide"');
 
-  h.width = 390; h.navPersistent = false; h.stackHeaderMounted = false;
+  h.width = 390; h.navPersistent = false; h.stackHeaderMounted = false; h.stackHeaderTitle = undefined;
   await act(async () => root.render(createElement(WorkbenchScreen)));
   expect(h.stackHeaderMounted).toBe(true);
+  expect(h.stackHeaderTitle).toBe('umedaWork.kos');
   expect(h.props.injectedJavaScriptBeforeContentLoaded).toContain('"mobileLayoutTier":"phone"');
 });

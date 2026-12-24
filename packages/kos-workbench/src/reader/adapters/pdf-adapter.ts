@@ -3,7 +3,8 @@ import * as pdfjsModule from 'pdfjs-dist';
 if (!pdfjsModule.GlobalWorkerOptions.workerSrc) pdfjsModule.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
 const loadPdfJs = async () => pdfjsModule;
 type TFile = { path: string };
-type App = { vault: { readBinary(file: TFile): Promise<ArrayBuffer> } };
+type StreamDescriptor = { url: string; length?: number };
+type App = { vault: { readBinary(file: TFile): Promise<ArrayBuffer>; streamUrl?(file: TFile): Promise<StreamDescriptor | null> } };
 import type {
   ReaderAdapter,
   ReaderAdapterHandle,
@@ -48,7 +49,7 @@ interface PdfOutline {
 }
 
 interface PdfJs {
-  getDocument(options: { data: ArrayBuffer }): { promise: Promise<PdfDocument>; destroy?(): Promise<void> };
+  getDocument(options: { data: ArrayBuffer } | { url: string; length?: number; rangeChunkSize?: number; disableAutoFetch?: boolean; disableStream?: boolean }): { promise: Promise<PdfDocument>; destroy?(): Promise<void> };
   TextLayer?: new (options: Record<string, unknown>) => { render(): Promise<void> };
   renderTextLayer?: (options: Record<string, unknown>) => { promise?: Promise<void> } | Promise<void>;
 }
@@ -95,9 +96,17 @@ export class PdfReaderAdapter implements ReaderAdapter {
 
   async mount(input: ReaderAdapterMount): Promise<ReaderAdapterHandle> {
     const scroller = input.scrollContainer;
-    const data = await this.app.vault.readBinary(this.file);
     const pdfjs = await loadPdfJs() as unknown as PdfJs;
-    const loadingTask = pdfjs.getDocument({ data });
+    const stream = await this.app.vault.streamUrl?.(this.file).catch(() => null) ?? null;
+    const loadingTask = stream?.url
+      ? pdfjs.getDocument({
+        url: stream.url,
+        ...(stream.length && stream.length > 0 ? { length: stream.length } : {}),
+        rangeChunkSize: 256 * 1024,
+        disableAutoFetch: true,
+        disableStream: true,
+      })
+      : pdfjs.getDocument({ data: await this.app.vault.readBinary(this.file) });
     const pdf = await loadingTask.promise;
     const initialPage = Math.min(
       pdf.numPages,
@@ -151,7 +160,10 @@ export class PdfReaderAdapter implements ReaderAdapter {
       if (!Number.isFinite(value)) return zoom;
       return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 1000) / 1000));
     };
-    const baseWidth = () => Math.min(MAX_FIT_WIDTH, Math.max(120, scroller.clientWidth - 40));
+    const baseWidth = () => {
+      const gutter = scroller.closest('.document-reader[data-immersive="true"]') ? 16 : 40;
+      return Math.min(MAX_FIT_WIDTH, Math.max(120, scroller.clientWidth - gutter));
+    };
     const targetWidth = () => baseWidth() * zoom;
     const viewportFor = (page: PdfPage, renderBaseWidth = baseWidth(), renderZoom = zoom) => {
       const base = page.getViewport({ scale: 1 });
@@ -592,11 +604,16 @@ export class PdfReaderAdapter implements ReaderAdapter {
     scroller.addEventListener('gesturechange', onGestureChange, { passive: false });
     scroller.addEventListener('gestureend', onGestureEnd, { passive: false });
     try {
-      toc = await buildOutline().catch(() => []);
       await renderView(pageViews[pageNumber - 1]);
       positionPage(pageNumber);
       emit();
       renderWindow();
+      void buildOutline().then((items) => {
+        if (!closed && items.length) {
+          toc = items;
+          emit();
+        }
+      }).catch(() => undefined);
     } catch (error) {
       closed = true;
       detachListeners();

@@ -8,6 +8,7 @@ const fixture = vi.hoisted(() => ({
   account: "owner-a",
   generation: 1,
   authenticated: true,
+  localMode: false,
   state: {} as any,
   navigationState: () => ({}) as any,
   mounted: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock("@/auth/AuthContext", () => ({
     user: { id: fixture.account },
     accountGeneration: fixture.generation,
     isAuthenticated: fixture.authenticated,
+    isLocalMode: fixture.localMode,
   }),
 }));
 vi.mock("../NativeRemoteDesktopView", () => ({
@@ -103,6 +105,7 @@ describe.each([false, true])(
       fixture.account = "owner-a";
       fixture.generation = 1;
       fixture.authenticated = true;
+      fixture.localMode = false;
       fixture.state = stack(home, desktop());
       fixture.navigationState = () =>
         nested
@@ -134,6 +137,17 @@ describe.each([false, true])(
       expect(fixture.props.focused).toBe(true);
       expect(host.querySelector('[data-pointer-events="auto"]')).not.toBeNull();
       expect(fixture.reset).not.toHaveBeenCalled();
+    });
+    // Regression: standalone Umeda uses isLocalMode=true with isAuthenticated=false, so
+    // gating RemoteDesktopHost only on isAuthenticated left /devices/desktop blank on iOS.
+    it("mounts the native desktop in standalone local mode when unauthenticated", () => {
+      fixture.authenticated = false;
+      fixture.localMode = true;
+      fixture.account = "umeda-local";
+      render();
+      expect(fixture.mounted).toHaveBeenCalledTimes(2);
+      expect(fixture.props.deviceId).toBe("computer");
+      expect(host.querySelector('[data-pointer-events="auto"]')).not.toBeNull();
     });
     it("opens a 代输入 window view as its own viewer and restores it as the same view", () => {
       const windowView = {

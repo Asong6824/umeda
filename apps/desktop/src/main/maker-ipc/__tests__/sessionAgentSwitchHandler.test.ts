@@ -2542,3 +2542,30 @@ describe('relocateForFreshStart (opening a task elsewhere when its own computer 
     expect(noModel.deps.applyAgentSwitchToDb).not.toHaveBeenCalled();
   });
 });
+
+// Regression: companion canonical sessions created before antigravity harness support (or reconciled
+// from cc to antigravity) failed with `[INVALID_PARAMS] targetAgentKind must be claude-code | codex | pi`.
+describe('antigravity harness switch', () => {
+  it('switches a session from cc to antigravity and labels the engine as Antigravity', async () => {
+    const { deps } = makeDeps({
+      getSessionRow: vi.fn(async () => makeRow({ agentKind: 'cc', model: 'gemini-4-neon', providerId: 'antigravity' })),
+    });
+    const result = await performSessionAgentSwitch(deps, {
+      sessionId: 's1',
+      targetAgentKind: 'antigravity',
+      model: 'gemini-4-neon',
+      providerId: 'antigravity',
+      applyNow: true,
+    });
+    expect(result).toMatchObject({ switched: true, agentKind: 'antigravity', model: 'gemini-4-neon' });
+    expect(deps.applyAgentSwitchToDb).toHaveBeenCalledWith('s1', expect.objectContaining({
+      agentKind: 'antigravity',
+      model: 'gemini-4-neon',
+      providerId: 'antigravity',
+    }));
+    const boundary = vi.mocked(deps.insertBoundaryMessage).mock.calls[0][1];
+    expect(boundary.fromAgentKind).toBe('cc');
+    expect(boundary.toAgentKind).toBe('antigravity');
+    expect(boundary.handoff).toContain('Antigravity');
+  });
+});

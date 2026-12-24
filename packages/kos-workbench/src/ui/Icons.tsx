@@ -25,6 +25,8 @@ export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: strin
     pointer: 'M5 3l14 9-6.5 1.5L9 20z',
     hand: 'M18 11V6a2 2 0 0 0-4 0v4m0-5a2 2 0 0 0-4 0v5m0-4a2 2 0 0 0-4 0v7a6 6 0 0 0 12 0v-2a2 2 0 0 0-2-2z',
     trash: 'M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
+    toc: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+    annotations: 'M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z',
   };
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name] ?? paths.note} /></svg>;
 }

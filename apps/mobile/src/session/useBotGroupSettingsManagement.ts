@@ -5,7 +5,8 @@ import { chatGroupMembership } from '@umeda/maker-shared/botGroupPresentation';
 const chatGroupView = (..._a: unknown[]): any => null;
 type ChatActor = any;
 type ChatGroupSettingsAction = any;
-const useChatClient = (..._a: unknown[]): any => null;
+const EMPTY_CHAT_CLIENT = { enabled: false, owner: '', current: () => false, client: null };
+const useChatClient = (..._a: unknown[]): any => EMPTY_CHAT_CLIENT;
 import { canManageBotGroup } from './botGroupRemote';
 
 /**

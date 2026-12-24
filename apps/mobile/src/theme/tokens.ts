@@ -938,3 +938,15 @@ export const navigationChrome = {
     dark: '#1E1E1EB3',
   },
 } as const;
+
+/**
+ * Native book reader canvas themes (matching iOS UmedaPdfReaderView & UmedaEpubReaderView).
+ * Kept outside frozen ThemeColors so the reader can switch paper / white / sepia / dark
+ * independently of the app's system polarity while keeping ambient bars and edge fades seamless.
+ */
+export const bookReaderCanvasPalettes = {
+  paper: { background: '#F6F4EE', chromeMode: 'light' as const },
+  white: { background: '#FFFFFF', chromeMode: 'light' as const },
+  sepia: { background: '#F4ECD8', chromeMode: 'light' as const },
+  dark: { background: '#141414', chromeMode: 'dark' as const },
+} as const;

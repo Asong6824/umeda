@@ -85,6 +85,25 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
   const activePath = activeBoard?.path;
   const repository = useMemo(() => new CardRepository(store, vaultId), [store, vaultId]);
   const boardLock = useRef(false);
+  const isMobile = layoutTier !== 'desktop';
+  const kosReaderOpen = !!selected;
+  useEffect(() => {
+    if (!isMobile) return;
+    void store.host.call('workbenchSubview', {
+      layer: 'reader',
+      active: kosReaderOpen,
+      edgeOnly: false,
+    }).catch(() => undefined);
+    return () => {
+      if (kosReaderOpen) void store.host.call('workbenchSubview', { layer: 'reader', active: false, edgeOnly: false }).catch(() => undefined);
+    };
+  }, [isMobile, kosReaderOpen, store.host]);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !selected?.deleted) return;
+    const closeDeleted = () => setSelected(null);
+    window.addEventListener('umeda-reader-close', closeDeleted);
+    return () => window.removeEventListener('umeda-reader-close', closeDeleted);
+  }, [selected?.deleted]);
   useEffect(() => {
     const syncLayout = () => setLayoutTier(resolveKosTier());
     syncLayout();

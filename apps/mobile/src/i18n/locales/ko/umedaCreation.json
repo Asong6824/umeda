@@ -331,6 +331,20 @@
     "viewsPerHour": "views/h",
     "deltaVsParent": "vs {{version}}",
     "allKinds": "All kinds",
-    "unassigned": "No template"
+    "unassigned": "No template",
+    "tabShort": {
+      "works": "작품",
+      "templates": "템플릿",
+      "analytics": "복기",
+      "assets": "자산"
+    },
+    "filterSheetTitle": "작품 필터",
+    "filterActive": "필터 ({{count}})",
+    "viewsShort": "조회",
+    "readsShort": "읽기",
+    "likesShort": "좋아요",
+    "windowLatestShort": "누적",
+    "metricPickerLabel": "지표",
+    "assetCount": "자산 {{count}}개"
   }
 }

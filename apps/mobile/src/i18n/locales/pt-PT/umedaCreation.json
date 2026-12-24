@@ -331,6 +331,20 @@
     "viewsPerHour": "views/h",
     "deltaVsParent": "vs {{version}}",
     "allKinds": "All kinds",
-    "unassigned": "No template"
+    "unassigned": "No template",
+    "tabShort": {
+      "works": "Obras",
+      "templates": "Modelos",
+      "analytics": "Análise",
+      "assets": "Ativos"
+    },
+    "filterSheetTitle": "Filtrar obras",
+    "filterActive": "Filtros ({{count}})",
+    "viewsShort": "views",
+    "readsShort": "leituras",
+    "likesShort": "gostos",
+    "windowLatestShort": "Total",
+    "metricPickerLabel": "Métrica",
+    "assetCount": "{{count}} ativos"
   }
 }

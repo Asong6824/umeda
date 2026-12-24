@@ -1152,6 +1152,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   kosLibrary: {
     available: (): Promise<boolean> => ipcRenderer.invoke('kos:available'),
     call: (request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }> => ipcRenderer.invoke('kos:library', request),
+    bookResource: (payload: unknown): Promise<unknown> => ipcRenderer.invoke('kos:book-resource', payload),
     onState: (listener: (snapshot: unknown) => void): (() => void) => {
       const receive = (_event: Electron.IpcRendererEvent, snapshot: unknown) => { if (snapshot && typeof snapshot === 'object') listener(snapshot); };
       ipcRenderer.on('kos:state', receive);

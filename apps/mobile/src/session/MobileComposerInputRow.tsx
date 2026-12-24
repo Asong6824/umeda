@@ -754,6 +754,7 @@ const makeMobileComposerInputRowStyles = (colors: ThemeColors) => ({
   rowCard: {
     borderRadius: radius.control,
     paddingBottom: MOBILE_COMPOSER_VOICE_ANCHOR_CARD_BOTTOM,
+    paddingHorizontal: spacing.lg,
     paddingTop: COMPOSER_CARD_PADDING_TOP,
   },
   // iOS composer uses the existing 30pt multiline geometry with a native glass surface.
@@ -807,7 +808,7 @@ const makeMobileComposerInputRowStyles = (colors: ThemeColors) => ({
     flexDirection: 'row',
     gap: MOBILE_COMPOSER_TOOL_GAP,
     justifyContent: 'flex-start',
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   toolbarLeftGroup: {
     alignItems: 'center',
@@ -870,9 +871,10 @@ const makeMobileComposerInputRowStyles = (colors: ThemeColors) => ({
   resizeGrabberBar: {
     backgroundColor: colors.borderTranslucent,
     borderRadius: radius.pill,
-    height: 4.5,
-    marginTop: 8,
-    width: 40,
+    height: 3.5,
+    marginTop: 6,
+    opacity: 0.45,
+    width: 32,
   },
   voiceMicCaret: {
     alignItems: 'center',

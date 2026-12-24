@@ -591,6 +591,31 @@ describe('chunked vault uploads', () => {
     // Ranges cross part boundaries.
     const ranged = await (await h.call(`/api/vaults/notes/file?path=book.pdf&revision=${record.revision}&encoding=base64&offset=${VAULT_CHUNK_BYTES - 2}`)).json() as { data: string };
     expect(new Uint8Array(Buffer.from(ranged.data, 'base64'))).toEqual(bytes.subarray(VAULT_CHUNK_BYTES - 2, VAULT_CHUNK_BYTES - 2 + 256 * 1024));
+    // Standard HTTP HEAD + Range (206 / 416) stream across chunked R2 objects without Base64.
+    const headResp = await h.raw(new Request(`https://relay.invalid/api/vaults/notes/file?path=book.pdf&revision=${record.revision}`, { method: 'HEAD' }));
+    expect(headResp.status).toBe(200);
+    expect(headResp.headers.get('accept-ranges')).toBe('bytes');
+    expect(headResp.headers.get('content-length')).toBe(String(size));
+    expect(headResp.headers.get('etag')).toBe(`"${record.hash}"`);
+    const partialStart = VAULT_CHUNK_BYTES - 128;
+    const partialEnd = VAULT_CHUNK_BYTES + 255;
+    const partialResp = await h.raw(new Request(`https://relay.invalid/api/vaults/notes/file?path=book.pdf&revision=${record.revision}`, {
+      headers: { range: `bytes=${partialStart}-${partialEnd}` },
+    }));
+    expect(partialResp.status).toBe(206);
+    expect(partialResp.headers.get('content-range')).toBe(`bytes ${partialStart}-${partialEnd}/${size}`);
+    expect(partialResp.headers.get('content-length')).toBe(String(partialEnd - partialStart + 1));
+    expect(new Uint8Array(await partialResp.arrayBuffer())).toEqual(bytes.subarray(partialStart, partialEnd + 1));
+    const suffixResp = await h.raw(new Request(`https://relay.invalid/api/vaults/notes/file?path=book.pdf&revision=${record.revision}`, {
+      headers: { range: 'bytes=-64' },
+    }));
+    expect(suffixResp.status).toBe(206);
+    expect(new Uint8Array(await suffixResp.arrayBuffer())).toEqual(bytes.subarray(size - 64));
+    const oobResp = await h.raw(new Request(`https://relay.invalid/api/vaults/notes/file?path=book.pdf&revision=${record.revision}`, {
+      headers: { range: `bytes=${size}-${size + 10}` },
+    }));
+    expect(oobResp.status).toBe(416);
+    expect(oobResp.headers.get('content-range')).toBe(`bytes */${size}`);
   });
 
   it('refuses a chunked commit whose parts are missing or mis-sized', async () => {

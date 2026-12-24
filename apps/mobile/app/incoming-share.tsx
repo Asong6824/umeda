@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { ChevronRight, Link, Mic, MessageSquare, Plus, Search, X } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Link, Mic, MessageSquare, Plus, Search, X } from 'lucide-react-native';
 import { getSessionListActivityAt } from '@umeda/maker-shared/session-activity';
 import { useIsFocused, useNavigation, useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -18,7 +18,9 @@ import { toDeviceListItems } from '@/device-link/devices';
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { useAuth } from '@/auth/AuthContext';
-import { leaveIncomingShareChooser, incomingShareDestination, incomingShareText, selectIncomingShareDestination, useIncomingShareBatch } from '@/session/incomingShare';
+import { discardIncomingShareBatch, leaveIncomingShareChooser, incomingShareDestination, incomingShareText, selectIncomingShareDestination, useIncomingShareBatch } from '@/session/incomingShare';
+import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
+import { importLocalBookToShelf } from '@/bookshelf/bookImport';
 import { useTeammateRoster } from '@/session/useTeammateRoster';
 import { teammateResourceRoute } from '@/session/teammateNavigation';
 import { remoteSessionStore } from '@/session/remoteSessionStore';
@@ -29,6 +31,7 @@ import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScal
 type Task = { deviceId: string; deviceName: string; session: RemoteSession };
 
 type Row = { key: string } & (
+  | { kind: 'bookshelf' }
   | { kind: 'new' }
   | { kind: 'heading'; label: string }
   | { kind: 'status'; label?: string; loading?: boolean; retry?: 'roster' | 'tasks' }
@@ -57,6 +60,8 @@ export default function IncomingShareScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [savingBookshelf, setSavingBookshelf] = useState(false);
+  const [bookshelfError, setBookshelfError] = useState(false);
   useEffect(() => {
     if (!focused || !batch) return;
     const owner = getMobileAuthOwner();
@@ -98,12 +103,19 @@ export default function IncomingShareScreen() {
     return () => { disposed = true; };
   }, [focused, batch?.id, accountGeneration, readDeviceList, openLink, invoke, status, presenceVersion, attempt, revoked]);
   const needle = query.normalize('NFKC').trim().toLocaleLowerCase(i18n.language);
+  const text = batch ? incomingShareText(batch.payloads) : '';
+  const files = batch?.payloads.filter(item => item.shareType !== 'text' && item.shareType !== 'url') ?? [];
+  const bookFiles = files.filter(item => /\.(pdf|epub)$/i.test(item.originalName || item.contentUri || item.value || ''));
+  const canSaveToBookshelf = !isShortcut && bookFiles.length > 0 && getActiveSelfHostedRelay()?.authMode === 'none';
   const rows = useMemo<Row[]>(() => {
     const matches = (title: string) => title.normalize('NFKC').toLocaleLowerCase(i18n.language).includes(needle);
     const companions = isShortcut ? [] : roster.items.filter(item => matches(`${resolveRemoteText(item.item.display.title, i18n.language)} ${item.host.deviceName}`));
     const matchingTasks = tasks.filter(item => matches(`${item.session.title} ${item.deviceName}`))
       .sort((a, b) => (Date.parse(getSessionListActivityAt(b.session)) || 0) - (Date.parse(getSessionListActivityAt(a.session)) || 0));
-    const result: Row[] = [{ key: 'new', kind: 'new' }];
+    const result: Row[] = [
+      ...(canSaveToBookshelf ? [{ key: 'bookshelf', kind: 'bookshelf' as const }] : []),
+      { key: 'new', kind: 'new' },
+    ];
     if (!isShortcut) {
       if (companions.length || !needle) result.push({ key: 'companions', kind: 'heading', label: t('composer.incomingShare.companions') });
       if (companions.length) result.push({ key: 'companion-strip', kind: 'companions', items: companions });
@@ -120,9 +132,7 @@ export default function IncomingShareScreen() {
     if (needle && !loading && !error && (isShortcut || (!roster.loading && !roster.error)) && !companions.length && !matchingTasks.length)
       result.push({ key: 'no-matches', kind: 'status', label: t('composer.incomingShare.noMatches') });
     return result;
-  }, [needle, isShortcut, i18n.language, t, roster.items, roster.loading, roster.error, tasks, loading, error]);
-  const text = batch ? incomingShareText(batch.payloads) : '';
-  const files = batch?.payloads.filter(item => item.shareType !== 'text' && item.shareType !== 'url') ?? [];
+  }, [needle, isShortcut, canSaveToBookshelf, i18n.language, t, roster.items, roster.loading, roster.error, tasks, loading, error]);
   const handoffBatchId = useRef<string | null>(null);
   useEffect(() => {
     if (focused) handoffBatchId.current = null;
@@ -185,6 +195,47 @@ export default function IncomingShareScreen() {
                 ? void roster.refresh() : setAttempt(value => value + 1)}><Text style={styles.note}>{row.label}</Text></Pressable>;
             return <Text style={styles.status}>{row.label}</Text>;
           }
+          if (row.kind === 'bookshelf') return <Pressable accessibilityRole="button" testID="incomingShare.saveToBookshelf"
+            disabled={savingBookshelf} style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            onPress={() => {
+              if (!batch || savingBookshelf) return;
+              setSavingBookshelf(true);
+              setBookshelfError(false);
+              void (async () => {
+                try {
+                  for (const file of bookFiles) {
+                    await importLocalBookToShelf({
+                      sourceUri: file.contentUri ?? file.value,
+                      originalName: file.originalName ?? undefined,
+                    });
+                  }
+                  handoffBatchId.current = batch.id;
+                  discardIncomingShareBatch(batch.id);
+                  router.dismissTo('/bookshelf');
+                } catch {
+                  setBookshelfError(true);
+                } finally {
+                  setSavingBookshelf(false);
+                }
+              })();
+            }}>
+            <View style={styles.rowIcon}>
+              {savingBookshelf
+                ? <ActivityIndicator size="small" color={colors.textSecondary} />
+                : <BookOpen color={colors.textPrimary} size={iconSize.action} strokeWidth={iconStroke.regular} />}
+            </View>
+            <View style={styles.rowContent}>
+              <Text style={styles.title}>{t('umedaBookshelf.saveToBookshelf')}</Text>
+              <Text style={styles.note}>
+                {bookshelfError
+                  ? t('umedaBookshelf.importFailed')
+                  : savingBookshelf
+                    ? t('umedaBookshelf.importingToBookshelf')
+                    : t('umedaBookshelf.saveToBookshelfHint')}
+              </Text>
+            </View>
+            <ChevronRight color={colors.textTertiary} size={iconSize.sm} strokeWidth={iconStroke.regular} />
+          </Pressable>;
           if (row.kind === 'new') return <Pressable accessibilityRole="button" testID="incomingShare.newTask"
             disabled={!devices.length} style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             onPress={() => {

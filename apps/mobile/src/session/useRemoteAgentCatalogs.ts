@@ -28,11 +28,12 @@ import {
   type DeviceProvidersPayload,
 } from '@/device-link/deviceProvidersCache';
 import { createMobileMakerTransport } from '@/device-link/mobileMakerTransport';
-const getCachedProviderShareCatalogs = (..._a: unknown[]): any => null;
-const evictProviderShareCatalogs = (..._a: unknown[]): any => null;
-const isProviderShareCatalogComplete = (..._a: unknown[]): boolean => false;
-const refreshProviderShareCatalogs = (..._a: unknown[]): any => null;
-const subscribeProviderShareCatalogs = (..._a: unknown[]): any => null;
+const EMPTY_PROVIDER_SHARES: readonly any[] = [];
+const getCachedProviderShareCatalogs = (..._a: unknown[]): any => EMPTY_PROVIDER_SHARES;
+const evictProviderShareCatalogs = (..._a: unknown[]): void => undefined;
+const isProviderShareCatalogComplete = (..._a: unknown[]): boolean => true;
+const refreshProviderShareCatalogs = async (..._a: unknown[]): Promise<void> => undefined;
+const subscribeProviderShareCatalogs = (..._a: unknown[]): (() => void) => () => undefined;
 type ProviderShareCatalogEntry = any;
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 

@@ -331,6 +331,20 @@
     "viewsPerHour": "播/h",
     "deltaVsParent": "较 {{version}}",
     "allKinds": "全部类型",
-    "unassigned": "未关联模板"
+    "unassigned": "未关联模板",
+    "tabShort": {
+      "works": "作品",
+      "templates": "模板",
+      "analytics": "复盘",
+      "assets": "资产"
+    },
+    "filterSheetTitle": "筛选作品",
+    "filterActive": "筛选 ({{count}})",
+    "viewsShort": "播放",
+    "readsShort": "阅读",
+    "likesShort": "赞",
+    "windowLatestShort": "累计",
+    "metricPickerLabel": "对比指标",
+    "assetCount": "{{count}} 项资产"
   }
 }

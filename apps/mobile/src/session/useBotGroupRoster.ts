@@ -1,4 +1,5 @@
-const useChatServerRoster = (..._a: unknown[]): any => ({ data: null, items: [], loading: false });
+const EMPTY_CHAT_SERVER_ROSTER = { data: null, items: [] as any[], serverIds: [] as string[], loading: false, refreshing: false, error: null, refresh: async () => {} };
+const useChatServerRoster = (..._a: unknown[]): any => EMPTY_CHAT_SERVER_ROSTER;
 import { BOT_GROUP_REMOTE_COLLECTION_ID, BOT_GROUP_REMOTE_RESOURCE_KIND } from '@umeda/maker-shared/botGroupChat';
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 import type { RemoteResourceHostTarget } from '@/device-link/remoteResources';

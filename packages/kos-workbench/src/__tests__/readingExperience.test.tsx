@@ -259,7 +259,7 @@ it('shows captured and legacy materials in a first-level inbox without exposing 
   expect(store.readText).not.toHaveBeenCalled();
 });
 
-it('keeps a missing-cover book title in one place without downloading cover bytes', async () => {
+it('keeps a missing-cover book title in one place without downloading cover bytes or showing placeholder noise', async () => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
   files = [file('缺少封面的长标题.pdf')];
   snapshot = { ...snapshot, catalog: { ...snapshot.catalog, files: { notes: files } } };
@@ -267,7 +267,11 @@ it('keeps a missing-cover book title in one place without downloading cover byte
   await act(async () => root.render(createElement(BookshelfApp, { store })));
   const book = container.querySelector('.bookshelf-open')!;
   expect(book.textContent!.match(/缺少封面的长标题/g)).toHaveLength(1);
-  expect(book.textContent).toContain('尚无阅读记录');
+  expect(book.textContent).not.toContain('.pdf');
+  expect(book.textContent).not.toContain('尚无阅读记录');
+  expect(book.textContent).not.toContain('作者未记录');
+  expect(container.textContent).not.toContain('来自资料库的 PDF 与 EPUB');
+  expect(container.querySelector('.bookshelf-sync-pill')).toBeNull();
   expect(store.readBytes).not.toHaveBeenCalled();
 });
 
@@ -286,9 +290,51 @@ it('describes continuing a book from its saved reading record without fetching b
   const button = container.querySelector('.bookshelf-open')!;
   expect(button.getAttribute('aria-label')).toContain('继续阅读');
   const description = document.getElementById(button.getAttribute('aria-describedby')!);
-  expect(description?.textContent).toContain('继续阅读');
   expect(description?.textContent).toContain('35%');
   expect(store.readBytes).not.toHaveBeenCalled();
+});
+
+it('handles extreme unbroken titles, unified Add menu, P2 overflow disclosure, offline exception pill, and empty filter reset', async () => {
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'desktop', theme: 'light', locale: 'zh-CN' };
+  const arxiv = file('Executable_Code_Actions_Elicit_Better_LLM_Agents_v4_20240607_final.pdf');
+  files = [arxiv];
+  snapshot = { ...snapshot, offline: true, catalog: { ...snapshot.catalog, files: { notes: files } } };
+  const hostCalls: Array<{ op: string; payload: unknown }> = [];
+  Object.assign(store, {
+    host: {
+      call: vi.fn(async (op: string, payload?: unknown) => {
+        hostCalls.push({ op, payload });
+        if (op === 'bookResource' && (payload as { action?: string })?.action === 'import') {
+          return { imported: 1, deduped: 0, failed: 0, tooLarge: 0 };
+        }
+        return null;
+      }),
+    },
+    readBookshelf: async () => ({ tabs: [], memberships: {}, unavailableVaultIds: [] }),
+  });
+  await act(async () => root.render(createElement(BookshelfApp, { store })));
+
+  // Exception-driven sync pill appears when offline
+  expect(container.querySelector('.bookshelf-sync-pill.is-warn')).not.toBeNull();
+  // Unbroken filename stripped of .pdf and rendered cleanly
+  const titleEl = container.querySelector('.bookshelf-book-copy strong')!;
+  expect(titleEl.textContent).toBe('Executable_Code_Actions_Elicit_Better_LLM_Agents_v4_20240607_final');
+  // Unified "+ 添加" dropdown contains both local import and online finder
+  const addBtn = container.querySelector<HTMLButtonElement>('.bookshelf-add-btn')!;
+  await act(async () => { addBtn.click(); });
+  const menuText = container.querySelector('.bookshelf-popover-menu')?.textContent ?? '';
+  expect(menuText).toContain('导入本地书籍');
+  expect(menuText).toContain('在线找书');
+  const importItem = [...container.querySelectorAll<HTMLButtonElement>('.bookshelf-popover-menu [role="menuitem"]')].find(el => el.textContent?.includes('导入本地书籍'))!;
+  await act(async () => { importItem.click(); });
+  expect(hostCalls.some(c => c.op === 'bookResource' && (c.payload as { action?: string })?.action === 'import')).toBe(true);
+
+  // P2 details (format + size) disclosed inside single bottom-right overflow menu
+  const moreBtn = container.querySelector<HTMLButtonElement>('.bookshelf-book-more')!;
+  await act(async () => { moreBtn.click(); });
+  const tileMeta = container.querySelector('.bookshelf-tile-popover .bookshelf-popover-meta')?.textContent ?? '';
+  expect(tileMeta).toContain('PDF');
 });
 
 // Unit / Stitch Bookshelf parity: phone collapses search until toggled and caps
@@ -784,6 +830,7 @@ it('supports macOS trackpad pinch-to-zoom, WebKit gesture zoom and toolbar zoom 
   });
 
   try {
+    window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'desktop', theme: 'light', locale: 'zh-CN' };
     await openReader(file('paper.pdf'));
     await act(async () => {
       for (let i = 0; i < 6; i += 1) await Promise.resolve();
@@ -911,4 +958,96 @@ it('keeps conflict-copy whiteboard tabs scrollable, titled, and scrolled into vi
     Element.prototype.scrollIntoView = origScrollIntoView;
     getContextSpy.mockRestore();
   }
+});
+
+// Unit / Mobile immersive reading: mobile PDF/EPUB hides bottom prev/next pagination and toolbars
+// by default, wakes the floating HUD only on clean tap (not swipe/scroll), and dismisses HUD on scroll.
+it('provides an immersive mobile book reader with tap-to-wake HUD and no bottom pagination buttons', async () => {
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'mobile', mobileLayout: 'compact', mobileLayoutTier: 'phone', theme: 'light', locale: 'zh-CN' };
+  let mountedInput: ReaderAdapterMount | null = null;
+  reader.mount.mockImplementationOnce(async (input: ReaderAdapterMount) => {
+    mountedInput = input;
+    input.container.textContent = '书籍正文内容';
+    input.onState({ location: 'page:48', progress: 0.24, positionLabel: '48 / 197', canPrevious: true, canNext: true, toc: [{ id: 'c1', label: '第一章', target: 'page:1', depth: 0 }] });
+    return adapterHandle();
+  });
+
+  await openReader(file('book.pdf'));
+  const article = container.querySelector<HTMLElement>('.document-reader')!;
+  expect(article.dataset.immersive).toBe('true');
+  expect(article.dataset.hudOpen).toBe('false');
+  expect(container.querySelector('.reader-footer')).toBeNull();
+  expect(container.querySelector('.reader-toolbar')).toBeNull();
+  expect(container.querySelector<HTMLElement>('.reader-immersive-top')?.dataset.visible).toBe('false');
+  const ambientTop = container.querySelector<HTMLElement>('.reader-ambient-top');
+  const ambientBottom = container.querySelector<HTMLElement>('.reader-ambient-bottom');
+  const readerBody = container.querySelector<HTMLElement>('.reader-body');
+  // Ambient filename & page margins must sit outside the scrolling reader body so text never overlaps.
+  expect(ambientTop?.textContent).toBe('book');
+  expect(ambientBottom?.textContent).toBe('48 / 197');
+  expect(readerBody?.contains(ambientTop)).toBe(false);
+  expect(readerBody?.contains(ambientBottom)).toBe(false);
+
+  // Swipe (>10px move) must not wake the HUD.
+  const docEl = container.querySelector<HTMLElement>('.reader-document')!;
+  await act(async () => {
+    docEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: 120, clientY: 300, bubbles: true }));
+    docEl.dispatchEvent(new PointerEvent('pointermove', { clientX: 120, clientY: 220, bubbles: true }));
+    docEl.dispatchEvent(new PointerEvent('pointerup', { clientX: 120, clientY: 220, bubbles: true }));
+  });
+  expect(article.dataset.hudOpen).toBe('false');
+
+  // Clean tap wakes the floating HUD and allows opening the popover menu.
+  await act(async () => {
+    docEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: 120, clientY: 300, bubbles: true }));
+    docEl.dispatchEvent(new PointerEvent('pointerup', { clientX: 122, clientY: 301, bubbles: true }));
+  });
+  expect(article.dataset.hudOpen).toBe('true');
+  expect(container.querySelector('.reader-immersive-top')).not.toBeNull();
+  const menuTrigger = container.querySelector<HTMLButtonElement>('.reader-hud-menu-trigger')!;
+  await act(async () => { menuTrigger.click(); });
+  expect(container.querySelector('.reader-immersive-menu')?.textContent).toContain('目录');
+
+  // Scrolling hides the HUD back into pure reading mode.
+  await act(async () => {
+    docEl.dispatchEvent(new Event('scroll', { bubbles: false }));
+  });
+  expect(article.dataset.hudOpen).toBe('false');
+  expect(mountedInput).not.toBeNull();
+});
+
+// Unit / Mobile Dashboard Cloud Usage: compact phone layout uses concise "已删除" label without verbose deleted count.
+it('uses concise mobile label for retained cloud storage on phone dashboard', async () => {
+  const { DashboardCloudUsage } = await import('../ui/DashboardCloudUsage');
+  const usage = { revision: 1, liveBytes: 33_700_000, liveObjects: 293, blobObjects: 310, scannedAt: 1700000000000, blobBytes: 34_000_000, liveObjectBytes: 33_700_000, liveFiles: 293, fileLimit: 10_000, tombstones: 17, complete: true };
+  await act(async () => root.render(createElement(DashboardCloudUsage, { store, vaultId: 'notes', usage, loading: false, failed: false, locale: 'zh-CN', compact: true, onRefresh: vi.fn() })));
+  const legendText = container.querySelector('.dashboard-cloud-legend')?.textContent ?? '';
+  expect(legendText).toContain('已删除');
+  expect(legendText).not.toContain('历史版本与已删内容');
+  expect(legendText).not.toContain('个已删文档');
+});
+
+// Unit / Desktop EPUB keyboard navigation: removing bottom pagination buttons must leave
+// keyboard page turning working even when embedded reader root is not focused.
+it('navigates desktop EPUB with Arrow/PageDown/PageUp/Space keys without bottom buttons', async () => {
+  window.__UMEDA_BOOT__ = { hostLibrary: true, platform: 'desktop', theme: 'light', locale: 'zh-CN' };
+  const next = vi.fn(async () => {});
+  const previous = vi.fn(async () => {});
+  const handle = { ...adapterHandle(), next, previous };
+  reader.mount.mockImplementationOnce(async (input: ReaderAdapterMount) => {
+    input.onState({ location: 'epubcfi(/6/2!/4/2)', progress: 0.1, positionLabel: '10%', canPrevious: true, canNext: true, toc: [] });
+    return handle;
+  });
+
+  await openReader(file('novel.epub'));
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', shiftKey: true, bubbles: true }));
+  });
+  expect(next).toHaveBeenCalledTimes(3);
+  expect(previous).toHaveBeenCalledTimes(3);
 });

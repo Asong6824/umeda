@@ -1166,6 +1166,7 @@ interface ElectronAPI {
   kosLibrary: {
     available(): Promise<boolean>;
     call(request: unknown): Promise<{ ok: true; result: unknown } | { ok: false; error: string; status?: number }>;
+    bookResource(payload: unknown): Promise<unknown>;
     onState(listener: (snapshot: unknown) => void): () => void;
   };
   zlibrary: {

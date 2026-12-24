@@ -20,6 +20,7 @@ import {
   accessibilityLabel,
   accessibilityElement,
   accessibilityHidden,
+  background,
   disabled,
   environment,
   opacity,
@@ -43,6 +44,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { ScrollView as RNScrollView, View, useWindowDimensions } from "react-native";
 import { useTheme } from "@/theme";
+import { UMEDA_STANDALONE } from "@/config/standalone";
 import type { ComposerSheetProps } from "./ComposerSheet";
 import { CompanionNativeContent } from "./CompanionNativeContent.ios";
 
@@ -108,6 +110,7 @@ export function ComposerSheet({
             modifiers={[
               frame({ maxWidth: Infinity, maxHeight: Infinity }),
               containerRelativeFrame({ axes: 'horizontal' }),
+              ...(UMEDA_STANDALONE ? [background(colors.surface)] : []),
               onGeometryChange(size => { if (size.width > 0) setSheetWidth(size.width); }),
             ]}
           >

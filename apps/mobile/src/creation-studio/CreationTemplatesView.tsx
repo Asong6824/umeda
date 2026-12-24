@@ -414,26 +414,30 @@ export function CreationTemplatesView({
             <Text numberOfLines={1} style={styles.detailTitle}>{selectedTemplate.title}</Text>
           </View>
 
-          <View style={styles.detailModeRow}>
-            <MainWindowOptionButton
-              label={t('umedaCreation.mobile.readMode')}
-              selected={detailTab === 'read'}
-              variant="segmented"
-              onPress={() => setDetailTab('read')}
-            />
-            <MainWindowOptionButton
-              label={t('umedaCreation.mobile.editMode')}
-              selected={detailTab === 'edit'}
-              variant="segmented"
-              onPress={() => setDetailTab('edit')}
-            />
-            <MainWindowOptionButton
-              label={t('umedaCreation.templates.tabPerformance')}
-              selected={detailTab === 'performance'}
-              variant="segmented"
-              badge={linkedWorks.length > 0 ? String(linkedWorks.length) : undefined}
-              onPress={() => setDetailTab('performance')}
-            />
+          <View style={styles.detailModeTrack} accessibilityRole="tablist">
+            {(
+              [
+                ['read', t('umedaCreation.mobile.readMode'), undefined],
+                ['edit', t('umedaCreation.mobile.editMode'), undefined],
+                ['performance', t('umedaCreation.templates.tabPerformance'), linkedWorks.length > 0 ? String(linkedWorks.length) : undefined],
+              ] as const
+            ).map(([modeKey, label, badge]) => {
+              const active = detailTab === modeKey;
+              return (
+                <Pressable
+                  key={modeKey}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setDetailTab(modeKey)}
+                  style={[styles.detailModeItem, active && styles.detailModeItemActive]}
+                >
+                  <Text numberOfLines={1} style={active ? styles.detailModeTextActive : styles.detailModeText}>
+                    {label}
+                  </Text>
+                  {badge ? <Text style={styles.detailModeBadge}>{badge}</Text> : null}
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={styles.quickActionRow}>
@@ -822,7 +826,44 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
-  detailModeRow: { flexDirection: 'row', gap: spacing.xs },
+  detailModeTrack: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceChip,
+    borderRadius: radius.control,
+    padding: 2,
+    gap: 2,
+  },
+  detailModeItem: {
+    flex: 1,
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.control,
+    paddingHorizontal: spacing.xs,
+  },
+  detailModeItemActive: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  detailModeText: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textSecondary,
+  },
+  detailModeTextActive: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  detailModeBadge: {
+    fontSize: typeScale.micro,
+    lineHeight: lineHeight.micro,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
+  },
   quickActionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
   smallActionBtn: {
     flexDirection: 'row',

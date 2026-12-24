@@ -58,11 +58,12 @@ export function useSettingsDeviceDirectory(): {
   const auth = useAuth();
   const { lastPresenceSnapshot } = useDeviceLink();
   const [desktopDevices, setDesktopDevices] = useState<readonly MobileVoiceDictionaryHost[]>([]);
-  const selfKey = auth.isAuthenticated && auth.deviceId ? selfDeviceNameKey(auth.accountGeneration, auth.deviceId) : null;
+  const signedIn = auth.isAuthenticated || auth.isLocalMode;
+  const selfKey = signedIn && auth.deviceId ? selfDeviceNameKey(auth.accountGeneration, auth.deviceId) : null;
   const publishedName = usePublishedSelfDeviceName(selfKey);
 
   useEffect(() => {
-    if (!auth.isAuthenticated || !auth.deviceId) {
+    if (!signedIn || !auth.deviceId) {
       if (publishedSelfDeviceName) publish(null);
       // 登出/未登录才清空电脑列表 —— 拉取失败不清(见下面 catch 的说明)。
       setDesktopDevices([]);

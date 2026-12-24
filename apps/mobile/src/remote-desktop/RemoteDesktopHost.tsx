@@ -38,7 +38,7 @@ export function RemoteDesktopHost({ children }: { children: ReactNode }) {
       }
     | undefined;
   const account =
-    auth.isAuthenticated && auth.user?.id
+    (auth.isAuthenticated || auth.isLocalMode) && auth.user?.id
       ? `${auth.user.id}:${auth.accountGeneration}`
       : undefined;
   const inDesktop = route?.name === REMOTE_DESKTOP_ROUTE;

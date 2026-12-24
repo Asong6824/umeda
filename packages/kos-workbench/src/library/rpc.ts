@@ -1,4 +1,4 @@
-import { isVaultId, isVaultPath, type VaultPurgeRequest, type VaultSummary } from '@umeda/device-link';
+import { isVaultId, isVaultPath, VAULT_FILE_MAX_BYTES, type VaultPurgeRequest, type VaultSummary } from '@umeda/device-link';
 import type { LibraryService, SaveTextOptions } from './service';
 import type { BookTextPart } from './model';
 import type { ShelfEdit } from '../bookshelf/state';
@@ -116,7 +116,7 @@ export async function dispatchLibrary(service: LibraryService, input: unknown): 
   if (command === 'readText' || command === 'readBinaryPart' || command === 'readLocalBinaryPart') {
     const file = args.file as VaultSummary;
     if (!file || !isVaultPath(file.path) || !Number.isSafeInteger(file.revision) || file.revision < 0
-      || !Number.isSafeInteger(file.size) || file.size < 0 || file.size > 32 * 1024 * 1024
+      || !Number.isSafeInteger(file.size) || file.size < 0 || file.size > VAULT_FILE_MAX_BYTES
       || (file.hash !== null && !/^[a-f0-9]{64}$/.test(file.hash))) throw new Error('INVALID_LIBRARY_FILE');
     return command === 'readText' ? service.readText(args.vaultId, file)
       : service.readBinaryPart(args.vaultId, file, args.offset as number, command === 'readLocalBinaryPart');

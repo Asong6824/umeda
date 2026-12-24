@@ -107,7 +107,7 @@ export function ThemeBrandLockup({ theme, schemeId, className, testId }: ThemeBr
           asset={icon}
           boxWidth={BRAND_ICON_SIZE}
           boxHeight={BRAND_ICON_SIZE}
-          fit="cover"
+          fit={iconIsCustom ? 'cover' : 'contain'}
           alt=""
           onError={() => setIconFailed(true)}
         />

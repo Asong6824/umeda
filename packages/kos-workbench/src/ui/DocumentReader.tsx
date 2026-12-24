@@ -10,6 +10,7 @@ import { t, stateLabel, readingPositionLabel } from '../messages';
 import { uniqueId, beforeLeave, flushBeforeLeave } from '../host';
 import { useModalDialog } from './useModalDialog';
 import { Icon } from './Icons';
+import { formatBytes } from './formatBytes';
 import { mergeReadingStates, type ReadingState } from '../reader/state';
 import { readerIdentity, restoreReaderContext } from '../reader/identity';
 import { CardRepository } from '../cards/repository';
@@ -36,8 +37,8 @@ function resolveDocumentTier(explicit?: KosLayoutTier): KosLayoutTier {
   }
   return typeof window !== 'undefined' && window.innerWidth < 680 ? 'phone' : 'desktop';
 }
-export function DocumentReader({ store, vaultId, file, files, startEditing, focusEditKey = 0, initialLocation, onClose, onOpen, onDelete, notice, embedded = false, layoutTier }: {
-  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; focusEditKey?: number; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; onDelete?(file: VaultSummary): void; notice(message: string): void;
+export function DocumentReader({ store, vaultId, file, files, startEditing, focusEditKey = 0, initialLocation, onClose, onOpen, onClassify, onDelete, notice, embedded = false, layoutTier }: {
+  store: WorkbenchStore; vaultId: string; file: VaultSummary; files: VaultSummary[]; startEditing: boolean; focusEditKey?: number; embedded?: boolean; layoutTier?: KosLayoutTier; initialLocation?: string; onClose(): void; onOpen(file: VaultSummary, location?: string): void; onClassify?(opener: HTMLButtonElement | null): void; onDelete?(file: VaultSummary): void; notice(message: string): void;
 }) {
   const effectiveTier = resolveDocumentTier(layoutTier);
   const [acceptedText, setAcceptedText] = useState<string | null>(null), [showChanges, setShowChanges] = useState(false);
@@ -52,9 +53,16 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
   const [slowLoad, setSlowLoad] = useState(false);
   const [readerState, setReaderState] = useState(EMPTY_READER), [selection, setSelection] = useState<ReaderSelection | null>(null);
   const [panel, setPanel] = useState<'toc' | 'search' | 'notes' | 'history' | null>(null), [query, setQuery] = useState(''), [results, setResults] = useState<Array<{ id: string; excerpt: string; location: string }>>([]);
+  const [hudOpen, setHudOpen] = useState(false), [menuOpen, setMenuOpen] = useState(false);
+  const [bookOverflowOpen, setBookOverflowOpen] = useState(false);
+  const bookOverflowRef = useRef<HTMLDivElement>(null);
+  const bookOverflowBtnRef = useRef<HTMLButtonElement>(null);
   const [note, setNote] = useState(''), [color, setColor] = useState<ReaderAnnotationColor>('yellow'), [fontSize, setFontSize] = useState(17);
   const [record, setRecord] = useState<ReadingState>({ version: 1, path: file.path, documentId: file.documentId, documentHash: file.hash, annotations: [], deleted: {} });
   const hostRef = useRef<HTMLElement>(null), editorWrapRef = useRef<HTMLDivElement>(null), handle = useRef<ReaderAdapterHandle | null>(null), currentRecord = useRef(record);
+  const tapState = useRef({ x: 0, y: 0, at: 0, active: false });
+  const onTapRef = useRef<() => void>(() => {});
+  const onScrollActivityRef = useRef<() => void>(() => {});
   const restoringRecord = useRef(true), readerTouched = useRef(!!initialLocation);
   currentRecord.current = record;
   const { readingPath, draftKey, recordKey } = readerIdentity(vaultId, file);
@@ -73,7 +81,33 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
   try { pendingReview = text !== null && needsReview(text); } catch { /* Invalid metadata stays repairable. */ }
   const isDirectEdit = isText && file.size <= EDIT_MAX_BYTES && !isResource && !(initialLocation?.startsWith('annotation:'));
   const editing = isDirectEdit && text !== null;
+  const isMobileBook = (isPdf || isEpub) && !editing && effectiveTier !== 'desktop';
+  const isDesktopBook = (isPdf || isEpub) && !editing && effectiveTier === 'desktop';
   const useMarkdownEditor = isMarkdown && !frontmatterInvalid;
+  useEffect(() => { setHudOpen(false); setMenuOpen(false); setBookOverflowOpen(false); }, [file.path]);
+  useEffect(() => {
+    if (!bookOverflowOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (bookOverflowRef.current && !bookOverflowRef.current.contains(event.target as Node)) setBookOverflowOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setBookOverflowOpen(false); };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown); };
+  }, [bookOverflowOpen]);
+  onTapRef.current = () => {
+    if (!isMobileBook) return;
+    if (panel) { setPanel(null); setMenuOpen(false); return; }
+    if (menuOpen) { setMenuOpen(false); setHudOpen(false); return; }
+    setHudOpen(open => !open);
+  };
+  onScrollActivityRef.current = () => {
+    if (!isMobileBook) return;
+    tapState.current.active = false;
+    if (panel) return;
+    setMenuOpen(false);
+    setHudOpen(false);
+  };
   const autosaveLock = useRef(false);
   const failedDraftRef = useRef<string | null>(null);
   const [manualSaving, setManualSaving] = useState(false);
@@ -218,11 +252,32 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       if (!isText && !isPdf && !isEpub) throw new Error(t('unsupportedFormat'));
       if (isPdf || isEpub) {
         setLoadStatus('loadingReader');
-        const { PdfReaderAdapter, EpubReaderAdapter } = await loadReaders(); if (!alive) return;
-        setLoadStatus('readingDocument');
-        const bytes = await store.readBytes(vaultId, file, () => alive); if (!alive) return;
-        const app = { vault: { readBinary: async () => bytes.slice().buffer } };
-        adapter = isPdf ? new PdfReaderAdapter(app, { path: file.path }) : new EpubReaderAdapter(app, { path: file.path });
+        const [{ PdfReaderAdapter, EpubReaderAdapter }, stream] = await Promise.all([
+          loadReaders(),
+          store.host.call<{ fileUrl?: string | null; epubBaseUrl?: string | null }>('bookResource', {
+            action: 'stream',
+            vaultId,
+            file,
+          }).catch(() => null),
+        ]);
+        if (!alive) return;
+        const canStreamPdf = isPdf && !!stream?.fileUrl;
+        const canStreamEpub = isEpub && !!stream?.epubBaseUrl;
+        if (canStreamPdf || canStreamEpub) {
+          const app = {
+            vault: {
+              readBinary: async () => (await store.readBytes(vaultId, file, () => alive)).slice().buffer,
+              streamUrl: async () => (stream?.fileUrl ? { url: stream.fileUrl, length: file.size } : null),
+              epubBaseUrl: async () => stream?.epubBaseUrl ?? null,
+            },
+          };
+          adapter = isPdf ? new PdfReaderAdapter(app, { path: file.path }) : new EpubReaderAdapter(app, { path: file.path });
+        } else {
+          setLoadStatus('readingDocument');
+          const bytes = await store.readBytes(vaultId, file, () => alive); if (!alive) return;
+          const app = { vault: { readBinary: async () => bytes.slice().buffer } };
+          adapter = isPdf ? new PdfReaderAdapter(app, { path: file.path }) : new EpubReaderAdapter(app, { path: file.path });
+        }
       } else {
         const documentText = acceptedText && !showChanges ? acceptedText : text ?? '';
         const externalImage = webClipImageResolver(splitMarkdown(documentText).frontmatter);
@@ -237,6 +292,8 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       const instance = await adapter.mount({ container: host, scrollContainer, initialLocation: initialLocation ?? currentRecord.current.progress?.location, annotations: currentRecord.current.annotations,
         onSelection: selection => { if (alive && (selection || !document.activeElement?.closest('.selection-toolbar'))) setSelection(selection); },
         onState: state => { if (!alive) return; setReaderState(state); if (state.location && (!restoringRecord.current || readerTouched.current)) void persistRecord({ ...currentRecord.current, progress: { kind: isPdf ? 'pdf' : isEpub ? 'epub' : 'markdown', location: state.location, progress: state.progress, updatedAt: new Date().toISOString() } }); },
+        onTap: () => { if (alive) onTapRef.current(); },
+        onScrollActivity: () => { if (alive) onScrollActivityRef.current(); },
       });
       if (!alive) { await instance.close(); return; } mounted = instance; handle.current = instance;
     };
@@ -354,6 +411,48 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       onClose();
     } catch { setError(t('saveError')); }
   };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleExternalClose = () => {
+      if (panel) { setPanel(null); return; }
+      void closeRef.current();
+    };
+    window.addEventListener('umeda-reader-close', handleExternalClose);
+    return () => window.removeEventListener('umeda-reader-close', handleExternalClose);
+  }, [panel]);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isEpub || editing) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as { closest?: (selector: string) => Element | null } | null;
+      if (typeof target?.closest === 'function' && target.closest('input, textarea, select, button, [contenteditable="true"]')) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+        event.preventDefault();
+        readerTouched.current = true;
+        void handle.current?.next();
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        readerTouched.current = true;
+        void handle.current?.previous();
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        readerTouched.current = true;
+        void (event.shiftKey ? handle.current?.previous() : handle.current?.next());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isEpub, editing]);
+  const isPdfZoomed = isPdf && (readerState.zoom ?? 1) > 1.05;
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isMobileBook) return;
+    window.dispatchEvent(new CustomEvent('umeda-reader-zoom', { detail: { zoomed: isPdfZoomed } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('umeda-reader-zoom', { detail: { zoomed: false } }));
+    };
+  }, [isMobileBook, isPdfZoomed]);
   const sourceRef = metadata.source_card as { id: string; path: string } | undefined;
   const source = sourceRef && typeof sourceRef.id === 'string' && typeof sourceRef.path === 'string' ? resolveCard(sourceRef, files) : undefined;
   const settleReview = async (keep: boolean) => {
@@ -390,12 +489,94 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
     }
   };
   const supportsHistory = store.getSnapshot().catalog.capabilities?.includes('vault-library-v1');
-  return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={event => { readerTouched.current = true; handleEditorKeyDown(event); }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" data-reader-tier={effectiveTier} style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
-    <header className="reader-header">
+  const positionText = readingPositionLabel(readerState.positionLabel, readerState.location);
+  const progressPercent = readerState.progress !== null ? Math.round(readerState.progress * 100) : null;
+  const ambientBookTitle = displayTitle(file).replace(/\.(pdf|epub)$/i, '');
+  const showImmersiveHud = isMobileBook && (hudOpen || opening || !!loadError) && !panel;
+  const hideAmbientChrome = showImmersiveHud || !!panel || opening;
+  const handleDocumentPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (!isMobileBook) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a, button, input, select, textarea, .reader-immersive-top, .reader-immersive-bottom, .reader-immersive-menu, .reader-panel, .selection-toolbar')) {
+      tapState.current.active = false;
+      return;
+    }
+    tapState.current = { x: event.clientX, y: event.clientY, at: Date.now(), active: true };
+  };
+  const handleDocumentPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (!tapState.current.active) return;
+    if (Math.hypot(event.clientX - tapState.current.x, event.clientY - tapState.current.y) > 10) {
+      tapState.current.active = false;
+    }
+  };
+  const handleDocumentPointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (!tapState.current.active) return;
+    const { x, y, at } = tapState.current;
+    tapState.current.active = false;
+    if (Math.hypot(event.clientX - x, event.clientY - y) > 10 || Date.now() - at > 450) return;
+    if ((window.getSelection()?.toString() ?? '').trim()) return;
+    onTapRef.current();
+  };
+  const openImmersivePanel = (target: 'toc' | 'search' | 'notes' | 'history') => {
+    setMenuOpen(false);
+    setHudOpen(true);
+    setPanel(target);
+  };
+  const handleRevealInFolder = async () => {
+    try {
+      const res = await store.host.call<{ revealed?: boolean } | null>('bookResource', {
+        action: 'reveal',
+        vaultId,
+        file,
+      });
+      if (!res?.revealed) notice(t('revealUnavailable'));
+    } catch {
+      notice(t('revealUnavailable'));
+    }
+  };
+  const isMobileHost = typeof document !== 'undefined' && (document.documentElement.dataset.platform === 'mobile' || window.__UMEDA_BOOT__?.platform === 'mobile');
+  const navigateToLocation = (location: string) => {
+    void handle.current?.goTo(location);
+    if (isMobileBook) {
+      setPanel(null);
+      setMenuOpen(false);
+      setHudOpen(false);
+    }
+  };
+  return <article ref={dialogRef} onPointerDown={() => { readerTouched.current = true; }} onWheel={() => { readerTouched.current = true; }} onKeyDown={event => { readerTouched.current = true; handleEditorKeyDown(event); }} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-label={displayTitle(file)} className="document-reader" data-reader-tier={effectiveTier} data-immersive={isMobileBook ? 'true' : undefined} data-hud-open={isMobileBook ? (showImmersiveHud ? 'true' : 'false') : undefined} style={{ '--reader-font-size': `${fontSize}px` } as React.CSSProperties}>
+    {!isMobileBook && (isDesktopBook ? <header className="reader-header reader-header-compact">
+      {embedded && <button type="button" className="icon-button reader-ghost-btn" disabled={busy} aria-label={t('back')} title={t('back')} onClick={() => void close()}><Icon name="back" width={16} height={16} /></button>}
+      <div className="reader-title"><strong title={ambientBookTitle}>{ambientBookTitle}</strong></div>
+      <div className="reader-inline-tools">
+        <button type="button" className="icon-button reader-tool-button" aria-label={t('toc')} title={t('toc')} aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}><Icon name="toc" width={16} height={16} /></button>
+        <button type="button" className="icon-button reader-tool-button" aria-label={t('readerSearch')} title={t('readerSearch')} aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" width={16} height={16} /></button>
+        <button type="button" className={`icon-button reader-tool-button${record.annotations.length > 0 ? ' has-count' : ''}`} aria-label={`${t('annotations')} (${record.annotations.length})`} title={`${t('annotations')} · ${record.annotations.length}`} aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}><Icon name="annotations" width={16} height={16} />{record.annotations.length > 0 && <span className="reader-tool-count">{record.annotations.length > 99 ? '99+' : record.annotations.length}</span>}</button>
+        <span className="reader-toolbar-sep" aria-hidden="true" />
+        {isPdf ? <>
+          <button type="button" className="reader-zoom-btn" aria-label={t('zoomOut')} disabled={opening || (readerState.zoom ?? 1) <= 0.5} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) / 1.15)}>−</button>
+          <button type="button" className="reader-zoom-reset" aria-label={t('resetZoom')} disabled={opening || Math.abs((readerState.zoom ?? 1) - 1) < 0.005} onClick={() => handle.current?.setZoom?.(1)}>{Math.round((readerState.zoom ?? 1) * 100)}%</button>
+          <button type="button" className="reader-zoom-btn" aria-label={t('zoomIn')} disabled={opening || (readerState.zoom ?? 1) >= 4} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) * 1.15)}>+</button>
+        </> : <>
+          <button type="button" className="reader-zoom-btn" aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button>
+          <button type="button" className="reader-zoom-btn" aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button>
+        </>}
+        <span className="reader-toolbar-sep" aria-hidden="true" />
+        <div className="reader-overflow-anchor" ref={bookOverflowRef}>
+          <button ref={bookOverflowBtnRef} type="button" className="icon-button reader-ghost-btn" aria-label={t('moreActions')} title={t('moreActions')} aria-haspopup="menu" aria-expanded={bookOverflowOpen} onClick={() => setBookOverflowOpen(v => !v)}><Icon name="more" width={16} height={16} /></button>
+          {bookOverflowOpen && <div className="reader-overflow-menu" role="menu">
+            <div className="reader-overflow-meta">{[isPdf ? 'PDF' : 'EPUB', formatBytes(file.size)].filter(Boolean).join(' · ')}</div>
+            {onClassify && !opening && !file.deleted && <button type="button" role="menuitem" disabled={busy} onClick={() => { setBookOverflowOpen(false); onClassify(bookOverflowBtnRef.current); }}><Icon name="tag" width={15} height={15} /><span>{t('shelfClassifyBook')}</span></button>}
+            {!isMobileHost && !opening && !file.deleted && <button type="button" role="menuitem" disabled={busy} onClick={() => { setBookOverflowOpen(false); void handleRevealInFolder(); }}><Icon name="folder" width={15} height={15} /><span>{t('revealInFolder')}</span></button>}
+            {onDelete && !opening && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" role="menuitem" className="is-danger" disabled={busy} onClick={() => { setBookOverflowOpen(false); onDelete(file); }}><Icon name="trash" width={15} height={15} /><span>{t('moveToTrash')}</span></button>}
+          </div>}
+        </div>
+        {!embedded && <button type="button" className="icon-button reader-ghost-btn" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" width={16} height={16} /></button>}
+      </div>
+    </header> : <header className="reader-header">
       {embedded && <button className="icon-button" disabled={busy} aria-label={t('back')} title={effectiveTier === 'phone' ? t('back') : '收起面板'} onClick={() => void close()}><Icon name={effectiveTier === 'phone' ? 'back' : 'collapseRight'} /></button>}
-      <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : isPdf || isEpub ? file.path.split('.').at(-1)?.toUpperCase() : ''}</small></div>
+      <div className="reader-title"><strong title={displayTitle(file)}>{displayTitle(file)}</strong><small>{clip ? t(clip.kind === 'link' ? 'webClipLink' : clip.kind === 'excerpt' ? 'webClipExcerpt' : 'webClipText') : ''}</small></div>
       {clip && <button className="icon-button" aria-label={t('openWebClipSource')} title={t('openWebClipSource')} onClick={() => void store.host.call('openExternal', { url: clip.url }).catch(() => notice(t('readError')))}><Icon name="link" /></button>}
-      {readerState.progress !== null && <span className="reader-progress" role="img" aria-label={`${Math.round(readerState.progress * 100)}%`}>{Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.round(readerState.progress! * 10) ? 'on' : undefined} />)}</span>}
       <div className="reader-actions">
         {editing && !opening && <>
           <span className="reader-autosave-status" role="status">
@@ -405,10 +586,10 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
           {draft !== text && <button className="reader-save-subtle" disabled={busy || loading} onClick={() => void save()}>{t('save')}</button>}
           {supportsHistory && <button className="reader-save-subtle" aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}
         </>}
-        {onDelete && !opening && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" className="icon-button" disabled={busy} aria-label={t('moveToTrash')} title={t('moveToTrash')} onClick={() => onDelete(file)}><Icon name="trash" width={15} height={15} /></button>}
+        {onDelete && !opening && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" className="icon-button reader-trash-button" disabled={busy} aria-label={t('moveToTrash')} title={t('moveToTrash')} onClick={() => onDelete(file)}><Icon name="trash" width={16} height={16} /></button>}
         {!embedded && <button className="icon-button" disabled={busy} onClick={() => void close()} aria-label={t('close')}><Icon name="close" /></button>}
       </div>
-    </header>
+    </header>)}
     {pendingDraft && <div className="draft-strip" role="status"><span className="glyph warn" aria-hidden="true"><i className="on" /><i /><i /></span><span>{t('draftFound')}</span>
       <button className="primary" onClick={() => { setDraft(pendingDraft.text); setDraftBase(pendingDraft.baseRevision); setPendingDraft(null); }}>{t('continueEditing')}</button>
       <button disabled={busy} onClick={() => { void store.savePreference(draftKey, null).then(() => { setPendingDraft(null); notice(t('draftDiscarded')); }).catch(() => setError(t('saveError'))); }}>{t('discardDraft')}</button></div>}
@@ -516,14 +697,86 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
         </div>
       </div>
     </div> : <>
-      <div className="reader-toolbar"><button aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}>{t('toc')}</button><button aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" />{t('readerSearch')}</button><button aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}>{t('annotations')} · {record.annotations.length}</button>{store.getSnapshot().catalog.capabilities?.includes('vault-library-v1') && <button aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}<span className="toolbar-spacer" />{isPdf ? <><button type="button" aria-label={t('zoomOut')} disabled={opening || (readerState.zoom ?? 1) <= 0.5} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) / 1.15)}>−</button><button type="button" className="reader-zoom-reset" aria-label={t('resetZoom')} disabled={opening || Math.abs((readerState.zoom ?? 1) - 1) < 0.005} onClick={() => handle.current?.setZoom?.(1)}>{Math.round((readerState.zoom ?? 1) * 100)}%</button><button type="button" aria-label={t('zoomIn')} disabled={opening || (readerState.zoom ?? 1) >= 4} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) * 1.15)}>+</button></> : <><button aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button><button aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button></>}</div>
-      <div className="reader-body">{panel && <aside className="reader-panel">{panel === 'history' && <VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); if (updated) onOpen(updated); }} />}{panel === 'toc' && readerState.toc.map(item => <button key={item.id} style={{ paddingInlineStart: `${12 + item.depth * 12}px` }} onClick={() => void handle.current?.goTo(item.target)}>{item.label}</button>)}{panel === 'search' && <><form onSubmit={event => { event.preventDefault(); void handle.current?.search(query).then(setResults); }}><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('readerSearch')} /><button>{t('search')}</button></form>{results.map(result => <button key={result.id} onClick={() => void handle.current?.goTo(result.location)}>{result.excerpt}</button>)}</>}{panel === 'notes' && <>{!record.annotations.length && <EmptyNote />}{record.annotations.map(annotation => <div className="annotation" key={annotation.id}>
-        <button onClick={() => void handle.current?.goTo(isText ? `annotation:${annotation.id}` : annotation.location)}><small>{readingPositionLabel(annotation.positionLabel, annotation.location, annotation.anchor.format === 'pdf' ? annotation.anchor.page : undefined)}</small><blockquote>{annotation.text}</blockquote><p>{annotation.note}</p></button>
-        <div className="annotation-actions"><button disabled={busy} onClick={() => void exportMark(annotation)}>{t('saveExcerpt')}</button><button disabled={busy} className="reader-agent-action" onClick={() => void askAgent(annotation, annotation.note)}><Icon name="spark" />{t('askReadingAgent')}</button>
-          <button disabled={busy} className="icon-button" aria-label={t('removeAnnotation')} onClick={() => { const next = { ...currentRecord.current, annotations: currentRecord.current.annotations.filter(item => item.id !== annotation.id), deleted: { ...currentRecord.current.deleted, [annotation.id]: new Date().toISOString() } }; void persistRecord(next, true).then(() => handle.current?.setAnnotations(next.annotations)).catch(() => setError(t('saveError'))); }}><Icon name="close" /></button>
-        </div></div>)}</>}</aside>}<section ref={hostRef} className={`reader-document ${isText ? 'text-document' : ''}`} />{loadingNotice}</div>
+      {!isMobileBook && !isDesktopBook && <div className="reader-toolbar">
+        <button type="button" className="icon-button reader-tool-button" aria-label={t('toc')} title={t('toc')} aria-pressed={panel === 'toc'} onClick={() => setPanel(panel === 'toc' ? null : 'toc')}><Icon name="toc" width={16} height={16} /></button>
+        <button type="button" className="icon-button reader-tool-button" aria-label={t('readerSearch')} title={t('readerSearch')} aria-pressed={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Icon name="search" width={16} height={16} /></button>
+        <button type="button" className={`icon-button reader-tool-button${record.annotations.length > 0 ? ' has-count' : ''}`} aria-label={`${t('annotations')} (${record.annotations.length})`} title={`${t('annotations')} · ${record.annotations.length}`} aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')}><Icon name="annotations" width={16} height={16} />{record.annotations.length > 0 && <span className="reader-tool-count">{record.annotations.length > 99 ? '99+' : record.annotations.length}</span>}</button>
+        {supportsHistory && !isPdf && !isEpub && <button type="button" className="icon-button reader-tool-button" aria-label={t('versionHistory')} title={t('versionHistory')} aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}><Icon name="clock" width={16} height={16} /></button>}
+        <span className="toolbar-spacer" />
+        {isPdf ? <><button type="button" aria-label={t('zoomOut')} disabled={opening || (readerState.zoom ?? 1) <= 0.5} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) / 1.15)}>−</button><button type="button" className="reader-zoom-reset" aria-label={t('resetZoom')} disabled={opening || Math.abs((readerState.zoom ?? 1) - 1) < 0.005} onClick={() => handle.current?.setZoom?.(1)}>{Math.round((readerState.zoom ?? 1) * 100)}%</button><button type="button" aria-label={t('zoomIn')} disabled={opening || (readerState.zoom ?? 1) >= 4} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) * 1.15)}>+</button></> : <><button type="button" aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button><button type="button" aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button></>}
+      </div>}
+      {isMobileBook && <div className="reader-ambient-top" aria-hidden="true" data-hidden={hideAmbientChrome ? 'true' : 'false'}><span>{ambientBookTitle}</span></div>}
+      <div className="reader-body">
+        {panel && <aside className="reader-panel">
+          {isMobileBook && <div className="reader-panel-head">
+            <strong>{panel === 'toc' ? t('toc') : panel === 'search' ? t('readerSearch') : panel === 'notes' ? `${t('annotations')} · ${record.annotations.length}` : t('versionHistory')}</strong>
+            <button type="button" className="icon-button" aria-label={t('close')} onClick={() => setPanel(null)}><Icon name="close" /></button>
+          </div>}
+          {panel === 'history' && <VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); setPanel(null); if (updated) onOpen(updated); }} />}
+          {panel === 'toc' && readerState.toc.map(item => <button key={item.id} style={{ paddingInlineStart: `${12 + item.depth * 12}px` }} onClick={() => navigateToLocation(item.target)}>{item.label}</button>)}
+          {panel === 'search' && <><form onSubmit={event => { event.preventDefault(); void handle.current?.search(query).then(setResults); }}><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('readerSearch')} /><button>{t('search')}</button></form>{results.map(result => <button key={result.id} onClick={() => navigateToLocation(result.location)}>{result.excerpt}</button>)}</>}
+          {panel === 'notes' && <>{!record.annotations.length && <EmptyNote />}{record.annotations.map(annotation => <div className="annotation" key={annotation.id}>
+            <button onClick={() => navigateToLocation(isText ? `annotation:${annotation.id}` : annotation.location)}><small>{readingPositionLabel(annotation.positionLabel, annotation.location, annotation.anchor.format === 'pdf' ? annotation.anchor.page : undefined)}</small><blockquote>{annotation.text}</blockquote><p>{annotation.note}</p></button>
+            <div className="annotation-actions"><button disabled={busy} onClick={() => void exportMark(annotation)}>{t('saveExcerpt')}</button><button disabled={busy} className="reader-agent-action" onClick={() => void askAgent(annotation, annotation.note)}><Icon name="spark" />{t('askReadingAgent')}</button>
+              <button disabled={busy} className="icon-button" aria-label={t('removeAnnotation')} onClick={() => { const next = { ...currentRecord.current, annotations: currentRecord.current.annotations.filter(item => item.id !== annotation.id), deleted: { ...currentRecord.current.deleted, [annotation.id]: new Date().toISOString() } }; void persistRecord(next, true).then(() => handle.current?.setAnnotations(next.annotations)).catch(() => setError(t('saveError'))); }}><Icon name="close" /></button>
+            </div></div>)}</>}
+        </aside>}
+        <section
+          ref={hostRef}
+          className={`reader-document ${isText ? 'text-document' : ''}`}
+          onPointerDown={handleDocumentPointerDown}
+          onPointerMove={handleDocumentPointerMove}
+          onPointerUp={handleDocumentPointerUp}
+          onPointerCancel={() => { tapState.current.active = false; }}
+          onScroll={isMobileBook ? () => onScrollActivityRef.current() : undefined}
+        />
+        {loadingNotice}
+      </div>
+      {isMobileBook && <div className="reader-ambient-bottom" aria-hidden="true" data-hidden={hideAmbientChrome || !positionText ? 'true' : 'false'}><span>{positionText || '\u00a0'}</span></div>}
+      {isMobileBook && !panel && <>
+        <div className="reader-immersive-top" role="toolbar" aria-label={displayTitle(file)} aria-hidden={!showImmersiveHud} data-visible={showImmersiveHud ? 'true' : 'false'}>
+          <button type="button" className="reader-hud-circle" disabled={busy} tabIndex={showImmersiveHud ? 0 : -1} aria-label={t('back')} onClick={() => void close()}><Icon name="close" /></button>
+          <div className="reader-hud-title">
+            <strong>{ambientBookTitle}</strong>
+            {(positionText || progressPercent !== null) && <span>{[positionText, progressPercent !== null ? `${progressPercent}%` : ''].filter(Boolean).join(' · ')}</span>}
+          </div>
+          <button type="button" className="reader-hud-circle" tabIndex={showImmersiveHud ? 0 : -1} aria-label={t('annotations')} onClick={() => openImmersivePanel('notes')}>
+            <Icon name="note" />
+            {record.annotations.length > 0 && <em className="reader-hud-badge">{record.annotations.length}</em>}
+          </button>
+        </div>
+        {!opening && <div className="reader-immersive-bottom" aria-hidden={!showImmersiveHud} data-visible={showImmersiveHud ? 'true' : 'false'}>
+          <div className="reader-hud-progress-pill" aria-hidden="true">
+            <div className="reader-hud-progress-track"><i style={{ width: `${progressPercent ?? 0}%` }} /></div>
+            {positionText && <span>{positionText}</span>}
+          </div>
+          <button type="button" className="reader-hud-circle reader-hud-menu-trigger" tabIndex={showImmersiveHud ? 0 : -1} aria-label={t('toc')} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            <Icon name="more" />
+          </button>
+        </div>}
+        {showImmersiveHud && menuOpen && !opening && <div className="reader-immersive-menu" role="menu">
+          <div className="reader-hud-scale-row">
+            {isPdf ? <>
+              <button type="button" aria-label={t('zoomOut')} disabled={(readerState.zoom ?? 1) <= 0.5} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) / 1.15)}>−</button>
+              <button type="button" className="reader-zoom-reset" aria-label={t('resetZoom')} disabled={Math.abs((readerState.zoom ?? 1) - 1) < 0.005} onClick={() => handle.current?.setZoom?.(1)}>{Math.round((readerState.zoom ?? 1) * 100)}%</button>
+              <button type="button" aria-label={t('zoomIn')} disabled={(readerState.zoom ?? 1) >= 4} onClick={() => handle.current?.setZoom?.((readerState.zoom ?? 1) * 1.15)}>+</button>
+            </> : <>
+              <button type="button" aria-label={`${t('fontSize')} −`} onClick={() => { const value = Math.max(13, fontSize - 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A−</button>
+              <span className="reader-hud-scale-label">{fontSize}pt</span>
+              <button type="button" aria-label={`${t('fontSize')} +`} onClick={() => { const value = Math.min(28, fontSize + 1); setFontSize(value); void store.savePreference('reader-font', value); }}>A+</button>
+            </>}
+          </div>
+          <div className="reader-hud-menu-list">
+            <button type="button" role="menuitem" onClick={() => openImmersivePanel('toc')}><Icon name="book" /><span>{t('toc')}</span></button>
+            <button type="button" role="menuitem" onClick={() => openImmersivePanel('search')}><Icon name="search" /><span>{t('readerSearch')}</span></button>
+            <button type="button" role="menuitem" onClick={() => openImmersivePanel('notes')}><Icon name="note" /><span>{t('annotations')}</span><em>{record.annotations.length}</em></button>
+            {supportsHistory && <button type="button" role="menuitem" onClick={() => openImmersivePanel('history')}><Icon name="clock" /><span>{t('versionHistory')}</span></button>}
+            {onDelete && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" role="menuitem" className="is-danger" disabled={busy} onClick={() => { setMenuOpen(false); setHudOpen(false); onDelete(file); }}><Icon name="trash" /><span>{t('moveToTrash')}</span></button>}
+          </div>
+        </div>}
+      </>}
       {selection && <div className="selection-toolbar"><div className="selection-preview" title={selection.text}>{selection.text.slice(0, 100)}</div><div className="annotation-input"><input value={note} onChange={event => setNote(event.target.value)} placeholder={t('note')} />{(['yellow', 'red', 'blue', 'green'] as const).map(value => <button key={value} className={`color-choice is-${value}`} aria-label={`${t('highlight')} ${value}`} aria-pressed={color === value} onClick={() => setColor(value)} />)}<button onPointerDown={event => event.preventDefault()} disabled={busy} onClick={() => void addAnnotation()}>{note ? t('annotate') : t('highlight')}</button><button onPointerDown={event => event.preventDefault()} disabled={busy} onClick={() => void saveExcerpt()}>{t('saveExcerpt')}</button><button className="reader-agent-action" onPointerDown={event => event.preventDefault()} disabled={busy} onClick={() => void askAgent(selection, note)}><Icon name="spark" />{t('askReadingAgent')}</button></div></div>}
-      {(isPdf || isEpub) && <footer className="reader-footer"><button disabled={opening || !readerState.canPrevious} onClick={() => void handle.current?.previous()}>{t('previousPage')}</button><span>{readingPositionLabel(readerState.positionLabel, readerState.location)}</span><button disabled={opening || !readerState.canNext} onClick={() => void handle.current?.next()}>{t('nextPage')}</button></footer>}
+      {(isPdf || isEpub) && !isMobileBook && positionText && <footer className="reader-footer"><span>{positionText}</span></footer>}
     </>}
   </article>;
 }

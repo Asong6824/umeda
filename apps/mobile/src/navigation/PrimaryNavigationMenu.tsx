@@ -9,7 +9,7 @@ export const primaryNavigationEntries = [
   { path: '/work', label: 'umedaWork.title', icon: ListTodo, group: 'work' },
   { path: '/workbench', label: 'umedaWork.workbench', icon: LayoutDashboard, group: 'work' },
   { path: '/creation', label: 'umedaCreation.title', icon: Feather, group: 'work' },
-  { path: '/vault', label: 'files.vault.title', icon: Library, group: 'knowledge' },
+  { path: '/vault', label: 'umedaWork.kos', icon: Library, group: 'knowledge' },
   { path: '/bookshelf', label: 'umedaWork.bookshelf', icon: BookOpen, group: 'knowledge' },
   { path: '/devices', label: 'umedaWork.home.remoteTasks', icon: Monitor, group: 'computer' },
   { command: 'search', label: 'devices.list.menu.search', icon: Search, group: 'computer' },

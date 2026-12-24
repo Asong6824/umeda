@@ -6,6 +6,7 @@ import {
   isVaultPath,
   parseVaultPurge,
   parseVaultUsage,
+  VAULT_FILE_MAX_BYTES,
   type VaultInfo,
   type VaultPurgeRequest,
   type VaultPurgeResult,
@@ -401,7 +402,7 @@ export class LibraryService {
   ): Promise<Uint8Array> {
     await this.ready();
     file = { ...file, path: this.sourcePath(vaultId, file.path) };
-    if (!file.hash || file.size > 32 * 1024 * 1024) throw new Error('文件超过可读取范围。');
+    if (!file.hash || file.size > VAULT_FILE_MAX_BYTES) throw new Error('文件超过可读取范围。');
     const chunks: Uint8Array[] = [];
     let offset = 0;
     while (offset < file.size) {
@@ -414,6 +415,7 @@ export class LibraryService {
       }
       const key = `binary:${file.hash}:${offset}`;
       let encoded = await this.get<string | null>(key, null);
+      const fromCache = encoded !== null;
       if (encoded === null) {
         const part = await this.http<{ data: string; next: number }>(
           `/api/vaults/${vaultId}/file?path=${encodeURIComponent(file.path)}&revision=${file.revision}&encoding=base64&offset=${offset}`,
@@ -430,7 +432,7 @@ export class LibraryService {
         await this.host.call('remove', { key: this.namespace + key });
         throw new Error('附件缓存不完整，请联网后重新读取。');
       }
-      await this.set(key, encoded);
+      if (!fromCache) await this.set(key, encoded);
       chunks.push(bytes);
       offset += bytes.length;
     }
@@ -451,11 +453,12 @@ export class LibraryService {
   async readBinaryPart(vaultId: string, file: VaultSummary, offset: number, localOnly = false): Promise<string> {
     await this.ready();
     file = { ...file, path: this.sourcePath(vaultId, file.path) };
-    if (!isVaultId(vaultId) || !isVaultPath(file.path) || !file.hash || file.size > 32 * 1024 * 1024
+    if (!isVaultId(vaultId) || !isVaultPath(file.path) || !file.hash || file.size > VAULT_FILE_MAX_BYTES
       || !Number.isSafeInteger(offset) || offset < 0 || offset >= file.size || offset % (256 * 1024))
       throw new Error('INVALID_BINARY_RANGE');
     const key = `binary:${file.hash}:${offset}`;
     let encoded = await this.get<string | null>(key, null);
+    const fromCache = encoded !== null;
     if (encoded === null) {
       if (localOnly) {
         // A local preview may consult the managed mirror, but never the HTTP fallback.
@@ -472,7 +475,7 @@ export class LibraryService {
     }
     const bytes = fromBase64(encoded);
     if (bytes.length !== Math.min(256 * 1024, file.size - offset)) throw new Error('INVALID_BINARY_RANGE');
-    if (!localOnly) await this.set(key, encoded);
+    if (!localOnly && !fromCache) await this.set(key, encoded);
     return encoded;
   }
   async saveText(vaultId: string, path: string, text: string, baseRevision: number, options?: SaveTextOptions): Promise<void> {
@@ -972,7 +975,7 @@ export class LibraryService {
     return { documents, boardEdges, covered, total: linkable.length };
   }
   private bookFile(vaultId: string, file: VaultSummary) {
-    if (!isVaultId(vaultId) || !file?.hash || !/^[a-f0-9]{64}$/.test(file.hash) || !/\.(pdf|epub)$/i.test(file.path) || file.size > 32 * 1024 * 1024) throw new Error('INVALID_BOOK_INDEX');
+    if (!isVaultId(vaultId) || !file?.hash || !/^[a-f0-9]{64}$/.test(file.hash) || !/\.(pdf|epub)$/i.test(file.path) || file.size > VAULT_FILE_MAX_BYTES) throw new Error('INVALID_BOOK_INDEX');
     const current = this.files(vaultId).find(item => file.documentId ? item.documentId === file.documentId : item.path === file.path);
     if (!current || current.hash !== file.hash) throw Object.assign(new Error('BOOK_VERSION_CHANGED'), { status: 409 });
     return `${vaultId}:${file.hash}`;
@@ -987,7 +990,7 @@ export class LibraryService {
         if (await this.get(key, '') !== part.text || index.parts[position].location !== part.location || index.parts[position].label !== part.label) throw new Error('BOOK_INDEX_MISMATCH');
         return;
       }
-      if (position !== index.parts.length || index.complete || index.bytes + encodeText(part.text).length > 32 * 1024 * 1024) throw new Error('BOOK_INDEX_LIMIT');
+      if (position !== index.parts.length || index.complete || index.bytes + encodeText(part.text).length > 64 * 1024 * 1024) throw new Error('BOOK_INDEX_LIMIT');
       const bookIndexes = { ...this.bookIndexes, [identity]: { parts: [...index.parts, { location: part.location, label: part.label }], complete: false, bytes: index.bytes + encodeText(part.text).length } };
       if (this.atomic) await this.host.call('commit', { entries: [{ key: this.namespace + key, value: JSON.stringify(part.text) }, { key: this.namespace + 'book-indexes', value: JSON.stringify(bookIndexes) }] });
       else { await this.set(key, part.text); await this.set('book-indexes', bookIndexes); }
@@ -1059,7 +1062,7 @@ export class LibraryService {
     if (!isVaultId(vaultId) || (path !== undefined && !isVaultPath(path))) throw new Error('INVALID_LIBRARY_PATH');
     const files = this.files(vaultId).filter(file => !file.deleted && !isSystemPath(file.path) && (path ? file.path === path : textFile(file.path) && file.size <= EDIT_MAX_BYTES));
     if (path && !files.length) throw new Error('LIBRARY_FILE_UNAVAILABLE');
-    if (files.some(file => file.size > 32 * 1024 * 1024 || (textFile(file.path) && file.size > EDIT_MAX_BYTES))) throw new Error('LIBRARY_OFFLINE_SIZE_LIMIT');
+    if (files.some(file => file.size > VAULT_FILE_MAX_BYTES || (textFile(file.path) && file.size > EDIT_MAX_BYTES))) throw new Error('LIBRARY_OFFLINE_SIZE_LIMIT');
     await this.mutate(async () => {
       const downloads = [...(this.snapshot.downloads ?? [])];
       for (const file of files) {
@@ -1322,7 +1325,7 @@ export class LibraryService {
       for (const hash of new Set([job.hash, file?.hash])) {
         if (!hash) continue;
         keys.push(this.namespace + `text:${job.vaultId}:${hash}`);
-        const size = file?.size ?? 32 * 1024 * 1024;
+        const size = file?.size ?? VAULT_FILE_MAX_BYTES;
         for (let at = 0; at < size; at += 256 * 1024) keys.push(this.namespace + `binary:${hash}:${at}`);
       }
     }

@@ -27,10 +27,11 @@ let styleInstalled = false;
 function installStyle() {
   if (styleInstalled) return;
   styleInstalled = true;
-  const style = document.createElement('style');
+  const existing = document.head.querySelector<HTMLStyleElement>('style[data-kos-native="true"]');
+  const style = existing ?? document.createElement('style');
   style.dataset.kosNative = 'true';
   style.textContent = `${scopeWorkbenchCss(workbenchCss, SCOPE)}\n${scopeWorkbenchCss(dashboardCss, SCOPE)}\n${scopeWorkbenchCss(bookshelfCss, SCOPE)}\n${SCOPE} .knowledge-shell { height: 100%; }`;
-  document.head.append(style);
+  if (!existing) document.head.append(style);
   // Heavy readers are bundled by the host and fetched only on first open.
   window.UmedaReadersLoader = () => import('./readers');
 }
@@ -71,6 +72,9 @@ function createHost(navigateHome: () => void, openNewTask: () => void, owner: Wo
         const reply = await window.electronAPI.kosLibrary.call(payload);
         if (!reply.ok) throw Object.assign(new Error(reply.error), reply.status ? { status: reply.status } : {});
         return reply.result as T;
+      }
+      if (operation === 'bookResource') {
+        return await window.electronAPI.kosLibrary.bookResource?.(payload) as T;
       }
       if (operation === 'openExternal') {
         const url = new URL((payload as { url: string }).url);

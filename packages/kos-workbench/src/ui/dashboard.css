@@ -252,8 +252,14 @@ html[data-theme="dark"] .dashboard-update-picker input { color-scheme: dark; }
 .dashboard-shell[data-dashboard-tier="phone"] .dashboard-review-grid dd { font-size: 26px; }
 .dashboard-shell[data-dashboard-tier="phone"] .dashboard-pulse-counts.is-pills > div { padding: 6px 8px; }
 .dashboard-shell[data-dashboard-tier="phone"] .dashboard-pulse-counts.is-pills dd { font-size: 18px; }
-.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-main { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
-.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-dial { max-width: 96px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-main { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-dial { max-width: 88px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend { gap: 6px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend li { gap: 6px; padding: 8px 10px; flex-wrap: nowrap; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend li.dashboard-cloud-files { padding: 4px 10px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend span { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: keep-all; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend strong { font-size: 12px; }
+.dashboard-shell[data-dashboard-tier="phone"] .dashboard-cloud-legend small { font-size: 11px; }
 
 /* Card 11: Service Status with 5-bar Nothing signal strength */
 .dashboard-service-status { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: center; }
@@ -281,10 +287,10 @@ html[data-theme="dark"] .dashboard-update-picker input { color-scheme: dark; }
 .dashboard-cloud-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .dashboard-cloud-legend li { display: flex; align-items: center; gap: 8px; padding: 9px 12px; }
 .dashboard-cloud-legend li.dashboard-cloud-files { padding: 4px 12px; border: 0; background: transparent; }
-.dashboard-cloud-legend span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--w-text); font: 400 13px/1.4 var(--font-text); }
+.dashboard-cloud-legend span { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; color: var(--w-text); font: 400 13px/1.4 var(--font-text); }
 .dashboard-cloud-legend li.dashboard-cloud-files span { color: var(--w-muted); }
-.dashboard-cloud-legend strong { font: 500 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--w-text); }
-.dashboard-cloud-legend small { color: var(--w-muted); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+.dashboard-cloud-legend strong { flex-shrink: 0; white-space: nowrap; font: 500 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--w-text); }
+.dashboard-cloud-legend small { flex-shrink: 0; white-space: nowrap; color: var(--w-muted); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
 .dashboard-cloud-key { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; }
 .dashboard-cloud-key.live { background: var(--w-cat-blue); }
 .dashboard-cloud-key.retained { background: var(--w-nothing-red); }

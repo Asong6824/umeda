@@ -4,6 +4,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeChromeDrawer } from '@/session/HomeChromeDrawer';
 
+vi.mock('react-native-svg', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ children, testID, viewBox }: any) => createElement('svg', { 'data-testid': testID, viewBox }, children),
+    Path: ({ d, fill, fillRule }: any) => createElement('path', { d, fill, fillRule }),
+  };
+});
+
 /**
  * HomeChromeDrawer 行为测试:Android 独立窗口(Modal)的挂载、返回键接管、
  * 退场生命周期与关闭后动作的执行时机。此前只有源码字符串断言,挂载/返回键/

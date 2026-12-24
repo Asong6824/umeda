@@ -2,5 +2,8 @@
   "back": "Zurück",
   "syncing": "Synchronisierung läuft",
   "selectOption": "{{label}} auswählen",
-  "closePanel": "Panel schließen"
+  "closePanel": "Panel schließen",
+  "cancel": "Abbrechen",
+  "close": "Schließen",
+  "save": "Speichern"
 }

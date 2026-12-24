@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Cloud, ExternalLink, HardDrive, Pencil, Trash2, X } from 'lucide-react-native';
+import { Check, ChevronDown, Cloud, ExternalLink, HardDrive, Pencil, Trash2, X } from 'lucide-react-native';
 import type {
   CreationAsset,
   CreationAssetKind,
@@ -21,6 +21,7 @@ import type {
 } from '@umeda/maker-shared/creation-studio';
 import { Text, TextInput } from '@/components/AppText';
 import { MainWindowActionButton, MainWindowEmptyState, MainWindowOptionButton } from '@/components/MobilePrimitives';
+import { showActionMenu } from '@/platform/chrome/showActionMenu';
 import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { CREATION_ASSET_KINDS, isSafeExternalUrl, parseCsvTags } from './creationHelpers';
 
@@ -40,10 +41,11 @@ export function CreationAssetsView({
   onRefresh,
 }: CreationAssetsViewProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, mode: themeMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
   const [kindFilter, setKindFilter] = useState<CreationAssetKind | 'all'>('all');
+  const [kindPickerOpen, setKindPickerOpen] = useState(false);
   const [assets, setAssets] = useState<CreationAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -176,6 +178,27 @@ export function CreationAssetsView({
     return kind;
   };
 
+  const openKindPicker = () => {
+    if (Platform.OS === 'ios') {
+      void showActionMenu<string>({
+        title: t('umedaCreation.templates.kindLabel'),
+        cancelLabel: t('umedaCreation.cancel'),
+        userInterfaceStyle: themeMode,
+        items: [
+          { key: 'all', label: `${t('umedaCreation.kind.allTypes')}${kindFilter === 'all' ? ' ✓' : ''}` },
+          ...CREATION_ASSET_KINDS.map((k) => ({
+            key: k,
+            label: `${t(`umedaCreation.assetKind.${k}`)}${kindFilter === k ? ' ✓' : ''}`,
+          })),
+        ],
+      }).then((result) => {
+        if (result.kind === 'action') setKindFilter(result.key as CreationAssetKind | 'all');
+      });
+      return;
+    }
+    setKindPickerOpen(true);
+  };
+
   const openUrl = (url: string) => {
     void Linking.openURL(url).catch(() => undefined);
   };
@@ -185,21 +208,20 @@ export function CreationAssetsView({
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} testID="creation.assets.list">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-          <MainWindowOptionButton
-            label={t('umedaCreation.kind.all')}
-            selected={kindFilter === 'all'}
-            onPress={() => setKindFilter('all')}
-          />
-          {CREATION_ASSET_KINDS.map((k) => (
-            <MainWindowOptionButton
-              key={k}
-              label={t(`umedaCreation.assetKind.${k}`)}
-              selected={kindFilter === k}
-              onPress={() => setKindFilter(k)}
-            />
-          ))}
-        </ScrollView>
+        {/* Single-row non-scrolling filter bar */}
+        <View style={styles.filterBar}>
+          <Text style={styles.countText}>{t('umedaCreation.mobile.assetCount', { count: assets.length })}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openKindPicker}
+            style={[styles.dropdownPill, kindFilter !== 'all' && styles.dropdownPillActive]}
+          >
+            <Text style={kindFilter !== 'all' ? styles.dropdownTextActive : styles.dropdownText}>
+              {kindFilter === 'all' ? t('umedaCreation.kind.allTypes') : kindLabel(kindFilter)}
+            </Text>
+            <ChevronDown size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+          </Pressable>
+        </View>
 
         {loading && assets.length === 0 ? (
           <View style={styles.centerBox}>
@@ -298,6 +320,41 @@ export function CreationAssetsView({
         )}
       </ScrollView>
 
+      {/* Android / Fallback Kind Picker Modal */}
+      {kindPickerOpen ? (
+        <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setKindPickerOpen(false)}>
+          <View style={styles.modalRoot}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('umedaCreation.templates.kindLabel')}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setKindPickerOpen(false)} style={styles.iconBtn}>
+                <X size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={styles.sheetList}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => { setKindFilter('all'); setKindPickerOpen(false); }}
+                style={[styles.sheetOptionRow, kindFilter === 'all' && styles.sheetOptionRowActive]}
+              >
+                <Text style={styles.sheetOptionText}>{t('umedaCreation.kind.allTypes')}</Text>
+                {kindFilter === 'all' ? <Check size={iconSize.md} strokeWidth={iconStroke.medium} color={colors.activeGlyph} /> : null}
+              </Pressable>
+              {CREATION_ASSET_KINDS.map((k) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="button"
+                  onPress={() => { setKindFilter(k); setKindPickerOpen(false); }}
+                  style={[styles.sheetOptionRow, kindFilter === k && styles.sheetOptionRowActive]}
+                >
+                  <Text style={styles.sheetOptionText}>{t(`umedaCreation.assetKind.${k}`)}</Text>
+                  {kindFilter === k ? <Check size={iconSize.md} strokeWidth={iconStroke.medium} color={colors.activeGlyph} /> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Modal>
+      ) : null}
+
       {/* Create / Edit Asset Modal */}
       <Modal visible={modalOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setModalOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalRoot}>
@@ -311,7 +368,7 @@ export function CreationAssetsView({
           </View>
           <ScrollView contentContainerStyle={styles.modalBody}>
             <Text style={styles.fieldLabel}>{t('umedaCreation.templates.kindLabel')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <View style={styles.wrapChipsRow}>
               {CREATION_ASSET_KINDS.map((k) => (
                 <MainWindowOptionButton
                   key={k}
@@ -320,7 +377,7 @@ export function CreationAssetsView({
                   onPress={() => setFormKind(k)}
                 />
               ))}
-            </ScrollView>
+            </View>
 
             <Text style={styles.fieldLabel}>{t('umedaCreation.assets.titlePlaceholder')}</Text>
             <TextInput
@@ -386,7 +443,46 @@ export function CreationAssetsView({
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   scrollContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  filterRow: { gap: spacing.xs, alignItems: 'center', paddingVertical: spacing.xs },
+  filterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  countText: {
+    fontSize: typeScale.footnote,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
+  },
+  dropdownPill: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.control,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+  },
+  dropdownPillActive: {
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceChip,
+  },
+  dropdownText: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textSecondary,
+  },
+  dropdownTextActive: {
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.medium,
+    color: colors.textPrimary,
+  },
+  wrapChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   centerBox: { paddingVertical: spacing.xxl, alignItems: 'center', justifyContent: 'center' },
   cardList: { gap: spacing.sm },
   assetCard: {
@@ -480,6 +576,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
+  sheetList: { padding: spacing.lg, gap: spacing.xs },
+  sheetOptionRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.container,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  sheetOptionRowActive: {
+    backgroundColor: colors.surfaceChip,
+    borderColor: colors.borderStrong,
+  },
+  sheetOptionText: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.regular,
+    color: colors.textPrimary,
+  },
   modalBody: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xxl },
   modalFooter: {
     flexDirection: 'row',
@@ -513,7 +631,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     fontSize: typeScale.bodySmall,
     lineHeight: lineHeight.bodySmall,
     fontWeight: fontWeight.regular,

@@ -5,9 +5,11 @@ let loading: Promise<typeof Readers> | undefined;
 /** Embedded resources stay offline-capable; heavy reader code is compiled only when used. */
 export function loadReaders(): Promise<typeof Readers> {
   if (window.UmedaReaders) return Promise.resolve(window.UmedaReaders);
+  // Native hosts use ES dynamic `import()`, which is natively memoized in production
+  // and hot-reloaded cleanly by Vite in dev; caching our own Promise freezes stale adapters across HMR.
+  if (window.UmedaReadersLoader) return Promise.resolve().then(() => window.UmedaReadersLoader!());
   if (loading) return loading;
-  // A native host bundles the readers itself and loads them on demand.
-  const start = window.UmedaReadersLoader ? Promise.resolve().then(() => window.UmedaReadersLoader!()) : new Promise<typeof Readers>((resolve, reject) => {
+  const start = new Promise<typeof Readers>((resolve, reject) => {
     const script = document.createElement('script');
     const done = () => { script.remove(); window.UmedaReaders ? resolve(window.UmedaReaders) : reject(new Error('READER_NOT_AVAILABLE')); };
     const embedded = document.getElementById('umeda-reader-code');
