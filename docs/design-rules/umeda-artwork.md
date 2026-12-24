@@ -134,6 +134,13 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   `apps/desktop/resources/umeda-artwork/variants/s2-c2/`（含 `master-{light,dark}.png`、
   `icon-1024.png`、`icon-dock-512.png`、`icon.icns`、`icon.ico`、
   `mark-avatar-{light,dark}.png` 与 `web-clipper-{16,32,48,128}.png`），便于随时切换复用。
+- 2026-12-24 归档 **Christmas Santa Hat（圣诞帽节日变体）** 完整双模式源图与全端派生资产包至
+  `apps/desktop/resources/umeda-artwork/variants/christmas-hat/`（支持
+  `node scripts/generate-umeda-artwork.mjs --christmas-hat` 单独重建），保留 S2-C1 暖棉纸／暖炭黑棉纸压凹与陶土红海獭剪影，配深冬青红压凹帽身与雪白凹凸帽檐／绒球；含
+  `master-{light,dark}.png`、`icon-1024.png`、`icon-dark-1024.png`、
+  `icon-dock-512.png`、`icon-dock-dark-512.png`、`icon.icns`、`icon.ico`、
+  `ios-icon-{light,dark}-1024.png`、`mark-avatar-{light,dark}.png` 与
+  `web-clipper-{16,32,48,128}.png`，不影响默认发版图标。
 - `scripts/generate-umeda-artwork.mjs` 采用 Apple 连续曲率超椭圆（$n = 4.9$，256 点
   平滑轮廓）+ 顶部微高光与 1px 边缘收口；`icon.icns`（`ic09` 512px）与开发版运行时
   `icon-dock.png` 共用同一渲染缓冲，保证像素一致；Web Clipper `16/32px` 采用同源

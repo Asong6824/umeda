@@ -12,13 +12,14 @@ const source = 'apps/desktop/resources/umeda-artwork';
 const renderer = 'apps/desktop/src/renderer/assets';
 const mobile = 'apps/mobile/assets';
 const origin = 'Origin: Owner-approved Umeda S2-C1 sea otter side-profile silhouette (archival cotton linen letterpress ground, debossed kiln terracotta sea otter with negative-space paper eye, Apple continuous squircle n=4.9) and companion profile artwork. Rasterized from repository sources with sharp.';
-const withOrigin = image => image.withMetadata().withExifMerge({ IFD0: { ImageDescription: origin, Software: 'Umeda artwork generator' } });
+const christmasOrigin = 'Origin: Umeda S2-C1 Christmas Santa hat variant (archival cotton linen letterpress ground, debossed kiln terracotta sea otter with negative-space paper eye, holly-crimson letterpress Santa hat with embossed snow-ivory scalloped cuff and pom-pom, Apple continuous squircle n=4.9). Rasterized from repository sources with sharp.';
+const withOrigin = (image, desc = origin) => image.withMetadata().withExifMerge({ IFD0: { ImageDescription: desc, Software: 'Umeda artwork generator' } });
 
 // Standard lossless PNG text/JPEG comment tags, compatible with provenance scans.
 // Keep the generator independent of any locally installed design-skill runtime.
-function tagOrigin(bytes) {
+function tagOrigin(bytes, desc = origin) {
   if (!Buffer.isBuffer(bytes)) return bytes;
-  const text = Buffer.from(`impeccable:prompt\0${origin}`);
+  const text = Buffer.from(`impeccable:prompt\0${desc}`);
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
     const type = Buffer.from('tEXt');
     const chunk = Buffer.alloc(text.length + 12);
@@ -44,9 +45,9 @@ const body = xml => xml.replace(/^.*?<\/title>/s, '').replace(/<\/svg>\s*$/, '')
 const svg = (content, width = 100, height = width) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
 const read = file => readFile(path.join(root, file), 'utf8');
 
-async function output(file, bytes) {
+async function output(file, bytes, desc = origin) {
   await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-  await writeFile(path.join(root, file), tagOrigin(bytes));
+  await writeFile(path.join(root, file), tagOrigin(bytes, desc));
 }
 async function png(file, xml, width, height = width) {
   const bytes = await withOrigin(sharp(Buffer.from(xml)).resize(width, height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png()).toBuffer();
@@ -78,7 +79,7 @@ const s2c2Masters = {
   dark: await readFile(path.join(root, `${source}/variants/s2-c2/master-dark.png`)),
 };
 
-async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize = 1024, contentSize = 824 }) {
+async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize = 1024, contentSize = 824, dark = false }) {
   const margin = Math.round((canvasSize - contentSize) / 2);
   const half = contentSize / 2;
   const cx = canvasSize / 2;
@@ -104,8 +105,19 @@ async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize 
     .toBuffer();
 
   // Subtle top specular inner rim + hairline edge tailored for warm archival cotton-linen tile.
-  const rimBuf = await sharp(Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasSize}" height="${canvasSize}" viewBox="0 0 ${canvasSize} ${canvasSize}">
+  const rimSvg = dark
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasSize}" height="${canvasSize}" viewBox="0 0 ${canvasSize} ${canvasSize}">
+      <defs>
+        <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+          <stop offset="28%" stop-color="rgba(255,255,255,0.03)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0.32)"/>
+        </linearGradient>
+      </defs>
+      <path d="${sqInner}" fill="none" stroke="url(#rim)" stroke-width="3"/>
+      <path d="${sq}" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+    </svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasSize}" height="${canvasSize}" viewBox="0 0 ${canvasSize} ${canvasSize}">
       <defs>
         <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="rgba(255,255,255,0.38)"/>
@@ -115,8 +127,8 @@ async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize 
       </defs>
       <path d="${sqInner}" fill="none" stroke="url(#rim)" stroke-width="3"/>
       <path d="${sq}" fill="none" stroke="rgba(27,26,23,0.13)" stroke-width="2"/>
-    </svg>`,
-  )).resize(canvasSize, canvasSize).png().toBuffer();
+    </svg>`;
+  const rimBuf = await sharp(Buffer.from(rimSvg)).resize(canvasSize, canvasSize).png().toBuffer();
 
   return sharp(clipped).composite([{ input: rimBuf, blend: 'over' }]).png().toBuffer();
 }
@@ -228,6 +240,80 @@ async function generateClipperIcons() {
     await output(`apps/desktop/extensions/umeda-web-clipper/icons/${size}.png`, bytes);
   }));
 }
+async function writeIconContainers({ fullBleed1024, mac1024, dock512, icoPath, icnsPath, desc = origin }) {
+  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
+  const icoImages = await Promise.all(icoSizes.map(size =>
+    withOrigin(sharp(fullBleed1024).resize(size, size).png({ compressionLevel: 9 }), desc).toBuffer().then(b => tagOrigin(b, desc))));
+  const icoHeader = Buffer.alloc(6 + icoSizes.length * 16); icoHeader.writeUInt16LE(1, 2); icoHeader.writeUInt16LE(icoSizes.length, 4);
+  let offset = icoHeader.length;
+  icoImages.forEach((bytes, i) => { const at = 6 + i * 16; icoHeader[at] = icoHeader[at + 1] = icoSizes[i] === 256 ? 0 : icoSizes[i]; icoHeader.writeUInt16LE(1, at + 4); icoHeader.writeUInt16LE(32, at + 6); icoHeader.writeUInt32LE(bytes.length, at + 8); icoHeader.writeUInt32LE(offset, at + 12); offset += bytes.length; });
+  await output(icoPath, Buffer.concat([icoHeader, ...icoImages]), desc);
+
+  const icnsParts = await Promise.all([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024], ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512]].map(async ([type, size]) => {
+    const rawBytes = size === 512 ? dock512 : await withOrigin(sharp(mac1024).resize(size, size).png({ compressionLevel: 9 }), desc).toBuffer();
+    const bytes = tagOrigin(rawBytes, desc);
+    const header = Buffer.alloc(8);
+    header.write(type);
+    header.writeUInt32BE(bytes.length + 8, 4);
+    return Buffer.concat([header, bytes]);
+  }));
+  const icnsHeader = Buffer.alloc(8); icnsHeader.write('icns'); icnsHeader.writeUInt32BE(8 + icnsParts.reduce((sum, bytes) => sum + bytes.length, 0), 4);
+  await output(icnsPath, Buffer.concat([icnsHeader, ...icnsParts]), desc);
+}
+
+const circleMask256 = await sharp(Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><circle cx="128" cy="128" r="128" fill="#FFFFFF"/></svg>',
+)).png().toBuffer();
+
+async function generateChristmasHatVariant() {
+  const dir = `${source}/variants/christmas-hat`;
+  const masters = {
+    light: await readFile(path.join(root, `${dir}/master-light.png`)),
+    dark: await readFile(path.join(root, `${dir}/master-dark.png`)),
+  };
+  const fullLight1024 = await buildSquircleMaster({ masterBuf: masters.light, canvasSize: 1024, contentSize: 1024 });
+  const fullDark1024 = await buildSquircleMaster({ masterBuf: masters.dark, canvasSize: 1024, contentSize: 1024, dark: true });
+  const macLight1024 = await buildSquircleMaster({ masterBuf: masters.light, canvasSize: 1024, contentSize: 824 });
+  const macDark1024 = await buildSquircleMaster({ masterBuf: masters.dark, canvasSize: 1024, contentSize: 824, dark: true });
+  const dockLight512 = await withOrigin(sharp(macLight1024).resize(512, 512).png({ compressionLevel: 9 }), christmasOrigin).toBuffer();
+  const dockDark512 = await withOrigin(sharp(macDark1024).resize(512, 512).png({ compressionLevel: 9 }), christmasOrigin).toBuffer();
+
+  await output(`${dir}/icon-1024.png`, await withOrigin(sharp(fullLight1024).resize(1024, 1024).png({ compressionLevel: 9 }), christmasOrigin).toBuffer(), christmasOrigin);
+  await output(`${dir}/icon-dark-1024.png`, await withOrigin(sharp(fullDark1024).resize(1024, 1024).png({ compressionLevel: 9 }), christmasOrigin).toBuffer(), christmasOrigin);
+  await output(`${dir}/icon-dock-512.png`, dockLight512, christmasOrigin);
+  await output(`${dir}/icon-dock-dark-512.png`, dockDark512, christmasOrigin);
+
+  // iOS full-bleed opaque 1024x1024 icons (no alpha channel).
+  await output(`${dir}/ios-icon-light-1024.png`, await withOrigin(sharp(masters.light).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).removeAlpha().png({ compressionLevel: 9 }), christmasOrigin).toBuffer(), christmasOrigin);
+  await output(`${dir}/ios-icon-dark-1024.png`, await withOrigin(sharp(masters.dark).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.dark }).removeAlpha().png({ compressionLevel: 9 }), christmasOrigin).toBuffer(), christmasOrigin);
+
+  await writeIconContainers({
+    fullBleed1024: fullLight1024,
+    mac1024: macLight1024,
+    dock512: dockLight512,
+    icoPath: `${dir}/icon.ico`,
+    icnsPath: `${dir}/icon.icns`,
+    desc: christmasOrigin,
+  });
+
+  for (const mode of ['light', 'dark']) {
+    const avatarPng = await withOrigin(
+      sharp(masters[mode])
+        .resize(256, 256, { fit: 'cover' })
+        .ensureAlpha()
+        .composite([{ input: circleMask256, blend: 'dest-in' }])
+        .png({ compressionLevel: 9 }),
+      christmasOrigin,
+    ).toBuffer();
+    await output(`${dir}/mark-avatar-${mode}.png`, avatarPng, christmasOrigin);
+  }
+
+  await Promise.all([16, 32, 48, 128].map(async size => {
+    const bytes = await withOrigin(sharp(fullLight1024).resize(size, size).png({ compressionLevel: 9 }), christmasOrigin).toBuffer();
+    await output(`${dir}/web-clipper-${size}.png`, bytes, christmasOrigin);
+  }));
+}
+
 if (process.argv.includes('--web-clipper')) {
   await generateClipperIcons();
   process.exit(0);
@@ -236,10 +322,11 @@ if (process.argv.includes('--mobile-icons')) {
   await generateMobileIcons();
   process.exit(0);
 }
-
-const circleMask256 = await sharp(Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><circle cx="128" cy="128" r="128" fill="#FFFFFF"/></svg>',
-)).png().toBuffer();
+if (process.argv.includes('--christmas-hat')) {
+  await generateChristmasHatVariant();
+  console.log('Generated Umeda S2-C1 Christmas Santa hat variant pack.');
+  process.exit(0);
+}
 
 const circleMask128 = await sharp(Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="#FFFFFF"/></svg>',
@@ -365,27 +452,6 @@ const macIcon1024 = await buildSquircleMaster({ canvasSize: 1024, contentSize: 8
 const macDock512 = await withOrigin(sharp(macIcon1024).resize(512, 512).png()).toBuffer();
 await output('apps/desktop/resources/icon-dock.png', macDock512);
 
-async function writeIconContainers({ fullBleed1024, mac1024, dock512, icoPath, icnsPath }) {
-  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
-  const icoImages = await Promise.all(icoSizes.map(size =>
-    withOrigin(sharp(fullBleed1024).resize(size, size).png()).toBuffer().then(tagOrigin)));
-  const icoHeader = Buffer.alloc(6 + icoSizes.length * 16); icoHeader.writeUInt16LE(1, 2); icoHeader.writeUInt16LE(icoSizes.length, 4);
-  let offset = icoHeader.length;
-  icoImages.forEach((bytes, i) => { const at = 6 + i * 16; icoHeader[at] = icoHeader[at + 1] = icoSizes[i] === 256 ? 0 : icoSizes[i]; icoHeader.writeUInt16LE(1, at + 4); icoHeader.writeUInt16LE(32, at + 6); icoHeader.writeUInt32LE(bytes.length, at + 8); icoHeader.writeUInt32LE(offset, at + 12); offset += bytes.length; });
-  await output(icoPath, Buffer.concat([icoHeader, ...icoImages]));
-
-  const icnsParts = await Promise.all([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024], ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512]].map(async ([type, size]) => {
-    const rawBytes = size === 512 ? dock512 : await withOrigin(sharp(mac1024).resize(size, size).png()).toBuffer();
-    const bytes = tagOrigin(rawBytes);
-    const header = Buffer.alloc(8);
-    header.write(type);
-    header.writeUInt32BE(bytes.length + 8, 4);
-    return Buffer.concat([header, bytes]);
-  }));
-  const icnsHeader = Buffer.alloc(8); icnsHeader.write('icns'); icnsHeader.writeUInt32BE(8 + icnsParts.reduce((sum, bytes) => sum + bytes.length, 0), 4);
-  await output(icnsPath, Buffer.concat([icnsHeader, ...icnsParts]));
-}
-
 await writeIconContainers({
   fullBleed1024: fullBleedAppIcon1024,
   mac1024: macIcon1024,
@@ -424,4 +490,5 @@ await Promise.all([16, 32, 48, 128].map(async size => {
   const bytes = await withOrigin(sharp(src).resize(size, size).png()).toBuffer();
   await output(`${s2c2Dir}/web-clipper-${size}.png`, bytes);
 }));
-console.log('Generated Umeda S2-C1 cotton-letterpress terracotta sea otter assets, archived S2-C2 variant pack, nine portrait choices, ten bundled avatars, Desktop OS icons and Mobile OS icons.');
+await generateChristmasHatVariant();
+console.log('Generated Umeda S2-C1 cotton-letterpress terracotta sea otter assets, archived S2-C2 & Christmas Santa hat variant packs, nine portrait choices, ten bundled avatars, Desktop OS icons and Mobile OS icons.');
