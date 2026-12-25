@@ -8,6 +8,15 @@ export type WorkTimelineActorFilter = 'all' | 'user' | 'agent';
 export type WorkTimelineViewMode = 'grouped' | 'status';
 export type WorkProjectPaletteSlot = 1 | 2 | 3 | 4 | 5 | 'neutral';
 
+export const PROJECT_SLOT_VAR: Record<WorkProjectPaletteSlot, string> = {
+  1: 'var(--work-project-1)',
+  2: 'var(--work-project-2)',
+  3: 'var(--work-project-3)',
+  4: 'var(--work-project-4)',
+  5: 'var(--work-project-5)',
+  neutral: 'var(--work-project-neutral)',
+};
+
 const DAY = 86_400_000;
 const DEFAULT_WINDOW_DAYS = 90;
 const FUTURE_EXTENSION_DAYS: Record<WorkTimelineScale, number> = { day: 30, week: 60, month: 180 };

@@ -1,6 +1,6 @@
 import { useWorkSync, WorkSyncBanner, WorkSyncInlineStatus } from './WorkSyncPanel';
 import { useSearchParams } from 'react-router-dom';
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createId } from '@paralleldrive/cuid2';
 import { Check, Circle, Plus, ArrowLeft, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,13 +15,47 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { extractIpcError } from '@/utils/ipcError';
 import { requestWork, sameWorkOwner, useWorkAvailability, useWorkOwner } from './client';
-import { buildGoalSlotMap, buildProjectSlotMap, workProjectPaletteSlot } from './timelineModel';
-import { WorkDetailEditor } from './WorkDetailEditor';
+import { PROJECT_SLOT_VAR, buildGoalSlotMap, buildProjectSlotMap, workProjectPaletteSlot } from './timelineModel';
 import { WorkItemForm } from './WorkItemForm';
-import { WorkRecordDetails } from './WorkRecordDetails';
 import { WorkResizeHandle } from './WorkResizeHandle';
-import { WorkTimeline } from './WorkTimeline';
-import { PROJECT_SLOT_VAR } from './WorkTimelineHoverCard';
+
+// Code-split heavy detail editor (CodeMirror 6 + Lezer + KOS links), Timeline, and
+// Record details (react-markdown + KaTeX) so opening /work (list view) stays instant.
+const WorkDetailEditor = lazy(() =>
+  import('./WorkDetailEditor').then(m => ({ default: m.WorkDetailEditor })),
+);
+const WorkTimeline = lazy(() =>
+  import('./WorkTimeline').then(m => ({ default: m.WorkTimeline })),
+);
+const WorkRecordDetails = lazy(() =>
+  import('./WorkRecordDetails').then(m => ({ default: m.WorkRecordDetails })),
+);
+
+let detailEditorPreloaded = false;
+function preloadWorkDetailEditor(): void {
+  if (detailEditorPreloaded) return;
+  detailEditorPreloaded = true;
+  void import('./WorkDetailEditor').catch(() => {
+    detailEditorPreloaded = false;
+  });
+}
+
+let timelinePreloaded = false;
+function preloadWorkTimeline(): void {
+  if (timelinePreloaded) return;
+  timelinePreloaded = true;
+  void import('./WorkTimeline').catch(() => {
+    timelinePreloaded = false;
+  });
+}
+
+function LazyPaneFallback() {
+  return (
+    <div className="flex justify-center py-14">
+      <Spinner />
+    </div>
+  );
+}
 
 const KINDS: WorkItemKind[] = ['task', 'project', 'goal'];
 type WorkTab = WorkItemKind | 'trash';
@@ -48,7 +82,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
   const [kind, setKind] = useState<WorkItemKind>('task'), [activeTab, setActiveTab] = useState<WorkTab>('task'), [query, setQuery] = useState(''), deferredQuery = useDeferredValue(query);
   const [catalog, setCatalog] = useState(emptyCatalog), [trashedItems, setTrashedItems] = useState<WorkItemSummary[]>([]), [next, setNext] = useState<Partial<Record<WorkItemKind, string | null>>>({});
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [version, setVersion] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null), [item, setItem] = useState<WorkItem | null>(null), [itemTrashedParents, setItemTrashedParents] = useState<WorkTrashedParent[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId), [item, setItem] = useState<WorkItem | null>(null), [itemTrashedParents, setItemTrashedParents] = useState<WorkTrashedParent[]>([]);
   const [confirmAction, setConfirmAction] = useState<WorkConfirmAction | null>(null), [confirmBusy, setConfirmBusy] = useState(false);
   const [records, setRecords] = useState<WorkRecordSummary[]>([]), [before, setBefore] = useState<number | null>(null);
   const [detailLoading, setDetailLoading] = useState(false), [editing, setEditing] = useState<{ kind: WorkItemKind; item?: WorkItem } | null>(null);
@@ -92,48 +126,101 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     observer?.observe(node);
     return () => observer?.disconnect();
   }, [available]);
+  const loadedStampRef = useRef<string | null>(null);
+  const filteredTabRef = useRef<WorkTab | null>(null);
+  const prevResetKeyRef = useRef(`${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}:${initialId ?? ''}`);
   const refresh = useCallback(() => setVersion(v => v + 1), []);
   useEffect(() => {
+    const resetKey = `${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}:${initialId ?? ''}`;
+    if (prevResetKeyRef.current === resetKey) return;
+    prevResetKeyRef.current = resetKey;
     setCatalog(emptyCatalog()); setTrashedItems([]); setNext({}); setSelectedId(initialId); setItem(null); setItemTrashedParents([]); setEditing(null); setRecords([]); setError(''); setRelatedTasks([]); setRelatedProjects([]); setConfirmAction(null);
     locks.current.clear(); setBusyIds(new Set());
     pages.current = { task: 1, project: 1, goal: 1 };
+    loadedStampRef.current = null;
+    filteredTabRef.current = null;
   }, [owner.dataOwnerId, owner.ownerGeneration, initialId]);
+  useEffect(() => {
+    if (selectedId) preloadWorkDetailEditor();
+  }, [selectedId]);
   useEffect(() => {
     const api = window.electronAPI?.workManagement;
     if (!available || !api) return;
     return api.onChanged(stamp => { if (sameWorkOwner(stamp, currentOwner.current)) refresh(); });
   }, [available, refresh]);
+  // Clear search immediately when query is emptied (e.g. tab switch) so a stale
+  // deferredQuery never leaks into the newly selected tab for one frame.
+  const trimmedQuery = query.trim() ? deferredQuery.trim() : '';
+  const searchTab: WorkTab | null = trimmedQuery ? activeTab : null;
   useEffect(() => {
     if (!available) return;
+    const ownerVersionStamp = `${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}:${version}`;
+    const fullReload = loadedStampRef.current !== ownerVersionStamp;
+    const tabsToLoad = new Set<WorkTab>();
+    if (fullReload) {
+      for (const group of KINDS) tabsToLoad.add(group);
+      tabsToLoad.add('trash');
+    } else {
+      if (filteredTabRef.current) tabsToLoad.add(filteredTabRef.current);
+      if (searchTab) tabsToLoad.add(searchTab);
+    }
+    if (tabsToLoad.size === 0) return;
+
     let live = true;
     setLoading(true);
+    const kindsToLoad = KINDS.filter(group => tabsToLoad.has(group));
+    const shouldLoadTrash = tabsToLoad.has('trash');
     const load = async () => {
       const [data, trashPage] = await Promise.all([
-        Promise.all(KINDS.map(async group => {
+        Promise.all(kindsToLoad.map(async group => {
           const items: WorkItemSummary[] = [];
           let after: string | null | undefined;
+          const groupQuery = searchTab === group ? trimmedQuery : '';
           for (let n = 0; n < pages.current[group]; n++) {
             if (!live) return { group, items, after: null };
-            const page = await requestWork({ operation: 'list', kind: group, limit: 50, ...(activeTab === group && deferredQuery.trim() ? { query: deferredQuery.trim() } : {}), ...(after ? { after } : {}) }, owner);
+            const page = await requestWork({ operation: 'list', kind: group, limit: 50, ...(groupQuery ? { query: groupQuery } : {}), ...(after ? { after } : {}) }, owner);
             items.push(...(page.items ?? [])); after = page.next_after;
             if (!after) break;
           }
           return { group, items, after: after ?? null };
         })),
-        requestWork({ operation: 'list', trashed: true, limit: 50, ...(activeTab === 'trash' && deferredQuery.trim() ? { query: deferredQuery.trim() } : {}) }, owner)
-          .catch(cause => {
-            if (activeTab === 'trash') throw cause;
-            return { items: [] as WorkItemSummary[] };
-          }),
+        shouldLoadTrash
+          ? requestWork({ operation: 'list', trashed: true, limit: 50, ...(searchTab === 'trash' ? { query: trimmedQuery } : {}) }, owner)
+              .catch(cause => {
+                if (searchTab === 'trash') throw cause;
+                return { items: [] as WorkItemSummary[] };
+              })
+          : Promise.resolve(null),
       ]);
       if (!live || !sameWorkOwner(owner, currentOwner.current)) return;
-      setCatalog(Object.fromEntries(data.map(v => [v.group, v.items])) as Record<WorkItemKind, WorkItemSummary[]>);
-      setTrashedItems(trashPage.items ?? []);
-      setNext(Object.fromEntries(data.map(v => [v.group, v.after]))); setError('');
+      if (fullReload) {
+        setCatalog(Object.fromEntries(data.map(v => [v.group, v.items])) as Record<WorkItemKind, WorkItemSummary[]>);
+        setNext(Object.fromEntries(data.map(v => [v.group, v.after])));
+      } else if (data.length > 0) {
+        setCatalog(prev => {
+          const updated = { ...prev };
+          for (const entry of data) updated[entry.group] = entry.items;
+          return updated;
+        });
+        setNext(prev => {
+          const updated = { ...prev };
+          for (const entry of data) updated[entry.group] = entry.after;
+          return updated;
+        });
+      }
+      if (trashPage !== null) setTrashedItems(trashPage.items ?? []);
+      loadedStampRef.current = ownerVersionStamp;
+      filteredTabRef.current = searchTab;
+      setError('');
     };
-    void load().catch(() => { if (live) setError(t('umedaWork.loadFailed')); }).finally(() => { if (live) setLoading(false); });
+    void load().catch(() => {
+      if (live) {
+        loadedStampRef.current = null;
+        setError(t('umedaWork.loadFailed'));
+      }
+    }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [available, activeTab, kind, deferredQuery, version, owner.dataOwnerId, owner.ownerGeneration, t]);
+  }, [available, searchTab, trimmedQuery, version, owner.dataOwnerId, owner.ownerGeneration, t]);
   useEffect(() => {
     if (!available || !selectedId) { setItem(null); setItemTrashedParents([]); return; }
     let live = true;
@@ -277,7 +364,6 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     setEditing(null);
     setShowCompleted(false);
     setListStatusFilter('all');
-    if (value !== 'trash') pages.current[value] = 1;
   };
   const openRelated = useCallback((value: Pick<WorkItemSummary, 'id' | 'kind'>) => {
     setActiveTab(value.kind); setKind(value.kind); setQuery(''); setEditing(null);
@@ -315,7 +401,10 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
       }),
     [catalog, kind, showCompleted, listStatusFilter],
   );
-  const finished = catalog.task.filter(value => value.status === 'done' || value.status === 'cancelled').length;
+  const finished = useMemo(
+    () => catalog.task.filter(value => value.status === 'done' || value.status === 'cancelled').length,
+    [catalog.task],
+  );
 
   const groupedTasks = useMemo(() => {
     if (kind !== 'task') return [];
@@ -394,6 +483,8 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
           ) : null}
           <button
             type="button"
+            onMouseEnter={preloadWorkDetailEditor}
+            onFocus={preloadWorkDetailEditor}
             onClick={() => { if (selectedId !== value.id) { setEditing(null); setItem(null); setItemTrashedParents([]); setSelectedId(value.id); } }}
             className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg py-1 text-left focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
             aria-label={`${value.title} · ${t(`umedaWork.state.${value.status}`)}`}
@@ -528,14 +619,16 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
       <div className="flex flex-wrap items-center gap-2.5">
         {available && activeTab !== 'trash' && (
           <>
-            <SegmentedControl
-              value={view}
-              onValueChange={setView}
-              aria-label={t('umedaWork.timeline.mode')}
-              height={32}
-              optionHeight={26}
-              options={[{ value: 'list', label: t('umedaWork.timeline.list') }, { value: 'timeline', label: t('umedaWork.timeline.title') }]}
-            />
+            <div onMouseEnter={preloadWorkTimeline} onFocus={preloadWorkTimeline}>
+              <SegmentedControl
+                value={view}
+                onValueChange={setView}
+                aria-label={t('umedaWork.timeline.mode')}
+                height={32}
+                optionHeight={26}
+                options={[{ value: 'list', label: t('umedaWork.timeline.list') }, { value: 'timeline', label: t('umedaWork.timeline.title') }]}
+              />
+            </div>
             <div className="relative w-44 sm:w-52">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
               <Input
@@ -607,6 +700,8 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
                     >
                       <button
                         type="button"
+                        onMouseEnter={preloadWorkDetailEditor}
+                        onFocus={preloadWorkDetailEditor}
                         onClick={() => { if (selectedId !== entry.id) { setEditing(null); setItem(null); setItemTrashedParents([]); setSelectedId(entry.id); } }}
                         className="flex min-w-0 flex-1 flex-col gap-0.5 text-left focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
                       >
@@ -649,15 +744,17 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
               </ul>
             )
           ) : view === 'timeline' ? (
-            <WorkTimeline
-              kind={kind}
-              query={deferredQuery}
-              version={version}
-              selectedId={selectedId}
-              leadingToolbarTarget={timelineLeadingEl}
-              toolbarTarget={timelineToolbarEl}
-              onSelect={id => { if (selectedId !== id) { setEditing(null); setItem(null); setSelectedId(id); } }}
-            />
+            <Suspense fallback={<LazyPaneFallback />}>
+              <WorkTimeline
+                kind={kind}
+                query={deferredQuery}
+                version={version}
+                selectedId={selectedId}
+                leadingToolbarTarget={timelineLeadingEl}
+                toolbarTarget={timelineToolbarEl}
+                onSelect={id => { if (selectedId !== id) { setEditing(null); setItem(null); setSelectedId(id); } }}
+              />
+            </Suspense>
           ) : (
             <>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -787,41 +884,47 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
                 {detailLoading ? <Spinner /> : null}
               </>
             ) : (
-              <WorkDetailEditor
-                key={`${item.id}:${owner.dataOwnerId}:${owner.ownerGeneration}`}
-                item={item}
-                trashedParents={itemTrashedParents}
-                catalog={catalog}
-                names={names}
-                relatedProjects={relatedProjects}
-                relatedTasks={relatedTasks}
-                projectsNext={projectsNext}
-                relatedNext={relatedNext}
-                records={records}
-                before={before}
-                detailLoading={detailLoading}
-                busyIds={busyIds}
-                save={save}
-                onBack={() => { setSelectedId(null); setItem(null); setItemTrashedParents([]); }}
-                onTrash={target => setConfirmAction({ type: 'trash', item: target })}
-                onRestore={target => { void restoreItemFromTrash(target); }}
-                onPurge={target => setConfirmAction({ type: 'purge', item: target })}
-                onDetachTrashedParent={parent => { void detachTrashedParents(item, [parent]); }}
-                onRestoreTrashedParent={parent => { void restoreTrashedParent(parent); }}
-                onToggleTask={value => { void toggle(value); }}
-                onOpenRelated={openRelated}
-                onSelectId={id => { setItem(null); setItemTrashedParents([]); setSelectedId(id); }}
-                onMoreRelated={group => { void moreRelated(group); }}
-                onLoadRecords={() => { void loadRecords(); }}
-                onOpenRecord={setActiveRecord}
-              />
+              <Suspense fallback={<LazyPaneFallback />}>
+                <WorkDetailEditor
+                  key={`${item.id}:${owner.dataOwnerId}:${owner.ownerGeneration}`}
+                  item={item}
+                  trashedParents={itemTrashedParents}
+                  catalog={catalog}
+                  names={names}
+                  relatedProjects={relatedProjects}
+                  relatedTasks={relatedTasks}
+                  projectsNext={projectsNext}
+                  relatedNext={relatedNext}
+                  records={records}
+                  before={before}
+                  detailLoading={detailLoading}
+                  busyIds={busyIds}
+                  save={save}
+                  onBack={() => { setSelectedId(null); setItem(null); setItemTrashedParents([]); }}
+                  onTrash={target => setConfirmAction({ type: 'trash', item: target })}
+                  onRestore={target => { void restoreItemFromTrash(target); }}
+                  onPurge={target => setConfirmAction({ type: 'purge', item: target })}
+                  onDetachTrashedParent={parent => { void detachTrashedParents(item, [parent]); }}
+                  onRestoreTrashedParent={parent => { void restoreTrashedParent(parent); }}
+                  onToggleTask={value => { void toggle(value); }}
+                  onOpenRelated={openRelated}
+                  onSelectId={id => { setItem(null); setItemTrashedParents([]); setSelectedId(id); }}
+                  onMoreRelated={group => { void moreRelated(group); }}
+                  onLoadRecords={() => { void loadRecords(); }}
+                  onOpenRecord={setActiveRecord}
+                />
+              </Suspense>
             )}
           </aside>
         )}
       </div>
     </>}
     {editing && <WorkItemForm key={`${editing.item?.id ?? 'new'}:${owner.dataOwnerId}:${owner.ownerGeneration}`} {...editing} catalog={catalog} save={save} close={id => { setEditing(null); if (id) { setSelectedId(id); refresh(); } }} />}
-    {activeRecord && <WorkRecordDetails key={activeRecord} requestId={activeRecord} targets={targets} close={() => setActiveRecord(null)} openItem={openRelated} />}
+    {activeRecord && (
+      <Suspense fallback={null}>
+        <WorkRecordDetails key={activeRecord} requestId={activeRecord} targets={targets} close={() => setActiveRecord(null)} openItem={openRelated} />
+      </Suspense>
+    )}
     <ConfirmDialog
       open={!!confirmAction}
       onOpenChange={open => { if (!open && !confirmBusy) setConfirmAction(null); }}

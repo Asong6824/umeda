@@ -5,7 +5,7 @@ import type { Card } from '../cards/model';
 import { isWhiteboard } from '../cards/model';
 import type { CardRepository } from '../cards/repository';
 import type { LibraryModel, VaultLinkIndex } from '../library/model';
-import { displayTitle, resolveReference } from '../documents';
+import { displayTitle, resolveReference, stripWikiBrackets } from '../documents';
 import { extractLinks, wikilinkLabel } from '../cards/links';
 import {
   createGraphSimulation,
@@ -18,7 +18,6 @@ import {
 } from '../cards/graphLayout';
 import { t, tf } from '../messages';
 import type { KosLayoutTier } from './KnowledgeApp';
-import { stripWikiBrackets } from './LiveMarkdownEditor';
 
 type NodeKind = 'note' | 'material' | 'excerpt' | 'whiteboard' | 'tag' | 'ghost';
 type LocalDirection = 'both' | 'out' | 'in';

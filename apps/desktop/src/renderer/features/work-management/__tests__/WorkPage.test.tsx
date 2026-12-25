@@ -139,7 +139,7 @@ describe('work management UI', () => {
     mount(); await screen.findByText('Read a chapter');
     fireEvent.click(screen.getByRole('radio', { name: 'Timeline' }));
     const timeline = await screen.findByRole('region', { name: 'Timeline' });
-    expect(within(timeline).getByRole('button', { name: /^Read a chapter, Not started, / })).toBeTruthy();
+    expect(await within(timeline).findByRole('button', { name: /^Read a chapter, Not started, / })).toBeTruthy();
     expect(within(timeline).getByRole('button', { name: /^Reader, In progress, / })).toBeTruthy();
     expect(within(timeline).queryByRole('button', { name: /^Fix return/ })).toBeNull();
     expect(execute).toHaveBeenCalledWith({ operation: 'timeline', since: expect.any(Number) }, { dataOwnerId: 'fixture', ownerGeneration: 1 });
@@ -397,5 +397,51 @@ describe('work management UI', () => {
         expect.anything(),
       );
     });
+  });
+
+  // Value: opening /work and switching tabs must avoid availability IPC waterfalls
+  // and redundant 4-list reloads on every tab click while keeping scoped search accurate.
+  // Existing tests only assert rendered results, not query counts or cached availability.
+  // Minimal failures: switching tabs with an empty query refires 4 list calls; remounting
+  // for the same owner blocks on an uncached available() promise before rendering tabs.
+  // Tier: unit.
+  it('avoids redundant list fetches on tab switches and reuses cached availability on remount', async () => {
+    const view = mount();
+    await screen.findByText('Read a chapter');
+    const initialListCalls = execute.mock.calls.filter(([r]) => r.operation === 'list').length;
+    expect(initialListCalls).toBe(4);
+
+    // Switching tabs with an empty query renders cached catalogs with zero extra list IPCs.
+    fireEvent.click(screen.getByRole('radio', { name: 'Projects' }));
+    expect(screen.getByRole('button', { name: /Reader.*In progress/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Goals' }));
+    expect(screen.getByRole('button', { name: /Learn systems.*In progress/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Trash' }));
+    expect(execute.mock.calls.filter(([r]) => r.operation === 'list').length).toBe(initialListCalls);
+
+    // Searching on Projects only queries kind:'project', and clearing/switching restores it.
+    fireEvent.click(screen.getByRole('radio', { name: 'Projects' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search by title' }), { target: { value: 'Read' } });
+    await waitFor(() => {
+      expect(execute.mock.calls.slice(initialListCalls).map(([r]) => r)).toEqual([
+        { operation: 'list', kind: 'project', limit: 50, query: 'Read' },
+      ]);
+    });
+    const afterSearchCalls = execute.mock.calls.length;
+    fireEvent.click(screen.getByRole('radio', { name: 'To-dos' }));
+    await waitFor(() => {
+      expect(execute.mock.calls.slice(afterSearchCalls).map(([r]) => r)).toEqual([
+        { operation: 'list', kind: 'project', limit: 50 },
+      ]);
+    });
+
+    // Remounting for the same owner paints tabs immediately even while background available() is still pending.
+    const api = window.electronAPI.workManagement;
+    let resolveNextAvailable!: (ok: boolean) => void;
+    api.available = vi.fn(() => new Promise<boolean>(resolve => { resolveNextAvailable = resolve; }));
+    view.unmount();
+    mount();
+    expect(screen.getByRole('radio', { name: 'To-dos' })).toBeTruthy();
+    await act(async () => { resolveNextAvailable(true); });
   });
 });

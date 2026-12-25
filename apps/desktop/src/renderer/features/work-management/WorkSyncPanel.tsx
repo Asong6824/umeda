@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkSyncStatus, WorkConflict } from '@umeda/maker-shared/work-replication';
 import { Button } from '@/components/ui/button';
 import { useWorkOwner } from './client';
-import { WorkMarkdown } from './WorkMarkdown';
+
+// Only load react-markdown + KaTeX when a user actually expands a sync conflict diff.
+const WorkMarkdown = lazy(() =>
+  import('./WorkMarkdown').then(m => ({ default: m.WorkMarkdown })),
+);
 
 export interface WorkSyncController {
   status: WorkSyncStatus | null;
@@ -119,7 +123,9 @@ export function WorkSyncBanner({ sync }: { sync: WorkSyncController }) {
                             </span>
                           )}
                         </p>
-                        <WorkMarkdown content={value.description} title={value.title} />
+                        <Suspense fallback={null}>
+                          <WorkMarkdown content={value.description} title={value.title} />
+                        </Suspense>
                       </section>
                     );
                   })}

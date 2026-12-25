@@ -541,6 +541,7 @@ it('adapts KOS document editor and graph controls cleanly between phone and iPad
 
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="返回"]')!.click());
     await click('图谱');
+    await act(async () => { await import('../ui/KnowledgeGraph'); });
     const phoneGraph = container.querySelector<HTMLElement>('.kos-graph-shell');
     expect(phoneGraph?.dataset.graphTier).toBe('phone');
     expect(container.querySelector('.kos-graph-drawer')).toBeNull();

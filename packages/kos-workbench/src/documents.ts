@@ -5,6 +5,12 @@ import { isSystemPath } from './library/paths';
 import type { VaultSummary } from '@umeda/device-link';
 
 export const EDIT_MAX_BYTES = 240 * 1024;
+export function stripWikiBrackets(rawTarget: string, alias?: string): string {
+  if (alias?.trim()) return alias.trim();
+  const clean = rawTarget.replace(/^\[\[/, '').replace(/\]\]$/, '').replace(/\.md$/i, '');
+  const leaf = clean.split('/').pop() ?? clean;
+  return leaf.trim() || clean;
+}
 export function localDay(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }

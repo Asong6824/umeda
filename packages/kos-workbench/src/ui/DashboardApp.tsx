@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { VaultSummary, VaultUsage } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { displayTitle, localDay } from '../documents';
@@ -9,10 +9,18 @@ import { yearProgressSnapshot } from '../core/metrics';
 import { DashboardGrid, type DashboardGridCardId, type DashboardLayoutTier } from './DashboardGrid';
 import { DashboardCloudUsage } from './DashboardCloudUsage';
 import { DashboardHeatmap } from './DashboardHeatmap';
-import { KnowledgeApp, type KnowledgeView } from './KnowledgeApp';
-import { DocumentReader } from './DocumentReader';
+import type { KnowledgeView } from './KnowledgeApp';
 import { t } from '../messages';
 import { Icon } from './Icons';
+
+// Keep Dashboard initial load lightweight: never pull KnowledgeApp (whiteboard/d3-force)
+// or DocumentReader (CodeMirror 6) until the user drills into a library view or document.
+const KnowledgeApp = lazy(() =>
+  import('./KnowledgeApp').then(m => ({ default: m.KnowledgeApp })),
+);
+const DocumentReader = lazy(() =>
+  import('./DocumentReader').then(m => ({ default: m.DocumentReader })),
+);
 
 function resolveDashboardTier(): DashboardLayoutTier {
   if (typeof window === 'undefined') return 'desktop';
@@ -358,9 +366,9 @@ export function DashboardApp({ store, work, locale = 'en' }: { store: LibraryMod
     </header>}
     {notice && <div className="dashboard-alert" role="alert">{notice}<button aria-label={t('close')} onClick={() => setNotice('')}><Icon name="close" /></button></div>}
     {snapshot.error && <p className="dashboard-alert" role="alert">{copy.failed}</p>}
-    {view ? <KnowledgeApp key={view} store={store} initialView={view} initialVaultId={vaultId} /> : <main className="dashboard-scroll">
+    {view ? <Suspense fallback={null}><KnowledgeApp key={view} store={store} initialView={view} initialVaultId={vaultId} /></Suspense> : <main className="dashboard-scroll">
       <DashboardGrid render={render} headerExtra={headerExtra} copy={copy} tier={layoutTier} />
     </main>}
-    {selected && !view && <div className="document-overlay"><DocumentReader key={`${vaultId}:${selected.path}`} store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} onClose={() => setSelected(null)} onOpen={setSelected} notice={setNotice} /></div>}
+    {selected && !view && <div className="document-overlay"><Suspense fallback={null}><DocumentReader key={`${vaultId}:${selected.path}`} store={store} vaultId={vaultId} file={selected} files={files} startEditing={false} onClose={() => setSelected(null)} onOpen={setSelected} notice={setNotice} /></Suspense></div>}
   </div>;
 }

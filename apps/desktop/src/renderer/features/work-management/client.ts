@@ -2,6 +2,52 @@ import type { WorkManagementRequest, WorkManagementResponse, WorkOwnerStamp } fr
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 
+type ElectronApiRoot = NonNullable<Window['electronAPI']>;
+
+const availabilityCache = new WeakMap<ElectronApiRoot, Map<string, boolean>>();
+const pendingAvailability = new WeakMap<ElectronApiRoot, Map<string, Promise<boolean>>>();
+
+function ownerCacheKey(owner: WorkOwnerStamp): string {
+  return `${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}`;
+}
+
+function getCachedAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp): boolean | undefined {
+  return availabilityCache.get(root)?.get(ownerCacheKey(owner));
+}
+
+function fetchWorkAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp): Promise<boolean> {
+  const api = root.workManagement;
+  if (!api) return Promise.resolve(false);
+  const key = ownerCacheKey(owner);
+  let pendingMap = pendingAvailability.get(root);
+  const existing = pendingMap?.get(key);
+  if (existing) return existing;
+  if (!pendingMap) {
+    pendingMap = new Map();
+    pendingAvailability.set(root, pendingMap);
+  }
+  let cacheMap = availabilityCache.get(root);
+  if (!cacheMap) {
+    cacheMap = new Map();
+    availabilityCache.set(root, cacheMap);
+  }
+  const req = api
+    .available(owner)
+    .then(value => {
+      cacheMap.set(key, value);
+      return value;
+    })
+    .catch(() => {
+      cacheMap.set(key, false);
+      return false;
+    })
+    .finally(() => {
+      pendingMap.delete(key);
+    });
+  pendingMap.set(key, req);
+  return req;
+}
+
 export function useWorkOwner(): WorkOwnerStamp {
   const { dataOwnerId, dataOwnerGeneration } = useAuth();
   return { dataOwnerId, ownerGeneration: dataOwnerGeneration };
@@ -11,15 +57,28 @@ export function sameWorkOwner(a: WorkOwnerStamp, b: WorkOwnerStamp): boolean {
 }
 export function useWorkAvailability(): boolean | null {
   const owner = useWorkOwner();
-  const [available, setAvailable] = useState<boolean | null>(null);
+  // Key cache & effect deps by the root `window.electronAPI` object (not `.workManagement`),
+  // because proxy-based harnesses (e.g. ui:check) wrap nested namespaces per property read.
+  const root = window.electronAPI;
+  const hasApi = Boolean(root?.workManagement);
+  const [available, setAvailable] = useState<boolean | null>(() => {
+    if (!root || !hasApi) return false;
+    return getCachedAvailability(root, owner) ?? null;
+  });
   useEffect(() => {
     let live = true;
-    setAvailable(null);
-    const api = window.electronAPI?.workManagement;
-    if (api) void api.available(owner).then(value => { if (live) setAvailable(value); }).catch(() => { if (live) setAvailable(false); });
-    else setAvailable(false);
+    const currentRoot = window.electronAPI;
+    if (!currentRoot?.workManagement) {
+      setAvailable(false);
+      return undefined;
+    }
+    const cached = getCachedAvailability(currentRoot, owner);
+    setAvailable(cached ?? null);
+    void fetchWorkAvailability(currentRoot, owner).then(value => {
+      if (live) setAvailable(value);
+    });
     return () => { live = false; };
-  }, [owner.dataOwnerId, owner.ownerGeneration]);
+  }, [root, hasApi, owner.dataOwnerId, owner.ownerGeneration]);
   return available;
 }
 export function useWorkAvailable(): boolean { return useWorkAvailability() === true; }

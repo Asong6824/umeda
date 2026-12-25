@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { CardRepository } from '../cards/repository';
@@ -8,8 +8,6 @@ import { beforeLeave } from '../host';
 import { t, tf } from '../messages';
 import { Icon } from './Icons';
 import { setDraggingCardPath } from './whiteboardStyle';
-import { DocumentReader } from './DocumentReader';
-import { HybridWhiteboard as Whiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import { LibraryFiles } from './LibraryFiles';
 import { VersionHistory } from './VersionHistory';
 import { MentionTextarea } from './MentionTextarea';
@@ -18,8 +16,19 @@ import { CardSummary } from './CardSummary';
 import { TagFilter } from './TagFilter';
 import { DeleteFileDialog, DeleteWhiteboard } from './LibraryTools';
 import { WhiteboardEntry } from './WhiteboardEntry';
-import { KnowledgeGraph } from './KnowledgeGraph';
 import { BacklinksPanel, OutgoingLinksPanel } from './LinkPanels';
+
+// Code-split heavy sub-engines (Whiteboard canvas, d3-force Graph, DocumentReader/CodeMirror)
+// so opening /kos does not evaluate every engine upfront.
+const DocumentReader = lazy(() =>
+  import('./DocumentReader').then(m => ({ default: m.DocumentReader })),
+);
+const Whiteboard = lazy(() =>
+  import('../whiteboard/ui/HybridWhiteboard').then(m => ({ default: m.HybridWhiteboard })),
+);
+const KnowledgeGraph = lazy(() =>
+  import('./KnowledgeGraph').then(m => ({ default: m.KnowledgeGraph })),
+);
 
 export type KnowledgeView = 'whiteboards' | 'cardLibrary' | 'graph' | 'journal' | 'highlights' | 'tagsView' | 'reviewQueue' | 'inbox';
 export type KosLayoutTier = 'desktop' | 'pad-wide' | 'pad-portrait' | 'phone';
@@ -319,9 +328,11 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {snapshot.error && <div className="error-notice" role="alert">{snapshot.error}</div>}
       {!snapshot.loading && !snapshot.catalog.vaults.length ? <div className="empty"><h1>{t('noVault')}</h1><p>{t('noVaultHint')}</p></div> : <>
       {view === 'graph' ? (
-        <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} layoutTier={layoutTier} onOpen={open} notice={setNotice} />
+        <Suspense fallback={null}>
+          <KnowledgeGraph store={store} vaultId={vaultId} repository={repository} files={files} cards={cards} selectedFile={selected} layoutTier={layoutTier} onOpen={open} notice={setNotice} />
+        </Suspense>
       ) : view === 'whiteboards' ? <div className="whiteboard-workspace">
-        {activeBoard ? <Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} onBoardCardsChange={setBoardCardIds} /> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
+        {activeBoard ? <Suspense fallback={null}><Whiteboard key={`${vaultId}:${activeBoard.path}`} store={store} vaultId={vaultId} file={activeBoard} files={files} addFile={addFile} added={() => setAddFile(null)} open={open} notice={setNotice} focusCard={focusCard} editorRef={boardEditor} onBoardCardsChange={setBoardCardIds} /></Suspense> : <div className="empty"><h1>{t('selectBoard')}</h1><p>{t('selectBoardHint')}</p><button className="primary" onClick={() => setCreateBoard(true)}><Icon name="plus" width={16} height={16} />{t('newBoard')}</button></div>}
         {shelfOpen && <aside className="card-shelf floating-card-shelf"><header><div><strong>{t('cardLibrary')}</strong><span className="shelf-count">{shelfCards.length}</span></div><button type="button" className="icon-button shelf-close-btn" aria-label={t('close')} onClick={() => setShelfOpen(false)}><Icon name="close" width={15} height={15} /></button></header><div className="shelf-search-wrap"><Icon name="search" width={14} height={14} /><input aria-label={t('searchCards')} placeholder={t('searchCards')} value={query} onChange={event => setQuery(event.target.value)} /></div>
           <div className="shelf-filters" role="group" aria-label={t('type')}>{(['all', 'excerpt', 'note', 'material', 'ai'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'all' ? t('filterAll') : value === 'ai' ? 'AI' : t(CARD_KIND_LABEL[value])}</button>)}</div>
           {activeBoard && <p className="shelf-drag-hint">拖拽卡片到画布</p>}
@@ -339,7 +350,7 @@ export function KnowledgeApp({ store, initialView = 'whiteboards', initialVaultI
       {compose && (view === 'whiteboards' || view === 'cardLibrary' || view === 'graph') && <section className="floating-capture"><header><strong>{t('newCard')}</strong><button onClick={() => setCompose(false)}>{t('close')}</button></header><QuickNote key={vaultId} store={store} vaultId={vaultId} saved={file => { setCompose(false); if (view === 'whiteboards' && activeBoard) setAddFile(file); else open(file); }} notice={setNotice} /></section>}
       </>}
     </main>
-    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={openEditMode} focusEditKey={openEditMode ? openEditNonce : 0} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} onDelete={canManageBoards && selected.revision > 0 ? file => setFileToDelete(file) : undefined} notice={setNotice} />}
+    {selected && <aside className="knowledge-reader">{selected.deleted ? <div className="trash-history"><header><h2>{displayTitle(selected)}</h2><button onClick={() => setSelected(null)}>{t('close')}</button></header><VersionHistory store={store} vaultId={vaultId} file={selected} onRestored={() => setSelected(null)} /></div> : <Suspense fallback={null}><DocumentReader key={`${vaultId}:${selected.path}:${selected.revision}:${location ?? ''}`} embedded layoutTier={layoutTier} store={store} vaultId={vaultId} file={selected} files={files} startEditing={openEditMode} focusEditKey={openEditMode ? openEditNonce : 0} initialLocation={location} onClose={() => setSelected(null)} onOpen={open} onDelete={canManageBoards && selected.revision > 0 ? file => setFileToDelete(file) : undefined} notice={setNotice} /></Suspense>}
       {!selected.deleted && <div className="knowledge-reader-links">
         <BacklinksPanel key={`bl:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />
         {/\.md$/i.test(selected.path) && <OutgoingLinksPanel key={`ol:${selected.path}`} repository={repository} selected={selected} open={open} notice={setNotice} />}

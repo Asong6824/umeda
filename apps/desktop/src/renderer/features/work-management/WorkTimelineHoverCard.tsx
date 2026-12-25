@@ -1,18 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import type { WorkTimelineEvent } from '@umeda/maker-shared/work-management';
 import { cn } from '@/lib/utils';
-import { isFinishedWork, type WorkProjectPaletteSlot, type WorkTimelineRow } from './timelineModel';
+import { PROJECT_SLOT_VAR, isFinishedWork, type WorkTimelineRow } from './timelineModel';
+
+export { PROJECT_SLOT_VAR };
 
 const DAY = 86_400_000;
-
-export const PROJECT_SLOT_VAR: Record<WorkProjectPaletteSlot, string> = {
-  1: 'var(--work-project-1)',
-  2: 'var(--work-project-2)',
-  3: 'var(--work-project-3)',
-  4: 'var(--work-project-4)',
-  5: 'var(--work-project-5)',
-  neutral: 'var(--work-project-neutral)',
-};
 
 export type WorkTimelineHoverTarget =
   | { kind: 'row'; row: WorkTimelineRow; now: number; x: number; y: number }

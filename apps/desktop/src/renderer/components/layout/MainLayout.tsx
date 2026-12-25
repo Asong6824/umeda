@@ -109,6 +109,7 @@ import {
   toggleAgentIslandSoundEnabled,
 } from '@/hooks/useAgentIslandSettings';
 import { requestNewWorkerFromShortcut } from '@/features/cc-agent/lib/newWorkerShortcut';
+import { useRegisterCCAgentSidebar } from '@/features/cc-agent/useRegisterCCAgentSidebar';
 import { useSessionBrowseHistory } from '@/features/cc-agent/useSessionBrowseHistory';
 import { useAuth } from '@/contexts/AuthContext';
 // chat-data-localization F1 V0.4 / M-FE6
@@ -255,6 +256,18 @@ function SidebarPinSpacer({ width }: { width: number }) {
       style={{ width: animatedWidth }}
     />
   );
+}
+
+/**
+ * 为 MainLayout 下所有非设置页路由（含 /work、/creation、/workbench、/kos、
+ * /bookshelf、/plugins 等未挂载 CCAgentFeatureLayout 的独立路由）预先播种共享
+ * 任务/伙伴侧栏，避免冷启动、刷新（⌘R）或深链直接落到这些页面时左侧边栏留白且
+ * 顶部菜单顺序退化。由于与 CCAgentFeatureLayout 等注册同一 <CCAgentSidebarUpper />
+ * 组件类型，导航切换时 React 原位复用实例，不重挂、不丢滚动与展开状态。
+ */
+function DefaultAppSidebarSeed() {
+  useRegisterCCAgentSidebar();
+  return null;
 }
 
 export function MainLayout() {
@@ -1735,6 +1748,7 @@ export function MainLayout() {
     <FeatureSidebarSlotProvider
       isCollapsed={sidebarPeek.isPeekVisible ? false : isSidebarCollapsed || isRailMode}
     >
+      {!isSettingsRoute && <DefaultAppSidebarSeed />}
       <ScheduleSessionIndexOwner />
       {!isSecondaryWindow() && <PerformanceTrace statusContainer={performanceTraceStatusHost} />}
       <div

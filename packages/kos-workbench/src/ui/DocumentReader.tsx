@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel as WorkbenchStore } from '../library/model';
-import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
+import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown, stripWikiBrackets } from '../documents';
 import type { ReaderAdapterHandle, ReaderAdapterState, ReaderAnnotation, ReaderAnnotationColor, ReaderSelection } from '../reader/model';
 import { MarkdownReaderAdapter } from '../reader/adapters/markdown-adapter';
 import { loadReaders } from '../reader/load';
@@ -18,11 +18,15 @@ import { needsReview, resolveCard } from '../cards/model';
 import { prepareReadingAiAction, type CardAiReceipt } from '../cards/actions';
 import { ReviewChanges } from './ReviewChanges';
 import { ResourceNoteView } from './ResourceNoteView';
-import { LiveMarkdownEditor, stripWikiBrackets } from './LiveMarkdownEditor';
 import { findResourceNote } from '../cards/resourceNote';
 import { VersionHistory } from './VersionHistory';
 import { webClipImageResolver, webClipReference } from '../library/webClip';
 import type { KosLayoutTier } from './KnowledgeApp';
+
+// Defer CodeMirror 6 live markdown editor so opening PDF/EPUB books never loads it.
+const LiveMarkdownEditor = lazy(() =>
+  import('./LiveMarkdownEditor').then(m => ({ default: m.LiveMarkdownEditor })),
+);
 
 const EMPTY_READER: ReaderAdapterState = { location: '', progress: null, positionLabel: '', canNext: false, canPrevious: false, toc: [] };
 function resolveDocumentTier(explicit?: KosLayoutTier): KosLayoutTier {
@@ -672,18 +676,20 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
               </div>}
             </div>}
           </section>
-          <LiveMarkdownEditor
-            value={splitMarkdown(draft).body}
-            files={() => files}
-            currentPath={file.path}
-            disabled={manualSaving}
-            ariaLabel={t('content')}
-            onOpenLink={(ref, alias) => openWikilinkOrCreate(ref, alias)}
-            onValueChange={value => {
-              const parts = splitMarkdown(draft);
-              setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value);
-            }}
-          />
+          <Suspense fallback={null}>
+            <LiveMarkdownEditor
+              value={splitMarkdown(draft).body}
+              files={() => files}
+              currentPath={file.path}
+              disabled={manualSaving}
+              ariaLabel={t('content')}
+              onOpenLink={(ref, alias) => openWikilinkOrCreate(ref, alias)}
+              onValueChange={value => {
+                const parts = splitMarkdown(draft);
+                setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value);
+              }}
+            />
+          </Suspense>
           </> : <>
             {frontmatterInvalid && <div className="error-notice" role="alert">YAML 属性块格式有误，已切换为纯文本修复模式。</div>}
             <textarea

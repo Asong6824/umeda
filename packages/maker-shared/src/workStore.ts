@@ -10,7 +10,16 @@ export interface WorkSqlDatabase {
 export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransaction): Record<string, unknown> {
   const byteLength = (value: string): number => {
     let size = 0;
-    for (const character of value) { const code = character.codePointAt(0)!; size += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4; }
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      if (code <= 0x7f) size += 1;
+      else if (code <= 0x7ff) size += 2;
+      else if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length) {
+        const next = value.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) { size += 4; i++; }
+        else size += 3;
+      } else size += 3;
+    }
     return size;
   };
   const fail = (code: string): never => { throw Object.assign(new Error(code), { code }); };
@@ -89,17 +98,38 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
     const parsed = integer(value, 1);
     return parsed <= 8_640_000_000_000_000 ? parsed : fail('WORK_INVALID_INPUT');
   };
+  const loadTrashedParentsMap = (parentIds: Iterable<string>): Map<string, WorkTrashedParent> => {
+    const idList = [...new Set(parentIds)];
+    const map = new Map<string, WorkTrashedParent>();
+    for (let offset = 0; offset < idList.length; offset += 500) {
+      const chunk = idList.slice(offset, offset + 500);
+      const rows = db.prepare(`SELECT data FROM umeda_work_items WHERE id IN (${chunk.map(() => '?').join(',')}) AND json_extract(data,'$.deleted_at') IS NOT NULL`).all(...chunk) as { data: string }[];
+      for (const row of rows) {
+        try {
+          const parent = JSON.parse(row.data) as WorkItem;
+          if ((parent.kind !== 'project' && parent.kind !== 'goal') || !isTrashed(parent)) continue;
+          map.set(parent.id, { id: parent.id, kind: parent.kind, title: parent.title, deleted_at: parent.deleted_at as number });
+        } catch { /* ignore unreadable parent */ }
+      }
+    }
+    return map;
+  };
+  const pickTrashedParents = (value: WorkItem, lookup: Map<string, WorkTrashedParent>): WorkTrashedParent[] => {
+    if (!lookup.size || (!value.project_ids.length && !value.goal_ids.length)) return [];
+    const matched: WorkTrashedParent[] = [];
+    const seen = new Set<string>();
+    for (const parentId of [...value.project_ids, ...value.goal_ids]) {
+      if (seen.has(parentId)) continue;
+      seen.add(parentId);
+      const parent = lookup.get(parentId);
+      if (parent) matched.push(parent);
+    }
+    return matched.length > 1 ? matched.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) : matched;
+  };
   const trashedParentsOf = (value: WorkItem): WorkTrashedParent[] => {
     const parentIds = [...value.project_ids, ...value.goal_ids];
     if (!parentIds.length) return [];
-    const rows = db.prepare(`SELECT data FROM umeda_work_items WHERE id IN (${parentIds.map(() => '?').join(',')}) AND json_extract(data,'$.deleted_at') IS NOT NULL`).all(...parentIds) as { data: string }[];
-    return rows.flatMap(row => {
-      try {
-        const parent = JSON.parse(row.data) as WorkItem;
-        if ((parent.kind !== 'project' && parent.kind !== 'goal') || !isTrashed(parent)) return [];
-        return [{ id: parent.id, kind: parent.kind, title: parent.title, deleted_at: parent.deleted_at as number }];
-      } catch { return []; }
-    });
+    return pickTrashedParents(value, loadTrashedParentsMap(parentIds));
   };
   return db.transaction(() => {
     if (request.operation === 'list') {
@@ -139,10 +169,20 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       const limit = request.limit === undefined ? 20 : integer(request.limit, 1);
       if (limit > 50) fail('WORK_INVALID_INPUT');
       const rows = db.prepare(`SELECT data FROM umeda_work_items ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY id LIMIT ?`).all(...params, limit + 1) as { data: string }[];
+      const parsedRows = rows.slice(0, limit).map(row => JSON.parse(row.data) as WorkItem);
+      let trashedLookup: Map<string, WorkTrashedParent> | null = null;
+      if (request.trashed !== true && parsedRows.length) {
+        const allParentIds: string[] = [];
+        for (const v of parsedRows) {
+          for (const pid of v.project_ids) allParentIds.push(pid);
+          for (const gid of v.goal_ids) allParentIds.push(gid);
+        }
+        if (allParentIds.length) trashedLookup = loadTrashedParentsMap(allParentIds);
+      }
       const items: Record<string, unknown>[] = [];
-      for (const row of rows.slice(0, limit)) {
-        const v = JSON.parse(row.data) as WorkItem;
-        const trashedParents = request.trashed === true ? [] : trashedParentsOf(v);
+      let itemsBytes = 2; // "[]"
+      for (const v of parsedRows) {
+        const trashedParents = trashedLookup ? pickTrashedParents(v, trashedLookup) : [];
         const summary = {
           id: v.id, kind: v.kind, title: v.title, status: v.status, revision: v.revision, progress: v.progress,
           project_ids: v.project_ids, goal_ids: v.goal_ids,
@@ -150,8 +190,11 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
           ...(v.knowledge_links?.length ? { knowledge_links: v.knowledge_links } : {}),
           ...(trashedParents.length ? { trashed_parents: trashedParents } : {}),
         };
-        if (items.length && byteLength(JSON.stringify([...items, summary])) > 48 * 1024) break;
+        const entryBytes = byteLength(JSON.stringify(summary));
+        const nextBytes = itemsBytes + (items.length ? 1 : 0) + entryBytes;
+        if (items.length && nextBytes > 48 * 1024) break;
         items.push(summary);
+        itemsBytes = nextBytes;
       }
       return { items, next_after: rows.length > items.length ? items.at(-1)?.id : null, scope: 'application', sync_status: 'local_saved' };
     }
@@ -169,6 +212,7 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
           : db.prepare(`SELECT r.sequence,COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c ON c.request_id=r.request_id JOIN umeda_work_record_items i ON i.request_id=r.request_id WHERE i.item_id=? AND r.sequence<? ORDER BY ${effectiveExpr} DESC, r.sequence DESC LIMIT 6`).all(value.id, before) as { sequence: number; data: string }[];
       }
       const records: Record<string, unknown>[] = [];
+      let payloadBytes = byteLength(JSON.stringify({ item: value, records: [] }));
       for (const row of rows.slice(0, 5)) {
         const r = JSON.parse(row.data);
         const operation = r.operation ?? (r.changes.every((change: { before: unknown }) => change.before === null) ? 'create' : 'update');
@@ -182,8 +226,11 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
           actor: r.actor, affected_item_count: r.item_ids.length, verification_count: r.verification.length,
           operation, ...(operation === 'create' ? { created_title: r.changes[0].after.title } : {}),
         };
-        if (records.length && byteLength(JSON.stringify({ item: value, records: [...records, summary] })) > 64 * 1024) break;
+        const entryBytes = byteLength(JSON.stringify(summary));
+        const nextBytes = payloadBytes + (records.length ? 1 : 0) + entryBytes;
+        if (records.length && nextBytes > 64 * 1024) break;
         records.push(summary);
+        payloadBytes = nextBytes;
       }
       const trashedParents = trashedParentsOf(value);
       return { item: value, ...(trashedParents.length ? { trashed_parents: trashedParents } : {}), records, next_before_record: rows.length > records.length ? records.at(-1)?.sequence : null, scope: 'application', sync_status: 'local_saved' };
@@ -199,6 +246,7 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
         .all(since, until, limit + 1) as { sequence: number; effective_at: number; data: string }[];
       let truncated = rows.length > limit;
       const records: Record<string, unknown>[] = [];
+      let recordsBytes = 14; // '{"records":[]}'
       for (const row of rows.slice(0, limit)) {
         const r = JSON.parse(row.data) as { operation?: string; actor?: { kind?: string }; changes?: unknown; verification?: unknown };
         const changes = (Array.isArray(r.changes) ? r.changes : []) as { before?: { status?: string } | null; after?: { status?: string } }[];
@@ -218,16 +266,23 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
         const entry = { sequence: row.sequence, created_at: row.effective_at, operation,
           actor: r.actor?.kind === 'user' ? 'user' : 'agent', changed_items: changes.length,
           created_items: created, completed, cancelled, verification };
-        if (records.length && byteLength(JSON.stringify({ records: [...records, entry] })) > 48 * 1024) { truncated = true; break; }
+        const entryBytes = byteLength(JSON.stringify(entry));
+        const nextBytes = recordsBytes + (records.length ? 1 : 0) + entryBytes;
+        if (records.length && nextBytes > 48 * 1024) { truncated = true; break; }
         records.push(entry);
+        recordsBytes = nextBytes;
       }
       const stagnantRows = db.prepare("SELECT data FROM umeda_work_items WHERE status IN ('doing','blocked') AND json_extract(data,'$.deleted_at') IS NULL ORDER BY updated_at ASC LIMIT 21").all() as { data: string }[];
       const stagnation: Record<string, unknown>[] = [];
+      let stagnationBytes = 17; // '{"stagnation":[]}'
       for (const row of stagnantRows.slice(0, 20)) {
         const v = JSON.parse(row.data) as WorkItem;
         const entry = { id: v.id, kind: v.kind, title: v.title, status: v.status, updated_at: v.updated_at };
-        if (stagnation.length && byteLength(JSON.stringify({ stagnation: [...stagnation, entry] })) > 8 * 1024) break;
+        const entryBytes = byteLength(JSON.stringify(entry));
+        const nextBytes = stagnationBytes + (stagnation.length ? 1 : 0) + entryBytes;
+        if (stagnation.length && nextBytes > 8 * 1024) break;
         stagnation.push(entry);
+        stagnationBytes = nextBytes;
       }
       return { activity: { records, truncated, stagnation }, scope: 'application', sync_status: 'local_saved' };
     }
@@ -242,10 +297,13 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       const activeRows = db.prepare(`SELECT data FROM umeda_work_items WHERE json_extract(data,'$.deleted_at') IS NULL AND ((created_at<=? AND (updated_at>=? OR status NOT IN ('done','cancelled'))) OR EXISTS(SELECT 1 FROM umeda_work_record_items ri JOIN umeda_work_records r ON r.request_id=ri.request_id LEFT JOIN umeda_work_confirmed_records c ON c.request_id=r.request_id WHERE ri.item_id=umeda_work_items.id AND json_extract(COALESCE(c.data,r.data),'$.recorded_at') IS NOT NULL AND json_extract(COALESCE(c.data,r.data),'$.recorded_at')>=? AND json_extract(COALESCE(c.data,r.data),'$.recorded_at')<=?)) ORDER BY created_at, id LIMIT ?`).all(until, since, since, until, limit + 1) as { data: string }[];
       let truncated = activeRows.length > limit;
       const items: Record<string, unknown>[] = [], included = new Set<string>(), parents = new Set<string>();
+      let itemsBytes = 2; // "[]"
       const push = (v: WorkItem): boolean => {
         const entry = { id: v.id, kind: v.kind, title: v.title, status: v.status, revision: v.revision, progress: v.progress, project_ids: v.project_ids, goal_ids: v.goal_ids, created_at: v.created_at, updated_at: v.updated_at };
-        if (items.length && byteLength(JSON.stringify([...items, entry])) > 64 * 1024) return false;
-        items.push(entry); included.add(v.id);
+        const entryBytes = byteLength(JSON.stringify(entry));
+        const nextBytes = itemsBytes + (items.length ? 1 : 0) + entryBytes;
+        if (items.length && nextBytes > 64 * 1024) return false;
+        items.push(entry); itemsBytes = nextBytes; included.add(v.id);
         return true;
       };
       for (const row of activeRows.slice(0, limit)) {
@@ -262,6 +320,7 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
       const eventRows = db.prepare(`SELECT r.sequence,${effectiveExpr} effective_at,COALESCE(c.data,r.data) data FROM umeda_work_records r LEFT JOIN umeda_work_confirmed_records c ON c.request_id=r.request_id WHERE ${effectiveExpr}>=? AND ${effectiveExpr}<=? ORDER BY effective_at DESC, r.sequence DESC LIMIT 1001`).all(since, until) as { sequence: number; effective_at: number; data: string }[];
       if (eventRows.length > 1000) truncated = true;
       const events: Record<string, unknown>[] = [];
+      let eventsBytes = 2; // "[]"
       for (const row of eventRows.slice(0, 1000)) {
         const r = JSON.parse(row.data) as { actor?: { kind?: string; agent_kind?: unknown }; item_ids?: unknown; summary?: unknown; recorded_at?: unknown };
         const actor = r.actor?.kind === 'user' ? 'user' : 'agent';
@@ -274,8 +333,11 @@ export function runWorkStore(db: WorkSqlDatabase, input: WorkManagementTransacti
           item_ids: Array.isArray(r.item_ids) ? r.item_ids.filter((value): value is string => typeof value === 'string' && value.length <= 128).slice(0, 60) : [],
           ...(summary ? { summary } : {}),
           ...(agentKind ? { agent_kind: agentKind } : {}) };
-        if (events.length && byteLength(JSON.stringify([...events, entry])) > 48 * 1024) { truncated = true; break; }
+        const entryBytes = byteLength(JSON.stringify(entry));
+        const nextBytes = eventsBytes + (events.length ? 1 : 0) + entryBytes;
+        if (events.length && nextBytes > 48 * 1024) { truncated = true; break; }
         events.push(entry);
+        eventsBytes = nextBytes;
       }
       return { timeline: { items, events, truncated }, scope: 'application', sync_status: 'local_saved' };
     }

@@ -58,12 +58,8 @@ export const markdownLivePreviewConfigFacet = Facet.define<
   },
 });
 
-export function stripWikiBrackets(rawTarget: string, alias?: string): string {
-  if (alias?.trim()) return alias.trim();
-  const clean = rawTarget.replace(/^\[\[/, '').replace(/\]\]$/, '').replace(/\.md$/i, '');
-  const leaf = clean.split('/').pop() ?? clean;
-  return leaf.trim() || clean;
-}
+import { stripWikiBrackets } from '../documents';
+export { stripWikiBrackets };
 
 class MarkdownMarkerWidget extends WidgetType {
   constructor(

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { VaultSummary } from '@umeda/device-link';
 import type { LibraryModel } from '../library/model';
 import { bookshelfBooks, bookshelfReading, bookshelfTrashBooks, type ShelfBook } from '../bookshelf/model';
@@ -6,7 +6,6 @@ import { loadReaders } from '../reader/load';
 import { readerIdentity } from '../reader/identity';
 import { t, tf } from '../messages';
 import { flushBeforeLeave } from '../host';
-import { DocumentReader } from './DocumentReader';
 import { BookCategoryEditor } from './BookCategoryEditor';
 import { DeleteFileDialog } from './LibraryTools';
 import { VersionHistory } from './VersionHistory';
@@ -14,8 +13,16 @@ import { Icon } from './Icons';
 import { formatBytes } from './formatBytes';
 import { BOOKSHELF_PATH, type BookshelfClassification, type ShelfEdit } from '../bookshelf/state';
 import { uniqueId } from '../library/ports';
-import { BookFinder, type BookFinderCall, type DownloadedBook } from './BookFinder';
+import type { BookFinderCall, DownloadedBook } from './BookFinder';
 import type { CardAiReceipt } from '../cards/actions';
+
+// Defer DocumentReader (and its markdown editor) and BookFinder until a book or finder is opened.
+const DocumentReader = lazy(() =>
+  import('./DocumentReader').then(m => ({ default: m.DocumentReader })),
+);
+const BookFinder = lazy(() =>
+  import('./BookFinder').then(m => ({ default: m.BookFinder })),
+);
 
 type Reading = Awaited<ReturnType<typeof bookshelfReading>>;
 type OpenBook = { vaultId: string; file: VaultSummary; location?: string };
@@ -527,10 +534,10 @@ export function BookshelfApp({ store }: { store: LibraryModel }) {
         </>}
       </div>
     </div>
-    {finder && findBooks && <BookFinder call={findBooks} close={closeFinder} downloaded={async () => { await refresh(); }} open={openImported} askAgent={askFinderAgent} />}
+    {finder && findBooks && <Suspense fallback={null}><BookFinder call={findBooks} close={closeFinder} downloaded={async () => { await refresh(); }} open={openImported} askAgent={askFinderAgent} /></Suspense>}
     {classifying && classification && books.some(book => book.id === classifying) && <BookCategoryEditor key={classifying} bookId={classifying} title={cleanBookTitle(books.find(book => book.id === classifying)!.title)} opener={classifyOpener.current} classification={classification}
       edit={async edit => (await editCategory(edit, true))!} readAgain={async () => { categoryGeneration.current++; await store.refresh(); const value = await store.readBookshelf(); setClassification(value); setCategoryError(value.unavailableVaultIds.length ? t('shelfCategoryReadError') : ''); return value; }} close={closeClassification} />}
-    {lastOpened && <div className="bookshelf-reader"><DocumentReader key={`${lastOpened.vaultId}:${lastOpened.file.path}:${lastOpened.location ?? ''}`} embedded store={store} vaultId={lastOpened.vaultId} file={lastOpened.file} files={store.files(lastOpened.vaultId)} startEditing={false} initialLocation={lastOpened.location} onClose={close} onOpen={openRelated} onClassify={categoryReady && !categoryBusy ? opener => { const target = books.find(item => item.vaultId === lastOpened.vaultId && item.file.path === lastOpened.file.path); if (target) { classifyOpener.current = opener ?? null; setClassifying(target.id); } } : undefined} onDelete={canTrash && lastOpened.file.revision > 0 ? file => { const target = books.find(item => item.vaultId === lastOpened.vaultId && item.file.path === file.path); if (target) setBookToDelete(target); } : undefined} notice={setNotice} /></div>}
+    {lastOpened && <div className="bookshelf-reader"><Suspense fallback={null}><DocumentReader key={`${lastOpened.vaultId}:${lastOpened.file.path}:${lastOpened.location ?? ''}`} embedded store={store} vaultId={lastOpened.vaultId} file={lastOpened.file} files={store.files(lastOpened.vaultId)} startEditing={false} initialLocation={lastOpened.location} onClose={close} onOpen={openRelated} onClassify={categoryReady && !categoryBusy ? opener => { const target = books.find(item => item.vaultId === lastOpened.vaultId && item.file.path === lastOpened.file.path); if (target) { classifyOpener.current = opener ?? null; setClassifying(target.id); } } : undefined} onDelete={canTrash && lastOpened.file.revision > 0 ? file => { const target = books.find(item => item.vaultId === lastOpened.vaultId && item.file.path === file.path); if (target) setBookToDelete(target); } : undefined} notice={setNotice} /></Suspense></div>}
     {bookToDelete && <DeleteFileDialog name={cleanBookTitle(bookToDelete.title)} hint={t('deleteBookHint')} deleteFile={() => deleteBook(bookToDelete)} onClose={() => setBookToDelete(null)} />}
     {trashHistory && <div className="document-overlay"><article className="document-reader" role="dialog" aria-modal="true" aria-label={t('trash')}>
       <header className="reader-header"><div className="reader-title"><strong>{cleanBookTitle(trashHistory.title)}</strong></div><button type="button" className="icon-button" aria-label={t('close')} onClick={() => setTrashHistory(null)}><Icon name="close" /></button></header>

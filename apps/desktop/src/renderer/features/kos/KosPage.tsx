@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { KnowledgeApp } from '@umeda/kos-workbench/ui/KnowledgeApp';
-import { DashboardApp } from '@umeda/kos-workbench/ui/DashboardApp';
-import { BookshelfApp } from '@umeda/kos-workbench/ui/BookshelfApp';
 import { parseDashboardWorkActivityRead, parseDashboardWorkRead, parseDashboardWorkPage } from '@umeda/kos-workbench/dashboard';
 import { dashboardWorkSource, dashboardOpenId } from '@umeda/kos-workbench/dashboard/work';
 import { requestWork, sameWorkOwner, useWorkOwner } from '../work-management/client';
@@ -17,10 +14,66 @@ import { scopeWorkbenchCss } from '@umeda/kos-workbench/ui/scopeCss';
 import workbenchCss from '@umeda/kos-workbench/theme.css?raw';
 import dashboardCss from '@umeda/kos-workbench/dashboard.css?raw';
 import bookshelfCss from '@umeda/kos-workbench/bookshelf.css?raw';
+import { Spinner } from '@/components/ui/spinner';
 import i18n from '@/i18n';
 import { useKosAvailable } from './client';
 import { submitKosCardAi } from './cardAi';
 import { useKosTheme } from './theme';
+
+// Code-split the three Umeda KOS apps so /workbench, /kos, and /bookshelf never pull
+// each other's UI trees (whiteboard / d3-force / CodeMirror) on initial open.
+const KnowledgeApp = lazy(() =>
+  import('@umeda/kos-workbench/ui/KnowledgeApp').then(m => ({ default: m.KnowledgeApp })),
+);
+const DashboardApp = lazy(() =>
+  import('@umeda/kos-workbench/ui/DashboardApp').then(m => ({ default: m.DashboardApp })),
+);
+const BookshelfApp = lazy(() =>
+  import('@umeda/kos-workbench/ui/BookshelfApp').then(m => ({ default: m.BookshelfApp })),
+);
+
+function KosPaneFallback() {
+  return (
+    <div className="flex flex-1 items-center justify-center p-8">
+      <Spinner />
+    </div>
+  );
+}
+
+type ElectronApiRoot = NonNullable<Window['electronAPI']>;
+interface SharedLibraryHandle {
+  ownerKey: string;
+  store: LibraryClient;
+  setHost(host: WorkbenchHost): void;
+}
+const sharedLibraryCache = new WeakMap<ElectronApiRoot, SharedLibraryHandle>();
+
+function acquireSharedLibraryClient(
+  root: ElectronApiRoot,
+  ownerKey: string,
+  host: WorkbenchHost,
+): LibraryClient {
+  const existing = sharedLibraryCache.get(root);
+  if (existing && existing.ownerKey === ownerKey) {
+    existing.setHost(host);
+    return existing.store;
+  }
+  if (existing) {
+    existing.store.dispose();
+  }
+  let activeHost = host;
+  const delegatingHost: WorkbenchHost = {
+    call: (operation, payload) => activeHost.call(operation, payload),
+  };
+  const store = new LibraryClient(delegatingHost, listener =>
+    root.kosLibrary.onState(snapshot => listener(snapshot as WorkbenchSnapshot)));
+  sharedLibraryCache.set(root, {
+    ownerKey,
+    store,
+    setHost(nextHost) { activeHost = nextHost; },
+  });
+  return store;
+}
 
 const SCOPE = '.kos-native';
 let styleInstalled = false;
@@ -103,16 +156,19 @@ function KosWorkspace({ dashboard = false, bookshelf = false }: { dashboard?: bo
   const navigate = useNavigate();
   const theme = useKosTheme();
   const owner = useWorkOwner();
+  const ownerKey = `${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}`;
+  const root = window.electronAPI;
   const host = useMemo(() => createHost(() => navigate('/'), () => navigate('/cc-agent/new'), owner, id => navigate(id ? `/work?item=${encodeURIComponent(id)}` : '/work')), [owner.dataOwnerId, owner.ownerGeneration]);
   const work = useMemo(() => dashboardWorkSource(host, listener => window.electronAPI.workManagement.onChanged(stamp => { if (sameWorkOwner(owner, stamp)) listener(); })), [host]);
   const store = useMemo(() => {
     window.__UMEDA_BOOT__ = { platform: 'desktop', theme: 'light', locale: i18n.language, hostLibrary: true };
-    return new LibraryClient(host, listener =>
-      window.electronAPI.kosLibrary.onState(snapshot => listener(snapshot as WorkbenchSnapshot)));
-  }, [host]);
-  useEffect(() => () => { void flushBeforeLeave().finally(() => store.dispose()); }, [store]);
+    return acquireSharedLibraryClient(root, ownerKey, host);
+  }, [root, ownerKey, host]);
+  useEffect(() => () => { void flushBeforeLeave(); }, [store]);
   return <div className="kos-native flex h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden" data-theme={theme} data-desktop-host="true">
-    {dashboard ? <DashboardApp store={store} work={work} locale={i18n.language} /> : bookshelf ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} />}
+    <Suspense fallback={<KosPaneFallback />}>
+      {dashboard ? <DashboardApp store={store} work={work} locale={i18n.language} /> : bookshelf ? <BookshelfApp store={store} /> : <KnowledgeApp store={store} />}
+    </Suspense>
   </div>;
 }
 
