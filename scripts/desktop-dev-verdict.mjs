@@ -96,18 +96,23 @@ export function resolveIsolatedArg(isolatedArg, rootDir, options) {
 }
 
 /**
- * Dev restart defaults to one stable isolated sandbox shared by every
- * checkout. The legacy official profile remains opt-in via --shared.
+ * Umeda personal client defaults dev restarts to the single official shared
+ * profile (`--shared`) so Work/KOS/Creation/chat data stays unified.
+ * `--mock` still defaults to its own isolated sandbox, and explicit
+ * `--isolated` / `XDT_ISOLATED=1` still opts into isolation.
  */
 export function normalizeDesktopRestartArgv(argv = [], env = process.env) {
   if (argv.some((arg) => arg === '--isolated' || arg.startsWith('--isolated='))) {
     return argv;
   }
   if (env.XDT_ISOLATED === '1') return argv;
+  if (argv.includes(UI_MOCK_ARG)) {
+    return [...argv, UI_MOCK_ISOLATED_ARG];
+  }
   if (argv.includes(SHARED_USERDATA_ARG) || argv.includes('--preserve-running')) {
     return argv;
   }
-  return [...argv, argv.includes(UI_MOCK_ARG) ? UI_MOCK_ISOLATED_ARG : DEFAULT_ISOLATED_ARG];
+  return [...argv, SHARED_USERDATA_ARG];
 }
 
 export function desktopRestartArgvConflictMessage(argv = [], env = process.env) {

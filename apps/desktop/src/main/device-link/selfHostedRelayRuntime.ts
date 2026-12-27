@@ -40,6 +40,7 @@ import {
   type RelayServerHandle,
 } from '@umeda/device-link-relay';
 import * as authManager from '../authManager.js';
+import { getClientEndpoint } from '../clientEndpointsService.js';
 import { createLogger } from '../logger.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
@@ -115,6 +116,8 @@ let join: SelfHostedRelayJoinView = { status: 'idle' };
 let joinAbort: AbortController | null = null;
 let deployJob: SelfHostedRelayDeployJobView | null = null;
 let ownerEpoch = 0;
+let defaultCloudBootstrapAttemptedKey: string | null = null;
+let defaultCloudBootstrapInflight: Promise<void> | null = null;
 
 /** 异步工作只属于发起时的账号代次;切走再切回同一账号也不能接收旧结果。 */
 class RelayOperationExpired extends Error {}
@@ -1026,6 +1029,75 @@ async function connectCloud(): Promise<CommandResult> {
   }
 }
 
+async function ensureDefaultCloudRelay(ownerKey: string, assertOwner: () => void): Promise<boolean> {
+  if (getActiveAppSession().mode !== 'local') return false;
+  if (defaultCloudBootstrapAttemptedKey === ownerKey) return false;
+  const config = readRelayConfig();
+  if (config.active || config.cloud || config.host.enabled || config.deployments.length > 0) {
+    defaultCloudBootstrapAttemptedKey = ownerKey;
+    return false;
+  }
+  const rawBaseUrl = getClientEndpoint('deviceLinkApiBaseUrl')?.trim();
+  if (!rawBaseUrl) return false;
+  let origin: string;
+  try {
+    const parsed = new URL(rawBaseUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    origin = parsed.origin;
+  } catch {
+    return false;
+  }
+  defaultCloudBootstrapAttemptedKey = ownerKey;
+  if (defaultCloudBootstrapInflight) {
+    await defaultCloudBootstrapInflight;
+    return false;
+  }
+  let connected = false;
+  const run = (async () => {
+    try {
+      const response = await fetch(`${origin}/api/device-link/relay/info`, {
+        signal: AbortSignal.timeout(15_000),
+        redirect: 'error',
+      });
+      assertOwner();
+      if (!response.ok) {
+        log.warn('default cloud relay bootstrap unreachable', { status: response.status });
+        return;
+      }
+      const info = (await response.json()) as { relayId?: unknown; name?: unknown; authMode?: unknown };
+      assertOwner();
+      if (info.authMode !== 'none' || typeof info.relayId !== 'string' || !info.relayId) return;
+      const latest = readRelayConfig();
+      if (latest.active || latest.cloud || latest.host.enabled || latest.deployments.length > 0) return;
+      const relay = {
+        relayId: info.relayId,
+        name: typeof info.name === 'string' && info.name.trim() ? info.name.trim() : 'Umeda',
+        baseUrl: origin,
+        role: 'owner' as const,
+        origin: 'cloudflare' as const,
+        deviceId: authManager.getDeviceId(),
+        ownerPublicKey: '',
+      };
+      writeRelayConfig({
+        ...latest,
+        host: { ...latest.host, enabled: false },
+        cloud: relay,
+        active: relay,
+      });
+      connected = true;
+      log.info('default cloud relay activated automatically', { baseUrl: origin, relayId: info.relayId });
+    } catch (error) {
+      if (error instanceof RelayOperationExpired) throw error;
+      log.warn('default cloud relay bootstrap skipped (offline or error)');
+    }
+  })().finally(() => {
+    if (defaultCloudBootstrapInflight === run) defaultCloudBootstrapInflight = null;
+  });
+  defaultCloudBootstrapInflight = run;
+  await run;
+  return connected;
+}
+
 async function execute(command: SelfHostedRelayCommand): Promise<CommandResult> {
   switch (command.type) {
     case 'state':
@@ -1130,7 +1202,9 @@ export function registerSelfHostedRelayIpc(): void {
       const assertOwner = captureOwner();
       void stopping.then(() => {
         assertOwner();
-        return ensureHost().then(() => { assertOwner(); if (getActiveAppSession().mode === 'local') restartDeviceLinkForRelayChange(); });
+        return ensureHost()
+          .then(() => { assertOwner(); return key ? ensureDefaultCloudRelay(key, assertOwner) : false; })
+          .then(() => { assertOwner(); if (getActiveAppSession().mode === 'local') restartDeviceLinkForRelayChange(); });
       }).then(() => { assertOwner(); emitChanged(); }).catch(reportFailure);
       return;
     }
@@ -1148,7 +1222,11 @@ export function registerSelfHostedRelayIpc(): void {
     stopping = stopHost(false);
     void stopping.then(() => {
       assertOwner();
-      return key && !deferred ? ensureHost().then(() => { assertOwner(); if (getActiveAppSession().mode === 'local') restartDeviceLinkForRelayChange(); }) : undefined;
+      return key && !deferred
+        ? ensureHost()
+          .then(() => { assertOwner(); return ensureDefaultCloudRelay(key, assertOwner); })
+          .then(() => { assertOwner(); if (getActiveAppSession().mode === 'local') restartDeviceLinkForRelayChange(); })
+        : undefined;
     }).then(() => { assertOwner(); emitChanged(); }).catch(reportFailure);
   };
   sync();

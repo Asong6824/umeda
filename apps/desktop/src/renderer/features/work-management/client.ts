@@ -15,18 +15,22 @@ function getCachedAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp): bo
   return availabilityCache.get(root)?.get(ownerCacheKey(owner));
 }
 
-function fetchWorkAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp): Promise<boolean> {
+function fetchWorkAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp, force = false): Promise<boolean> {
   const api = root.workManagement;
   if (!api) return Promise.resolve(false);
   const key = ownerCacheKey(owner);
   let pendingMap = pendingAvailability.get(root);
+  let cacheMap = availabilityCache.get(root);
+  if (force) {
+    cacheMap?.delete(key);
+    pendingMap?.delete(key);
+  }
   const existing = pendingMap?.get(key);
   if (existing) return existing;
   if (!pendingMap) {
     pendingMap = new Map();
     pendingAvailability.set(root, pendingMap);
   }
-  let cacheMap = availabilityCache.get(root);
   if (!cacheMap) {
     cacheMap = new Map();
     availabilityCache.set(root, cacheMap);
@@ -42,7 +46,9 @@ function fetchWorkAvailability(root: ElectronApiRoot, owner: WorkOwnerStamp): Pr
       return false;
     })
     .finally(() => {
-      pendingMap.delete(key);
+      if (pendingMap.get(key) === req) {
+        pendingMap.delete(key);
+      }
     });
   pendingMap.set(key, req);
   return req;
@@ -74,10 +80,19 @@ export function useWorkAvailability(): boolean | null {
     }
     const cached = getCachedAvailability(currentRoot, owner);
     setAvailable(cached ?? null);
-    void fetchWorkAvailability(currentRoot, owner).then(value => {
-      if (live) setAvailable(value);
+    const refresh = (force = false) => {
+      void fetchWorkAvailability(currentRoot, owner, force).then(value => {
+        if (live) setAvailable(value);
+      });
+    };
+    refresh(false);
+    const unsubRelay = currentRoot.selfHostedRelay?.onChanged?.(() => {
+      refresh(true);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      unsubRelay?.();
+    };
   }, [root, hasApi, owner.dataOwnerId, owner.ownerGeneration]);
   return available;
 }

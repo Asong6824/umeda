@@ -4,7 +4,11 @@ import type { CreationRequest, CreationResponse, CreationStudioApi } from '@umed
 const availabilityCache = new WeakMap<CreationStudioApi, boolean>();
 const pendingAvailability = new WeakMap<CreationStudioApi, Promise<boolean>>();
 
-function fetchAvailability(api: CreationStudioApi): Promise<boolean> {
+function fetchAvailability(api: CreationStudioApi, force = false): Promise<boolean> {
+  if (force) {
+    availabilityCache.delete(api);
+    pendingAvailability.delete(api);
+  }
   const existing = pendingAvailability.get(api);
   if (existing) return existing;
   const req = api
@@ -18,7 +22,9 @@ function fetchAvailability(api: CreationStudioApi): Promise<boolean> {
       return false;
     })
     .finally(() => {
-      pendingAvailability.delete(api);
+      if (pendingAvailability.get(api) === req) {
+        pendingAvailability.delete(api);
+      }
     });
   pendingAvailability.set(api, req);
   return req;
@@ -42,10 +48,19 @@ export function useCreationAvailability(): boolean | null {
     if (cached !== undefined) {
       setAvailable(cached);
     }
-    void fetchAvailability(currentApi).then((value) => {
-      if (live) setAvailable(value);
+    const refresh = (force = false) => {
+      void fetchAvailability(currentApi, force).then((value) => {
+        if (live) setAvailable(value);
+      });
+    };
+    refresh(false);
+    const unsubRelay = window.electronAPI?.selfHostedRelay?.onChanged?.(() => {
+      refresh(true);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      unsubRelay?.();
+    };
   }, [api]);
 
   return available;

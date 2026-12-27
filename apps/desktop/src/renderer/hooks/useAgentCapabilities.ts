@@ -725,13 +725,26 @@ export function beginLocalCapabilitiesRefresh(): number {
   return localGen;
 }
 
+const OPTIONAL_AGENT_KINDS: ReadonlySet<AgentKind> = new Set(['pi', 'antigravity']);
+
+function isOptionalAgentNotRegisteredError(agent: AgentKind, error: unknown): boolean {
+  if (!OPTIONAL_AGENT_KINDS.has(agent)) return false;
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String(error.message)
+        : String(error);
+  return message.includes(`Agent '${agent}' is not registered`);
+}
+
 /**
- * 读取本地 agent 能力快照；核心 agent 失败向上抛，只有明确的 Pi 未注册结果才不阻断 provider 目录。
+ * 读取本地 agent 能力快照；核心 agent 失败向上抛，只有明确的可选 agent（Pi / Antigravity）
+ * 未注册结果才不阻断 provider 目录。
  *
- * Pi 的 CLI 是 best-effort 下载的目录分发，开发机或网络受限时可能暂时缺失。
- * 明确未注册时不能让 `maker:get-capabilities('pi')` 的单点失败把 Claude/Codex
- * 模型目录整组回滚为空；但临时 IPC、序列化或解析错误必须向上抛，让联合刷新保留
- * 上一份完整快照。
+ * Pi 与 Antigravity（`agy`）CLI 都是可选的本机二进制，开发机或未安装时可能缺失。
+ * 明确未注册时不能让 `maker:get-capabilities` 的单点失败把 Claude/Codex 模型目录整组
+ * 回滚为空；但临时 IPC、序列化或解析错误必须向上抛，让联合刷新保留上一份完整快照。
  */
 export async function loadLocalCapabilitiesSnapshot(): Promise<LocalCapabilitiesSnapshot> {
   const api = getMakerApi();
@@ -741,14 +754,8 @@ export async function loadLocalCapabilitiesSnapshot(): Promise<LocalCapabilities
       try {
         return [agent, await api.getCapabilities(agent)] as const;
       } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : typeof error === 'object' && error !== null && 'message' in error
-              ? String(error.message)
-              : String(error);
-        if (agent !== 'pi' || !message.includes("Agent 'pi' is not registered")) throw error;
-        log.warn('optional Pi capabilities unavailable; continuing with core agents:', error);
+        if (!isOptionalAgentNotRegisteredError(agent, error)) throw error;
+        log.warn(`optional ${agent} capabilities unavailable; continuing with core agents:`, error);
         return null;
       }
     }),
@@ -803,7 +810,15 @@ export async function refreshLocalCapabilities(): Promise<void> {
  * 让 modelDefinitions.ts 这种 sync 兼容层立刻有数据。
  */
 export async function preloadAllCapabilities(): Promise<void> {
-  const load = () => Promise.all(ALL_AGENT_KINDS.map((agent) => fetchCapabilities(agent)));
+  const load = () =>
+    Promise.all(
+      ALL_AGENT_KINDS.map((agent) =>
+        fetchCapabilities(agent).catch((error) => {
+          if (isOptionalAgentNotRegisteredError(agent, error)) return null;
+          throw error;
+        }),
+      ),
+    );
 
   // 防御性重试：EnvCheckGuard 已保证 handler 已注册，这里兜底瞬时 IPC 故障
   for (let attempt = 0; attempt < 3; attempt++) {

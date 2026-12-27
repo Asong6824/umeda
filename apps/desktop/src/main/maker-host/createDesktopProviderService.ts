@@ -389,13 +389,14 @@ function buildSource(): CatalogSourceConfig {
   const explicitUrl = process.env.XDT_MODELS_URL;
   const baseUrl = getClientEndpoint('modelAccessApiBaseUrl');
   const usesBuildRealm = baseUrl === getBuildClientEndpoint('modelAccessApiBaseUrl');
+  const hasRemoteCatalogEndpoint = Boolean(explicitUrl || baseUrl);
   return {
     url: explicitUrl,
     localPath: process.env.XDT_MODELS_PATH,
     baseUrl,
-    fallbackBaseUrl: !usesBuildRealm ? undefined : getBaseUrl(),
+    fallbackBaseUrl: !hasRemoteCatalogEndpoint || !usesBuildRealm ? undefined : getBaseUrl(),
     remoteBudgetMs: DEFAULT_REMOTE_CATALOG_BUDGET_MS,
-    disableFetch: process.env.XDT_DISABLE_MODELS_FETCH === '1',
+    disableFetch: process.env.XDT_DISABLE_MODELS_FETCH === '1' || !hasRemoteCatalogEndpoint,
   };
 }
 

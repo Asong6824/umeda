@@ -122,11 +122,25 @@ function ensureGitLfsAvailable() {
     encoding: 'utf8',
     windowsHide: true,
   });
-  if (result.status === 0) return;
+  if (result.status !== 0) {
+    err('git-lfs 不可用，无法自动恢复 Dev 运行资产。');
+    err('请先安装 git-lfs 并完成认证，然后重新运行 Dev 启动命令。');
+    process.exit(1);
+  }
 
-  err('git-lfs 不可用，无法自动恢复 Dev 运行资产。');
-  err('请先安装 git-lfs 并完成认证，然后重新运行 Dev 启动命令。');
-  process.exit(1);
+  const smudge = spawnSync('git', ['config', '--get', 'filter.lfs.smudge'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+  if (smudge.status === 0 && (smudge.stdout || '').trim()) return;
+
+  log('检测到本仓库尚未注册 Git LFS filter，自动执行 git lfs install --local...');
+  const install = run('git', ['lfs', 'install', '--local']);
+  if (install.status !== 0) {
+    err('git lfs install --local 失败，无法检出 LFS 运行资产。');
+    process.exit(install.status ?? 1);
+  }
 }
 
 function fetchAndCheckout(paths) {

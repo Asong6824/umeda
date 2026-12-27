@@ -353,6 +353,12 @@ function copySqliteVecBinary(buildPath: string, targetPlatform: string, targetAr
     console.warn(`[forge:afterCopy] sqlite-vec binary not found at ${src}, skipping`);
     return;
   }
+  const head = fs.readFileSync(src).subarray(0, 64).toString('utf8');
+  if (head.startsWith('version https://git-lfs.github.com/spec/v1')) {
+    throw new Error(
+      `[forge:afterCopy] sqlite-vec binary at ${src} is still a Git LFS pointer; run "git lfs install --local && git lfs pull" before packaging.`,
+    );
+  }
   const dst = path.join(buildPath, 'native', 'sqlite-vec', platformDir);
   fs.mkdirSync(dst, { recursive: true });
   fs.copyFileSync(src, path.join(dst, ext));

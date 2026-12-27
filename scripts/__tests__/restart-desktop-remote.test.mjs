@@ -394,10 +394,10 @@ test("hasIsolationIntent sees argv and ambient XDT_ISOLATED=1", () => {
 	assert.equal(hasIsolationIntent([], { XDT_ISOLATED: "0" }), false);
 });
 
-test("normalizeDesktopRestartArgv defaults to one stable sandbox across worktrees", () => {
+test("normalizeDesktopRestartArgv defaults to shared official profile unless isolated or mock", () => {
 	assert.deepEqual(normalizeDesktopRestartArgv(["--wait-ready"], {}), [
 		"--wait-ready",
-		DEFAULT_ISOLATED_ARG,
+		SHARED_USERDATA_ARG,
 	]);
 	assert.deepEqual(
 		normalizeDesktopRestartArgv(["--wait-ready", "--isolated=review"], {}),
@@ -843,14 +843,20 @@ test("desktop restart rejects an unmerged migration before the kill step when --
 	}
 });
 
-test("desktop restart defaults to the stable dev sandbox without the shared migration gate", () => {
+test("desktop restart defaults to the shared official profile and preserves explicit isolation", () => {
 	const steps = [];
-	runDesktopRestart(["--wait-ready"], "/repo/cindy", (step) => steps.push(step));
+	const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+	runDesktopRestart(["--wait-ready"], root, (step) => steps.push(step));
 	assert.equal(steps.length, 4);
-	assert.ok(steps[0].args.includes(DEFAULT_ISOLATED_ARG));
+	assert.ok(steps[0].args.includes(SHARED_USERDATA_ARG));
 	assert.equal(steps[0].args.at(-1), "--kill-only");
-	assert.ok(steps.at(-1).args.includes(DEFAULT_ISOLATED_ARG));
+	assert.ok(steps.at(-1).args.includes(SHARED_USERDATA_ARG));
 	assert.equal(steps.at(-1).args.at(-1), "--wait-ready");
+
+	const isolatedSteps = [];
+	runDesktopRestart(["--wait-ready", DEFAULT_ISOLATED_ARG], "/repo/cindy", (step) => isolatedSteps.push(step));
+	assert.ok(isolatedSteps[0].args.includes(DEFAULT_ISOLATED_ARG));
+	assert.ok(isolatedSteps.at(-1).args.includes(DEFAULT_ISOLATED_ARG));
 });
 
 test("preserve-running skips every kill stage and reaches the readiness start", () => {

@@ -17,6 +17,8 @@ import { RELAY_DEPLOY_STEPS } from '../../../shared/selfHostedRelay';
 
 const h = vi.hoisted(() => ({
   owner: 'account-a',
+  mode: 'cloud' as 'cloud' | 'local',
+  deviceLinkApiBaseUrl: '',
   generation: 0,
   boundaryPending: false,
   config: new Map<string, RelayConfig>(),
@@ -38,9 +40,12 @@ vi.mock('electron', () => ({
 vi.mock('node:fs', () => ({ default: { existsSync: () => true, rmSync: vi.fn() } }));
 vi.mock('../../appSessionState.js', () => ({
   activeOwnerScopeKey: () => `${h.owner}:${h.generation}`,
-  getActiveAppSession: () => ({ mode: 'cloud', dataOwnerId: h.owner, generation: h.generation }),
+  getActiveAppSession: () => ({ mode: h.mode, dataOwnerId: h.owner, generation: h.generation }),
   isAppSessionBoundaryPending: () => h.boundaryPending,
   onAppSessionInvalidated: (cb: () => void) => { h.invalidated = cb; },
+}));
+vi.mock('../../clientEndpointsService.js', () => ({
+  getClientEndpoint: (key: string) => (key === 'deviceLinkApiBaseUrl' ? h.deviceLinkApiBaseUrl : ''),
 }));
 vi.mock('../../authManager.js', () => ({
   getAuthState: () => ({ isAuthenticated: true }),
@@ -469,4 +474,50 @@ it('does not remove another account’s deployment after a delayed uninstall', a
   expect(h.write).not.toHaveBeenCalled();
   expect(h.deleteSecrets).not.toHaveBeenCalled();
   expect(getState().deployJob).toBeNull();
+});
+
+// Umeda 全新安装 / 新 profile 开箱即用：无中转配置且处于 local 模式时，
+// 自动按内置 deviceLinkApiBaseUrl 探测一次公开 Cloudflare 中转并激活，无需手工填地址。
+it('auto-bootstraps the bundled Cloudflare relay on a fresh local profile without overwriting existing config', async () => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+    relayId: '58863dea-9ec5-4119-94c5-fa25bfcf1725',
+    name: 'Umeda',
+    authMode: 'none',
+  }), { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  h.mode = 'local';
+  h.deviceLinkApiBaseUrl = 'https://umeda.asong.one';
+  h.owner = 'local-fresh';
+  h.generation += 1;
+  h.config.set('local-fresh', emptyConfig());
+  h.write.mockClear();
+  h.restart.mockClear();
+  try {
+    registerSelfHostedRelayIpc();
+    await vi.runAllTimersAsync();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://umeda.asong.one/api/device-link/relay/info',
+      expect.objectContaining({ redirect: 'error' }),
+    );
+    expect(h.config.get('local-fresh')?.active).toMatchObject({
+      relayId: '58863dea-9ec5-4119-94c5-fa25bfcf1725',
+      name: 'Umeda',
+      baseUrl: 'https://umeda.asong.one',
+      origin: 'cloudflare',
+      role: 'owner',
+      deviceId: 'test-device',
+    });
+    expect(h.restart).toHaveBeenCalled();
+
+    // 已有配置后不再重复探测覆盖
+    fetchMock.mockClear();
+    h.generation += 1;
+    registerSelfHostedRelayIpc();
+    await vi.runAllTimersAsync();
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    h.mode = 'cloud';
+    h.deviceLinkApiBaseUrl = '';
+  }
 });

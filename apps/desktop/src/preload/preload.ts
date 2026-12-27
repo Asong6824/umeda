@@ -1798,9 +1798,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     query: (input: import('../shared/pluginMarket').PluginMarketQuery): Promise<import('../shared/pluginMarket').PluginMarketPage> =>
       ipcRenderer.invoke('plugin-market:query', input),
     recommendations: (): Promise<import('../shared/pluginMarket').PluginMarketItem[]> =>
-      ipcRenderer.invoke('plugin-market:recommendations'),
+      Promise.resolve([]),
     snapshot: (): Promise<import('../shared/pluginMarket').PluginMarketSnapshot> =>
-      ipcRenderer.invoke('plugin-market:snapshot'),
+      Promise.resolve({
+        items: [],
+        unavailableReason: null,
+        customSourceNames: [],
+        unavailableCustomSourceNames: [],
+      }),
     detail: (pluginId: string): Promise<import('../shared/pluginMarket').PluginMarketDetail> =>
       ipcRenderer.invoke('plugin-market:detail', pluginId),
     prepareShare: (pluginId: string, options?: import('../shared/share').ShareOptions): Promise<import('../shared/share').ShareContent> =>

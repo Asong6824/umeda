@@ -5,9 +5,13 @@ type ElectronApiRoot = NonNullable<Window['electronAPI']>;
 const kosAvailabilityCache = new WeakMap<ElectronApiRoot, boolean>();
 const pendingKosAvailability = new WeakMap<ElectronApiRoot, Promise<boolean>>();
 
-function fetchKosAvailability(root: ElectronApiRoot): Promise<boolean> {
+function fetchKosAvailability(root: ElectronApiRoot, force = false): Promise<boolean> {
   const api = root.kosLibrary;
   if (!api) return Promise.resolve(false);
+  if (force) {
+    kosAvailabilityCache.delete(root);
+    pendingKosAvailability.delete(root);
+  }
   const existing = pendingKosAvailability.get(root);
   if (existing) return existing;
   const req = api
@@ -21,7 +25,9 @@ function fetchKosAvailability(root: ElectronApiRoot): Promise<boolean> {
       return false;
     })
     .finally(() => {
-      pendingKosAvailability.delete(root);
+      if (pendingKosAvailability.get(root) === req) {
+        pendingKosAvailability.delete(root);
+      }
     });
   pendingKosAvailability.set(root, req);
   return req;
@@ -45,10 +51,19 @@ export function useKosAvailable(): boolean | null {
     }
     const cached = kosAvailabilityCache.get(currentRoot);
     setAvailable(cached ?? null);
-    void fetchKosAvailability(currentRoot).then(value => {
-      if (live) setAvailable(value);
+    const refresh = (force = false) => {
+      void fetchKosAvailability(currentRoot, force).then(value => {
+        if (live) setAvailable(value);
+      });
+    };
+    refresh(false);
+    const unsubRelay = currentRoot.selfHostedRelay?.onChanged?.(() => {
+      refresh(true);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      unsubRelay?.();
+    };
   }, [root, hasApi]);
   return available;
 }

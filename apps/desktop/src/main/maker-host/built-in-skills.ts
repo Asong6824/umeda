@@ -396,6 +396,20 @@ async function writeManifest(root: string, manifest: MaterializationManifest): P
   atomicWriteFileSync(destination, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
+async function resolveBundledSkillSource(bundledRoot: string, name: string): Promise<string> {
+  const primary = path.join(bundledRoot, name);
+  if ((await fsp.stat(path.join(primary, 'SKILL.md')).catch(() => null))?.isFile()) {
+    return primary;
+  }
+  if (name.startsWith('cindy-')) {
+    const branded = path.join(bundledRoot, `umeda-${name.slice('cindy-'.length)}`);
+    if ((await fsp.stat(path.join(branded, 'SKILL.md')).catch(() => null))?.isFile()) {
+      return branded;
+    }
+  }
+  return primary;
+}
+
 async function materializeSkill(
   source: string,
   destination: string,
@@ -1178,7 +1192,7 @@ export async function prepareBuiltInSkills(
       installedFingerprint: string | null;
     }> = [];
     for (const descriptor of descriptors) {
-      const source = path.join(options.bundledRoot, descriptor.name);
+      const source = await resolveBundledSkillSource(options.bundledRoot, descriptor.name);
       try {
         if (!(await fsp.stat(path.join(source, 'SKILL.md')).catch(() => null))?.isFile()) {
           throw new Error(`bundled Skill is missing SKILL.md: ${source}`);

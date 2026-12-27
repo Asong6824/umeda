@@ -42,6 +42,7 @@ import {
 import { isMobilePlatform } from '@umeda/maker-shared/device-list';
 import { ServerApiError } from '../serverApiClient';
 import { deviceLinkApiFetch } from './deviceLinkApi.js';
+import { activeSelfHostedRelay } from './selfHostedRelayRouting.js';
 import { requireString, throwIpcError } from '../utils/ipcValidate';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
 import { isIpcError, type IpcErrorCode } from '../../shared/ipc-errors';
@@ -451,6 +452,13 @@ export function __resetDeviceListCoalescingForTests(): void {
 export function handleListDevices(
   deps: DeviceLinkIpcDeps,
 ): Promise<DeviceListResult> {
+  if (
+    deps.apiFetch === deviceLinkApiFetch &&
+    getActiveAppSession().mode === 'local' &&
+    !activeSelfHostedRelay()
+  ) {
+    return Promise.resolve({ devices: [] });
+  }
   const owner = activeOwnerScopeKey();
   const inFlight = latestDeviceListRequest;
   if (inFlight && inFlight.owner === owner && inFlight.joinable && Date.now() - inFlight.startedAt < DEVICE_LIST_COALESCE_WINDOW_MS) {
