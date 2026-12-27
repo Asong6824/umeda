@@ -276,4 +276,202 @@ export function registerCreationTools(
     description: '删除指定创作模板（自动解除作品对该模板的引用，不删除作品与播放数据）。',
     handler: (args) => call({ operation: 'delete_template', id: args.id }),
   });
+
+  // ---------------------------------------------------------------------------
+  // Personal Blog Studio tools (authoring, validation, graph, schema)
+  // ---------------------------------------------------------------------------
+
+  registry.register({
+    name: 'get_blog_site_schema',
+    category: 'creation',
+    inputShape: {},
+    description: '读取个人博客站点 Schema（可用频道/专栏列表、废弃标签替换表、已注册的 MDX 自定义组件白名单），写博客前先调用以遵守站点规范。',
+    handler: () => call({ operation: 'get_blog_site_schema' }),
+  });
+
+  registry.register({
+    name: 'list_blog_articles',
+    category: 'creation',
+    inputShape: {
+      include_content: z.boolean().optional().describe('是否附带正文（默认 false，仅返回标题、slug、频道/专栏、标签与发布状态）。'),
+    },
+    description: '列出 Umeda 创作管理中的个人博客文章清单（草稿、待发布、已上线、隐藏状态）。',
+    handler: (args) => call({ operation: 'list_article_bundles', include_content: args.include_content }),
+  });
+
+  registry.register({
+    name: 'get_blog_article',
+    category: 'creation',
+    inputShape: { work_id: workId.describe('文章对应的作品 ID，如 blog/tech/ai-engineering/pi-agent。') },
+    description: '读取单篇个人博客的完整正文（MDX）、frontmatter、已上传 TOS 媒体引用与文章嵌入物（交互组件/白板快照）。',
+    handler: (args) => call({ operation: 'get_article_bundle', work_id: args.work_id }),
+  });
+
+  registry.register({
+    name: 'save_blog_article_draft',
+    category: 'creation',
+    inputShape: {
+      work_id: workId.describe('作品 ID（若为新建文章，需先调用 upsert_creation_work 创建 kind=article 的作品）。'),
+      blog_slug: z.string().max(260).optional().describe('完整博客 slug，如 tech/ai-engineering/my-post。'),
+      frontmatter: z.strictObject({
+        title: z.string().max(300).optional(),
+        date: z.string().max(20).optional().describe('YYYY-MM-DD 格式。'),
+        author: z.string().max(80).optional(),
+        tags: z.array(z.string().max(80)).max(20).optional(),
+        excerpt: z.string().max(2000).optional(),
+        coverImage: z.string().max(1000).optional(),
+        pinned: z.boolean().optional(),
+        hidden: z.boolean().optional(),
+        channel: z.string().max(60).optional(),
+        column: z.string().max(80).optional(),
+        slug: z.string().max(120).optional(),
+        nextReads: z.array(z.strictObject({
+          slug: z.string().min(1).max(260),
+          reason: z.string().max(400).optional(),
+        })).max(10).optional(),
+      }).optional(),
+      content_md: z.string().max(1_500_000).optional().describe('完整 Markdown / MDX 正文。'),
+      publish_enabled: z.boolean().optional().describe('是否纳入下次发布上线集合（默认保留原值；公开上线仍由主人点击发布确认）。'),
+    },
+    description: '保存或更新个人博客文章草稿（frontmatter、MDX 正文与发布标记），不会直接推送上线，由主人在界面审阅或预览后发布。',
+    handler: (args) => call({ operation: 'upsert_article_bundle', bundle: args }),
+  });
+
+  registry.register({
+    name: 'validate_blog_articles',
+    category: 'creation',
+    inputShape: {
+      work_id: workId.optional().describe('可选；仅校验指定单篇文章；省略则校验全站可发布文章与内容图谱完整性。'),
+    },
+    description: '按个人站门禁规则校验博客文章与内容图谱（频道/专栏、废弃标签、slug 冲突、MDX 组件白名单、阅读脉络覆盖与推荐引用）。',
+    handler: (args) => call({ operation: 'validate_blog', ...(args.work_id ? { work_id: args.work_id } : {}) }),
+  });
+
+  registry.register({
+    name: 'get_blog_content_graph',
+    category: 'creation',
+    inputShape: {},
+    description: '读取个人博客内容图谱（阅读脉络 trails 与文章间推荐关系 relations）。',
+    handler: () => call({ operation: 'get_blog_graph' }),
+  });
+
+  registry.register({
+    name: 'update_blog_content_graph',
+    category: 'creation',
+    inputShape: {
+      trails: z.array(z.strictObject({
+        id: z.string().min(1).max(80),
+        name: z.string().min(1).max(120),
+        label: z.string().max(160),
+        description: z.string().max(800),
+        articles: z.array(z.string().min(1).max(260)).max(200),
+      })).max(50),
+      relations: z.array(z.strictObject({
+        from: z.string().min(1).max(260),
+        to: z.string().min(1).max(260),
+        type: z.enum(['sequence', 'related', 'applied-in', 'reflection']),
+        reason: z.string().min(1).max(400),
+      })).max(500),
+    },
+    description: '更新个人博客内容图谱（为新文章加入阅读脉络或维护文章推荐关系）。',
+    handler: (args) => call({ operation: 'update_blog_graph', graph: args }),
+  });
+
+  registry.register({
+    name: 'upsert_blog_article_widget',
+    category: 'creation',
+    inputShape: {
+      work_id: workId.describe('文章对应的作品 ID，如 blog/tech/ai-engineering/my-post。'),
+      widget_id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/).describe('组件唯一 ID（字母/数字/连字符/下划线），正文用 <ArticleWidget id="..." /> 引用。'),
+      title: z.string().trim().min(1).max(120).describe('组件展示标题。'),
+      height: z.number().int().min(160).max(1600).optional().describe('初始高度（px，默认 420；运行时会自动自适应内容高度）。'),
+      bundle_html: z.string().min(1).max(300_000).describe('自包含交互组件 HTML/CSS/JS 源码（运行于受控沙箱 iframe，可使用 var(--widget-ink)/--widget-bg/--widget-card/--widget-border 与 html.dark 适配亮暗模式）。'),
+      insert_into_body: z.boolean().optional().describe('若为 true 且正文尚未引用该 widget_id，则在正文末尾自动追加 <ArticleWidget /> 标签。'),
+    },
+    description: '为指定个人博客文章创建或更新自包含交互式组件（ArticleWidget），无需修改网站代码或重新部署 Vercel，保存后即可在 Umeda 创作管理中实时分屏预览并随文章发布上线。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      try {
+        const currentRes = await execute(context, { operation: 'get_article_bundle', work_id: args.work_id });
+        if (currentRes.ok === false || !currentRes.article_bundle || typeof currentRes.article_bundle !== 'object') {
+          return errorPayload(
+            String(currentRes.errorCode ?? 'CREATION_NOT_FOUND'),
+            String(currentRes.hint ?? '未找到对应博客文章。'),
+            currentRes,
+          );
+        }
+        const bundle = currentRes.article_bundle as {
+          content_md?: string;
+          embeds?: Array<{ id: string; kind: string; version?: number }>;
+        };
+        const existingEmbeds = Array.isArray(bundle.embeds) ? bundle.embeds : [];
+        const prev = existingEmbeds.find((e) => e.id === args.widget_id);
+        const height = args.height ?? 420;
+        const nextWidget = {
+          id: args.widget_id,
+          kind: 'widget' as const,
+          title: args.title,
+          height,
+          version: (prev?.version ?? 0) + 1,
+          bundle_html: args.bundle_html,
+          updated_at: Date.now(),
+        };
+        const nextEmbeds = [
+          ...existingEmbeds.filter((e) => e.id !== args.widget_id),
+          nextWidget,
+        ];
+        const tag = `<ArticleWidget id=${JSON.stringify(args.widget_id)} title=${JSON.stringify(args.title)} height={${height}} />`;
+        let nextContent = bundle.content_md;
+        if (args.insert_into_body && typeof nextContent === 'string' && !nextContent.includes(`id="${args.widget_id}"`) && !nextContent.includes(`id='${args.widget_id}'`)) {
+          nextContent = `${nextContent}${nextContent.endsWith('\n') || nextContent.length === 0 ? '' : '\n'}\n${tag}\n`;
+        }
+        const saved = await execute(context, {
+          operation: 'upsert_article_bundle',
+          bundle: {
+            work_id: args.work_id,
+            embeds: nextEmbeds as never,
+            ...(nextContent !== bundle.content_md ? { content_md: nextContent } : {}),
+          },
+        });
+        if (saved.ok === false) {
+          return errorPayload(String(saved.errorCode ?? 'CREATION_UNAVAILABLE'), String(saved.hint ?? '保存交互组件失败。'), saved);
+        }
+        return okPayload({ ok: true, widget_id: args.widget_id, version: nextWidget.version, mdx_tag: tag });
+      } catch {
+        return errorPayload('CREATION_UNAVAILABLE', '交互组件写入未确认，请先读取文章状态再重试。');
+      }
+    },
+  });
+
+  registry.register({
+    name: 'remove_blog_article_embed',
+    category: 'creation',
+    inputShape: {
+      work_id: workId.describe('文章对应的作品 ID。'),
+      embed_id: z.string().trim().min(1).max(120).describe('要移除的交互组件或白板快照 ID。'),
+    },
+    description: '从博客文章的嵌入物列表中移除指定交互组件或白板快照（不会修改 KOS 原白板）。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      try {
+        const currentRes = await execute(context, { operation: 'get_article_bundle', work_id: args.work_id });
+        if (currentRes.ok === false || !currentRes.article_bundle || typeof currentRes.article_bundle !== 'object') {
+          return errorPayload(String(currentRes.errorCode ?? 'CREATION_NOT_FOUND'), String(currentRes.hint ?? '未找到对应博客文章。'));
+        }
+        const bundle = currentRes.article_bundle as { embeds?: Array<{ id: string }> };
+        const nextEmbeds = (bundle.embeds ?? []).filter((e) => e.id !== args.embed_id);
+        const saved = await execute(context, {
+          operation: 'upsert_article_bundle',
+          bundle: { work_id: args.work_id, embeds: nextEmbeds as never },
+        });
+        return saved.ok === false
+          ? errorPayload(String(saved.errorCode ?? 'CREATION_UNAVAILABLE'), String(saved.hint ?? '移除嵌入物失败。'))
+          : okPayload({ ok: true, removed_embed_id: args.embed_id });
+      } catch {
+        return errorPayload('CREATION_UNAVAILABLE', '移除嵌入物操作失败。');
+      }
+    },
+  });
 }

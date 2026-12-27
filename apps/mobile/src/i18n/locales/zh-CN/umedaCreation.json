@@ -19,7 +19,8 @@
     "works": "作品矩阵",
     "analytics": "复盘对比",
     "assets": "内容资产",
-    "templates": "创作模板"
+    "templates": "创作模板",
+    "blog": "个人博客"
   },
   "kind": {
     "all": "全部",
@@ -381,7 +382,8 @@
       "works": "作品",
       "templates": "模板",
       "analytics": "复盘",
-      "assets": "资产"
+      "assets": "资产",
+      "blog": "博客"
     },
     "filterSheetTitle": "筛选作品",
     "filterActive": "筛选 ({{count}})",
@@ -394,5 +396,48 @@
     "filterShort": "筛选",
     "tabPerformanceShort": "表现"
   },
-  "cloudStorageMenu": "云盘存储设置"
+  "cloudStorageMenu": "云盘存储设置",
+  "blog": {
+    "newArticle": "新建博客文章",
+    "summaryLine": "{{total}} 篇文章 · {{published}} 篇上线",
+    "publishNow": "发布上线",
+    "publishShort": "发布",
+    "preview": "预览",
+    "emptyTitle": "还没有博客文章",
+    "emptyHint": "点击右上角 + 新建博客草稿，或等待云端 Vault 自动同步 Mac 上的文章。",
+    "selectPrompt": "选择左侧文章以编辑正文、预览或发布上线。",
+    "statusDraft": "草稿",
+    "statusPublished": "已上线",
+    "statusHidden": "已隐藏",
+    "embedsBadge": "{{count}} 个嵌入",
+    "basicInfo": "基础信息",
+    "channelLabel": "频道",
+    "columnLabel": "专栏",
+    "dateLabel": "发布日期",
+    "tagsLabel": "标签",
+    "excerptLabel": "摘要",
+    "excerptPlaceholder": "一句话文章摘要（可选）",
+    "coverLabel": "封面图 URL",
+    "uploadCover": "相册传封面",
+    "insertImage": "插图到正文",
+    "uploading": "上传中…",
+    "togglePublish": "发布上线",
+    "togglePinned": "置顶",
+    "toggleHidden": "隐藏",
+    "trailsLabel": "所属内容脉络",
+    "bodyLabel": "MDX 正文",
+    "bodyPlaceholder": "在此编写文章正文（支持 Markdown 与 <ArticleWidget /> / <KosWhiteboard />）…",
+    "embedsSection": "已挂载交互组件 / 白板（{{count}}）",
+    "deleteArticle": "删除这篇文章",
+    "deleteConfirmTitle": "删除博客文章",
+    "deleteConfirmDesc": "将删除「{{title}}」并自动清理内容脉络与延伸阅读中的引用，不会影响其他文章。",
+    "createConfirm": "创建草稿",
+    "validationTitle": "发布前校验未通过",
+    "publishSuccess": "发布成功",
+    "publishFailed": "发布失败",
+    "publishedRevalidated": "已发布 {{count}} 篇文章并刷新线上缓存。",
+    "publishedSnapshotOnly": "已发布 {{count}} 篇文章快照至云端。",
+    "previewFailed": "生成预览失败",
+    "uploadFailed": "上传图片失败"
+  }
 }

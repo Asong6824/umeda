@@ -20350,7 +20350,8 @@
       "works": "Works",
       "analytics": "Review",
       "assets": "Assets",
-      "templates": "Modèles"
+      "templates": "Modèles",
+      "blog": "Blog"
     },
     "kind": {
       "all": "All",
@@ -20671,7 +20672,11 @@
     },
     "close": "Fermer",
     "resetFilters": "Réinitialiser",
-    "cloudStorageMenu": "Paramètres de stockage cloud"
+    "cloudStorageMenu": "Paramètres de stockage cloud",
+    "blog": {
+      "new": "Nouvel article",
+      "openEditor": "Modifier"
+    }
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

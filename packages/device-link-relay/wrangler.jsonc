@@ -7,7 +7,14 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
-  "vars": { "UMEDA_AUTH_MODE": "none" },
+  "vars": {
+    "UMEDA_AUTH_MODE": "none",
+    "UMEDA_BLOG_SITE_URL": "https://asong.one",
+    "UMEDA_TOS_ENDPOINT": "tos-cn-beijing.volces.com",
+    "UMEDA_TOS_REGION": "cn-beijing",
+    "UMEDA_TOS_BUCKET": "blog-assets-asong",
+    "UMEDA_TOS_PUBLIC_BASE_URL": "https://blog-assets-asong.tos-cn-beijing.volces.com"
+  },
   "r2_buckets": [{ "binding": "UMEDA_VAULT", "bucket_name": "umeda-vault" }],
   "durable_objects": {
     "bindings": [{ "name": "UMEDA_RELAY", "class_name": "UmedaRelay" }, { "name": "UMEDA_WORK", "class_name": "UmedaWork" }]

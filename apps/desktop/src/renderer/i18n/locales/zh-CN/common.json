@@ -20085,7 +20085,8 @@
       "works": "作品矩阵",
       "analytics": "复盘对比",
       "assets": "内容资产",
-      "templates": "创作模板"
+      "templates": "创作模板",
+      "blog": "博客"
     },
     "kind": {
       "all": "全部",
@@ -20406,7 +20407,11 @@
     },
     "close": "关闭",
     "resetFilters": "重置筛选",
-    "cloudStorageMenu": "云盘存储设置"
+    "cloudStorageMenu": "云盘存储设置",
+    "blog": {
+      "new": "新建博客",
+      "openEditor": "编辑正文"
+    }
   },
   "umedaCloudStorage": {
     "title": "云端大文件存储（Google Drive）",

@@ -34,6 +34,21 @@ import {
   type CreationWorkWithPublications,
 } from './creationStudio';
 import type { WorkKnowledgeLink } from './workManagement';
+import {
+  DEFAULT_BLOG_SITE_SCHEMA,
+  computeCanonicalBlogSlug,
+  extractLeafSlug,
+  normalizeNextReads,
+  validateBlogArticle,
+  validateBlogRelease,
+  type BlogArticleBundle,
+  type BlogArticleBundleInput,
+  type BlogContentGraph,
+  type BlogEmbed,
+  type BlogFrontmatter,
+  type BlogMediaRef,
+  type BlogSiteSchema,
+} from './blogStudio';
 
 export class CreationStudioError extends Error {
   constructor(
@@ -81,7 +96,7 @@ export interface CreationStudioStoreDeps {
   openLocalPath?: (absPath: string, reveal: boolean) => Promise<boolean>;
 }
 
-export type CreationSyncEntityKind = 'work' | 'metrics' | 'template' | 'asset' | 'settings';
+export type CreationSyncEntityKind = 'work' | 'metrics' | 'template' | 'asset' | 'settings' | 'article' | 'blog_graph';
 
 export interface CreationSyncFileRow {
   path: string;
@@ -94,7 +109,7 @@ export interface CreationSyncFileRow {
   updated_at: number;
 }
 
-export const CREATION_STUDIO_SCHEMA_VERSION = 6;
+export const CREATION_STUDIO_SCHEMA_VERSION = 7;
 
 export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }> = [
   {
@@ -246,9 +261,40 @@ export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }>
       `ALTER TABLE creation_metric_snapshots ADD COLUMN batch_id TEXT`,
     ],
   },
+  {
+    toVersion: 7,
+    sql: [
+      `CREATE TABLE IF NOT EXISTS creation_article_bundles (
+        work_id TEXT PRIMARY KEY,
+        blog_slug TEXT NOT NULL DEFAULT '',
+        frontmatter_json TEXT NOT NULL DEFAULT '{}',
+        content_md TEXT NOT NULL DEFAULT '',
+        embeds_json TEXT NOT NULL DEFAULT '[]',
+        media_refs_json TEXT NOT NULL DEFAULT '[]',
+        publish_enabled INTEGER NOT NULL DEFAULT 0,
+        published_rev TEXT,
+        published_hash TEXT,
+        published_at INTEGER,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_creation_articles_slug ON creation_article_bundles(blog_slug)`,
+      `CREATE TABLE IF NOT EXISTS creation_blog_graph (
+        id TEXT PRIMARY KEY,
+        trails_json TEXT NOT NULL DEFAULT '[]',
+        relations_json TEXT NOT NULL DEFAULT '[]',
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS creation_blog_schema (
+        id TEXT PRIMARY KEY,
+        schema_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const CREATION_SETTINGS_VAULT_PATH = 'settings.json';
+export const CREATION_BLOG_GRAPH_VAULT_PATH = 'blog/graph.json';
 
 const UTF8_ENCODER = new TextEncoder();
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
@@ -318,6 +364,10 @@ export function creationAssetVaultPath(assetId: string): string {
   return `assets/${encodeCreationFileKey(assetId)}.json`;
 }
 
+export function creationArticleVaultPath(workId: string): string {
+  return `articles/${encodeCreationFileKey(workId)}.json`;
+}
+
 export function parseCreationVaultPath(vaultPath: string): {
   entityKind: CreationSyncEntityKind;
   entityId: string;
@@ -325,7 +375,10 @@ export function parseCreationVaultPath(vaultPath: string): {
   if (vaultPath === CREATION_SETTINGS_VAULT_PATH) {
     return { entityKind: 'settings', entityId: 'settings' };
   }
-  const match = /^(works|metrics|templates|assets)\/([^/]+)\.(json|md)$/.exec(vaultPath);
+  if (vaultPath === CREATION_BLOG_GRAPH_VAULT_PATH) {
+    return { entityKind: 'blog_graph', entityId: 'default' };
+  }
+  const match = /^(works|metrics|templates|assets|articles)\/([^/]+)\.(json|md)$/.exec(vaultPath);
   if (!match) return null;
   const [, dir, rawKey, ext] = match;
   if (dir === 'templates' && ext !== 'md') return null;
@@ -339,7 +392,9 @@ export function parseCreationVaultPath(vaultPath: string): {
         ? 'metrics'
         : dir === 'templates'
           ? 'template'
-          : 'asset';
+          : dir === 'articles'
+            ? 'article'
+            : 'asset';
   return { entityKind, entityId };
 }
 
@@ -438,6 +493,33 @@ interface AssetRow {
   knowledge_links_json: string;
   meta_json: string;
   created_at: number;
+  updated_at: number;
+}
+
+interface ArticleBundleRow {
+  work_id: string;
+  blog_slug: string;
+  frontmatter_json: string;
+  content_md: string;
+  embeds_json: string;
+  media_refs_json: string;
+  publish_enabled: number;
+  published_rev: string | null;
+  published_hash: string | null;
+  published_at: number | null;
+  updated_at: number;
+}
+
+interface BlogGraphRow {
+  id: string;
+  trails_json: string;
+  relations_json: string;
+  updated_at: number;
+}
+
+interface BlogSchemaRow {
+  id: string;
+  schema_json: string;
   updated_at: number;
 }
 
@@ -708,6 +790,106 @@ function mapAssetRow(row: AssetRow): CreationAsset {
     meta: parseJson<CreationProductionMeta>(row.meta_json, {}),
     created_at: row.created_at,
     updated_at: row.updated_at,
+  };
+}
+
+function defaultBlogFrontmatter(work?: Pick<CreationWork, 'title' | 'summary' | 'tags' | 'slug'>): BlogFrontmatter {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    title: work?.title ?? '',
+    date: today,
+    author: '阿松',
+    tags: work?.tags ? [...work.tags] : [],
+    excerpt: work?.summary ?? '',
+    coverImage: '',
+    pinned: false,
+    hidden: false,
+    channel: 'tech',
+    column: 'general',
+    ...(work?.slug ? { slug: extractLeafSlug(work.slug) } : {}),
+  };
+}
+
+function normalizeBlogFrontmatter(
+  raw: Partial<BlogFrontmatter> | null | undefined,
+  fallback?: BlogFrontmatter,
+): BlogFrontmatter {
+  const base = fallback ?? defaultBlogFrontmatter();
+  const nextTags = raw?.tags !== undefined
+    ? raw.tags.map((t) => (typeof t === 'string' ? t : String(t)))
+    : base.tags;
+  const nextReads = raw?.nextReads !== undefined ? normalizeNextReads(raw.nextReads) : base.nextReads;
+  return {
+    title: typeof raw?.title === 'string' ? raw.title : base.title,
+    date: typeof raw?.date === 'string' ? raw.date : base.date,
+    author: typeof raw?.author === 'string' ? raw.author : base.author,
+    tags: nextTags,
+    excerpt: typeof raw?.excerpt === 'string' ? raw.excerpt : base.excerpt,
+    coverImage: typeof raw?.coverImage === 'string' ? raw.coverImage : base.coverImage,
+    pinned: typeof raw?.pinned === 'boolean' ? raw.pinned : base.pinned,
+    hidden: typeof raw?.hidden === 'boolean' ? raw.hidden : base.hidden,
+    channel: typeof raw?.channel === 'string' ? raw.channel : base.channel,
+    column: typeof raw?.column === 'string' ? raw.column : base.column,
+    ...(raw?.slug !== undefined
+      ? (raw.slug.trim() ? { slug: raw.slug.trim() } : {})
+      : (base.slug ? { slug: base.slug } : {})),
+    ...(raw?.columnSlug !== undefined
+      ? (raw.columnSlug.trim() ? { columnSlug: raw.columnSlug.trim() } : {})
+      : (base.columnSlug ? { columnSlug: base.columnSlug } : {})),
+    ...(nextReads && nextReads.length > 0 ? { nextReads } : {}),
+    ...(raw?.extra !== undefined
+      ? (raw.extra && Object.keys(raw.extra).length > 0 ? { extra: raw.extra } : {})
+      : (base.extra && Object.keys(base.extra).length > 0 ? { extra: base.extra } : {})),
+  };
+}
+
+function mapArticleBundleRow(row: ArticleBundleRow): BlogArticleBundle {
+  return {
+    work_id: row.work_id,
+    blog_slug: row.blog_slug,
+    frontmatter: normalizeBlogFrontmatter(parseJson<Partial<BlogFrontmatter>>(row.frontmatter_json, {})),
+    content_md: row.content_md ?? '',
+    embeds: parseJson<BlogEmbed[]>(row.embeds_json, []),
+    media_refs: parseJson<BlogMediaRef[]>(row.media_refs_json, []),
+    publish_enabled: row.publish_enabled === 1,
+    published_rev: row.published_rev ?? null,
+    published_hash: row.published_hash ?? null,
+    published_at: row.published_at ?? null,
+    updated_at: row.updated_at,
+  };
+}
+
+function articleBundleInsertStatement(bundle: BlogArticleBundle): { sql: string; params: unknown[] } {
+  return {
+    sql: `INSERT OR REPLACE INTO creation_article_bundles (
+      work_id, blog_slug, frontmatter_json, content_md, embeds_json, media_refs_json,
+      publish_enabled, published_rev, published_hash, published_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    params: [
+      bundle.work_id,
+      bundle.blog_slug,
+      JSON.stringify(bundle.frontmatter),
+      bundle.content_md,
+      JSON.stringify(bundle.embeds ?? []),
+      JSON.stringify(bundle.media_refs ?? []),
+      bundle.publish_enabled ? 1 : 0,
+      bundle.published_rev ?? null,
+      bundle.published_hash ?? null,
+      bundle.published_at ?? null,
+      bundle.updated_at,
+    ],
+  };
+}
+
+function blogGraphInsertStatement(graph: BlogContentGraph): { sql: string; params: unknown[] } {
+  return {
+    sql: `INSERT OR REPLACE INTO creation_blog_graph (id, trails_json, relations_json, updated_at) VALUES (?, ?, ?, ?)`,
+    params: [
+      'default',
+      JSON.stringify(graph.trails ?? []),
+      JSON.stringify(graph.relations ?? []),
+      graph.updated_at,
+    ],
   };
 }
 
@@ -1258,9 +1440,18 @@ export class CreationStudioStore {
     const now = this.now();
     const pubRows = await this.queryRows<{ id: string }>('SELECT id FROM creation_publications WHERE work_id = ?', [id]);
     const metricsPath = creationMetricsVaultPath(id);
+    const articlePath = creationArticleVaultPath(id);
     const existingMetricsSync = await this.queryRows<CreationSyncFileRow>(
       'SELECT * FROM creation_sync_files WHERE path = ?',
       [metricsPath],
+    );
+    const existingArticleRows = await this.queryRows<{ work_id: string }>(
+      'SELECT work_id FROM creation_article_bundles WHERE work_id = ?',
+      [id],
+    );
+    const existingArticleSync = await this.queryRows<CreationSyncFileRow>(
+      'SELECT * FROM creation_sync_files WHERE path = ?',
+      [articlePath],
     );
 
     const statements: Array<{ sql: string; params?: unknown[] }> = [];
@@ -1268,10 +1459,14 @@ export class CreationStudioStore {
       statements.push({ sql: 'DELETE FROM creation_metric_snapshots WHERE publication_id = ?', params: [pub.id] });
     }
     statements.push({ sql: 'DELETE FROM creation_publications WHERE work_id = ?', params: [id] });
+    statements.push({ sql: 'DELETE FROM creation_article_bundles WHERE work_id = ?', params: [id] });
     statements.push({ sql: 'DELETE FROM creation_works WHERE id = ?', params: [id] });
     statements.push(markDirtyStatement(creationWorkVaultPath(id), 'work', id, true, now));
     if (existingMetricsSync.length > 0) {
       statements.push(markDirtyStatement(metricsPath, 'metrics', id, true, now));
+    }
+    if (existingArticleRows.length > 0 || existingArticleSync.length > 0) {
+      statements.push(markDirtyStatement(articlePath, 'article', id, true, now));
     }
     await this.runBatch(statements);
   }
@@ -1819,6 +2014,234 @@ export class CreationStudioStore {
   }
 
   // ---------------------------------------------------------------------------
+  // Personal Blog Article Bundles, Content Graph, and Site Schema
+  // ---------------------------------------------------------------------------
+
+  async getArticleBundle(workId: string): Promise<BlogArticleBundle | null> {
+    const rows = await this.queryRows<ArticleBundleRow>(
+      'SELECT * FROM creation_article_bundles WHERE work_id = ?',
+      [workId],
+    );
+    if (rows.length > 0) return mapArticleBundleRow(rows[0]);
+    const workRows = await this.queryRows<WorkRow>('SELECT * FROM creation_works WHERE id = ?', [workId]);
+    if (workRows.length === 0) return null;
+    const work = mapWorkRow(workRows[0]);
+    const fm = defaultBlogFrontmatter(work);
+    const leaf = fm.slug || extractLeafSlug(work.slug || work.id);
+    return {
+      work_id: work.id,
+      blog_slug: computeCanonicalBlogSlug(fm.channel, fm.column, leaf),
+      frontmatter: fm,
+      content_md: '',
+      embeds: [],
+      media_refs: [],
+      publish_enabled: false,
+      published_rev: null,
+      published_hash: null,
+      published_at: null,
+      updated_at: work.updated_at,
+    };
+  }
+
+  async listArticleBundles(includeContent = false): Promise<BlogArticleBundle[]> {
+    const cols = includeContent
+      ? '*'
+      : `work_id, blog_slug, frontmatter_json, '' AS content_md, embeds_json, media_refs_json,
+         publish_enabled, published_rev, published_hash, published_at, updated_at`;
+    const rows = await this.queryRows<ArticleBundleRow>(
+      `SELECT ${cols} FROM creation_article_bundles ORDER BY updated_at DESC`,
+    );
+    return rows.map(mapArticleBundleRow);
+  }
+
+  async upsertArticleBundle(input: BlogArticleBundleInput): Promise<BlogArticleBundle> {
+    const workId = input.work_id?.trim();
+    if (!workId) {
+      throw new CreationStudioError('CREATION_INVALID_INPUT', 'work_id 必填');
+    }
+    const workRows = await this.queryRows<WorkRow>('SELECT * FROM creation_works WHERE id = ?', [workId]);
+    if (workRows.length === 0) {
+      throw new CreationStudioError('CREATION_NOT_FOUND', `未找到作品: ${workId}`);
+    }
+    const work = mapWorkRow(workRows[0]);
+    const existingRows = await this.queryRows<ArticleBundleRow>(
+      'SELECT * FROM creation_article_bundles WHERE work_id = ?',
+      [workId],
+    );
+    const existing = existingRows.length > 0 ? mapArticleBundleRow(existingRows[0]) : null;
+    const now = this.now();
+
+    const baseFm = existing?.frontmatter ?? defaultBlogFrontmatter(work);
+    const frontmatter = normalizeBlogFrontmatter(input.frontmatter, baseFm);
+    const leafSlug = frontmatter.slug?.trim()
+      || (input.blog_slug ? extractLeafSlug(input.blog_slug) : '')
+      || (existing?.blog_slug ? extractLeafSlug(existing.blog_slug) : '')
+      || extractLeafSlug(work.slug || work.id);
+    const blogSlug = (input.blog_slug?.trim() && input.blog_slug.includes('/'))
+      ? input.blog_slug.trim()
+      : computeCanonicalBlogSlug(frontmatter.channel, frontmatter.column, leafSlug);
+
+    const bundle: BlogArticleBundle = {
+      work_id: workId,
+      blog_slug: blogSlug,
+      frontmatter,
+      content_md: input.content_md !== undefined ? input.content_md.slice(0, 1_500_000) : (existing?.content_md ?? ''),
+      embeds: input.embeds !== undefined ? input.embeds : (existing?.embeds ?? []),
+      media_refs: input.media_refs !== undefined ? input.media_refs : (existing?.media_refs ?? []),
+      publish_enabled: input.publish_enabled !== undefined ? input.publish_enabled : (existing?.publish_enabled ?? false),
+      published_rev: input.published_rev !== undefined ? input.published_rev : (existing?.published_rev ?? null),
+      published_hash: input.published_hash !== undefined ? input.published_hash : (existing?.published_hash ?? null),
+      published_at: input.published_at !== undefined ? input.published_at : (existing?.published_at ?? null),
+      updated_at: now,
+    };
+
+    const statements: Array<{ sql: string; params?: unknown[] }> = [
+      articleBundleInsertStatement(bundle),
+      markDirtyStatement(creationArticleVaultPath(workId), 'article', workId, false, now),
+    ];
+
+    // Keep CreationWork title/summary/tags/slug aligned with the blog article metadata
+    const nextTitle = frontmatter.title.trim() || work.title;
+    const nextSummary = frontmatter.excerpt || work.summary;
+    const nextTags = frontmatter.tags.length > 0 ? sanitizeTags(frontmatter.tags) : work.tags;
+    const nextSlug = leafSlug || work.slug;
+    if (
+      nextTitle !== work.title
+      || nextSummary !== work.summary
+      || nextSlug !== work.slug
+      || JSON.stringify(nextTags) !== JSON.stringify(work.tags)
+    ) {
+      const updatedWork: CreationWork = {
+        ...work,
+        title: nextTitle.slice(0, 300),
+        summary: nextSummary.slice(0, 8000),
+        slug: nextSlug,
+        tags: nextTags,
+        updated_at: now,
+      };
+      statements.push(workInsertStatement(updatedWork));
+      statements.push(markDirtyStatement(creationWorkVaultPath(workId), 'work', workId, false, now));
+    }
+
+    await this.runBatch(statements);
+    return bundle;
+  }
+
+  async getBlogGraph(): Promise<BlogContentGraph> {
+    const rows = await this.queryRows<BlogGraphRow>(
+      'SELECT * FROM creation_blog_graph WHERE id = ?',
+      ['default'],
+    );
+    if (rows.length === 0) {
+      return { trails: [], relations: [], updated_at: 0 };
+    }
+    return {
+      trails: parseJson<BlogContentGraph['trails']>(rows[0].trails_json, []),
+      relations: parseJson<BlogContentGraph['relations']>(rows[0].relations_json, []),
+      updated_at: rows[0].updated_at,
+    };
+  }
+
+  async updateBlogGraph(input: {
+    trails: BlogContentGraph['trails'];
+    relations: BlogContentGraph['relations'];
+  }): Promise<BlogContentGraph> {
+    const now = this.now();
+    const graph: BlogContentGraph = {
+      trails: Array.isArray(input.trails) ? input.trails : [],
+      relations: Array.isArray(input.relations) ? input.relations : [],
+      updated_at: now,
+    };
+    await this.runBatch([
+      blogGraphInsertStatement(graph),
+      markDirtyStatement(CREATION_BLOG_GRAPH_VAULT_PATH, 'blog_graph', 'default', false, now),
+    ]);
+    return graph;
+  }
+
+  async getBlogSiteSchema(): Promise<BlogSiteSchema> {
+    const rows = await this.queryRows<BlogSchemaRow>(
+      'SELECT * FROM creation_blog_schema WHERE id = ?',
+      ['default'],
+    );
+    if (rows.length === 0) return DEFAULT_BLOG_SITE_SCHEMA;
+    const parsed = parseJson<BlogSiteSchema | null>(rows[0].schema_json, null);
+    return parsed ?? DEFAULT_BLOG_SITE_SCHEMA;
+  }
+
+  async saveBlogSiteSchema(schema: BlogSiteSchema): Promise<BlogSiteSchema> {
+    const now = this.now();
+    const normalized: BlogSiteSchema = {
+      version: schema.version || 1,
+      channels: schema.channels && Object.keys(schema.channels).length > 0
+        ? schema.channels
+        : DEFAULT_BLOG_SITE_SCHEMA.channels,
+      deprecated_tags: schema.deprecated_tags ?? DEFAULT_BLOG_SITE_SCHEMA.deprecated_tags,
+      max_recommended_tags: schema.max_recommended_tags || DEFAULT_BLOG_SITE_SCHEMA.max_recommended_tags,
+      mdx_components: Array.isArray(schema.mdx_components) && schema.mdx_components.length > 0
+        ? schema.mdx_components
+        : DEFAULT_BLOG_SITE_SCHEMA.mdx_components,
+      fetched_at: schema.fetched_at ?? now,
+    };
+    await this.runStatement(
+      'INSERT OR REPLACE INTO creation_blog_schema (id, schema_json, updated_at) VALUES (?, ?, ?)',
+      ['default', JSON.stringify(normalized), now],
+    );
+    return normalized;
+  }
+
+  async exportArticleBundle(workId: string): Promise<BlogArticleBundle | null> {
+    const rows = await this.queryRows<ArticleBundleRow>(
+      'SELECT * FROM creation_article_bundles WHERE work_id = ?',
+      [workId],
+    );
+    return rows.length > 0 ? mapArticleBundleRow(rows[0]) : null;
+  }
+
+  async exportBlogGraph(): Promise<BlogContentGraph | null> {
+    const rows = await this.queryRows<BlogGraphRow>(
+      'SELECT * FROM creation_blog_graph WHERE id = ?',
+      ['default'],
+    );
+    if (rows.length === 0) return null;
+    return {
+      trails: parseJson<BlogContentGraph['trails']>(rows[0].trails_json, []),
+      relations: parseJson<BlogContentGraph['relations']>(rows[0].relations_json, []),
+      updated_at: rows[0].updated_at,
+    };
+  }
+
+  async applyRemoteArticleBundle(
+    bundle: BlogArticleBundle,
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    await this.runBatch([
+      articleBundleInsertStatement(bundle),
+      upsertSyncStateStatement(sync.path, 'article', bundle.work_id, sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    ]);
+  }
+
+  async applyRemoteDeleteArticleBundle(
+    workId: string,
+    sync: { path: string; remoteRevision: number },
+  ): Promise<void> {
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_article_bundles WHERE work_id = ?', params: [workId] },
+      upsertSyncStateStatement(sync.path, 'article', workId, sync.remoteRevision, null, false, true, this.now()),
+    ]);
+  }
+
+  async applyRemoteBlogGraph(
+    graph: BlogContentGraph,
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    await this.runBatch([
+      blogGraphInsertStatement(graph),
+      upsertSyncStateStatement(sync.path, 'blog_graph', 'default', sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    ]);
+  }
+
+  // ---------------------------------------------------------------------------
   // Sync state, export, initial seed, and remote apply helpers
   // ---------------------------------------------------------------------------
 
@@ -1923,6 +2346,27 @@ export class CreationStudioStore {
       statements.push({
         sql: insertIgnoreSql,
         params: [CREATION_SETTINGS_VAULT_PATH, 'settings', 'settings', now],
+      });
+    }
+
+    const articleRows = await this.queryRows<{ work_id: string; updated_at: number }>(
+      'SELECT work_id, updated_at FROM creation_article_bundles',
+    );
+    for (const art of articleRows) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [creationArticleVaultPath(art.work_id), 'article', art.work_id, art.updated_at || now],
+      });
+    }
+
+    const graphRows = await this.queryRows<{ updated_at: number }>(
+      'SELECT updated_at FROM creation_blog_graph WHERE id = ?',
+      ['default'],
+    );
+    if (graphRows.length > 0) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [CREATION_BLOG_GRAPH_VAULT_PATH, 'blog_graph', 'default', graphRows[0].updated_at || now],
       });
     }
 
@@ -2265,6 +2709,54 @@ export class CreationStudioStore {
         const opened = await this.deps.openLocalPath(boundPath, request.reveal !== false);
         return { ok: true, opened };
       }
+      case 'get_article_bundle': {
+        const bundle = await this.getArticleBundle(request.work_id);
+        if (!bundle) return { ok: false, errorCode: 'CREATION_NOT_FOUND', hint: '未找到对应文章作品。' };
+        return { ok: true, article_bundle: bundle };
+      }
+      case 'upsert_article_bundle': {
+        const bundle = await this.upsertArticleBundle(request.bundle);
+        return { ok: true, article_bundle: bundle };
+      }
+      case 'list_article_bundles': {
+        const bundles = await this.listArticleBundles(request.include_content === true);
+        return { ok: true, article_bundles: bundles };
+      }
+      case 'get_blog_graph': {
+        const blog_graph = await this.getBlogGraph();
+        return { ok: true, blog_graph };
+      }
+      case 'update_blog_graph': {
+        const blog_graph = await this.updateBlogGraph(request.graph);
+        return { ok: true, blog_graph };
+      }
+      case 'get_blog_site_schema': {
+        const blog_schema = await this.getBlogSiteSchema();
+        return { ok: true, blog_schema };
+      }
+      case 'save_blog_site_schema': {
+        const blog_schema = await this.saveBlogSiteSchema(request.schema);
+        return { ok: true, blog_schema };
+      }
+      case 'validate_blog': {
+        const schema = await this.getBlogSiteSchema();
+        const bundles = await this.listArticleBundles(true);
+        if (request.work_id) {
+          const target = bundles.find((b) => b.work_id === request.work_id)
+            ?? (await this.getArticleBundle(request.work_id));
+          if (!target) return { ok: false, errorCode: 'CREATION_NOT_FOUND', hint: '未找到对应文章作品。' };
+          const visibleSlugs = new Set(
+            bundles.filter((b) => b.publish_enabled && !b.frontmatter.hidden).map((b) => b.blog_slug),
+          );
+          const validation = validateBlogArticle(target, schema, { knownVisibleSlugs: visibleSlugs });
+          return { ok: true, validation };
+        }
+        const graph = await this.getBlogGraph();
+        const validation = validateBlogRelease(bundles, graph, schema);
+        return { ok: true, validation };
+      }
+      default:
+        return { ok: false, errorCode: 'CREATION_UNSUPPORTED', hint: `当前环境不支持操作：${(request as { operation: string }).operation}` };
     }
   }
 }

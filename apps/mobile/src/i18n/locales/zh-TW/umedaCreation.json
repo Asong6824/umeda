@@ -19,7 +19,8 @@
     "works": "作品矩陣",
     "analytics": "複盤對比",
     "assets": "內容資產",
-    "templates": "創作範本"
+    "templates": "創作範本",
+    "blog": "個人部落格"
   },
   "kind": {
     "all": "全部",
@@ -381,7 +382,8 @@
       "works": "作品",
       "templates": "範本",
       "analytics": "複盤",
-      "assets": "資產"
+      "assets": "資產",
+      "blog": "部落格"
     },
     "filterSheetTitle": "篩選作品",
     "filterActive": "篩選 ({{count}})",
@@ -394,5 +396,48 @@
     "filterShort": "篩選",
     "tabPerformanceShort": "表現"
   },
-  "cloudStorageMenu": "雲端儲存設定"
+  "cloudStorageMenu": "雲端儲存設定",
+  "blog": {
+    "newArticle": "新建部落格文章",
+    "summaryLine": "{{total}} 篇文章 · {{published}} 篇上線",
+    "publishNow": "發佈上線",
+    "publishShort": "發佈",
+    "preview": "預覽",
+    "emptyTitle": "還沒有部落格文章",
+    "emptyHint": "點擊右上角 + 新建部落格草稿，或等待雲端 Vault 自動同步 Mac 上的文章。",
+    "selectPrompt": "選擇左側文章以編輯正文、預覽或發佈上線。",
+    "statusDraft": "草稿",
+    "statusPublished": "已上線",
+    "statusHidden": "已隱藏",
+    "embedsBadge": "{{count}} 個嵌入",
+    "basicInfo": "基礎資訊",
+    "channelLabel": "頻道",
+    "columnLabel": "專欄",
+    "dateLabel": "發佈日期",
+    "tagsLabel": "標籤",
+    "excerptLabel": "摘要",
+    "excerptPlaceholder": "一句話文章摘要（可選）",
+    "coverLabel": "封面圖 URL",
+    "uploadCover": "相簿傳封面",
+    "insertImage": "插圖到正文",
+    "uploading": "上傳中…",
+    "togglePublish": "發佈上線",
+    "togglePinned": "置頂",
+    "toggleHidden": "隱藏",
+    "trailsLabel": "所屬內容脈絡",
+    "bodyLabel": "MDX 正文",
+    "bodyPlaceholder": "在此編寫文章正文…",
+    "embedsSection": "已掛載互動元件 / 白板（{{count}}）",
+    "deleteArticle": "刪除這篇文章",
+    "deleteConfirmTitle": "刪除部落格文章",
+    "deleteConfirmDesc": "將刪除「{{title}}」並自動清理內容脈絡與延伸閱讀中的引用。",
+    "createConfirm": "建立草稿",
+    "validationTitle": "發佈前校驗未通過",
+    "publishSuccess": "發佈成功",
+    "publishFailed": "發佈失敗",
+    "publishedRevalidated": "已發佈 {{count}} 篇文章並重新整理線上快取。",
+    "publishedSnapshotOnly": "已發佈 {{count}} 篇文章快照至雲端。",
+    "previewFailed": "產生預覽失敗",
+    "uploadFailed": "上傳圖片失敗"
+  }
 }

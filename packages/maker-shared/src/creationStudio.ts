@@ -1,5 +1,16 @@
 import type { WorkKnowledgeLink } from './workManagement.js';
 import type { CloudObjectRef } from './cloudStorage.js';
+import type {
+  BlogArticleBundle,
+  BlogArticleBundleInput,
+  BlogContentGraph,
+  BlogMediaRef,
+  BlogPublisherConfigUpdate,
+  BlogPublisherPublicConfig,
+  BlogReleaseSummary,
+  BlogSiteSchema,
+  BlogValidationReport,
+} from './blogStudio.js';
 
 /**
  * Extensible, device-independent personal Umeda Creation Studio contract.
@@ -23,6 +34,7 @@ export type CreationStage =
   | 'archived';
 
 export type CreationKnownPlatform =
+  | 'personal_blog'
   | 'douyin'
   | 'bilibili'
   | 'xiaohongshu'
@@ -70,6 +82,13 @@ export interface CreationPlatformMeta {
 }
 
 export const CREATION_PLATFORM_PRESETS: readonly CreationPlatformMeta[] = [
+  {
+    id: 'personal_blog',
+    labelZh: '个人博客',
+    labelEn: 'Personal Blog',
+    kinds: ['article'],
+    extraMetricKeys: ['page_views', 'unique_visitors'],
+  },
   {
     id: 'douyin',
     labelZh: '抖音',
@@ -535,7 +554,26 @@ export type CreationRequest =
   | { operation: 'get_sync_status' }
   | { operation: 'pick_local_file'; mode?: 'file' | 'directory' }
   | { operation: 'read_artifact_preview'; work_id: string; artifact_id: string }
-  | { operation: 'open_artifact'; work_id?: string; artifact_id?: string; asset_id?: string; reveal?: boolean };
+  | { operation: 'open_artifact'; work_id?: string; artifact_id?: string; asset_id?: string; reveal?: boolean }
+  // Personal Blog Studio operations
+  | { operation: 'get_article_bundle'; work_id: string }
+  | { operation: 'upsert_article_bundle'; bundle: BlogArticleBundleInput }
+  | { operation: 'list_article_bundles'; include_content?: boolean }
+  | { operation: 'get_blog_graph' }
+  | { operation: 'update_blog_graph'; graph: { trails: BlogContentGraph['trails']; relations: BlogContentGraph['relations'] } }
+  | { operation: 'get_blog_site_schema' }
+  | { operation: 'save_blog_site_schema'; schema: BlogSiteSchema }
+  | { operation: 'refresh_blog_schema' }
+  | { operation: 'get_blog_config' }
+  | { operation: 'update_blog_config'; config: BlogPublisherConfigUpdate }
+  | { operation: 'upload_blog_image'; work_id?: string; channel?: string; slug?: string; file_path?: string; data_base64?: string; file_name?: string; mime_type?: string; alt?: string }
+  | { operation: 'validate_blog'; work_id?: string }
+  | { operation: 'publish_blog'; note?: string; work_ids?: string[] }
+  | { operation: 'preview_blog_article'; work_id: string; open_external?: boolean }
+  | { operation: 'list_blog_releases' }
+  | { operation: 'rollback_blog_release'; rev: string }
+  | { operation: 'import_local_blog_repo'; repo_path?: string; overwrite_existing?: boolean }
+  | { operation: 'export_blog_to_local_repo'; target_dir: string; include_unpublished?: boolean };
 
 export interface CreationResponse {
   ok?: boolean;
@@ -559,6 +597,28 @@ export interface CreationResponse {
   picked?: CreationPickedLocalFile | null;
   preview_data_url?: string | null;
   opened?: boolean;
+  // Personal Blog Studio responses
+  article_bundle?: BlogArticleBundle;
+  article_bundles?: BlogArticleBundle[];
+  blog_graph?: BlogContentGraph;
+  blog_schema?: BlogSiteSchema;
+  blog_config?: BlogPublisherPublicConfig;
+  uploaded_media?: BlogMediaRef;
+  validation?: BlogValidationReport;
+  published_rev?: string;
+  published_count?: number;
+  revalidated?: boolean;
+  revalidate_error?: string | null;
+  preview_url?: string;
+  preview_expires_at?: number;
+  releases?: BlogReleaseSummary[];
+  imported_count?: number;
+  skipped_count?: number;
+  imported_trails?: number;
+  imported_relations?: number;
+  exported_count?: number;
+  exported_dir?: string;
+  exported_graph_path?: string;
 }
 
 export interface CreationStudioApi {
@@ -573,7 +633,7 @@ export const CREATION_CHANGED_CHANNEL = 'umeda-creation:changed';
 
 export const DEFAULT_CREATION_PLATFORMS_BY_KIND: Record<string, CreationPlatform[]> = {
   video: ['douyin', 'bilibili', 'xiaohongshu'],
-  article: ['wechat_mp', 'zhihu', 'x'],
+  article: ['personal_blog', 'wechat_mp', 'zhihu', 'x'],
 };
 
 export function platformsForKind(kind: CreationKind, settings?: CreationSettings | null): CreationPlatform[] {

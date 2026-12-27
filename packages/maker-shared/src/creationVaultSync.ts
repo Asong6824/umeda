@@ -7,9 +7,15 @@ import type {
   CreationTemplate,
   CreationWork,
 } from './creationStudio';
+import type {
+  BlogArticleBundle,
+  BlogContentGraph,
+} from './blogStudio';
 import {
+  CREATION_BLOG_GRAPH_VAULT_PATH,
   CREATION_SETTINGS_VAULT_PATH,
   CreationStudioStore,
+  creationArticleVaultPath,
   creationAssetVaultPath,
   creationMetricsVaultPath,
   creationTemplateVaultPath,
@@ -303,6 +309,100 @@ export function parseSettings(bytes: Uint8Array): { settings: CreationSettings; 
   };
 }
 
+export function serializeArticleBundle(bundle: BlogArticleBundle): Uint8Array {
+  return encodeJson({ schema: 1, article: bundle });
+}
+
+export function parseArticleBundle(bytes: Uint8Array, fallbackWorkId: string): BlogArticleBundle {
+  const raw = decodeJson<{ article?: BlogArticleBundle }>(bytes);
+  if (!raw || typeof raw !== 'object' || !raw.article || typeof raw.article !== 'object') {
+    throw new Error('INVALID_CREATION_ARTICLE_FILE');
+  }
+  const a = raw.article;
+  const workId = typeof a.work_id === 'string' && a.work_id.trim() ? a.work_id.trim() : fallbackWorkId;
+  return {
+    work_id: workId,
+    blog_slug: typeof a.blog_slug === 'string' ? a.blog_slug : '',
+    frontmatter: a.frontmatter && typeof a.frontmatter === 'object'
+      ? {
+          title: typeof a.frontmatter.title === 'string' ? a.frontmatter.title : '',
+          date: typeof a.frontmatter.date === 'string' ? a.frontmatter.date : '',
+          author: typeof a.frontmatter.author === 'string' ? a.frontmatter.author : '阿松',
+          tags: Array.isArray(a.frontmatter.tags) ? a.frontmatter.tags.filter((t): t is string => typeof t === 'string') : [],
+          excerpt: typeof a.frontmatter.excerpt === 'string' ? a.frontmatter.excerpt : '',
+          coverImage: typeof a.frontmatter.coverImage === 'string' ? a.frontmatter.coverImage : '',
+          pinned: Boolean(a.frontmatter.pinned),
+          hidden: Boolean(a.frontmatter.hidden),
+          channel: typeof a.frontmatter.channel === 'string' ? a.frontmatter.channel : 'tech',
+          column: typeof a.frontmatter.column === 'string' ? a.frontmatter.column : 'general',
+          ...(typeof a.frontmatter.slug === 'string' && a.frontmatter.slug ? { slug: a.frontmatter.slug } : {}),
+          ...(typeof a.frontmatter.columnSlug === 'string' && a.frontmatter.columnSlug ? { columnSlug: a.frontmatter.columnSlug } : {}),
+          ...(Array.isArray(a.frontmatter.nextReads) ? { nextReads: a.frontmatter.nextReads } : {}),
+          ...(a.frontmatter.extra && typeof a.frontmatter.extra === 'object' ? { extra: a.frontmatter.extra } : {}),
+        }
+      : {
+          title: '',
+          date: '',
+          author: '阿松',
+          tags: [],
+          excerpt: '',
+          coverImage: '',
+          pinned: false,
+          hidden: false,
+          channel: 'tech',
+          column: 'general',
+        },
+    content_md: typeof a.content_md === 'string' ? a.content_md : '',
+    embeds: Array.isArray(a.embeds) ? a.embeds : [],
+    media_refs: Array.isArray(a.media_refs) ? a.media_refs : [],
+    publish_enabled: Boolean(a.publish_enabled),
+    published_rev: typeof a.published_rev === 'string' ? a.published_rev : null,
+    published_hash: typeof a.published_hash === 'string' ? a.published_hash : null,
+    published_at: typeof a.published_at === 'number' && Number.isFinite(a.published_at) ? a.published_at : null,
+    updated_at: typeof a.updated_at === 'number' && Number.isFinite(a.updated_at) ? a.updated_at : 0,
+  };
+}
+
+export function serializeBlogGraph(graph: BlogContentGraph): Uint8Array {
+  return encodeJson({ schema: 1, graph });
+}
+
+export function parseBlogGraph(bytes: Uint8Array): BlogContentGraph {
+  const raw = decodeJson<{ graph?: BlogContentGraph }>(bytes);
+  if (!raw || typeof raw !== 'object' || !raw.graph || typeof raw.graph !== 'object') {
+    throw new Error('INVALID_CREATION_BLOG_GRAPH_FILE');
+  }
+  return {
+    trails: Array.isArray(raw.graph.trails) ? raw.graph.trails : [],
+    relations: Array.isArray(raw.graph.relations) ? raw.graph.relations : [],
+    updated_at: typeof raw.graph.updated_at === 'number' && Number.isFinite(raw.graph.updated_at) ? raw.graph.updated_at : 0,
+  };
+}
+
+export function mergeArticleBundles(local: BlogArticleBundle, remote: BlogArticleBundle): BlogArticleBundle {
+  const localWins = local.updated_at >= remote.updated_at;
+  const winner = localWins ? local : remote;
+  const loser = localWins ? remote : local;
+  const mediaByUrl = new Map(loser.media_refs.map((m) => [m.url, m]));
+  for (const m of winner.media_refs) mediaByUrl.set(m.url, m);
+  const embedById = new Map(loser.embeds.map((e) => [e.id, e]));
+  for (const e of winner.embeds) {
+    const prev = embedById.get(e.id);
+    if (!prev || e.updated_at >= prev.updated_at) embedById.set(e.id, e);
+  }
+  return {
+    ...loser,
+    ...winner,
+    media_refs: [...mediaByUrl.values()],
+    embeds: [...embedById.values()],
+    updated_at: Math.max(local.updated_at, remote.updated_at),
+  };
+}
+
+export function mergeBlogGraphs(local: BlogContentGraph, remote: BlogContentGraph): BlogContentGraph {
+  return local.updated_at >= remote.updated_at ? local : remote;
+}
+
 // ---------------------------------------------------------------------------
 // Deterministic conflict mergers (lossless across Mac + iPhone offline edits)
 // ---------------------------------------------------------------------------
@@ -471,7 +571,9 @@ const APPLY_PRIORITY: Record<CreationSyncEntityKind, number> = {
   template: 1,
   asset: 2,
   work: 3,
-  metrics: 4,
+  article: 4,
+  blog_graph: 5,
+  metrics: 6,
 };
 
 function httpStatus(error: unknown): number | null {
@@ -631,6 +733,12 @@ async function applyPulledFile(
       case 'settings':
         await store.markSyncFileClean(file.path, 'settings', 'settings', file.revision, null, true);
         return false;
+      case 'article':
+        await store.applyRemoteDeleteArticleBundle(entityId, { path: file.path, remoteRevision: file.revision });
+        return true;
+      case 'blog_graph':
+        await store.markSyncFileClean(file.path, 'blog_graph', 'default', file.revision, null, true);
+        return false;
     }
   }
 
@@ -703,6 +811,32 @@ async function applyPulledFile(
       await store.applyRemoteSettings(remoteSettings.settings, remoteSettings.updated_at, syncClean);
       return true;
     }
+    case 'article': {
+      const remoteBundle = parseArticleBundle(bytes, entityId);
+      if (localDirty) {
+        const localBundle = await store.exportArticleBundle(entityId);
+        if (localBundle) {
+          const merged = mergeArticleBundles(localBundle, remoteBundle);
+          await store.applyRemoteArticleBundle(merged, syncMergedDirty);
+          return true;
+        }
+      }
+      await store.applyRemoteArticleBundle(remoteBundle, syncClean);
+      return true;
+    }
+    case 'blog_graph': {
+      const remoteGraph = parseBlogGraph(bytes);
+      if (localDirty) {
+        const localGraph = await store.exportBlogGraph();
+        if (localGraph) {
+          const merged = mergeBlogGraphs(localGraph, remoteGraph);
+          await store.applyRemoteBlogGraph(merged, syncMergedDirty);
+          return true;
+        }
+      }
+      await store.applyRemoteBlogGraph(remoteGraph, syncClean);
+      return true;
+    }
   }
 }
 
@@ -771,6 +905,30 @@ async function rebaseDirtyRevision(
       });
       return;
     }
+    case 'article': {
+      const article = await store.exportArticleBundle(entityId);
+      if (article) {
+        await store.applyRemoteArticleBundle(article, {
+          path: vaultPath,
+          remoteRevision,
+          remoteHash: null,
+          dirty: true,
+        });
+      }
+      return;
+    }
+    case 'blog_graph': {
+      const graph = await store.exportBlogGraph();
+      if (graph) {
+        await store.applyRemoteBlogGraph(graph, {
+          path: vaultPath,
+          remoteRevision,
+          remoteHash: null,
+          dirty: true,
+        });
+      }
+      return;
+    }
   }
 }
 
@@ -799,6 +957,14 @@ async function serializeLocalEntityForPath(
     case 'settings': {
       const { settings, updated_at } = await store.exportSettings();
       return serializeSettings(settings, updated_at);
+    }
+    case 'article': {
+      const article = await store.exportArticleBundle(entityId);
+      return article ? serializeArticleBundle(article) : null;
+    }
+    case 'blog_graph': {
+      const graph = await store.exportBlogGraph();
+      return graph ? serializeBlogGraph(graph) : null;
     }
   }
 }
@@ -858,7 +1024,9 @@ async function pushDirtyFile(
 }
 
 export {
+  CREATION_BLOG_GRAPH_VAULT_PATH,
   CREATION_SETTINGS_VAULT_PATH,
+  creationArticleVaultPath,
   creationAssetVaultPath,
   creationMetricsVaultPath,
   creationTemplateVaultPath,

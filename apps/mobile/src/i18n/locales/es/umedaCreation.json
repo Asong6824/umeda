@@ -19,7 +19,8 @@
     "works": "Works",
     "analytics": "Review",
     "assets": "Assets",
-    "templates": "Plantillas"
+    "templates": "Plantillas",
+    "blog": "Personal Blog"
   },
   "kind": {
     "all": "All",
@@ -381,7 +382,8 @@
       "works": "Obras",
       "templates": "Plantillas",
       "analytics": "Análisis",
-      "assets": "Activos"
+      "assets": "Activos",
+      "blog": "Blog"
     },
     "filterSheetTitle": "Filtrar obras",
     "filterActive": "Filtros ({{count}})",
@@ -394,5 +396,48 @@
     "filterShort": "Filtrar",
     "tabPerformanceShort": "Datos"
   },
-  "cloudStorageMenu": "Ajustes de almacenamiento en la nube"
+  "cloudStorageMenu": "Ajustes de almacenamiento en la nube",
+  "blog": {
+    "newArticle": "New Blog Post",
+    "summaryLine": "{{total}} posts · {{published}} live",
+    "publishNow": "Publish",
+    "publishShort": "Publish",
+    "preview": "Preview",
+    "emptyTitle": "No blog posts yet",
+    "emptyHint": "Tap + to draft a new blog post, or wait for CloudVault to sync posts from Mac.",
+    "selectPrompt": "Select an article to edit, preview, or publish.",
+    "statusDraft": "Draft",
+    "statusPublished": "Live",
+    "statusHidden": "Hidden",
+    "embedsBadge": "{{count}} embeds",
+    "basicInfo": "Metadata",
+    "channelLabel": "Channel",
+    "columnLabel": "Column",
+    "dateLabel": "Date",
+    "tagsLabel": "Tags",
+    "excerptLabel": "Excerpt",
+    "excerptPlaceholder": "One-line summary (optional)",
+    "coverLabel": "Cover URL",
+    "uploadCover": "Upload Cover",
+    "insertImage": "Insert Image",
+    "uploading": "Uploading…",
+    "togglePublish": "Published",
+    "togglePinned": "Pinned",
+    "toggleHidden": "Hidden",
+    "trailsLabel": "Reading Trails",
+    "bodyLabel": "MDX Body",
+    "bodyPlaceholder": "Write MDX content here…",
+    "embedsSection": "Attached Widgets & Whiteboards ({{count}})",
+    "deleteArticle": "Delete Article",
+    "deleteConfirmTitle": "Delete Blog Post",
+    "deleteConfirmDesc": "Remove \"{{title}}\" and automatically clean up references in reading trails and nextReads?",
+    "createConfirm": "Create Draft",
+    "validationTitle": "Pre-publish validation failed",
+    "publishSuccess": "Published",
+    "publishFailed": "Publish failed",
+    "publishedRevalidated": "Published {{count}} posts and revalidated live cache.",
+    "publishedSnapshotOnly": "Published snapshot of {{count}} posts.",
+    "previewFailed": "Preview failed",
+    "uploadFailed": "Image upload failed"
+  }
 }

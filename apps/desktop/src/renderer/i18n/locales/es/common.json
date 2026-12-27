@@ -20350,7 +20350,8 @@
       "works": "Works",
       "analytics": "Review",
       "assets": "Assets",
-      "templates": "Plantillas"
+      "templates": "Plantillas",
+      "blog": "Blog"
     },
     "kind": {
       "all": "All",
@@ -20671,7 +20672,11 @@
     },
     "close": "Cerrar",
     "resetFilters": "Restablecer filtros",
-    "cloudStorageMenu": "Ajustes de almacenamiento en la nube"
+    "cloudStorageMenu": "Ajustes de almacenamiento en la nube",
+    "blog": {
+      "new": "Nuevo artículo",
+      "openEditor": "Editar"
+    }
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

@@ -71,6 +71,7 @@ interface CreationWorkDetailProps {
   workTasks: WorkItemSummary[];
   onClose: () => void;
   onOpenTemplate?: (templateId: string) => void;
+  onOpenBlogEditor?: (workId: string) => void;
   onOpenCloudSettings?: () => void;
   onUpdated: () => Promise<void>;
   onDeleteWork: (workId: string, title: string) => void;
@@ -92,6 +93,7 @@ export function CreationWorkDetail({
   workTasks,
   onClose,
   onOpenTemplate,
+  onOpenBlogEditor,
   onOpenCloudSettings,
   onUpdated,
   onDeleteWork,
@@ -1344,6 +1346,17 @@ export function CreationWorkDetail({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            {isArticle && onOpenBlogEditor && (
+              <Button
+                size="xs"
+                variant="secondary"
+                compact
+                onClick={() => onOpenBlogEditor(work.id)}
+              >
+                <Pencil size={11} aria-hidden="true" />
+                {t('umedaCreation.blog.openEditor')}
+              </Button>
+            )}
             <CreationSelect
               size="xs"
               label={t('umedaCreation.stage.label')}

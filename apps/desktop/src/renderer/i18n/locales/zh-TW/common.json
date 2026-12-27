@@ -20085,7 +20085,8 @@
       "works": "作品矩陣",
       "analytics": "複盤對比",
       "assets": "內容資產",
-      "templates": "創作範本"
+      "templates": "創作範本",
+      "blog": "部落格"
     },
     "kind": {
       "all": "全部",
@@ -20406,7 +20407,11 @@
     },
     "close": "關閉",
     "resetFilters": "重設篩選",
-    "cloudStorageMenu": "雲端儲存設定"
+    "cloudStorageMenu": "雲端儲存設定",
+    "blog": {
+      "new": "新建部落格",
+      "openEditor": "編輯正文"
+    }
   },
   "umedaCloudStorage": {
     "title": "雲端大檔案儲存（Google Drive）",

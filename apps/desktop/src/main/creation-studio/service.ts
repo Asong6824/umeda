@@ -1,10 +1,12 @@
 import path from 'node:path';
-import { app, BrowserWindow, dialog, shell } from 'electron';
+import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron';
 import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { LibrarySqlService, defaultLibraryDbWorkerPath } from '../umeda-brain/librarySqlService';
 import { resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from '../localDb/betterSqliteFactory';
 import { createLogger } from '../logger';
+import { BlogPublisherCredentialStore } from './blogCredentials';
+import { handleDesktopBlogOperation } from './blogPublisher';
 import { describePickedLocalPath } from './localFiles';
 import { CreationStudioError, CreationStudioStore } from './store';
 import { wakeCreationSync } from './sync';
@@ -12,6 +14,7 @@ import { wakeCreationSync } from './sync';
 const log = createLogger('creation-studio');
 
 let storeInstance: CreationStudioStore | null = null;
+let blogCredentialsInstance: BlogPublisherCredentialStore | null = null;
 let sqlService: LibrarySqlService | null = null;
 let changeListener: (() => void) | undefined;
 
@@ -26,6 +29,15 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'upsert_template',
   'delete_template',
   'update_settings',
+  'upsert_article_bundle',
+  'update_blog_graph',
+  'save_blog_site_schema',
+  'refresh_blog_schema',
+  'update_blog_config',
+  'upload_blog_image',
+  'publish_blog',
+  'rollback_blog_release',
+  'import_local_blog_repo',
 ]);
 
 export function isCreationStudioAvailable(): boolean {
@@ -75,8 +87,19 @@ export function getCreationStudioStore(): CreationStudioStore {
   return getStore();
 }
 
+function getBlogCredentials(): BlogPublisherCredentialStore {
+  if (!blogCredentialsInstance) {
+    blogCredentialsInstance = new BlogPublisherCredentialStore(
+      path.join(app.getPath('userData'), 'creation-studio', 'blog-config.json'),
+      safeStorage,
+    );
+  }
+  return blogCredentialsInstance;
+}
+
 export function stopCreationStudio(): void {
   storeInstance = null;
+  blogCredentialsInstance = null;
   void sqlService?.dispose();
   sqlService = null;
 }
@@ -86,7 +109,9 @@ export async function executeCreationStudioRequest(request: CreationRequest): Pr
     return { ok: false, errorCode: 'CREATION_UNAVAILABLE', hint: '创作模块仅在个人 Umeda 模式下可用。' };
   }
   try {
-    const result = await getStore().execute(request);
+    const store = getStore();
+    const blogHandled = await handleDesktopBlogOperation(request, store, getBlogCredentials());
+    const result = blogHandled ?? (await store.execute(request));
     if (result.ok !== false && MUTATING_OPERATIONS.has(request.operation)) {
       wakeCreationSync();
       try {

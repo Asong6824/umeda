@@ -20085,7 +20085,8 @@
       "works": "Works",
       "analytics": "Review",
       "assets": "Assets",
-      "templates": "템플릿"
+      "templates": "템플릿",
+      "blog": "블로그"
     },
     "kind": {
       "all": "All",
@@ -20406,7 +20407,11 @@
     },
     "close": "닫기",
     "resetFilters": "필터 초기화",
-    "cloudStorageMenu": "클라우드 저장소 설정"
+    "cloudStorageMenu": "클라우드 저장소 설정",
+    "blog": {
+      "new": "새 글",
+      "openEditor": "본문 편집"
+    }
   },
   "umedaCloudStorage": {
     "title": "Cloud storage (Google Drive)",

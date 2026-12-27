@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   execute: vi.fn<(req: CreationRequest) => Promise<CreationResponse>>(),
   wake: vi.fn(),
   listeners: new Set<() => void>(),
+  openURL: vi.fn(async () => true),
 }));
 
 vi.mock('react-native', async () => {
@@ -54,7 +55,7 @@ vi.mock('react-native', async () => {
     Platform: { OS: 'ios' },
     StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 },
     Alert: { alert: vi.fn() },
-    Linking: { openURL: vi.fn(async () => true) },
+    Linking: { openURL: h.openURL },
   };
 });
 
@@ -434,6 +435,58 @@ describe('Mobile CreationScreen', () => {
           };
         case 'upsert_template':
           return { ok: true, template: { ...sampleTemplates[1], id: 'naval/v4', version: 'V4' } };
+        case 'list_article_bundles':
+          return {
+            ok: true,
+            article_bundles: [
+              {
+                work_id: 'blog/tech/ai-engineering/agent-loop',
+                blog_slug: 'tech/ai-engineering/agent-loop',
+                publish_enabled: true,
+                frontmatter: {
+                  title: 'Agent Loop 架构拆解',
+                  date: '2026-12-20',
+                  author: '阿松',
+                  tags: ['Agent'],
+                  channel: 'tech',
+                  column: 'ai-engineering',
+                  excerpt: '移动端测试文章摘要',
+                  coverImage: '',
+                  pinned: false,
+                  hidden: false,
+                },
+                content_md: '## 正文\n\n测试内容',
+                embeds: [],
+                media_refs: [],
+                published_rev: 'rev-1',
+                published_hash: 'abc',
+                published_at: 1_700_100_000_000,
+                updated_at: 1_700_100_000_000,
+              },
+            ],
+          };
+        case 'get_blog_site_schema':
+          return {
+            ok: true,
+            blog_schema: {
+              version: 1,
+              channels: {
+                tech: { name: '技术', description: '', columns: { 'ai-engineering': { name: 'AI 工程', description: '' } } },
+              },
+              deprecated_tags: {},
+              max_recommended_tags: 5,
+              mdx_components: ['ArticleWidget', 'KosWhiteboard'],
+              fetched_at: 1_700_100_000_000,
+            },
+          };
+        case 'get_blog_graph':
+          return { ok: true, blog_graph: { trails: [], relations: [], updated_at: 0 } };
+        case 'upsert_article_bundle':
+          return { ok: true };
+        case 'preview_blog_article':
+          return { ok: true, preview_url: 'https://asong.one/api/preview?id=p1&token=t1' };
+        case 'publish_blog':
+          return { ok: true, published_rev: 'rev-2', published_count: 1, revalidated: true };
         default:
           return { ok: true };
       }
@@ -509,5 +562,20 @@ describe('Mobile CreationScreen', () => {
     await click('[data-testid="creation.tab.assets"]');
     expect(host.textContent).toContain('Sulafat 旁白音色');
     expect(host.textContent).toContain('MacBook Pro');
+
+    // 6. Blog tab lists synced blog posts, opens editor, triggers live preview & publish
+    await click('[data-testid="creation.tab.blog"]');
+    expect(host.textContent).toContain('Agent Loop 架构拆解');
+    await click('[data-testid="creation.blog.row.blog/tech/ai-engineering/agent-loop"]');
+    await click('[data-testid="creation.blog.preview"]');
+    expect(h.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: 'preview_blog_article',
+        work_id: 'blog/tech/ai-engineering/agent-loop',
+      }),
+    );
+    expect(h.openURL).toHaveBeenCalledWith('https://asong.one/api/preview?id=p1&token=t1');
+    await click('[data-testid="creation.blog.publishDetail"]');
+    expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'publish_blog' }));
   });
 });

@@ -15,6 +15,7 @@ import { createWorkSyncLoop } from '@umeda/maker-shared/work-sync';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { personalRelayStorageScope } from '@/storage/personalRelayScope';
+import { handleMobileBlogOperation } from './mobileBlogBroker';
 
 const sha256Hex = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
 
@@ -29,6 +30,13 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'upsert_template',
   'delete_template',
   'update_settings',
+  'upsert_article_bundle',
+  'update_blog_graph',
+  'save_blog_site_schema',
+  'refresh_blog_schema',
+  'upload_blog_image',
+  'publish_blog',
+  'rollback_blog_release',
 ]);
 
 const listeners = new Set<() => void>();
@@ -278,7 +286,14 @@ export function mobileCreation(): CreationRuntime | null {
       if (!valid()) {
         return { ok: false, errorCode: 'CREATION_CONTEXT_CHANGED', hint: '上下文已切换，请重试。' };
       }
-      const response = await store.execute(request);
+      const brokered = await handleMobileBlogOperation(
+        request,
+        store,
+        route.baseUrl,
+        trackedFetch,
+        sha256Hex,
+      );
+      const response = brokered ?? await store.execute(request);
       if (!valid()) {
         return { ok: false, errorCode: 'CREATION_CONTEXT_CHANGED', hint: '上下文已切换，请重试。' };
       }

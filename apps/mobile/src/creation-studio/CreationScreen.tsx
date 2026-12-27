@@ -28,13 +28,14 @@ import { HomeHeaderGlassButton } from '@/session/HomeHeaderGlassButton';
 import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 import { CreationAnalyticsView } from './CreationAnalyticsView';
 import { CreationAssetsView } from './CreationAssetsView';
+import { CreationBlogView } from './CreationBlogView';
 import { CreationTemplatesView } from './CreationTemplatesView';
 import { CreationWorksView } from './CreationWorksView';
 import { orderTemplatesForEvolution } from './creationHelpers';
 import { mobileCreation, subscribeCreationChanges } from './runtime';
 
-type StudioTab = 'works' | 'templates' | 'analytics' | 'assets';
-const STUDIO_TABS: readonly StudioTab[] = ['works', 'templates', 'analytics', 'assets'];
+type StudioTab = 'works' | 'blog' | 'templates' | 'analytics' | 'assets';
+const STUDIO_TABS: readonly StudioTab[] = ['works', 'blog', 'templates', 'analytics', 'assets'];
 
 function CreationContent() {
   const { t } = useTranslation();
@@ -66,12 +67,14 @@ function CreationContent() {
   const [version, setVersion] = useState(0);
 
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
+  const [selectedBlogWorkId, setSelectedBlogWorkId] = useState<string | null>(null);
   const [workDetail, setWorkDetail] = useState<CreationWorkDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [analyticsTemplateFilter, setAnalyticsTemplateFilter] = useState<string | null>(null);
 
   const [workCreateSignal, setWorkCreateSignal] = useState(0);
+  const [blogCreateSignal, setBlogCreateSignal] = useState(0);
   const [templateCreateSignal, setTemplateCreateSignal] = useState(0);
   const [assetCreateSignal, setAssetCreateSignal] = useState(0);
 
@@ -182,10 +185,17 @@ function CreationContent() {
   const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
   const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
 
-  const phoneDrillActive = !pane.persistent && ((tab === 'works' && selectedWorkId !== null) || (tab === 'templates' && selectedTemplateId !== null));
+  const phoneDrillActive =
+    !pane.persistent
+    && (
+      (tab === 'works' && selectedWorkId !== null)
+      || (tab === 'blog' && selectedBlogWorkId !== null)
+      || (tab === 'templates' && selectedTemplateId !== null)
+    );
 
   const handleDrillBack = useCallback(() => {
     if (tab === 'works') setSelectedWorkId(null);
+    else if (tab === 'blog') setSelectedBlogWorkId(null);
     else if (tab === 'templates') setSelectedTemplateId(null);
   }, [tab]);
 
@@ -210,6 +220,7 @@ function CreationContent() {
 
   const handlePrimaryCreate = () => {
     if (tab === 'works') setWorkCreateSignal((n) => n + 1);
+    else if (tab === 'blog') setBlogCreateSignal((n) => n + 1);
     else if (tab === 'templates') setTemplateCreateSignal((n) => n + 1);
     else if (tab === 'assets') setAssetCreateSignal((n) => n + 1);
   };
@@ -217,6 +228,8 @@ function CreationContent() {
   const resolvedHeaderTitle =
     phoneDrillActive && tab === 'works' && workDetail
       ? workDetail.work.title
+      : phoneDrillActive && tab === 'blog'
+        ? t('umedaCreation.tabs.blog')
       : phoneDrillActive && tab === 'templates'
         ? (orderedTemplates.find((tpl) => tpl.id === selectedTemplateId)?.title ?? t('umedaCreation.tabs.templates'))
         : t('umedaCreation.title');
@@ -367,6 +380,8 @@ function CreationContent() {
                 accessibilityLabel={
                   tab === 'works'
                     ? t('umedaCreation.newWork')
+                    : tab === 'blog'
+                      ? t('umedaCreation.blog.newArticle')
                     : tab === 'templates'
                       ? t('umedaCreation.templates.new')
                       : t('umedaCreation.assets.add')
@@ -475,6 +490,18 @@ function CreationContent() {
               setSelectedTemplateId(templateId);
               setTab('templates');
             }}
+          />
+        ) : tab === 'blog' ? (
+          <CreationBlogView
+            selectedWorkId={selectedBlogWorkId}
+            onSelectWork={setSelectedBlogWorkId}
+            splitPane={pane.persistent}
+            listWidth={pane.listWidth}
+            createSignal={blogCreateSignal}
+            query={deferredQuery}
+            version={version}
+            execute={execute}
+            onRefresh={refresh}
           />
         ) : tab === 'templates' ? (
           <CreationTemplatesView

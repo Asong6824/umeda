@@ -36,6 +36,24 @@ export interface ObjectContext {
 export interface RelayEnvironment {
   UMEDA_WORK?: RelayEnvironment['UMEDA_RELAY'];
   UMEDA_VAULT?: import('./vault').VaultBucket;
+  /** Optional dedicated R2 bucket for public blog snapshots; falls back to UMEDA_VAULT under `public-blog/`. */
+  UMEDA_BLOG_PUBLIC?: import('./vault').VaultBucket;
+  /** Optional shared read token protecting `/api/blog/public/*` for server-side fetches from personalsite. */
+  UMEDA_BLOG_PUBLIC_TOKEN?: string;
+  /** Public personal blog site origin (e.g. https://asong.one) for server-side revalidate & preview links. */
+  UMEDA_BLOG_SITE_URL?: string;
+  /** Cloudflare Worker Secret matching personalsite's BLOG_REVALIDATE_SECRET (never exposed to clients). */
+  UMEDA_BLOG_REVALIDATE_SECRET?: string;
+  /** Cloudflare Worker Secret matching personalsite's BLOG_PREVIEW_SECRET (never exposed to clients). */
+  UMEDA_BLOG_PREVIEW_SECRET?: string;
+  /** Volcengine TOS public bucket configuration (non-secret vars). */
+  UMEDA_TOS_ENDPOINT?: string;
+  UMEDA_TOS_REGION?: string;
+  UMEDA_TOS_BUCKET?: string;
+  UMEDA_TOS_PUBLIC_BASE_URL?: string;
+  /** Volcengine TOS credentials stored exclusively as Cloudflare Worker Secrets. */
+  UMEDA_TOS_ACCESS_KEY?: string;
+  UMEDA_TOS_SECRET_KEY?: string;
   UMEDA_RELAY: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
   /** Owner public key only. No private key or LLM credential is deployed. */
   UMEDA_OWNER_PUBLIC_KEY?: string;

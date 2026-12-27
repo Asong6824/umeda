@@ -67,6 +67,9 @@ const CreationAssetsView = lazy(() =>
 const CreationWorkDetail = lazy(() =>
   import('./CreationWorkDetail').then((m) => ({ default: m.CreationWorkDetail })),
 );
+const CreationBlogView = lazy(() =>
+  import('./CreationBlogView').then((m) => ({ default: m.CreationBlogView })),
+);
 const CloudStorageCard = lazy(() =>
   import('@/features/cloud-storage/CloudStorageCard').then((m) => ({ default: m.CloudStorageCard })),
 );
@@ -79,7 +82,7 @@ function LazyPaneFallback() {
   );
 }
 
-type StudioTab = 'works' | 'templates' | 'analytics' | 'assets';
+type StudioTab = 'works' | 'blog' | 'templates' | 'analytics' | 'assets';
 
 const DETAIL_MIN_WIDTH = 380;
 const DETAIL_DEFAULT_WIDTH = 500;
@@ -113,11 +116,13 @@ export function CreationRoute() {
   const [version, setVersion] = useState(0);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedBlogWorkId, setSelectedBlogWorkId] = useState<string | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [analyticsTemplateFilter, setAnalyticsTemplateFilter] = useState<string | null>(null);
   const [detail, setDetail] = useState<CreationWorkDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
+  const [blogCreateSignal, setBlogCreateSignal] = useState(0);
   const [templateCreateSignal, setTemplateCreateSignal] = useState(0);
   const [assetCreateSignal, setAssetCreateSignal] = useState(0);
   const [cloudDialogOpen, setCloudDialogOpen] = useState(false);
@@ -509,6 +514,7 @@ export function CreationRoute() {
             onValueChange={(value) => setTab(value as StudioTab)}
             options={[
               { value: 'works', label: t('umedaCreation.tabs.works') },
+              { value: 'blog', label: t('umedaCreation.tabs.blog') },
               { value: 'templates', label: t('umedaCreation.tabs.templates') },
               { value: 'analytics', label: t('umedaCreation.tabs.analytics') },
               { value: 'assets', label: t('umedaCreation.tabs.assets') },
@@ -521,6 +527,12 @@ export function CreationRoute() {
             <Button size="sm" compact disabled={!available} onClick={() => setCreateOpen(true)}>
               <Plus size={14} aria-hidden="true" />
               {t('umedaCreation.newWork')}
+            </Button>
+          )}
+          {tab === 'blog' && (
+            <Button size="sm" compact disabled={!available} onClick={() => setBlogCreateSignal((n) => n + 1)}>
+              <Plus size={14} aria-hidden="true" />
+              {t('umedaCreation.blog.new')}
             </Button>
           )}
           {tab === 'templates' && (
@@ -576,7 +588,19 @@ export function CreationRoute() {
             </div>
           )}
 
-          {tab === 'templates' ? (
+          {tab === 'blog' ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <Suspense fallback={<LazyPaneFallback />}>
+                <CreationBlogView
+                  selectedWorkId={selectedBlogWorkId}
+                  createSignal={blogCreateSignal}
+                  version={version}
+                  onSelectWorkId={setSelectedBlogWorkId}
+                  onChanged={() => setVersion((v) => v + 1)}
+                />
+              </Suspense>
+            </div>
+          ) : tab === 'templates' ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               {templatesContentReady ? (
                 <Suspense fallback={<LazyPaneFallback />}>
@@ -915,6 +939,10 @@ export function CreationRoute() {
                           onOpenTemplate={(tplId) => {
                             setSelectedTemplateId(tplId);
                             setTab('templates');
+                          }}
+                          onOpenBlogEditor={(workId) => {
+                            setSelectedBlogWorkId(workId);
+                            setTab('blog');
                           }}
                           onOpenCloudSettings={() => setCloudDialogOpen(true)}
                           onUpdated={async () => { setVersion((v) => v + 1); }}

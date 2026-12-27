@@ -15,6 +15,7 @@ import { DurableSocket } from './socket';
 import { DurableMedia } from './media';
 import type { EdgeSocket, ObjectContext, RelayEnvironment } from './runtime';
 import { OpenRelay } from './openRelay';
+import { handleBlogRequest } from './blog';
 import { readJson } from './requestJson';
 import umedaEndpoints from '../../../config/endpoint.global.json';
 
@@ -39,6 +40,9 @@ export default {
       }));
     }
     if (pathname.startsWith('/internal/')) return Promise.resolve(new Response(null, { status: 404 }));
+    if (pathname.startsWith('/api/blog/')) {
+      return handleBlogRequest(request, env);
+    }
     if (new URL(request.url).pathname.startsWith('/api/work/')) {
       if (env.UMEDA_AUTH_MODE !== 'none' || !env.UMEDA_WORK) return Promise.resolve(Response.json({ error: 'WORK_SYNC_UNAVAILABLE' }, { status: 404 }));
       return env.UMEDA_WORK.get(env.UMEDA_WORK.idFromName('work-v1')).fetch(request);
