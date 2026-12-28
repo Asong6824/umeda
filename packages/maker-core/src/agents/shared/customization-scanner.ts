@@ -17,7 +17,7 @@ import type {
 import { shouldPruneSkillScanDirectory } from './skill-scan-limits.js';
 
 export interface SourceDef {
-  engine: 'claude-code' | 'codex' | 'pi';
+  engine: 'claude-code' | 'codex' | 'pi' | 'antigravity';
   kind: 'skill' | 'command' | 'agent';
   scope: string;
   dir: string;
@@ -25,6 +25,8 @@ export interface SourceDef {
   runtimeStatus?: AgentCustomization['runtimeStatus'];
   /** Optional physical root that the skill source, folder, and SKILL.md must stay inside. */
   skillContainWithin?: string;
+  /** Optional directory depth cap for skill scanning (default: 2 = direct + 1 namespace level). */
+  maxSkillDepth?: 1 | 2;
 }
 
 export function parseFrontmatter(raw: string): {
@@ -210,6 +212,8 @@ function scanSkillFolders(
       // A skill's child directories are resources, not discoverable skills.
       continue;
     }
+
+    if (source.maxSkillDepth === 1) continue;
 
     // Dirent can report a Windows junction as a directory; lstat keeps the
     // no-recursive-symlink guarantee consistent across platforms.

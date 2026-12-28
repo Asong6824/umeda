@@ -8769,7 +8769,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       const agentKind = p.agentKind !== undefined ? requireAgentKind(p.agentKind) : undefined;
       if (agentKind === undefined || agentKind === 'codex') {
         await desktopCodexAuthAdapter.ensureGlobalCodexAssets();
-      } else if (agentKind === 'pi') {
+      } else if (agentKind === 'pi' || agentKind === 'antigravity') {
         await desktopClaudeAuthAdapter.ensureSharedGlobalSkills();
       }
       const opts = {

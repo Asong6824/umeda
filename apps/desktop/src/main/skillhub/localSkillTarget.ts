@@ -10,7 +10,7 @@ export interface LocalSkillTarget {
   aliases: string[];
 }
 
-const skillDiscoveryRoot = /(?:^|\/)(?:\.(?:claude|agents|codex|pi)\/skills|\.pi\/agent\/skills|(?:codex-home|pi-agent-home)\/skills)(?=\/|$)/i;
+const skillDiscoveryRoot = /(?:^|\/)(?:\.(?:claude|agents|agent|codex|pi)\/skills|_(?:agents|agent)\/skills|\.pi\/agent\/skills|\.gemini\/config\/skills|(?:codex-home|pi-agent-home)\/skills)(?=\/|$)/i;
 
 function standalonePathParts(value: string): { root: string; relative: string[] } | null {
   const normalized = path.resolve(value).replace(/\\/g, '/');
@@ -31,7 +31,8 @@ function isDirectSkillEntry(value: string): boolean {
   if (!parts) return false;
   let current = path.resolve(value);
   const discoveryRoot = path.dirname(path.resolve(parts.root));
-  const ownerRoot = path.basename(discoveryRoot).toLowerCase() === 'agent'
+  const discoveryRootName = path.basename(discoveryRoot).toLowerCase();
+  const ownerRoot = discoveryRootName === 'agent' || discoveryRootName === 'config'
     ? path.dirname(path.dirname(discoveryRoot))
     : path.dirname(discoveryRoot);
   // Check the entry, namespace segments and every discovery-layout segment.

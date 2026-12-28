@@ -2754,6 +2754,10 @@ export function getMaker(): Maker {
     const antigravityAgent = buildAntigravityAgent({
       logger: desktopMakerLogger,
       mcpProviders: piMcpProviders,
+      getDisabledSkillPaths: readDisabledSkillPaths,
+      getManagedSkills: listCindyManagedSkills,
+      scanLocalCustomizations,
+      ensureSharedGlobalSkills: () => desktopClaudeAuthAdapter.ensureSharedGlobalSkills(),
     });
     if (antigravityAgent) {
       makerAgents.antigravity = antigravityAgent;

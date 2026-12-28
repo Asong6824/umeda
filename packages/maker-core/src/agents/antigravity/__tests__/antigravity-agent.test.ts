@@ -10,7 +10,10 @@
  * - tier：unit（零真实子进程与磁盘等待，进程内内存 transport）。
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   AgentNotAuthenticatedError,
@@ -23,6 +26,7 @@ import {
   type InteractionRequest,
   type Logger,
 } from '../../../index.js';
+import { LOCAL_AGENT_CLIENT } from '../../base-agent.js';
 import {
   AntigravityAgent,
   type AcpTransport,
@@ -858,5 +862,326 @@ describe('AntigravityAgent (ACP)', () => {
     expect(handle.getUsageSnapshot().tokenUsage).toBe(18178 + 18269);
 
     await handle.close();
+  });
+});
+
+/**
+ * 测试价值
+ * - 生产入口与可观察结果：通过 AntigravityAgent.listAgentSkills / listAgentCommands /
+ *   listCustomizations / startSession 公共方法，验证 Antigravity 能发现全局（~/.agents/skills、
+ *   ~/.gemini/config/skills）与工作区（.agents/.agent/_agents/_agent 沿 cwd 上溯至 Git 根）
+ *   及托管 Skill，遵循 1 层深度、仓库边界与禁用过滤，并在会话启动时把托管/伙伴自有 Skill 以
+ *   实体副本挂载到 additionalDirectories、setExtraDirs 不丢失、关闭/失败时清理临时目录。
+ * - Bug／规则依据：2026-12-27 Umeda 内 Antigravity（agy）无法加载 Skill，输入 `/` 面板不显示任何 Skill。
+ * - 现有覆盖缺口：AntigravityAgent 原未覆盖 BaseAgent.listAgentSkills / listCustomizations /
+ *   listAgentCommands，也未测试托管 Skill 经 additionalDirectories 实体副本挂载与回收。
+ * - 最小失败输入：带 ~/.agents/skills 与工作区 .agents/skills 的临时目录上调用 listAgentSkills，
+ *   修复前恒返回 `{ skills: [] }`。
+ * - tier：unit（临时目录 + 进程内内存 fake ACP transport，无真实子进程）。
+ */
+describe('AntigravityAgent skill discovery and managed skill staging', () => {
+  const tempRoots: string[] = [];
+
+  afterEach(() => {
+    for (const root of tempRoots.splice(0)) {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  function mkTempRoot(prefix = 'agy-skills-test-'): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    tempRoots.push(dir);
+    return dir;
+  }
+
+  function writeSkill(baseDir: string, relativeRoot: string, folderName: string, fmName = folderName): string {
+    const skillDir = path.join(baseDir, relativeRoot, folderName);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      `---\nname: ${fmName}\ndescription: Description for ${fmName}\n---\n# ${fmName}\n`,
+    );
+    return skillDir;
+  }
+
+  it('discovers user, workspace, and managed skills with Git boundary, depth=1, dedupe, and remote isolation', async () => {
+    const root = mkTempRoot();
+    const fakeHome = path.join(root, 'home');
+    const repo = path.join(root, 'repo');
+    const cwd = path.join(repo, 'apps', 'web');
+    const managedRoot = path.join(root, 'managed');
+    fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    fs.mkdirSync(cwd, { recursive: true });
+
+    const sharedGlobal = writeSkill(fakeHome, path.join('.agents', 'skills'), 'baoyu-translate');
+    writeSkill(fakeHome, path.join('.gemini', 'config', 'skills'), 'agy-native-only', 'agy-native-cmd');
+    // Symlink in ~/.gemini/config/skills pointing to ~/.agents/skills should dedupe cleanly.
+    fs.symlinkSync(
+      sharedGlobal,
+      path.join(fakeHome, '.gemini', 'config', 'skills', 'baoyu-translate'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    // Depth-2 nested skill must NOT be listed because `agy` only scans one level deep.
+    writeSkill(fakeHome, path.join('.agents', 'skills', 'ns'), 'nested-ignored');
+    // Workspace roots: .agents, .agent, _agents, _agent up to nearest .git root.
+    const localOverride = writeSkill(cwd, path.join('.agents', 'skills'), 'baoyu-translate');
+    writeSkill(cwd, path.join('.agent', 'skills'), 'dot-agent-skill');
+    writeSkill(repo, path.join('_agents', 'skills'), 'under-agents-skill');
+    writeSkill(repo, path.join('_agent', 'skills'), 'under-agent-skill');
+    // Above Git root must be ignored.
+    writeSkill(root, path.join('.agents', 'skills'), 'above-git-root');
+    // Escape symlink outside repo must be rejected.
+    const escapedTarget = writeSkill(root, 'outside', 'escaped-skill');
+    fs.symlinkSync(
+      escapedTarget,
+      path.join(cwd, '.agents', 'skills', 'escaped-skill'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+
+    const managedSkillDir = writeSkill(managedRoot, '', 'learn');
+    const agent = new AntigravityAgent(
+      {
+        ...createDeps(),
+        getManagedSkills: async () => [
+          {
+            kind: 'agent-skill',
+            name: 'learn',
+            description: 'Cindy managed learn',
+            source: 'skill',
+            scope: 'user',
+            path: path.join(managedSkillDir, 'SKILL.md'),
+            enabled: true,
+            claudeCommandName: 'cindy:learn',
+          },
+        ],
+      },
+      { homeDir: fakeHome },
+    );
+
+    expect(agent.listAgentCommands().map((cmd) => cmd.name)).toEqual(['compact']);
+
+    const result = await agent.listAgentSkills({ workingDir: cwd });
+    const names = result.skills.map((skill) => skill.name);
+    expect(names).toEqual(expect.arrayContaining([
+      'agy-native-cmd',
+      'baoyu-translate',
+      'dot-agent-skill',
+      'learn',
+      'under-agent-skill',
+      'under-agents-skill',
+    ]));
+    expect(names).not.toContain('nested-ignored');
+    expect(names).not.toContain('above-git-root');
+    expect(names).not.toContain('escaped-skill');
+    // Workspace override precedes global entry for the same skill name.
+    const translateMatches = result.skills.filter((skill) => skill.name === 'baoyu-translate');
+    expect(translateMatches).toHaveLength(2);
+    expect(translateMatches[0]?.scope).toBe('repo');
+    expect(fs.realpathSync(translateMatches[0]!.path!)).toBe(
+      fs.realpathSync(path.join(localOverride, 'SKILL.md')),
+    );
+    // Remote SSH requests must never leak local skills.
+    expect(await agent.listAgentSkills({ workingDir: cwd, remoteHostId: 'ssh-1' })).toEqual({
+      skills: [],
+    });
+  });
+
+  it('stages allowed managed and bot own skills as self-contained dirs, preserves them across setExtraDirs, and cleans up on close/error', async () => {
+    const root = mkTempRoot('agy-stage-test-');
+    const cwd = path.join(root, 'workspace');
+    const extraDir = path.join(root, 'extra-docs');
+    fs.mkdirSync(cwd, { recursive: true });
+    fs.mkdirSync(extraDir, { recursive: true });
+
+    const enabledManagedDir = writeSkill(root, 'managed', 'cindy-skill-creator');
+    const disabledManagedDir = writeSkill(root, 'managed', 'disabled-skill');
+    const botOwnSkillDir = writeSkill(root, 'bot-own', 'daily-digest');
+
+    const observedAdditionalDirs: string[][] = [];
+    const fake = createFakeAcpTransport({
+      onRequest: async (method, params) => {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: {
+              sessionCapabilities: {
+                resume: {},
+                close: {},
+                additionalDirectories: {},
+              },
+            },
+          };
+        }
+        if (method === 'session/new') {
+          observedAdditionalDirs.push([...((params?.additionalDirectories as string[] | undefined) ?? [])]);
+          return { sessionId: 'agy-stage-1' };
+        }
+        if (method === 'session/resume') {
+          observedAdditionalDirs.push([...((params?.additionalDirectories as string[] | undefined) ?? [])]);
+          return {};
+        }
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+
+    const agent = new AntigravityAgent(
+      {
+        ...createDeps(),
+        getDisabledSkillPaths: () => [disabledManagedDir],
+        getManagedSkills: async () => [
+          {
+            kind: 'agent-skill',
+            name: 'cindy-skill-creator',
+            source: 'skill',
+            scope: 'user',
+            path: path.join(enabledManagedDir, 'SKILL.md'),
+            enabled: true,
+            claudeCommandName: 'cindy:cindy-skill-creator',
+          },
+          {
+            kind: 'agent-skill',
+            name: 'disabled-skill',
+            source: 'skill',
+            scope: 'user',
+            path: path.join(disabledManagedDir, 'SKILL.md'),
+            enabled: true,
+            claudeCommandName: 'cindy:disabled-skill',
+          },
+        ],
+      },
+      { createTransport: () => fake.transport },
+    );
+
+    const handle = await agent.startSession({
+      workingDir: cwd,
+      model: 'gemini-4-neon',
+      botRuntimeProfile: {
+        botId: 'bot-1',
+        profileVersion: 1,
+        mcpPolicy: { mode: 'allowlist', configured: [], catalog: [] },
+        toolsetPolicy: { mode: 'allowlist', configured: [], catalog: [] },
+        skillPolicy: {
+          mode: 'allowlist',
+          configured: ['cindy-skill-creator', 'disabled-skill'],
+          catalog: [
+            {
+              name: 'cindy-skill-creator',
+              path: path.join(enabledManagedDir, 'SKILL.md'),
+              enabled: true,
+            },
+            {
+              name: 'disabled-skill',
+              path: path.join(disabledManagedDir, 'SKILL.md'),
+              enabled: true,
+            },
+          ],
+          ownSkills: [{ name: 'daily-digest', path: botOwnSkillDir }],
+        },
+      },
+    });
+
+    expect(observedAdditionalDirs).toHaveLength(1);
+    expect(observedAdditionalDirs[0]).toHaveLength(1);
+    const stagedDir = observedAdditionalDirs[0]![0]!;
+    const stagedSkillsRoot = path.join(stagedDir, '.agents', 'skills');
+    // Staged skills must be real copied directories (not symlinks escaping stagedDir) so agy acp loads them.
+    expect(fs.lstatSync(path.join(stagedSkillsRoot, 'cindy-skill-creator')).isSymbolicLink()).toBe(false);
+    expect(fs.existsSync(path.join(stagedSkillsRoot, 'cindy-skill-creator', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(stagedSkillsRoot, 'daily-digest', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(stagedSkillsRoot, 'disabled-skill'))).toBe(false);
+
+    // Updating user extraDirs must retain the staged skills directory.
+    await handle.setExtraDirs?.([extraDir]);
+    expect(observedAdditionalDirs[1]).toEqual([extraDir, stagedDir]);
+
+    await handle.close();
+    expect(fs.existsSync(stagedDir)).toBe(false);
+
+    // Review / hostToolsOnly sessions must not stage managed skills at all.
+    const reviewDirs: Array<string[] | undefined> = [];
+    const reviewFake = createFakeAcpTransport({
+      onRequest: async (method, params) => {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { additionalDirectories: {}, close: {} } },
+          };
+        }
+        if (method === 'session/new') {
+          reviewDirs.push(params?.additionalDirectories as string[] | undefined);
+          return { sessionId: 'agy-review-1' };
+        }
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const reviewAgent = new AntigravityAgent(
+      {
+        ...createDeps(),
+        getManagedSkills: async () => [
+          {
+            kind: 'agent-skill',
+            name: 'cindy-skill-creator',
+            source: 'skill',
+            scope: 'user',
+            path: path.join(enabledManagedDir, 'SKILL.md'),
+            enabled: true,
+            claudeCommandName: 'cindy:cindy-skill-creator',
+          },
+        ],
+      },
+      { createTransport: () => reviewFake.transport },
+    );
+    const reviewHandle = await reviewAgent.startSession({
+      workingDir: cwd,
+      model: 'gemini-4-neon',
+      reviewMode: true,
+      [LOCAL_AGENT_CLIENT]: { url: 'http://127.0.0.1:0', token: 'test', hostToolsOnly: true },
+    });
+    expect(reviewDirs).toEqual([undefined]);
+    await reviewHandle.close();
+
+    // Startup failure after staging must still clean up the staged directory.
+    let failedStagedDir: string | undefined;
+    const failFake = createFakeAcpTransport({
+      onRequest: async (method, params) => {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { additionalDirectories: {} } },
+          };
+        }
+        if (method === 'session/new') {
+          failedStagedDir = (params?.additionalDirectories as string[] | undefined)?.[0];
+          throw new Error('session/new rejected');
+        }
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const failAgent = new AntigravityAgent(
+      {
+        ...createDeps(),
+        getManagedSkills: async () => [
+          {
+            kind: 'agent-skill',
+            name: 'cindy-skill-creator',
+            source: 'skill',
+            scope: 'user',
+            path: path.join(enabledManagedDir, 'SKILL.md'),
+            enabled: true,
+            claudeCommandName: 'cindy:cindy-skill-creator',
+          },
+        ],
+      },
+      { createTransport: () => failFake.transport },
+    );
+    await expect(
+      failAgent.startSession({ workingDir: cwd, model: 'gemini-4-neon' }),
+    ).rejects.toBeInstanceOf(
+      AgentStartupStoppedError,
+    );
+    expect(failedStagedDir).toBeTruthy();
+    expect(fs.existsSync(failedStagedDir!)).toBe(false);
   });
 });

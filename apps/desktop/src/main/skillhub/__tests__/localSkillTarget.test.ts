@@ -34,8 +34,10 @@ describe('local Skill removal targets', () => {
   });
 
   it.each([
-    ['.Agents', 'Skills'], ['.Claude', 'Skills'], ['.Codex', 'Skills'],
-    ['.Pi', 'Skills'], ['.Pi', 'Agent', 'Skills'], ['Codex-Home', 'Skills'], ['Pi-Agent-Home', 'Skills'],
+    ['.Agents', 'Skills'], ['.Agent', 'Skills'], ['_Agents', 'Skills'], ['_Agent', 'Skills'],
+    ['.Claude', 'Skills'], ['.Codex', 'Skills'],
+    ['.Pi', 'Skills'], ['.Pi', 'Agent', 'Skills'], ['.Gemini', 'Config', 'Skills'],
+    ['Codex-Home', 'Skills'], ['Pi-Agent-Home', 'Skills'],
   ])('accepts mixed-case discovery segments: %s', (...segments) => {
     const dir = directory(`case-${segments.join('-')}`, ...segments, 'mixed-case-skill');
     expect(inspectLocalSkillTarget(dir, [dir])).toMatchObject({
@@ -69,8 +71,10 @@ describe('local Skill removal targets', () => {
   });
 
   it.each([
-    ['.agents', 'skills'], ['.claude', 'skills'], ['.codex', 'skills'],
-    ['.pi', 'skills'], ['.pi', 'agent', 'skills'], ['codex-home', 'skills'], ['pi-agent-home', 'skills'],
+    ['.agents', 'skills'], ['.agent', 'skills'], ['_agents', 'skills'], ['_agent', 'skills'],
+    ['.claude', 'skills'], ['.codex', 'skills'],
+    ['.pi', 'skills'], ['.pi', 'agent', 'skills'], ['.gemini', 'config', 'skills'],
+    ['codex-home', 'skills'], ['pi-agent-home', 'skills'],
   ])('rejects symlinks in any discovery layout segment (%s)', (...segments) => {
     for (let linkedIndex = 0; linkedIndex < segments.length; linkedIndex += 1) {
       const key = `${segments.join('-')}-${linkedIndex}`;

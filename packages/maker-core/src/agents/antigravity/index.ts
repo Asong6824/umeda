@@ -20,6 +20,7 @@ import {
   AgentNotAuthenticatedError,
   AgentStartupStoppedError,
   BaseAgent,
+  LOCAL_AGENT_CLIENT,
   type AgentDeps,
   type AgentSessionHandle,
   type AgentSessionTeardownOptions,
@@ -30,8 +31,21 @@ import {
   type StartSessionOptions,
 } from '../base-agent.js';
 import { createAsyncQueue } from '../shared/async-queue.js';
+import {
+  resolveAllowedManagedSkills,
+  snapshotManagedSkillGrants,
+} from '../shared/managed-skill-policy.js';
+import {
+  canonicalSkillPath,
+  currentDisabledSkillLaunchPaths,
+  snapshotDisabledSkillLaunch,
+} from '../shared/skill-activation.js';
 import { NotSupportedError, type Capabilities, type ModelDescriptor } from '../../types/capabilities.js';
 import type { AgentKind, Effort, PermissionMode, UserMessage } from '../../types/common.js';
+import type {
+  ListCustomizationsOptions,
+  ListCustomizationsResult,
+} from '../../types/customizations.js';
 import type {
   AgentEvent,
   ForkSdkSessionOptions,
@@ -40,6 +54,14 @@ import type {
   InteractionResolver,
   UsageSnapshot,
 } from '../../types/events.js';
+import type {
+  AgentBuiltinCommand,
+  AgentSkillCommand,
+  ListAgentSkillsOptions,
+  ListAgentSkillsResult,
+} from '../../types/palette.js';
+import { ANTIGRAVITY_AGENT_COMMANDS } from './commands.js';
+import { scanAntigravityCustomizations } from './customization-scanner.js';
 import {
   AcpClient,
   AcpRpcError,
@@ -157,6 +179,8 @@ export interface AntigravityAgentOptions {
   extraArgs?: string[];
   /** Override working directory used by `refreshLocalModels` probe. */
   probeCwd?: string;
+  /** Override home directory for skill discovery (used in unit tests). */
+  homeDir?: string;
 }
 
 function isAuthErrorMessage(message: string): boolean {
@@ -293,6 +317,88 @@ function normalizeAdditionalDirectories(dirs: readonly string[] | undefined, cwd
   return out;
 }
 
+interface StagedAntigravitySkillsDir {
+  dir: string;
+  dispose: () => Promise<void>;
+}
+
+function sanitizeStagedSkillDirName(rawName: string, fallbackIndex: number): string {
+  const cleaned = rawName
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '');
+  return cleaned || `skill-${fallbackIndex}`;
+}
+
+/**
+ * Stage managed / bot-owned skills into a temporary workspace directory whose
+ * `.agents/skills/<name>/` entries are self-contained real directories.
+ *
+ * `agy acp` rejects symlinks in `additionalDirectories` that point outside the
+ * directory boundary, so copying with `dereference: true` ensures `agy` loads
+ * Umeda built-in and approved plugin skills natively.
+ */
+async function stageAntigravitySkillsDir(
+  skills: ReadonlyArray<{ name: string; sourceDir: string }>,
+  logger: AgentDeps['logger'],
+): Promise<StagedAntigravitySkillsDir | null> {
+  if (skills.length === 0) return null;
+  const seenSources = new Set<string>();
+  const uniqueSkills: Array<{ name: string; sourceDir: string }> = [];
+  for (const entry of skills) {
+    const key = canonicalSkillPath(entry.sourceDir);
+    if (seenSources.has(key)) continue;
+    seenSources.add(key);
+    uniqueSkills.push(entry);
+  }
+  if (uniqueSkills.length === 0) return null;
+
+  const stagingRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'umeda-agy-skills-'));
+  const skillsRoot = path.join(stagingRoot, '.agents', 'skills');
+  await fs.mkdir(skillsRoot, { recursive: true });
+
+  const usedNames = new Set<string>();
+  let stagedCount = 0;
+  for (const [index, entry] of uniqueSkills.entries()) {
+    const baseName = sanitizeStagedSkillDirName(entry.name, index);
+    let destName = baseName;
+    let suffix = 1;
+    while (usedNames.has(destName.toLowerCase())) {
+      destName = `${baseName}-${suffix++}`;
+    }
+    usedNames.add(destName.toLowerCase());
+    try {
+      await fs.cp(entry.sourceDir, path.join(skillsRoot, destName), {
+        recursive: true,
+        dereference: true,
+      });
+      stagedCount += 1;
+    } catch (err) {
+      logger.warn('antigravity failed to stage managed skill directory', {
+        skill: entry.name,
+        sourceDir: entry.sourceDir,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (stagedCount === 0) {
+    await fs.rm(stagingRoot, { recursive: true, force: true }).catch(() => {});
+    return null;
+  }
+
+  let disposePromise: Promise<void> | null = null;
+  return {
+    dir: stagingRoot,
+    dispose: () => {
+      if (!disposePromise) {
+        disposePromise = fs.rm(stagingRoot, { recursive: true, force: true }).catch(() => {});
+      }
+      return disposePromise;
+    },
+  };
+}
+
 function extractAntigravityTier(meta: unknown): AcpAntigravityTierMeta | undefined {
   if (!meta || typeof meta !== 'object') return undefined;
   const agy = (meta as Record<string, unknown>).antigravity;
@@ -411,6 +517,94 @@ export class AntigravityAgent extends BaseAgent {
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  override listAgentCommands(): AgentBuiltinCommand[] {
+    return [...ANTIGRAVITY_AGENT_COMMANDS];
+  }
+
+  override async listCustomizations(
+    opts: ListCustomizationsOptions,
+  ): Promise<ListCustomizationsResult> {
+    const result = await (this.deps.scanLocalCustomizations
+      ? this.deps.scanLocalCustomizations('antigravity', opts)
+      : scanAntigravityCustomizations({
+          ...opts,
+          ...(this.agyOptions.homeDir ? { homeDir: this.agyOptions.homeDir } : {}),
+        }));
+    if (!opts.kinds || opts.kinds.includes('skill')) {
+      result.items.push(
+        ...(await this.deps.getManagedSkills?.() ?? [])
+          .filter((skill) => skill.path)
+          .map((skill) => ({
+            engine: 'antigravity' as const,
+            kind: 'skill',
+            scope: 'user',
+            name: skill.name,
+            description: skill.description,
+            absolutePath: path.dirname(skill.path!),
+            mdPath: skill.path,
+            enabled: skill.enabled,
+          })),
+      );
+    }
+    return result;
+  }
+
+  override async listAgentSkills(
+    opts: ListAgentSkillsOptions,
+  ): Promise<ListAgentSkillsResult> {
+    // Antigravity is a local CLI engine; never expose local skills for remote SSH sessions.
+    if (opts.remoteHostId) {
+      return { skills: [] };
+    }
+    const [{ items, errors }, managed] = await Promise.all([
+      scanAntigravityCustomizations({
+        workingDirs: opts.workingDir ? [opts.workingDir] : [],
+        kinds: ['skill'],
+        ...(this.agyOptions.homeDir ? { homeDir: this.agyOptions.homeDir } : {}),
+      }),
+      this.deps.getManagedSkills?.().catch(() => []) ?? Promise.resolve([]),
+    ]);
+
+    const managedSkills: AgentSkillCommand[] = managed.map((skill) => {
+      const { claudeCommandName, ...rest } = skill;
+      void claudeCommandName;
+      return { ...rest };
+    });
+    const scannedSkills: AgentSkillCommand[] = items
+      .filter((it) => it.kind === 'skill' && it.enabled !== false)
+      .map((it) => {
+        const frontmatterName =
+          typeof it.frontmatter?.name === 'string' ? it.frontmatter.name.trim() : '';
+        return {
+          kind: 'agent-skill' as const,
+          name: frontmatterName || it.name,
+          description: it.description,
+          source: 'skill' as const,
+          path: it.mdPath ?? path.join(it.absolutePath, 'SKILL.md'),
+          scope: (it.scope === 'repo' ? 'repo' : 'user') as 'user' | 'repo',
+          enabled: it.enabled ?? true,
+        };
+      });
+
+    // Preserve precedence on same-name entries: repo skills precede user skills
+    // (already ordered by scanAntigravityCustomizations) and managed skills retain
+    // their attested built-in metadata so mergeCommands can prioritize them cleanly.
+    const combined = [...managedSkills, ...scannedSkills].map((skill, index) => ({
+      skill,
+      index,
+    }));
+    combined.sort((a, b) => {
+      const nameDiff = a.skill.name.localeCompare(b.skill.name);
+      return nameDiff !== 0 ? nameDiff : a.index - b.index;
+    });
+
+    const out: ListAgentSkillsResult = {
+      skills: combined.map((entry) => entry.skill),
+    };
+    if (errors.length > 0) out.errors = errors;
+    return out;
   }
 
   override async refreshLocalModels(_options?: RefreshLocalModelsOptions): Promise<boolean> {
@@ -633,6 +827,46 @@ export class AntigravityAgent extends BaseAgent {
       }
     }
 
+    const reviewMode = opts.reviewMode === true;
+    const hostToolsOnly = opts[LOCAL_AGENT_CLIENT]?.hostToolsOnly === true;
+    const disabledSkillLaunch = snapshotDisabledSkillLaunch(
+      opts.remoteHostId || reviewMode ? [] : (this.deps.getDisabledSkillPaths?.() ?? []),
+    );
+    const managedSkillGrants = snapshotManagedSkillGrants(opts.botRuntimeProfile?.skillPolicy);
+    let skillsToStage: Array<{ name: string; sourceDir: string }> = [];
+    if (!opts.remoteHostId && !reviewMode && !hostToolsOnly) {
+      const rawManagedSkills =
+        (await this.deps.getManagedSkills?.().catch(() => [])) ?? [];
+      const allowedManagedSkills = resolveAllowedManagedSkills(
+        rawManagedSkills,
+        managedSkillGrants,
+        currentDisabledSkillLaunchPaths(disabledSkillLaunch),
+      );
+      skillsToStage = allowedManagedSkills.map((skill) => ({
+        name: skill.name,
+        sourceDir: path.dirname(skill.path),
+      }));
+      for (const ownSkill of opts.botRuntimeProfile?.skillPolicy?.ownSkills ?? []) {
+        if (!ownSkill.path) continue;
+        const sourceDir =
+          path.basename(ownSkill.path).toLowerCase() === 'skill.md'
+            ? path.dirname(ownSkill.path)
+            : ownSkill.path;
+        skillsToStage.push({ name: ownSkill.name, sourceDir });
+      }
+    }
+
+    let stagedSkillsDir: StagedAntigravitySkillsDir | null = null;
+    let stagedSkillsDisposePromise: Promise<void> | null = null;
+    const releaseStagedSkillsDir = (): Promise<void> => {
+      if (stagedSkillsDir) {
+        const staged = stagedSkillsDir;
+        stagedSkillsDir = null;
+        stagedSkillsDisposePromise = staged.dispose();
+      }
+      return stagedSkillsDisposePromise ?? Promise.resolve();
+    };
+
     const queue = createAsyncQueue<AgentEvent>();
     const translatorState = createAcpTranslatorState(opts.contextWindowBudget ?? 1_000_000);
     let resolver: InteractionResolver | null = null;
@@ -651,6 +885,10 @@ export class AntigravityAgent extends BaseAgent {
     let currentExtraDirs = normalizeAdditionalDirectories(opts.extraDirs, cwd);
     let pendingExtraDirsSync = false;
     let supportedMcp: AcpMcpServer[] = [];
+    const effectiveAdditionalDirs = (): string[] =>
+      stagedSkillsDir
+        ? normalizeAdditionalDirectories([...currentExtraDirs, stagedSkillsDir.dir], cwd)
+        : currentExtraDirs;
 
     const handleServerRequest = async (req: AcpJsonRpcRequest): Promise<unknown> => {
       if (req.method !== 'session/request_permission') {
@@ -752,6 +990,7 @@ export class AntigravityAgent extends BaseAgent {
         if (!closed) {
           closed = true;
           releaseMcpServers();
+          void releaseStagedSkillsDir();
           if (turnRunning) {
             turnRunning = false;
             queue.push({
@@ -771,6 +1010,7 @@ export class AntigravityAgent extends BaseAgent {
     const cleanupOnStartupError = async (err: unknown): Promise<never> => {
       await client.close('startup-failed').catch(() => {});
       releaseMcpServers();
+      await releaseStagedSkillsDir();
       queue.end();
       if (isAuthError(err)) {
         throw new AgentNotAuthenticatedError(
@@ -791,9 +1031,13 @@ export class AntigravityAgent extends BaseAgent {
       const supportsAdditionalDirs = Boolean(
         initResult.agentCapabilities?.sessionCapabilities?.additionalDirectories,
       );
+      if (supportsAdditionalDirs && skillsToStage.length > 0) {
+        stagedSkillsDir = await stageAntigravitySkillsDir(skillsToStage, this.deps.logger);
+      }
+      const initialAdditionalDirs = effectiveAdditionalDirs();
       const extraDirsPayload =
-        supportsAdditionalDirs && currentExtraDirs.length > 0
-          ? { additionalDirectories: currentExtraDirs }
+        supportsAdditionalDirs && initialAdditionalDirs.length > 0
+          ? { additionalDirectories: initialAdditionalDirs }
           : {};
 
       let sessionMeta: AcpSessionNewResult | AcpSessionLoadResult;
@@ -973,7 +1217,7 @@ export class AntigravityAgent extends BaseAgent {
           sessionId: acpSessionId,
           cwd,
           mcpServers: supportedMcp,
-          additionalDirectories: currentExtraDirs,
+          additionalDirectories: effectiveAdditionalDirs(),
         })
         .catch((err) => {
           this.deps.logger.warn('antigravity session/resume for extraDirs update failed', {
@@ -1051,6 +1295,7 @@ export class AntigravityAgent extends BaseAgent {
         return acpSessionId;
       },
       agentKind: this.kind,
+      disabledSkillPaths: disabledSkillLaunch.identities,
       get model() {
         return currentModel;
       },
@@ -1075,6 +1320,7 @@ export class AntigravityAgent extends BaseAgent {
           await client.close('session-closed');
         } finally {
           releaseMcpServers();
+          await releaseStagedSkillsDir();
           queue.end();
         }
       },

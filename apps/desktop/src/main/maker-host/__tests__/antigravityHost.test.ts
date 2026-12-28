@@ -104,9 +104,16 @@ describe('antigravity-host', () => {
 
     const logoutViaAcp = vi.fn(async () => true);
     const onAuthChanged = vi.fn();
-    const adapter = createDesktopAntigravityAuthAdapter(bin, { logoutViaAcp, onAuthChanged });
+    const ensureSharedGlobalSkills = vi.fn(async () => {});
+    const adapter = createDesktopAntigravityAuthAdapter(bin, {
+      logoutViaAcp,
+      onAuthChanged,
+      ensureSharedGlobalSkills,
+    });
     expect(isAntigravityConnected()).toBe(true);
     expect((await adapter.getState()).authenticated).toBe(true);
+    expect(await adapter.getAuthEnv()).toEqual({});
+    expect(ensureSharedGlobalSkills).toHaveBeenCalledOnce();
 
     await adapter.logout();
     expect(logoutViaAcp).toHaveBeenCalledOnce();

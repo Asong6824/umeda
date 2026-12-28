@@ -717,6 +717,85 @@ describe('scanAllSkills', () => {
     });
   });
 
+  // 测试价值：验证 scanAllSkills 将 antigravity repo/user 技能投影为 Antigravity 徽章与正确 scope，
+  // 且 SkillHub 白名单允许读取 ~/.gemini/config/skills 与项目 .agent/skills。
+  // Bug／规则依据：2026-12-27 Umeda Antigravity 技能接入；原 skillListProjection 将非 claude/codex 引擎落入 'Pi'，
+  // 且 SKILL_PATH_WHITELIST 拒绝 .gemini/config/skills 与 .agent/skills 读取。
+  // tier：unit。
+  it('projects Antigravity skills with Antigravity badges and allows reading .gemini/config/skills and .agent/skills', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skillhub-agy-skill-'));
+    tempRoots.push(root);
+    const globalDir = path.join(root, '.gemini', 'config', 'skills', 'agy-global');
+    const globalMd = path.join(globalDir, 'SKILL.md');
+    const projectRoot = path.join(root, 'repo');
+    const projectDir = path.join(projectRoot, '.agent', 'skills', 'agy-repo');
+    const projectMd = path.join(projectDir, 'SKILL.md');
+    fs.mkdirSync(globalDir, { recursive: true });
+    fs.mkdirSync(projectDir, { recursive: true });
+    fs.writeFileSync(globalMd, '---\nname: agy-global\n---\n\n# Global\n', 'utf-8');
+    fs.writeFileSync(projectMd, '---\nname: agy-repo\n---\n\n# Repo\n', 'utf-8');
+
+    const maker = {
+      listCustomizations: vi.fn(async () => ({
+        errors: [],
+        items: [
+          {
+            engine: 'antigravity',
+            kind: 'skill',
+            scope: 'user',
+            name: 'agy-global',
+            absolutePath: globalDir,
+            mdPath: globalMd,
+            files: [],
+          },
+          {
+            engine: 'antigravity',
+            kind: 'skill',
+            scope: 'repo',
+            name: 'agy-repo',
+            absolutePath: projectDir,
+            mdPath: projectMd,
+            workingDir: projectRoot,
+            files: [],
+          },
+        ],
+      })),
+    } as unknown as Maker;
+
+    const result = await scanAllSkills({
+      projects: [{ projectRoot, hash: 'agy12345' }],
+    }, maker);
+
+    expect(result.skills).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        engine: 'antigravity',
+        scope: 'global',
+        name: 'agy-global',
+        linkedEngines: [{ engine: 'antigravity', label: 'Antigravity' }],
+      }),
+      expect.objectContaining({
+        engine: 'antigravity',
+        scope: 'project',
+        name: 'agy-repo',
+        projectRoot,
+        linkedEngines: [{ engine: 'antigravity', label: 'Antigravity' }],
+      }),
+    ]));
+
+    await expect(readSkillContent({ mdPath: globalMd })).resolves.toMatchObject({
+      success: true,
+      content: '\n# Global\n',
+    });
+    await expect(readSkillContent({ mdPath: projectMd })).resolves.toMatchObject({
+      success: true,
+      content: '\n# Repo\n',
+    });
+    await expect(listSkillFolderChildren({ dirPath: globalDir })).resolves.toMatchObject({
+      success: true,
+      entries: [{ name: 'SKILL.md', kind: 'file' }],
+    });
+  });
+
   it('allows SkillHub detail reads from project .pi/skills', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skillhub-pi-skill-'));
     tempRoots.push(root);

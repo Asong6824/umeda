@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AntigravityAgent } from '../antigravity/index.js';
 import { ClaudeCodeAgent } from '../claude-code/index.js';
 import { CodexAgent } from '../codex/index.js';
 import { PiAgent } from '../pi/index.js';
 import type { ListCustomizationsResult } from '../../types/customizations.js';
 
+vi.mock('../antigravity/customization-scanner.js', () => ({
+  scanAntigravityCustomizations: vi.fn(() => { throw new Error('Main must not scan'); }),
+}));
 vi.mock('../claude-code/customization-scanner.js', () => ({
   scanClaudeCustomizations: vi.fn(() => { throw new Error('Main must not scan'); }),
   scanClaudeRuntimeSkills: vi.fn(),
@@ -17,6 +21,7 @@ vi.mock('../pi/customization-scanner.js', () => ({
 
 describe('host-isolated customization discovery', () => {
   it.each([
+    ['antigravity', AntigravityAgent, true],
     ['claude-code', ClaudeCodeAgent, true],
     ['codex', CodexAgent, false],
     ['pi', PiAgent, true],

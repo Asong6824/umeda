@@ -20,6 +20,7 @@ import {
   DEFAULT_ANTIGRAVITY_MODELS,
   type AcpAntigravityTierMeta,
   type AcpMcpServer,
+  type AgentDeps,
   type AntigravityDiscoveredCatalog,
   type AuthAdapter,
   type AuthLoginOptions,
@@ -210,6 +211,7 @@ export function publishAntigravityModelsToCatalog(
 export interface AntigravityAuthAdapterHooks {
   logoutViaAcp?: () => Promise<boolean>;
   onAuthChanged?: () => void;
+  ensureSharedGlobalSkills?: () => Promise<void>;
 }
 
 export function createDesktopAntigravityAuthAdapter(
@@ -238,6 +240,7 @@ export function createDesktopAntigravityAuthAdapter(
       };
     },
     async getAuthEnv(): Promise<Record<string, string>> {
+      await hooks.ensureSharedGlobalSkills?.();
       return {};
     },
     async triggerLogin(opts?: AuthLoginOptions): Promise<AuthState> {
@@ -317,6 +320,10 @@ export interface BuildAntigravityAgentOpts {
   logger: Logger;
   mcpProviders?: McpProvider[];
   onCatalogUpdated?: () => void;
+  getDisabledSkillPaths?: AgentDeps['getDisabledSkillPaths'];
+  getManagedSkills?: AgentDeps['getManagedSkills'];
+  scanLocalCustomizations?: AgentDeps['scanLocalCustomizations'];
+  ensureSharedGlobalSkills?: () => Promise<void>;
 }
 
 export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): AntigravityAgent | null {
@@ -334,6 +341,7 @@ export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): Antigrav
   const auth = createDesktopAntigravityAuthAdapter(binaryPath, {
     logoutViaAcp: async () => (agentRef ? agentRef.logoutViaAcp() : false),
     onAuthChanged: () => opts.onCatalogUpdated?.(),
+    ensureSharedGlobalSkills: opts.ensureSharedGlobalSkills,
   });
 
   const agent = new AntigravityAgent(
@@ -342,6 +350,9 @@ export function buildAntigravityAgent(opts: BuildAntigravityAgentOpts): Antigrav
       auth,
       runtimeConfig: {},
       logger: opts.logger.child('antigravity'),
+      ...(opts.getDisabledSkillPaths ? { getDisabledSkillPaths: opts.getDisabledSkillPaths } : {}),
+      ...(opts.getManagedSkills ? { getManagedSkills: opts.getManagedSkills } : {}),
+      ...(opts.scanLocalCustomizations ? { scanLocalCustomizations: opts.scanLocalCustomizations } : {}),
     },
     {
       resolveMcpServers: async ({

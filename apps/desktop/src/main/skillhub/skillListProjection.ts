@@ -34,10 +34,19 @@ function skillPackageRelPath(root: string, child: string, fallback: string): str
 }
 
 function normalizeScope(engine: string, rawScope: string): SkillScope {
-  if (engine === 'codex' || engine === 'pi') {
+  if (engine === 'codex' || engine === 'pi' || engine === 'antigravity') {
     return rawScope === 'repo' ? 'project' : 'global';
   }
   return rawScope === 'project' ? 'project' : 'global';
+}
+
+function engineBadgeLabel(engine: Skill['engine']): string {
+  switch (engine) {
+    case 'claude-code': return 'Claude';
+    case 'codex': return 'Codex';
+    case 'antigravity': return 'Antigravity';
+    case 'pi': return 'Pi';
+  }
 }
 
 function realPathOrNormalized(value: string): string {
@@ -136,7 +145,7 @@ export function buildSkillList(input: SkillListProjectionInput): ScanResult {
     if (!engines.has(item.engine)) {
       engines.set(item.engine, {
         engine: item.engine,
-        label: item.engine === 'claude-code' ? 'Claude' : item.engine === 'codex' ? 'Codex' : 'Pi',
+        label: engineBadgeLabel(item.engine),
         ...(item.runtimeStatus ? { runtimeStatus: item.runtimeStatus } : {}),
       });
     }
@@ -235,7 +244,7 @@ export function buildSkillList(input: SkillListProjectionInput): ScanResult {
       if (!engineSet.has(eng)) {
         engineSet.set(eng, {
           engine: eng,
-          label: eng === 'claude-code' ? 'Claude' : eng === 'codex' ? 'Codex' : 'Pi',
+          label: engineBadgeLabel(eng),
           ...(item.runtimeStatus ? { runtimeStatus: item.runtimeStatus } : {}),
         });
       }

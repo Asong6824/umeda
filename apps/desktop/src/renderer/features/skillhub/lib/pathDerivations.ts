@@ -125,6 +125,19 @@ export function deriveScope(installPath: string): SkillScope {
         return i === 2 ? 'global' : 'project';
       }
     }
+    if (
+      parts[i] === '.gemini' &&
+      parts[i + 1] === 'config' &&
+      parts[i + 2] === 'skills'
+    ) {
+      if (isWindows) {
+        const isHomeDir = i === 3 && parts[1] !== undefined &&
+          parts[1].toLowerCase() === 'users';
+        return isHomeDir ? 'global' : 'project';
+      } else {
+        return i === 2 ? 'global' : 'project';
+      }
+    }
   }
   return 'project';
 }
