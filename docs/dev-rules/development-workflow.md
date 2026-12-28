@@ -4,8 +4,8 @@
 > **读取时机**：在 Cindy 内嵌的 worktree 会话里工作、准备提交或直推、做 code review，
 > 或决定开发中得到的知识该写到哪里、整理与迁移规则文档之前
 
-本文是仓库交付约定的正本，维护 worktree 会话契约、DCO、提交验证、直推 `main` 的
-额外门禁、review 严重度口径、项目知识归属与文档整理原则；根 [AGENTS.md](../../AGENTS.md)
+本文是仓库交付约定的正本，维护 worktree 会话契约、DCO、提交验证、
+review 严重度口径、项目知识归属与文档整理原则；根 [AGENTS.md](../../AGENTS.md)
 保留关键约束与阅读入口。提交、push 和 PR 的时机由用户或宿主工作流决定，本文不额外授权外部写操作。
 自动审阅是建议性检查，口径与修改入口见 [REVIEW.md](../../REVIEW.md)，不替代人工 review
 或 CI 门禁。
@@ -64,8 +64,8 @@ worktree 建成空目录或自动切到项目根继续修改代码。
 
 ### 提交门禁
 
-- 本仓默认 **PR-first**：代码和文档通常从非默认分支通过 PR 进入 `main`；直推 `main` 只由
-  具备 bypass 权限的维护者明确选择，并执行本节的额外门禁。
+- 本仓默认 **PR-first**：代码和文档通常从非默认分支通过 PR 进入 `main`；直推 `main` 由
+  仓库维护者明确选择。
 - PR 的 Title／Description 以 [`../../.github/PULL_REQUEST_TEMPLATE.md`](../../.github/PULL_REQUEST_TEMPLATE.md)
   为准（这次改了什么／怎么验证的／风险）；涉及 SQLite migration、system prompt、协议、
   原生层或跨平台差异时必须在「风险」里说明；涉及 UI 时必须在「UI 变化」注明引用的
@@ -132,9 +132,6 @@ worktree 建成空目录或自动切到项目根继续修改代码。
 - **按风险追加验证**：跨模块、高风险或基础设施改动追加更广泛验证（如仓库根
   `pnpm test:all`），**最终以 CI 门禁为准**。不得通过 skip、删除或弱化测试制造通过；
   PR「怎么验证的」一节必须**如实**填写，没跑不许写已跑。
-- **直推 `main` 的额外门禁**：push 前由独立 reviewer 对最终 diff 做一次对抗性 review，对照
-  `docs/` 下规则找实际问题；发现 P0／P1 必须先修复并重新 review，直到没有 P0／P1。commit
-  可以先创建，但 push 的必须是 review 通过的最终 commit。
 
 ## 3. Review 严重度口径
 
