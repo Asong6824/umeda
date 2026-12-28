@@ -31,7 +31,7 @@ export * from './ssh/index.js';
 
 export * from './umedaHelperMcpServer.js';
 export * from './umedaHelperToolRegistry.js';
-export type { KnowledgeRequest, KnowledgeCallback } from './umeda-helper/knowledge.js';
+export type { KnowledgeRequest, KnowledgeCallback, KnowledgeCardSourceInput } from './umeda-helper/knowledge.js';
 export type { BookshelfRequest, BookshelfCallback } from './umeda-helper/bookshelf.js';
 export type { ZlibraryRequest, ZlibraryCallback } from './umeda-helper/zlibrary.js';
 export type { WorkRecordRequest, WorkRecordsCallback } from './umeda-helper/work_records.js';

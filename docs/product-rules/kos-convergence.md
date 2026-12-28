@@ -4,6 +4,15 @@
 > [卡片与白板实现范围](../kos-cards-and-whiteboards.md)。讨论过程、旧 KOS 与 Heptabase 的
 > 用户故事对照见[收敛讨论稿](../kos-user-stories-discussion.md)。只作用于个人 Umeda。
 
+## 2026-12-28：KOS Agent 工具彻底无路径化并补齐新建白板与卡片更新
+
+主人实测确认两类体验问题：① 缺少新建白板工具导致 Agent 尝试用文件写入接口写 `.canvas` 报错；② 暴露 `write_knowledge_document`、物理 `path` 及描述里的目录术语导致 Agent 把案例/蓝图写入自建 `materials/案例/`、`materials/选题蓝图/` 子目录并在回复中向主人复述路径。据此完成彻底收口：
+
+- **补齐完整无路径领域工具**：新增 `create_whiteboard`（按标题新建空白 `.canvas` 白板，保留回收站重名保护，同名活白板返回 `KNOWLEDGE_CONFLICT` 及已有 `board_id`，写入稳定 `umeda.board_id` 使未同步/同步后身份一致）与 `update_knowledge_card`（按 `card_id` + `expected_hash` 条件更新标题、正文或标签，保留未知属性与审核状态）；`place_whiteboard_card` 支持新建白板 `expected_revision: 0`、每白板异步串行锁与自写内容哈希 CAS，保证新建后连续/并发放卡连线不丢节点、不因后台同步误报冲突。
+- **全量可见接口零路径泄露**：`list_knowledge_documents`、`search_knowledge_documents`、`read_knowledge_document`、`create_knowledge_card`、`update_knowledge_card`、`trash_knowledge_document`、`read_reading_highlights`、`list_whiteboards`、`create_whiteboard`、`read_whiteboard`、`place_whiteboard_card` 全部使用对象 ID（`id` / `card_id` / `board_id`，兼容书架 `book_id`）、`kind`、`tag` 与不透明分页游标 `cursor`，返回值与工具描述不再出现物理路径或目录名；`create_knowledge_card` 返回无目录前缀的 `[[<card_id>|<标题>]]` 双链，明确所有 Agent 撰写内容（概念、案例、研究笔记、选题规划等）统一建卡并用 `tags` 分类。
+- **旧文件级路径工具下沉隐藏兼容**：`write_knowledge_document` 与 `move_knowledge_document` 在工具注册表标记为 `hidden: true` 并移出 `kos.knowledge` 可见清单，供既有内部 AI 草稿按名调用而不向新对话暴露；后端同时拦截旧数字目录、`cards/` 子目录与 `materials/` 子目录的新建和移入，存量旧文件更新与扁平移出仍兼容。
+- **UI 去目录化收口**：卡片库对托管扁平卡片（`cards/<id>.md` 且 `type: card`）隐藏「移动或重命名」文件夹菜单（标题直接在卡片编辑区修改）；旧文件与附件的移动对话框过滤旧数字前缀目录与 `cards/` 子目录，禁止再将文件移入嵌套卡片目录。
+
 ## 2026-12-24：统一沿用 KOS 命名，收口 Agent 工具与旧编号目录
 
 主人确认知识库模块统一沿用 **KOS** 命名，并推进以下三项收口：

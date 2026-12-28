@@ -10,9 +10,8 @@
   [Umeda 客户端架构](../../docs/dev-rules/umeda-client-architecture.md)；区分托管目录同步、
   App 持有的 KOS 资料服务与页面投影，不把页面重建等同于宿主服务重建；旧插件库只保留只读迁移来源。
 - Agent 读写 KOS 沿 `main/kos-library/knowledge.ts`（统一经 `LibraryService`）与共享 helper `knowledge` 类进入，
-  支持列目录（含标题）、检索、分段读取、哈希条件写入、保身份移动、软删进回收站、只读查询阅读高亮与批注，
-  以及查看白板与向 `.canvas` 白板放卡连线。系统区（`90_系统/`）对 Agent 读写移动删除一律不可见，新建与移入禁止
-  写入旧数字前缀目录；所有写操作沿既有队列与同步传播，不把 `local_saved`／`local_queued` 当成云端或手机已收到。
+  全部可见工具均无路径对象化：支持按类型/标签浏览与检索、按 ID 分段读取、无路径新建与更新卡片（`create_knowledge_card`／`update_knowledge_card`）、软删进回收站、只读查询阅读高亮与批注，
+  以及新建/查看白板与向白板并发放卡连线（`create_whiteboard`／`list_whiteboards`／`read_whiteboard`／`place_whiteboard_card`）。旧文件级 `write_knowledge_document`／`move_knowledge_document` 仅作隐藏兼容入口保留；系统区（`90_系统/`）一律不可见，新建与移入禁止写入旧数字前缀目录及 `cards/`／`materials/` 子目录；所有写操作沿既有队列与同步传播，不把 `local_saved`／`local_queued` 当成云端或手机已收到。
 - Umeda 工作检查点沿 `main/work-records/` 与 helper `work` 类进入，保存应用级工作说明，
   不放进 KOS 或原生 Agent 配置目录。修订不可变，按 owner／任务／清空代次隔离；自述与
   宿主 Git 观察分开。换引擎复用 `sessionAgentSwitchHandler`，不得另建任务执行状态机。

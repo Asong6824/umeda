@@ -19,6 +19,7 @@ import { PdfReaderAdapter } from '../reader/adapters/pdf-adapter';
 import { KnowledgeApp } from '../ui/KnowledgeApp';
 import { LiveMarkdownEditor } from '../ui/LiveMarkdownEditor';
 import { BookshelfApp } from '../ui/BookshelfApp';
+import { BookFinder } from '../ui/BookFinder';
 import { DashboardApp } from '../ui/DashboardApp';
 import { HybridWhiteboard } from '../whiteboard/ui/HybridWhiteboard';
 import type { DashboardWorkSource } from '../dashboard/work';
@@ -91,15 +92,20 @@ const openBoardActions = async (title: string) => {
   await act(async () => trigger!.click());
 };
 
-/** Unit: production MoveDocument dialog.
- * Rule: KOS 收敛 2026-12-13 — owners choose a folder and a name; the physical path and the
- * system area stay invisible. Gap: workbench.test.ts covers move persistence and aliases,
- * not what the dialog exposes or submits. Minimal failure: the dialog renders the raw path,
- * offers 90_系统/ as a destination, or drops the extension when renaming.
+/** Unit: production MoveDocument dialog and LibraryFiles card action menu.
+ * Rule: KOS 收敛 2026-12-13 / 2026-12-28 — owners choose a folder and a name only for non-managed
+ * files; the physical path, system area, legacy numbered roots, and nested cards/ folders stay
+ * invisible as move destinations, and flat managed cards hide folder-move actions.
  */
-it('moves by folder and name without exposing paths or the system area', async () => {
+it('moves by folder and name without exposing paths, system area, legacy roots, or nested card folders', async () => {
   const document = file('读书/旧名.md', '---\ntitle: 旧名\n---\n正文');
-  files = [document, file('cards/a.md'), file('90_系统/umeda/reviews/s.md')];
+  files = [
+    document,
+    file('cards/a.md', '---\ntype: card\ncard_id: a\ntitle: 扁平卡\n---\n正文'),
+    file('cards/金融/旧卡.md', '---\ntype: card\ncard_id: old\ntitle: 旧嵌套卡\n---\n正文'),
+    file('31_项目/legacy.md', '---\ntitle: 旧项目文档\n---\n正文'),
+    file('90_系统/umeda/reviews/s.md'),
+  ];
   const move = vi.fn(async () => {});
   (store as unknown as { move: unknown }).move = move;
   await act(async () => root.render(createElement(MoveDocument, { store, vaultId: 'notes', file: document, onClose: vi.fn() })));
@@ -107,7 +113,10 @@ it('moves by folder and name without exposing paths or the system area', async (
   expect(container.textContent).not.toContain('90_系统');
   const options = [...container.querySelectorAll<HTMLOptionElement>('select option')].map(option => option.value);
   expect(options).toContain('读书');
+  expect(options).toContain('cards');
   expect(options.some(option => option.startsWith('90_系统'))).toBe(false);
+  expect(options.some(option => option.startsWith('31_项目'))).toBe(false);
+  expect(options.some(option => option.startsWith('cards/'))).toBe(false);
   const input = container.querySelector<HTMLInputElement>('#move-name')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '新名');
@@ -115,6 +124,15 @@ it('moves by folder and name without exposing paths or the system area', async (
   });
   await act(async () => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   expect(move).toHaveBeenCalledWith('notes', '读书/旧名.md', '读书/新名.md', 1);
+
+  snapshot = { ...snapshot, catalog: { ...snapshot.catalog, capabilities: ['vault-library-v1'] } };
+  await act(async () => root.render(createElement(KnowledgeApp, { store, initialVaultId: 'notes', initialView: 'cardLibrary' })));
+  const rows = [...container.querySelectorAll<HTMLElement>('.library-file')];
+  const flatCardRow = rows.find(row => row.textContent?.includes('扁平卡'))!;
+  const nestedCardRow = rows.find(row => row.textContent?.includes('旧嵌套卡'))!;
+  expect(flatCardRow.textContent).toContain('移入回收站');
+  expect(flatCardRow.textContent).not.toContain('移动或重命名');
+  expect(nestedCardRow.textContent).toContain('移动或重命名');
 });
 
 /** Unit / DESIGN §1: plain summaries and bounded tag disclosure must not alter source/search.
@@ -1166,4 +1184,150 @@ it('keeps KOS DocumentReader header controls steady and enabled during silent au
   });
   expect(savedBodies.length).toBe(2);
   expect(savedBodies[1]).toContain('第二轮改动');
+});
+
+/**
+ * Value: BookFinder UI recovery and diagnostics flow had no DOM test coverage —
+ * ZLIB_BOT_PROTECTION previously hid the mirror-switch recovery button, diagnostics hid
+ * DiamWall/off-allowlist failure reasons, and switching between built-in mirrors wiped the UI session.
+ * Minimal inputs: signed-in BookFinder hitting ZLIB_BOT_PROTECTION, opening Diagnostics with
+ * DiamWall/off-allowlist/healthy probes + one discovered mirror, trusting it, and saving a Proxy.
+ * Tier: unit (jsdom, stubbed host callback, no network or real waits).
+ */
+it('BookFinder shows bot-protection recovery, failure reasons, discovered mirror trust confirmation, and keeps built-in sessions on switch', async () => {
+  setLocale('zh-CN');
+  const calls: Array<Record<string, unknown>> = [];
+  const call = vi.fn(async (req: Record<string, unknown>) => {
+    calls.push(req);
+    const op = req.operation;
+    if (op === 'status') {
+      return {
+        logged_in: true,
+        origin: 'https://z-library.im',
+        user_mirrors: [],
+        remote_mirrors: [],
+        proxy_url: '',
+        manifest_url: '',
+      };
+    }
+    if (op === 'quota') return { downloadsToday: 1, downloadsLimit: 10, premium: false };
+    if (op === 'search') {
+      throw Object.assign(new Error('当前镜像要求浏览器验证，请稍后重试或更换镜像。'), { code: 'ZLIB_BOT_PROTECTION' });
+    }
+    if (op === 'probe') {
+      return {
+        results: [
+          { origin: 'https://z-library.im', reachable: false, status: 'diamwall', ms: 500, detail: 'http 513', http_status: 513 },
+          { origin: 'https://z-lib.by', reachable: false, status: 'redirect_outside', ms: 700, detail: 'redirects to https://tw.zlib.ch' },
+          { origin: 'https://z-library.qa', reachable: true, status: 'healthy', ms: 1100, detail: 'ok', http_status: 200 },
+        ],
+        discovered: [{ origin: 'https://fresh-official.example', ms: 420, source: 'eapi' }],
+      };
+    }
+    if (op === 'origin') {
+      return { origin: req.origin, logged_in: true, relogin_required: false, switched: true };
+    }
+    if (op === 'add_mirror') {
+      return { added: true, origin: req.origin, ms: 420, user_mirrors: [req.origin] };
+    }
+    if (op === 'set_proxy') {
+      return { proxy_url: req.proxy_url };
+    }
+    if (op === 'connect') {
+      return {
+        reachable: true,
+        origin: 'https://z-library.qa',
+        logged_in: true,
+        relogin_required: false,
+        switched: true,
+        results: [{ origin: 'https://z-library.qa', reachable: true, status: 'healthy', ms: 900, detail: 'ok' }],
+        discovered: [],
+      };
+    }
+    return {};
+  });
+
+  await act(async () => {
+    root.render(createElement(BookFinder, {
+      call,
+      close: vi.fn(),
+      downloaded: vi.fn(),
+      open: vi.fn(),
+      askAgent: vi.fn(),
+    }));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  // Trigger a search that hits ZLIB_BOT_PROTECTION: recovery buttons must appear.
+  const searchInput = container.querySelector<HTMLInputElement>('.finder-search input')!;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(searchInput, 'rust');
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const searchBtn = container.querySelector<HTMLButtonElement>('.finder-toolbar button[type="submit"]')!;
+  await act(async () => {
+    searchBtn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  const errorBar = container.querySelector('.finder-error')!;
+  expect(errorBar.textContent).toContain('换用最快可用镜像');
+  const diagBtn = Array.from(errorBar.querySelectorAll('button')).find(b => b.textContent === '诊断')!;
+  await act(async () => {
+    diagBtn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  // Diagnostics displays exact failure reasons and healthy mirror action.
+  const diag = container.querySelector('.finder-diagnostics')!;
+  expect(diag.textContent).toContain('被拦截 (DiamWall)');
+  expect(diag.textContent).toContain('跳转白名单外');
+  expect(diag.textContent).toContain('1100 毫秒');
+  expect(diag.textContent).toContain('fresh-official.example');
+
+  // Clicking "使用" on healthy built-in mirror keeps the signed-in search toolbar intact.
+  const useBtn = Array.from(diag.querySelectorAll('button')).find(b => b.textContent === '使用')!;
+  await act(async () => {
+    useBtn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(calls).toContainEqual({ operation: 'origin', origin: 'https://z-library.qa' });
+  expect(container.querySelector('.finder-search input')).not.toBeNull();
+  expect(container.querySelector('.finder-notice')?.textContent).toContain('登录状态已保留');
+
+  // Clicking "信任并使用" opens confirmation before calling add_mirror.
+  const trustBtn = Array.from(diag.querySelectorAll('button')).find(b => b.textContent === '信任并使用')!;
+  await act(async () => { trustBtn.click(); });
+  expect(calls.some(c => c.operation === 'add_mirror')).toBe(false);
+  expect(container.querySelector('.finder-trust-confirm')?.textContent).toContain('fresh-official.example');
+
+  const confirmBtn = container.querySelector<HTMLButtonElement>('.finder-trust-confirm .finder-primary')!;
+  await act(async () => {
+    confirmBtn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(calls).toContainEqual({ operation: 'add_mirror', origin: 'https://fresh-official.example' });
+
+  // Open advanced network settings and save Proxy URL.
+  const advToggle = container.querySelector<HTMLButtonElement>('.finder-advanced-toggle')!;
+  await act(async () => { advToggle.click(); });
+  const proxyInput = Array.from(container.querySelectorAll<HTMLInputElement>('.finder-inline-row input'))[1]!;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(proxyInput, 'socks5://127.0.0.1:7890');
+    proxyInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const proxySaveBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.finder-inline-row button')).find(b => b.textContent === '保存并重测')!;
+  await act(async () => {
+    proxySaveBtn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(calls).toContainEqual({ operation: 'set_proxy', proxy_url: 'socks5://127.0.0.1:7890' });
 });

@@ -16,7 +16,7 @@ import {
 import { EDIT_MAX_BYTES, summaryFromText, parseMetadata, patchMarkdown } from '../documents';
 import { clipKind, hasNewWebClipImages, parseWebClip, WEB_CLIP_INBOX, WEB_CLIP_STORAGE, webClipDocument, webClipKey, webClipRank, type WebClipResult } from './webClip';
 import { uniqueId, type HttpReply, type WorkbenchHost } from './ports';
-import { CARDS_ROOT, READING_ROOT, isLegacyWorkPath, isSystemPath } from './paths';
+import { READING_ROOT, cardPathForId, isLegacyWorkPath, isSystemPath } from './paths';
 import { planWorkRetirement, type WorkRetirementEntry, type WorkRetirementItem, type WorkRetirementPlan } from './workRetirement';
 import { mergeReadingStates } from '../reader/state';
 import { isWhiteboard } from '../cards/model';
@@ -1408,7 +1408,7 @@ export class LibraryService {
   async capture(vaultId: string, title: string, body: string): Promise<string> {
     const id = uniqueId();
     const heading = title.trim() || '随手记';
-    const path = `${CARDS_ROOT}${id}.md`;
+    const path = cardPathForId(id);
     const document = patchMarkdown('', { type: 'card', card_id: id, title: heading, generated_by: 'human' }, `\n${body}\n`);
     await this.saveText(vaultId, path, document, 0);
     return path;

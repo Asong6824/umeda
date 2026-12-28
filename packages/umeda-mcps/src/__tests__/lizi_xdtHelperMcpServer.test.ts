@@ -262,26 +262,48 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       const kosSearch = parsePayload(await client.callTool({ name: 'list_tools', arguments: { query: 'KOS 知识库 书架' } }));
       expect((kosSearch.items as Array<{ key: string }>).map(item => item.key)).toEqual(expect.arrayContaining(['kos.knowledge']));
       const tools = parsePayload(await client.callTool({ name: 'list_tools', arguments: { category: 'knowledge' } }));
-      expect(tools.tools).toEqual(expect.arrayContaining([
-        expect.objectContaining({ name: 'move_knowledge_document' }),
+      const listedTools = tools.tools as Array<{ name: string; description: string }>;
+      expect(listedTools).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'create_knowledge_card' }),
+        expect.objectContaining({ name: 'update_knowledge_card' }),
         expect.objectContaining({ name: 'read_reading_highlights' }),
         expect.objectContaining({ name: 'list_whiteboards' }),
+        expect.objectContaining({ name: 'create_whiteboard' }),
         expect.objectContaining({ name: 'read_whiteboard' }),
         expect.objectContaining({ name: 'place_whiteboard_card' }),
         expect.objectContaining({ name: 'query_bookshelf_books' }),
         expect.objectContaining({ name: 'manage_bookshelf_tab' }),
         expect.objectContaining({ name: 'classify_bookshelf_book' }),
       ]));
-      expect(await call('move_knowledge_document', { vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 })).toMatchObject({ ok: true });
-      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'move', vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 });
-      expect(await call('read_reading_highlights', { vault_id: 'notes', path: 'books/a.pdf' })).toMatchObject({ ok: true });
-      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'highlights', vault_id: 'notes', path: 'books/a.pdf' });
+      // Legacy file-path tools must not be advertised in list_tools, and visible tool descriptions must not leak storage folders.
+      expect(listedTools.map(item => item.name)).not.toContain('write_knowledge_document');
+      expect(listedTools.map(item => item.name)).not.toContain('move_knowledge_document');
+      for (const item of listedTools) {
+        expect(item.description, item.name).not.toMatch(/cards\/|materials\/|whiteboards\/|90_系统\/|00_工作台\/|\.canvas/);
+      }
+      expect(await call('create_knowledge_card', { vault_id: 'notes', title: '', body: '正文' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('create_knowledge_card', { vault_id: 'notes', title: '彩池定价机制', body: '赔率由全体下注者决定', tags: ['金融', '资产定价'] })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'create_card', vault_id: 'notes', title: '彩池定价机制', body: '赔率由全体下注者决定', tags: ['金融', '资产定价'] });
+      expect(await call('update_knowledge_card', { vault_id: 'notes', card_id: 'card-1', expected_hash: 'a'.repeat(64) })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('update_knowledge_card', { vault_id: 'notes', card_id: 'card-1', expected_hash: 'a'.repeat(64), tags: ['金融'] })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'update_card', vault_id: 'notes', card_id: 'card-1', expected_hash: 'a'.repeat(64), tags: ['金融'] });
+      expect(await call('read_knowledge_document', { vault_id: 'notes' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('read_knowledge_document', { vault_id: 'notes', id: 'card-1' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'read', vault_id: 'notes', id: 'card-1' });
+      expect(await call('trash_knowledge_document', { vault_id: 'notes', expected_hash: 'a'.repeat(64) })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('trash_knowledge_document', { vault_id: 'notes', id: 'card-1', expected_hash: 'a'.repeat(64) })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'trash', vault_id: 'notes', id: 'card-1', expected_hash: 'a'.repeat(64) });
+      expect(await call('read_reading_highlights', { vault_id: 'notes', id: 'notes:book-1' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'highlights', vault_id: 'notes', id: 'notes:book-1' });
       expect(await call('list_whiteboards', { vault_id: 'notes' })).toMatchObject({ ok: true });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'whiteboards', vault_id: 'notes' });
-      expect(await call('read_whiteboard', { vault_id: 'notes', path: 'whiteboards/Map.canvas' })).toMatchObject({ ok: true });
-      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Map.canvas' });
-      expect(await call('place_whiteboard_card', { vault_id: 'notes', board_path: 'whiteboards/Map.canvas', card_path: 'cards/b.md', expected_revision: 3, connect_from_node_id: 'n1', link_label: '关联' })).toMatchObject({ ok: true });
-      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Map.canvas', card_path: 'cards/b.md', expected_revision: 3, connect_from_node_id: 'n1', link_label: '关联' });
+      expect(await call('create_whiteboard', { vault_id: 'notes', title: '选题-彩池定价与赔率' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'create_whiteboard', vault_id: 'notes', title: '选题-彩池定价与赔率' });
+      expect(await call('read_whiteboard', { vault_id: 'notes', board_id: 'wb-1' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'read_whiteboard', vault_id: 'notes', board_id: 'wb-1' });
+      expect(await call('place_whiteboard_card', { vault_id: 'notes', board_id: 'wb-1', expected_revision: 0 })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
+      expect(await call('place_whiteboard_card', { vault_id: 'notes', board_id: 'wb-1', card_id: 'card-1', expected_revision: 0, connect_from_node_id: 'n1', link_label: '关联' })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'place_whiteboard_card', vault_id: 'notes', board_id: 'wb-1', card_id: 'card-1', expected_revision: 0, connect_from_node_id: 'n1', link_label: '关联' });
       expect(await call('query_bookshelf_books', { query: 'AI', limit: 1 })).toMatchObject({ ok: true, scope: 'host_library_catalog' });
       expect(bookshelf).toHaveBeenLastCalledWith(context, { operation: 'books', query: 'AI', limit: 1 });
       expect(await call('manage_bookshelf_tab', { action: 'create', tab_id: '../unsafe', name: 'AI' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
@@ -289,8 +311,11 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       expect(bookshelf).toHaveBeenLastCalledWith(context, { operation: 'classify', book_id: 'notes:book', add_tab_ids: ['ai', 'papers'] });
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: true, scope: 'local_mirror' });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'vaults' });
+      // Hidden legacy file tools remain callable by exact name for existing AI drafts.
+      expect(await call('move_knowledge_document', { vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 })).toMatchObject({ ok: true });
+      expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'move', vault_id: 'notes', from_path: 'cards/a.md', to_path: 'cards/b.md', expected_revision: 2 });
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'missing CAS' })).toMatchObject({ ok: false, errorCode: 'INVALID_ARGS' });
-      expect(knowledge).toHaveBeenCalledTimes(6);
+      expect(knowledge).toHaveBeenCalledTimes(11);
       expect(await call('write_knowledge_document', { vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null })).toMatchObject({ ok: true });
       expect(knowledge).toHaveBeenLastCalledWith(context, { operation: 'write', vault_id: 'notes', path: 'a.md', text: 'create', expected_hash: null });
       restricted = true;
@@ -300,7 +325,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       restricted = false; context = undefined;
       expect(await call('query_bookshelf_books')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
       expect(await call('list_knowledge_vaults')).toMatchObject({ ok: false, errorCode: 'NO_SESSION_CONTEXT' });
-      expect(knowledge).toHaveBeenCalledTimes(7);
+      expect(knowledge).toHaveBeenCalledTimes(12);
     } finally { await client.close(); await server.close(); }
     enabled = false;
     const disabledServer = createXdtHelperMcpServer(deps, { agentKind, workingDir: '/fixture', sessionId: 'current' });
@@ -313,7 +338,7 @@ it('exposes knowledge resource tools consistently to Codex, Claude Code and Pi',
       const called = parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'list_knowledge_vaults', args: {} } }));
       expect(called).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
       expect(parsePayload(await disabledClient.callTool({ name: 'call_tool', arguments: { name: 'query_bookshelf_books', args: {} } }))).toMatchObject({ ok: false, errorCode: 'UNKNOWN_TOOL' });
-      expect(knowledge).toHaveBeenCalledTimes(7);
+      expect(knowledge).toHaveBeenCalledTimes(12);
     } finally { await disabledClient.close(); await disabledServer.close(); }
   }
 });

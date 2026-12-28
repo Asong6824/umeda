@@ -1,7 +1,7 @@
 import type { VaultSummary } from '@umeda/device-link';
 import { displayTitle, EDIT_MAX_BYTES, parseMetadata, parseWikilinkTarget, patchMarkdown, resolveReference, splitMarkdown } from '../documents';
 import { uniqueId } from '../library/ports';
-import { REVIEWS_ROOT, isSystemPath } from '../library/paths';
+import { REVIEWS_ROOT, boardFileName, cardPathForId, isSystemPath, normalizedBoardName } from '../library/paths';
 import type { LibraryModel } from '../library/model';
 import { encodeText } from '../library/encoding';
 import { t } from '../messages';
@@ -18,7 +18,7 @@ export class CardRepository {
     )?.id;
   }
   async createNote(title: string, body = '', extra: Record<string, unknown> = {}) {
-    const id = uniqueId(), path = `cards/${id}.md`;
+    const id = uniqueId(), path = cardPathForId(id);
     await this.library.saveText(this.vaultId, path, patchMarkdown('', { ...extra, type: 'card', card_id: id, title, generated_by: extra.generated_by ?? 'human' }, `\n${body}\n`), 0);
     return this.library.files(this.vaultId).find(file => file.path === path)!;
   }
@@ -27,7 +27,7 @@ export class CardRepository {
     if (!text) throw new Error('EXCERPT_EMPTY');
     const ref = cardRef(source);
     const id = annotationId ? 'excerpt-' + contentDigest(JSON.stringify([ref.id, annotationId])) : uniqueId();
-    const path = 'cards/' + id + '.md';
+    const path = cardPathForId(id);
     const existing = this.library.files(this.vaultId).find(file => !file.deleted && cardRef(file).id === 'card:' + id);
     if (existing) return existing;
     const body = text.split('\n').map(line => '> ' + line).join('\n') + (note.trim() ? '\n\n' + note.trim() : '');
@@ -284,12 +284,4 @@ export class CardRepository {
     await this.library.saveText(this.vaultId, file.path, restored, file.revision);
     return restored;
   }
-}
-
-/** Board names become one safe path segment; the 80-character cap matches existing board creation. */
-function boardFileName(title: string) {
-  return normalizedBoardName(title) || 'whiteboard';
-}
-function normalizedBoardName(title: string) {
-  return title.replace(/[\\/:*?"<>|#^[\]\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80);
 }

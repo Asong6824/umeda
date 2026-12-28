@@ -18,6 +18,7 @@
     "./dashboard.css": "./src/ui/dashboard.css",
     "./cards/provenance": "./src/cards/provenance.ts",
     "./cards/model": "./src/cards/model.ts",
+    "./cards/links": "./src/cards/links.ts",
     "./cards/highlights": "./src/cards/highlights.ts",
     "./cards/resourceNote": "./src/cards/resourceNote.ts",
     "./reader/identity": "./src/reader/identity.ts",

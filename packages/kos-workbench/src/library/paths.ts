@@ -13,6 +13,24 @@ export const bookCoverVaultPath = (hash: string, ext: 'jpg' | 'png' | 'webp' = '
 export const CARDS_ROOT = 'cards/';
 export const WHITEBOARDS_ROOT = 'whiteboards/';
 export const MATERIALS_ROOT = 'materials/';
+export const cardPathForId = (cardId: string) => `${CARDS_ROOT}${cardId}.md`;
+/** Board names become one safe path segment; the 80-character cap matches UI board creation. */
+export const normalizedBoardName = (title: string) =>
+  title.replace(/[\\/:*?"<>|#^[\]\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80);
+export const boardFileName = (title: string) => normalizedBoardName(title) || 'whiteboard';
+/**
+ * Cards live flat directly under `cards/` (no topic subdirectories); topic organization uses
+ * tags, wikilinks and whiteboards. Existing legacy nested files remain readable/editable,
+ * while creating new cards or moving files into nested `cards/` folders is rejected.
+ */
+export const isNestedCardPath = (path: string) =>
+  path.startsWith(CARDS_ROOT) && path.slice(CARDS_ROOT.length).includes('/');
+/**
+ * Materials are imported originals/web clips stored flat under `materials/`; Agent-authored
+ * notes/case files belong in cards with tags rather than nested `materials/` topic trees.
+ */
+export const isNestedMaterialPath = (path: string) =>
+  path.startsWith(MATERIALS_ROOT) && path.slice(MATERIALS_ROOT.length).includes('/');
 /** Legacy quick-capture root. New captures are cards; this only stays readable. */
 export const LEGACY_INBOX_ROOT = '10_收件箱/';
 /**

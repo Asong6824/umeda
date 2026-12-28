@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { isVaultPath, type VaultSummary } from '@umeda/device-link';
 import type { LibraryModel, StorageReport } from '../library/model';
 import { displayTitle } from '../documents';
-import { isSystemPath } from '../library/paths';
+import { isLegacyNumberedPath, isNestedCardPath, isSystemPath } from '../library/paths';
 import { t, tf } from '../messages';
 import { formatBytes } from './formatBytes';
 import { useModalDialog } from './useModalDialog';
@@ -87,13 +87,17 @@ export function DeleteWhiteboard({ name, deleteBoard, onClose }: { name: string;
   </dialog>;
 }
 
-/** Folders that already hold owner content, so a destination is chosen instead of typed as a raw path. */
+/** Folders that already hold owner content, excluding system, legacy numbered, and nested card folders. */
 function foldersOf(files: VaultSummary[], current: string) {
   const folders = new Set<string>(current ? [current] : []);
   for (const file of files) {
     if (file.deleted || isSystemPath(file.path)) continue;
     const parts = file.path.split('/').slice(0, -1);
-    for (let depth = 1; depth <= parts.length; depth++) folders.add(parts.slice(0, depth).join('/'));
+    for (let depth = 1; depth <= parts.length; depth++) {
+      const candidate = parts.slice(0, depth).join('/');
+      if (isLegacyNumberedPath(`${candidate}/`) || isNestedCardPath(`${candidate}/`)) continue;
+      folders.add(candidate);
+    }
   }
   return [...folders].sort((a, b) => a.localeCompare(b));
 }
@@ -115,7 +119,14 @@ export function MoveDocument({ store, vaultId, file, onClose }: { store: Library
   const submit = async () => {
     if (saving.current) return;
     const to = destination();
-    if (name.includes('/') || !isVaultPath(to) || to === file.path) { setError(t('moveInvalidPath')); input.current?.focus(); return; }
+    const targetFolderChanged = folder !== current;
+    if (
+      name.includes('/')
+      || !isVaultPath(to)
+      || to === file.path
+      || isSystemPath(to)
+      || (targetFolderChanged && (isLegacyNumberedPath(to) || isNestedCardPath(to)))
+    ) { setError(t('moveInvalidPath')); input.current?.focus(); return; }
     saving.current = true; setBusy(true); setError('');
     try { await store.move(vaultId, file.path, to, file.revision); onClose(); }
     catch (error) { setError((error as { status?: number }).status === 409 ? t('moveChanged') : t('moveFailed')); }

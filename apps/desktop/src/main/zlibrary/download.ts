@@ -1,14 +1,14 @@
 /**
  * 流式下载到暂存目录。
  *
- * 移植自 heartleo/zlib（MIT，Copyright (c) 2026 heartleo）download.go 的安全部分：重定向逐跳手动处理，离开白名单
- * 镜像的那一跳立即剥离 remix 凭据与 Cookie；拒绝 HTML 拦截页；下载只发生在用户或 Agent
+ * 移植自 heartleo/zlib（MIT，Copyright (c) 2026 heartleo）download.go 的安全部分：重定向逐跳手动处理，离开受信任
+ * 镜像边界的那一跳立即剥离 remix 凭据与 Cookie；拒绝 HTML 拦截页；下载只发生在用户或 Agent
  * 明确请求的那一次，失败不自动重试。
  */
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { isAllowedOrigin } from './domains';
+import { isAllowedForCredentials, isAllowedOrigin, type ZlibraryDomainPolicy } from './domains';
 import { ZlibraryError, type ZlibraryCredentials, type ZlibraryFetch } from './client';
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -20,9 +20,17 @@ export interface DownloadResult { size: number; hash: string }
 export async function downloadToFile(options: {
   url: string; target: string; credentials: ZlibraryCredentials | null;
   maxBytes: number; fetch: ZlibraryFetch; signal?: AbortSignal;
+  /** 发起本次下载的镜像 origin，用于自定义镜像的精确 host 凭据边界判断。 */
+  origin?: string;
+  policy?: ZlibraryDomainPolicy;
 }): Promise<DownloadResult> {
   let current = new URL(options.url);
   let response: Response | undefined;
+  const allowCredentialsOn = (target: URL): boolean =>
+    options.origin
+      ? isAllowedForCredentials(target, options.origin, options.policy)
+      : isAllowedOrigin(target, options.policy);
+
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (current.protocol !== 'https:') throw new ZlibraryError('ZLIB_UNAVAILABLE', 'insecure redirect');
     const headers: Record<string, string> = {
@@ -30,8 +38,8 @@ export async function downloadToFile(options: {
       accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'accept-language': 'en-US,en;q=0.9',
     };
-    // 凭据只发给白名单镜像；CDN 跳转可以跟，但不带账号。
-    if (options.credentials && isAllowedOrigin(current)) {
+    // 凭据只发给受信任镜像；CDN 跳转可以跟，但不带账号。
+    if (options.credentials && allowCredentialsOn(current)) {
       headers['remix-userid'] = options.credentials.userId;
       headers['remix-userkey'] = options.credentials.userKey;
       headers.cookie = `remix_userid=${options.credentials.userId}; remix_userkey=${options.credentials.userKey}`;
@@ -86,4 +94,3 @@ export async function downloadToFile(options: {
   }
   return { size, hash: digest.digest('hex') };
 }
-

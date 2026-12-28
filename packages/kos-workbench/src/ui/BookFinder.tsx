@@ -14,17 +14,43 @@ export type BookFinderCall = (request: Record<string, unknown>) => Promise<Recor
 export interface DownloadedBook { vault_id: string; path: string; hash: string; title: string; deduped: boolean }
 
 interface FoundBook { book_id: string; hash: string; title: string; author: string; year: string; format: string; size: number; description: string }
-interface Probe { origin: string; reachable: boolean; ms: number; detail: string }
+interface Probe { origin: string; final_origin?: string; reachable: boolean; status?: string; ms: number; detail: string; http_status?: number }
+interface DiscoveredMirror { origin: string; ms: number; source: 'eapi' | 'upstream' }
+interface PendingTrust { origin: string; ms: number; switchAfter: boolean }
 type FinderFeed = 'search' | 'recommended' | 'most-popular';
 
 const sizeLabel = (bytes: number) => !bytes ? '' : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 const booksOf = (value: unknown): FoundBook[] => (Array.isArray((value as { books?: unknown })?.books) ? (value as { books: FoundBook[] }).books : []);
 const probesOf = (value: unknown): Probe[] => (Array.isArray((value as { results?: unknown })?.results) ? (value as { results: Probe[] }).results : []);
+const stringsOf = (value: unknown, field: string): string[] => {
+  const list = (value as Record<string, unknown> | null)?.[field];
+  return Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : [];
+};
+const discoveredOf = (value: unknown): DiscoveredMirror[] => {
+  const list = (value as { discovered?: unknown } | null)?.discovered;
+  if (!Array.isArray(list)) return [];
+  return list.filter((item): item is DiscoveredMirror =>
+    !!item && typeof item === 'object' && typeof (item as DiscoveredMirror).origin === 'string' && typeof (item as DiscoveredMirror).ms === 'number');
+};
 const hostOf = (origin: string) => origin.replace(/^https:\/\//, '');
 const failureCode = (error: unknown) => (error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string' ? (error as { code: string }).code : '');
 const failureMessage = (error: unknown) => (error instanceof Error && error.message ? error.message : t('zlibUnavailable'));
-/** 这两类失败说明当前镜像连不上，可以换镜像；其余失败（额度、登录失效、拒绝）换镜像没有用。 */
-const CONNECTION_CODES = ['ZLIB_TIMEOUT', 'ZLIB_UNAVAILABLE'];
+/** 这三类失败说明当前镜像连不上或被反爬拦截，可以换镜像；其余失败（额度、登录失效、拒绝）换镜像没有用。 */
+const CONNECTION_CODES = ['ZLIB_TIMEOUT', 'ZLIB_UNAVAILABLE', 'ZLIB_BOT_PROTECTION'];
+
+function probeFailureLabel(item: Probe): string {
+  switch (item.status) {
+    case 'diamwall': return t('zlibReasonDiamwall');
+    case 'challenged': return t('zlibReasonChallenged');
+    case 'redirect_outside': return t('zlibReasonRedirectOutside');
+    case 'redirect_loop': return t('zlibReasonRedirectLoop');
+    case 'timeout': return t('zlibReasonTimeout');
+    case 'network': return t('zlibReasonNetwork');
+    case 'invalid_eapi': return t('zlibReasonInvalidEapi');
+    case 'http_error': return item.http_status ? tf('zlibReasonHttpError', { code: item.http_status }) : t('zlibUnreachable');
+    default: return t('zlibUnreachable');
+  }
+}
 
 /** 交给 Agent 的任务草稿：这一页只负责发起，对话本身在任务里继续。 */
 export function finderAgentPrompt(request: string): string {
@@ -50,6 +76,14 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   const [quotaInfo, setQuotaInfo] = useState<{ used: number; limit: number } | null>(null);
   const [connecting, setConnecting] = useState(false), [unreachable, setUnreachable] = useState(false), [origin, setOrigin] = useState('');
   const [diagnostics, setDiagnostics] = useState(false), [probes, setProbes] = useState<Probe[] | null>(null), [probing, setProbing] = useState(false);
+  const [userMirrors, setUserMirrors] = useState<string[]>([]), [remoteMirrors, setRemoteMirrors] = useState<string[]>([]);
+  const [discovered, setDiscovered] = useState<DiscoveredMirror[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [mirrorInput, setMirrorInput] = useState(''), [verifyingMirror, setVerifyingMirror] = useState(false);
+  const [pendingTrust, setPendingTrust] = useState<PendingTrust | null>(null);
+  const [proxyInput, setProxyInput] = useState(''), [savedProxy, setSavedProxy] = useState(''), [savingProxy, setSavingProxy] = useState(false);
+  const [manifestInput, setManifestInput] = useState(''), [savedManifest, setSavedManifest] = useState(''), [savingManifest, setSavingManifest] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [owned, setOwned] = useState<Record<string, DownloadedBook>>({});
   const [agentOpen, setAgentOpen] = useState(false), [agentText, setAgentText] = useState(''), [agentBusy, setAgentBusy] = useState(false);
@@ -66,46 +100,182 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
     return () => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey); };
   }, [menuOpen]);
 
+  const applyConfigFields = (value: Record<string, unknown>) => {
+    if ('user_mirrors' in value) setUserMirrors(stringsOf(value, 'user_mirrors'));
+    if ('remote_mirrors' in value) setRemoteMirrors(stringsOf(value, 'remote_mirrors'));
+    if (typeof value.proxy_url === 'string') { setSavedProxy(value.proxy_url); setProxyInput(value.proxy_url); }
+    if (typeof value.manifest_url === 'string') { setSavedManifest(value.manifest_url); setManifestInput(value.manifest_url); }
+    if ('discovered' in value) setDiscovered(discoveredOf(value));
+  };
+
+  const resetSessionView = () => {
+    setLoggedIn(false); setBooks([]); setSearched(false); setQuotaInfo(null); setOwned({});
+  };
+
   const showError = (failure: unknown) => {
     const code = failureCode(failure);
     setError(failureMessage(failure)); setErrorCode(code);
-    if (code === 'ZLIB_SESSION_EXPIRED') { setLoggedIn(false); setBooks([]); setSearched(false); setQuotaInfo(null); setNotice(t('zlibSessionExpired')); }
+    if (code === 'ZLIB_SESSION_EXPIRED') { resetSessionView(); setNotice(t('zlibSessionExpired')); }
   };
+
   const run = async (label: string, request: Record<string, unknown>) => {
     setBusy(label); setError(''); setErrorCode('');
     try { const value = await call(request); setNotice(''); return value; }
     catch (failure) { showError(failure); return null; }
     finally { setBusy(''); }
   };
+
   const loadQuota = async () => {
     try {
       const value = await call({ operation: 'quota' });
+      if (typeof value.origin === 'string') setOrigin(value.origin);
+      if (value.switched) setNotice(t('zlibAutoSwitched'));
       if (typeof value.downloadsLimit === 'number') {
         setQuotaInfo({ used: Number(value.downloadsToday ?? 0), limit: value.downloadsLimit });
       }
     } catch { /* 额度只是辅助信息，读取失败不打断找书。 */ }
   };
-  /** 让主进程挑一个现在可用且最快的镜像；apply 时换镜像并退出登录。 */
-  const connect = async (apply: boolean) => {
+
+  /** 让主进程挑一个现在可用且最快的镜像；内置官方镜像间切换保留会话，涉及自定义/远端镜像时才退出重登。 */
+  const connect = async (apply: boolean, refreshRemote = false) => {
     setConnecting(true); setError(''); setErrorCode('');
     try {
-      const value = await call({ operation: 'connect', ...(apply ? { apply: true } : {}) });
+      const value = await call({ operation: 'connect', ...(apply ? { apply: true } : {}), ...(refreshRemote ? { refresh_remote: true } : {}) });
+      applyConfigFields(value);
       const signedIn = !!value.logged_in;
-      setUnreachable(value.reachable === false); setLoggedIn(signedIn);
+      const isUnreachable = value.reachable === false;
+      setUnreachable(isUnreachable); setLoggedIn(signedIn);
       if (typeof value.origin === 'string') setOrigin(value.origin);
       const results = probesOf(value);
       if (results.length) setProbes(results);
-      if (apply) { setBooks([]); setSearched(false); setQuotaInfo(null); setOwned({}); setNotice(t('zlibSwitched')); }
-      else if (!signedIn && typeof value.previous === 'string' && typeof value.origin === 'string' && value.previous !== value.origin) setNotice(t('zlibAutoSwitched'));
+      if (isUnreachable) setAdvancedOpen(true);
+      if (apply) {
+        if (value.relogin_required || !signedIn) { resetSessionView(); setNotice(t('zlibSwitched')); }
+        else setNotice(t('zlibSwitchedKeptSession'));
+      } else if (value.switched) {
+        setNotice(t('zlibAutoSwitched'));
+      }
     } catch (failure) { showError(failure); }
     finally { setConnecting(false); }
   };
+
   const probe = async () => {
     setProbing(true); setError(''); setErrorCode('');
-    try { setProbes(probesOf(await call({ operation: 'probe' }))); }
-    catch (failure) { showError(failure); }
+    try {
+      const value = await call({ operation: 'probe' });
+      const results = probesOf(value);
+      setProbes(results);
+      setUnreachable(results.length > 0 && results.every(item => !item.reachable));
+      if ('discovered' in value) setDiscovered(discoveredOf(value));
+    } catch (failure) { showError(failure); }
     finally { setProbing(false); }
   };
+
+  const selectMirror = async (targetOrigin: string) => {
+    setConnecting(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'origin', origin: targetOrigin });
+      const signedIn = !!value.logged_in;
+      setLoggedIn(signedIn); setUnreachable(false);
+      if (typeof value.origin === 'string') setOrigin(value.origin);
+      if (value.relogin_required) { resetSessionView(); setNotice(t('zlibSwitched')); }
+      else if (signedIn) setNotice(t('zlibSwitchedKeptSession'));
+      else setNotice(t('zlibAutoSwitched'));
+    } catch (failure) { showError(failure); }
+    finally { setConnecting(false); }
+  };
+
+  const syncMirrors = async () => {
+    setSyncing(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'sync_mirrors' });
+      applyConfigFields(value);
+      const results = probesOf(value);
+      if (results.length) {
+        setProbes(results);
+        setUnreachable(results.every(item => !item.reachable));
+      }
+      const found = discoveredOf(value);
+      if (savedManifest || (typeof value.manifest_url === 'string' && value.manifest_url)) setNotice(t('zlibSyncDone'));
+      else if (found.length) setNotice(tf('zlibSyncFound', { n: found.length }));
+      else setNotice(t('zlibSyncUpToDate'));
+    } catch (failure) { showError(failure); }
+    finally { setSyncing(false); }
+  };
+
+  const verifyCustomMirror = async () => {
+    const raw = mirrorInput.trim();
+    if (!raw) return;
+    setVerifyingMirror(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'add_mirror', origin: raw, verify_only: true });
+      if (typeof value.origin === 'string') {
+        setPendingTrust({ origin: value.origin, ms: Number(value.ms ?? 0), switchAfter: !loggedIn && unreachable });
+      }
+    } catch (failure) { showError(failure); }
+    finally { setVerifyingMirror(false); }
+  };
+
+  const confirmTrustMirror = async () => {
+    if (!pendingTrust) return;
+    const target = pendingTrust;
+    setVerifyingMirror(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'add_mirror', origin: target.origin });
+      applyConfigFields(value);
+      setPendingTrust(null);
+      setMirrorInput('');
+      setDiscovered(list => list.filter(item => item.origin !== target.origin));
+      setNotice(tf('zlibMirrorAdded', { host: hostOf(target.origin) }));
+      if (target.switchAfter) await selectMirror(target.origin);
+      await probe();
+    } catch (failure) { showError(failure); }
+    finally { setVerifyingMirror(false); }
+  };
+
+  const removeCustomMirror = async (targetOrigin: string) => {
+    setConnecting(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'remove_mirror', origin: targetOrigin });
+      applyConfigFields(value);
+      if (value.logged_in === false && loggedIn) resetSessionView();
+      if (typeof value.origin_now === 'string') setOrigin(value.origin_now);
+      setNotice(tf('zlibMirrorRemoved', { host: hostOf(targetOrigin) }));
+      await probe();
+    } catch (failure) { showError(failure); }
+    finally { setConnecting(false); }
+  };
+
+  const saveProxy = async (nextProxy: string) => {
+    setSavingProxy(true); setError(''); setErrorCode('');
+    try {
+      const value = await call({ operation: 'set_proxy', proxy_url: nextProxy.trim() });
+      const applied = typeof value.proxy_url === 'string' ? value.proxy_url : '';
+      setSavedProxy(applied); setProxyInput(applied);
+      setNotice(t('zlibProxySaved'));
+      await connect(false);
+    } catch (failure) { showError(failure); }
+    finally { setSavingProxy(false); }
+  };
+
+  const saveManifest = async (nextManifest: string) => {
+    setSavingManifest(true); setError(''); setErrorCode('');
+    try {
+      const trimmed = nextManifest.trim();
+      const value = await call({ operation: 'sync_mirrors', manifest_url: trimmed });
+      applyConfigFields(value);
+      const results = probesOf(value);
+      if (results.length) {
+        setProbes(results);
+        setUnreachable(results.every(item => !item.reachable));
+      }
+      if (value.logged_in === false && loggedIn) resetSessionView();
+      setNotice(t(trimmed ? 'zlibManifestSaved' : 'zlibManifestCleared'));
+      if (!trimmed) await probe();
+    } catch (failure) { showError(failure); }
+    finally { setSavingManifest(false); }
+  };
+
   const login = async () => {
     const value = await run('login', { operation: 'login', email, password });
     setPassword('');
@@ -114,16 +284,21 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
     if (typeof value.origin === 'string') setOrigin(value.origin);
     if (value.switched) setNotice(t('zlibAutoSwitched'));
   };
+
   const search = async (request: Record<string, unknown>, feed: FinderFeed) => {
     setActiveFeed(feed);
     const value = await run('search', request);
     if (!value) return;
+    if (typeof value.origin === 'string') setOrigin(value.origin);
+    if (value.switched) setNotice(t('zlibAutoSwitched'));
     setSearched(true); setBooks(booksOf(value));
   };
+
   const download = async (book: FoundBook) => {
     setDownloading(book.book_id); setError(''); setErrorCode('');
     try {
       const value = await call({ operation: 'download', id: book.book_id, hash: book.hash });
+      if (typeof value.origin === 'string') setOrigin(value.origin);
       const result: DownloadedBook = {
         vault_id: String(value.vault_id ?? ''), path: String(value.path ?? ''), hash: String(value.hash ?? ''),
         title: book.title, deduped: !!value.deduped,
@@ -135,11 +310,13 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
     } catch (failure) { showError(failure); }
     finally { setDownloading(''); }
   };
+
   const logout = async () => {
     setMenuOpen(false);
     const value = await run('logout', { operation: 'logout' });
-    if (value) { setLoggedIn(false); setBooks([]); setSearched(false); setQuotaInfo(null); setOwned({}); }
+    if (value) resetSessionView();
   };
+
   const handOff = async () => {
     setAgentBusy(true); setError(''); setErrorCode('');
     try { await askAgent(finderAgentPrompt(agentText.trim())); setAgentOpen(false); setAgentText(''); }
@@ -153,6 +330,7 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       if (!alive) return;
       setLoggedIn(!!value.logged_in); setReady(true);
       if (typeof value.origin === 'string') setOrigin(value.origin);
+      applyConfigFields(value);
     }).catch(failure => { if (alive) { setReady(true); showError(failure); } });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,24 +347,109 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
   const mirrorDown = loggedIn && CONNECTION_CODES.includes(errorCode);
   const quotaText = quotaInfo ? tf('zlibQuota', { used: quotaInfo.used, limit: quotaInfo.limit }) : '';
   const quotaLow = Boolean(quotaInfo && quotaInfo.limit > 0 && (quotaInfo.limit - quotaInfo.used) <= 3);
+  const networkBusy = probing || connecting || syncing || verifyingMirror || savingProxy || savingManifest;
+
+  const trustBox = pendingTrust ? <div className="finder-trust-confirm" role="alert">
+    <strong>{tf('zlibTrustConfirmTitle', { host: hostOf(pendingTrust.origin) })}</strong>
+    <p>{t('zlibTrustConfirmBody')}</p>
+    <div className="finder-diagnostics-actions">
+      <button type="button" className="finder-primary" onClick={() => void confirmTrustMirror()} disabled={verifyingMirror}>{t('zlibTrustConfirmAction')}</button>
+      <button type="button" onClick={() => setPendingTrust(null)} disabled={verifyingMirror}>{t('zlibCancel')}</button>
+    </div>
+  </div> : null;
+
+  const discoveredSection = discovered.length > 0 ? <div className="finder-discovered">
+    <div className="finder-discovered-head">
+      <h3>{t('zlibDiscoveredTitle')}</h3>
+      <p>{t('zlibDiscoveredHint')}</p>
+    </div>
+    <ul className="finder-discovered-list">
+      {discovered.map(item => <li key={item.origin}>
+        <span className="finder-host">
+          {hostOf(item.origin)}
+          <span className="finder-current">{t(item.source === 'upstream' ? 'zlibSourceUpstream' : 'zlibSourceEapi')}</span>
+        </span>
+        <span className="finder-latency">{tf('zlibLatency', { ms: item.ms })}</span>
+        <button type="button" className="finder-row-btn" disabled={networkBusy} onClick={() => setPendingTrust({ origin: item.origin, ms: item.ms, switchAfter: true })}>
+          {t('zlibTrustAndUse')}
+        </button>
+      </li>)}
+    </ul>
+  </div> : null;
 
   const mirrorPanel = diagnostics ? <section className="finder-diagnostics" aria-label={t('zlibDiagnostics')}>
     <header>
       <div><h2>{t('zlibDiagnostics')}</h2><p>{t('zlibDiagnosticsHint')}</p></div>
       <div className="finder-diagnostics-actions">
-        <button type="button" onClick={() => void probe()} disabled={probing || connecting}>{probing ? t('zlibTesting') : t('zlibRetest')}</button>
-        <button type="button" className="finder-primary" onClick={() => void connect(true)} disabled={probing || connecting || unreachable}>{t('zlibUseFastest')}</button>
+        <button type="button" onClick={() => void probe()} disabled={networkBusy}>{probing ? t('zlibTesting') : t('zlibRetest')}</button>
+        <button type="button" onClick={() => void syncMirrors()} disabled={networkBusy}>{syncing ? t('zlibSyncing') : t('zlibSyncMirrors')}</button>
+        <button type="button" className="finder-primary" onClick={() => void connect(true)} disabled={networkBusy || reachable === 0}>{t('zlibUseFastest')}</button>
         <button type="button" onClick={() => setDiagnostics(false)}>{t('close')}</button>
       </div>
     </header>
+    {trustBox}
+    {discoveredSection}
     {ranked.length ? <>
       <p className="finder-mirror-summary">{tf('zlibReachableCount', { n: reachable, total: ranked.length })}</p>
-      <ul className="finder-mirrors">{ranked.map(item => <li key={item.origin} className={item.reachable ? '' : 'finder-unreachable'}>
-        <i className="finder-dot" aria-hidden="true" />
-        <span className="finder-host">{hostOf(item.origin)}{item.origin === origin && <span className="finder-current">{t('zlibCurrentMirror')}</span>}</span>
-        <span className="finder-latency">{item.reachable ? tf('zlibLatency', { ms: item.ms }) : t('zlibUnreachable')}</span>
-      </li>)}</ul>
+      <ul className="finder-mirrors">{ranked.map(item => {
+        const effective = item.final_origin ?? item.origin;
+        const isCurrent = item.origin === origin || effective === origin;
+        const isCustom = userMirrors.includes(item.origin);
+        const isRemote = !isCustom && remoteMirrors.includes(item.origin);
+        return <li key={item.origin} className={item.reachable ? '' : 'finder-unreachable'}>
+          <i className="finder-dot" aria-hidden="true" />
+          <span className="finder-host" title={item.final_origin ? `${hostOf(item.origin)} → ${hostOf(item.final_origin)}` : hostOf(item.origin)}>
+            {hostOf(item.origin)}
+            {isCurrent && <span className="finder-current">{t('zlibCurrentMirror')}</span>}
+            {isCustom && <span className="finder-current">{t('zlibCustomTag')}</span>}
+            {isRemote && <span className="finder-current">{t('zlibRemoteTag')}</span>}
+          </span>
+          <span className="finder-mirror-right">
+            <span className="finder-latency">{item.reachable ? tf('zlibLatency', { ms: item.ms }) : probeFailureLabel(item)}</span>
+            {item.reachable && !isCurrent && <button type="button" className="finder-row-btn" disabled={networkBusy} onClick={() => void selectMirror(effective)}>{t('zlibUseMirror')}</button>}
+            {isCustom && <button type="button" className="finder-row-btn is-danger" disabled={networkBusy} onClick={() => void removeCustomMirror(item.origin)}>{t('zlibRemoveMirror')}</button>}
+          </span>
+        </li>;
+      })}</ul>
     </> : <p className="finder-mirror-summary">{probing ? t('zlibTesting') : t('zlibUnavailable')}</p>}
+    <div className="finder-advanced-section">
+      <button type="button" className="finder-advanced-toggle" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(v => !v)}>
+        <Icon name="settings" width={14} height={14} />
+        <span>{t('zlibAdvancedNetwork')}</span>
+        {savedProxy && <span className="finder-current">Proxy</span>}
+      </button>
+      {advancedOpen && <div className="finder-advanced-forms">
+        <form className="finder-inline-field" onSubmit={event => { event.preventDefault(); void verifyCustomMirror(); }}>
+          <label>
+            <span>{t('zlibCustomMirrorLabel')}</span>
+            <div className="finder-inline-row">
+              <input type="text" value={mirrorInput} onChange={event => setMirrorInput(event.target.value)} placeholder={t('zlibCustomMirrorPlaceholder')} maxLength={200} />
+              <button type="submit" disabled={networkBusy || !mirrorInput.trim()}>{verifyingMirror ? t('zlibVerifyingMirror') : t('zlibVerifyMirror')}</button>
+            </div>
+          </label>
+        </form>
+        <form className="finder-inline-field" onSubmit={event => { event.preventDefault(); void saveProxy(proxyInput); }}>
+          <label>
+            <span>{t('zlibProxyLabel')}</span>
+            <div className="finder-inline-row">
+              <input type="text" value={proxyInput} onChange={event => setProxyInput(event.target.value)} placeholder={t('zlibProxyPlaceholder')} maxLength={200} />
+              <button type="submit" disabled={networkBusy || proxyInput.trim() === savedProxy}>{t('zlibProxySave')}</button>
+              {savedProxy && <button type="button" disabled={networkBusy} onClick={() => void saveProxy('')}>{t('zlibProxyClear')}</button>}
+            </div>
+          </label>
+        </form>
+        <form className="finder-inline-field" onSubmit={event => { event.preventDefault(); void saveManifest(manifestInput); }}>
+          <label>
+            <span>{t('zlibManifestLabel')}</span>
+            <div className="finder-inline-row">
+              <input type="url" value={manifestInput} onChange={event => setManifestInput(event.target.value)} placeholder={t('zlibManifestPlaceholder')} maxLength={500} />
+              <button type="submit" disabled={networkBusy || manifestInput.trim() === savedManifest}>{t('zlibManifestSave')}</button>
+              {savedManifest && <button type="button" disabled={networkBusy} onClick={() => void saveManifest('')}>{t('zlibManifestClear')}</button>}
+            </div>
+          </label>
+        </form>
+      </div>}
+    </div>
   </section> : null;
 
   return <section className="finder-screen" aria-label={t('zlibTitle')}>
@@ -232,11 +495,14 @@ export function BookFinder({ call, close, downloaded, open, askAgent }: {
       {unreachable && <div className="finder-blocked" role="alert">
         <strong>{t('zlibAllUnreachable')}</strong>
         <p>{t('zlibAllUnreachableHint')}</p>
+        {!diagnostics && trustBox}
+        {!diagnostics && discoveredSection}
         <div className="finder-diagnostics-actions">
-          <button type="button" onClick={() => void connect(false)} disabled={connecting}>{t('zlibRetry')}</button>
-          <button type="button" onClick={() => { setDiagnostics(true); if (!probes) void probe(); }}>{t('zlibDiagnostics')}</button>
+          <button type="button" onClick={() => void connect(false, true)} disabled={connecting}>{t('zlibRetry')}</button>
+          <button type="button" onClick={() => { setDiagnostics(true); setAdvancedOpen(true); if (!probes) void probe(); }}>{t('zlibDiagnostics')}</button>
         </div>
       </div>}
+      {notice && <p className="finder-notice" role="status">{notice}</p>}
       {error && <p className="finder-error" role="alert">{error}</p>}
     </form></div> : <>
       <div className="finder-controls">

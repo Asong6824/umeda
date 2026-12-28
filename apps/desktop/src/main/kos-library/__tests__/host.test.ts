@@ -307,28 +307,31 @@ describe('legacy work retirement runner', () => {
     try {
       const listed = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes' });
       expect(listed.documents).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: 'cards/Note.md', title: '架构笔记' }),
+        expect.objectContaining({ title: '架构笔记', kind: 'note' }),
       ]));
-      const readReply = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: 'cards/Note.md' });
+      expect(JSON.stringify(listed)).not.toMatch(/cards\/|31_项目\/|books\//);
+      const noteEntry = (listed.documents as Array<{ id: string; title: string }>).find(d => d.title === '架构笔记')!;
+      const readReply = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', id: noteEntry.id });
       expect(readReply.title).toBe('架构笔记');
       expect(readReply.text).toContain('内容正文');
+      expect(JSON.stringify(readReply)).not.toContain('cards/Note.md');
       const searched = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes', query: '内容正文' });
       expect(searched.documents).toEqual(expect.arrayContaining([
-        expect.objectContaining({ title: '架构笔记' }),
+        expect.objectContaining({ id: noteEntry.id, title: '架构笔记' }),
       ]));
       const legacyCreate = await executeKnowledgeRequest(service, { operation: 'write', vault_id: 'notes', path: '31_项目/new.md', text: '# Forbidden', expected_hash: null });
       expect(legacyCreate).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_LEGACY_PATH' });
       const legacyRead = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: '31_项目/legacy.md' });
       const legacyUpdate = await executeKnowledgeRequest(service, {
         operation: 'write', vault_id: 'notes', path: '31_项目/legacy.md', text: '---\ntitle: 旧文档\n---\n更新后内容\n',
-        expected_hash: (legacyRead.source as { hash: string }).hash,
+        expected_hash: legacyRead.hash as string,
       });
       expect(legacyUpdate).toMatchObject({ status: 'local_saved' });
-      const source = readReply.source as { hash: string };
-      const sysDelete = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: BOOKSHELF_PATH, expected_hash: source.hash });
+      const noteHash = readReply.hash as string;
+      const sysDelete = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: BOOKSHELF_PATH, expected_hash: noteHash });
       expect(sysDelete).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
-      const trashedNote = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', path: 'cards/Note.md', expected_hash: source.hash });
-      expect(trashedNote).toMatchObject({ status: 'trashed', recoverable: true });
+      const trashedNote = await executeKnowledgeRequest(service, { operation: 'trash', vault_id: 'notes', id: noteEntry.id, expected_hash: noteHash });
+      expect(trashedNote).toMatchObject({ status: 'trashed', recoverable: true, id: noteEntry.id });
       expect(service.files('notes').some(file => file.path === 'cards/Note.md')).toBe(false);
 
       const book = service.files('notes').find(file => file.path === 'books/SystemDesign.pdf')!;
@@ -405,40 +408,45 @@ describe('legacy work retirement runner', () => {
       }));
       await service.refresh(true);
 
-      // 1. Reading highlights (single book + global query, never leaks 90_系统/ path).
-      const bookHl = await executeKnowledgeRequest(service, { operation: 'highlights', vault_id: 'notes', path: 'books/Design.pdf' });
+      // 1. Reading highlights (single book + global query, never leaks 90_系统/ or physical paths).
+      const bookHl = await executeKnowledgeRequest(service, { operation: 'highlights', vault_id: 'notes', id: `notes:${book.documentId}` });
       expect(bookHl).toMatchObject({ title: 'Design.pdf', progress: { positionLabel: '第 12 页' }, total_matched: 1 });
       expect((bookHl.highlights as Array<{ id: string; text: string }>).map(h => h.id)).toEqual(['h1']);
-      expect(JSON.stringify(bookHl)).not.toContain('90_系统/');
+      expect(JSON.stringify(bookHl)).not.toMatch(/90_系统\/|books\//);
       const globalHl = await executeKnowledgeRequest(service, { operation: 'highlights', vault_id: 'notes', query: '关键洞察' });
       expect(globalHl).toMatchObject({ total_matched: 1, unreadable: 0 });
-      expect(JSON.stringify(globalHl)).not.toContain('90_系统/');
+      expect(JSON.stringify(globalHl)).not.toMatch(/90_系统\/|books\//);
 
-      // 2. Whiteboards: list, read, place card with edge, idempotent retry, CAS conflict.
+      // 2. Whiteboards: list, read, place card with edge, idempotent retry, CAS conflict (zero path leakage).
       const boards = await executeKnowledgeRequest(service, { operation: 'whiteboards', vault_id: 'notes' });
-      expect(boards.whiteboards).toEqual([expect.objectContaining({ path: 'whiteboards/Research.canvas', title: 'Research', format: 'canvas' })]);
-      const beforeBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Research.canvas' });
+      expect(boards.whiteboards).toEqual([expect.objectContaining({ title: 'Research', format: 'canvas' })]);
+      expect(JSON.stringify(boards)).not.toContain('whiteboards/');
+      const boardId = (boards.whiteboards as Array<{ board_id: string }>)[0].board_id;
+      const beforeBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', board_id: boardId });
       expect(beforeBoard.items).toHaveLength(1);
+      expect(JSON.stringify(beforeBoard)).not.toContain('whiteboards/');
       const boardRev = beforeBoard.revision as number;
       expect(await executeKnowledgeRequest(service, {
-        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
-        card_path: 'cards/Seed.md', expected_revision: boardRev + 99,
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_id: boardId,
+        card_id: 'seed-1', expected_revision: boardRev + 99,
       })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
       const placed = await executeKnowledgeRequest(service, {
-        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
-        card_path: 'cards/Seed.md', expected_revision: boardRev, connect_from_node_id: 'n1', link_label: '支撑依据',
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_id: boardId,
+        card_id: 'seed-1', expected_revision: boardRev, connect_from_node_id: 'n1', link_label: '支撑依据',
       });
-      expect(placed).toMatchObject({ status: 'local_saved', board_path: 'whiteboards/Research.canvas', card_path: 'cards/Seed.md' });
+      expect(placed).toMatchObject({ status: 'local_saved', board_id: boardId, card_id: 'seed-1', card_title: '核心概念' });
+      expect(JSON.stringify(placed)).not.toMatch(/whiteboards\/|cards\//);
       await service.refresh(true);
-      const afterBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', path: 'whiteboards/Research.canvas' });
+      const afterBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', board_id: boardId });
       expect(afterBoard.items).toHaveLength(2);
       expect(afterBoard.items).toEqual(expect.arrayContaining([
-        expect.objectContaining({ kind: 'card', card_path: 'cards/Seed.md', card_title: '核心概念', resolved: true }),
+        expect.objectContaining({ kind: 'card', card_id: 'seed-1', card_title: '核心概念', resolved: true }),
       ]));
+      expect(JSON.stringify(afterBoard)).not.toMatch(/whiteboards\/|cards\//);
       expect(afterBoard.links).toEqual([expect.objectContaining({ from: 'n1', to: placed.node_id, label: '支撑依据' })]);
       const duplicate = await executeKnowledgeRequest(service, {
-        operation: 'place_whiteboard_card', vault_id: 'notes', board_path: 'whiteboards/Research.canvas',
-        card_path: 'cards/Seed.md', expected_revision: afterBoard.revision as number,
+        operation: 'place_whiteboard_card', vault_id: 'notes', board_id: boardId,
+        card_id: 'seed-1', expected_revision: afterBoard.revision as number,
       });
       expect(duplicate).toMatchObject({ status: 'already_placed', node_id: placed.node_id });
 
@@ -466,6 +474,177 @@ describe('legacy work retirement runner', () => {
       expect(String(aiRead.text)).toContain('generated_by: ai');
       expect(await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: readingPath })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
       expect(await executeKnowledgeRequest(service, { operation: 'write', vault_id: 'notes', path: BOOKSHELF_PATH, text: '{}', expected_hash: null })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_SYSTEM_PATH' });
+    } finally { service.dispose(); }
+  });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：executeKnowledgeRequest（create_card / update_card 无路径建改卡、
+   *   create_whiteboard 新建白板与同名冲突/回收站防覆盖、新建后并发放卡串行锁与跨同步 CAS、
+   *   documents 按 kind/tag/cursor 过滤且零物理路径泄露，以及旧隐藏路径写入对 cards/ 与 materials/ 子目录的拦截）。
+   * - 规则依据：KOS 收敛 2026-12-28（Agent 全工具彻底无路径化并补齐新建白板与更新卡片）。
+   * - 现有覆盖缺口：此前无 create_whiteboard、无 update_card、无零路径输出断言，也未验证并发放卡与材料子目录拦截。
+   * - 最小失败输入：新建白板后并发放两张卡并在中间触发同步、更新标签不丢来源与不误触审核、向 materials/案例/ 或 cards/金融/ 新建。
+   * - tier：unit（内存 CloudVault + 真实 LibraryService）。
+   */
+  it('supports path-free card/whiteboard authoring, parallel board placement, updates, and blocks nested folders', async () => {
+    const data = fixture(); await data.initialize();
+    await data.seed('books/Finance.pdf', 'PDF-BYTES');
+    await data.seed('cards/金融/旧卡.md', '---\ntype: card\ncard_id: legacy-nested\ntitle: 旧嵌套卡\ntags:\n  - 金融\n---\n旧内容\n');
+    const service = new LibraryService(data.host); await service.initialize();
+    try {
+      const financeBook = service.files('notes').find(f => f.path === 'books/Finance.pdf')!;
+
+      // 1. Pathless card creation using bookshelf book_id as source_card; zero path in response or wikilink.
+      const created = await executeKnowledgeRequest(service, {
+        operation: 'create_card',
+        vault_id: 'notes',
+        title: '彩池定价机制',
+        body: '赔率由全体下注者动态决定。\n\n---\n\n第二段正文',
+        tags: ['#金融', '资产定价', '金融'],
+        source_card: `notes:${financeBook.documentId}`,
+        source_location: 'pdf:24',
+        source_label: '第 24 页',
+      });
+      expect(created).toMatchObject({
+        status: 'local_saved',
+        sync_status: 'queued',
+        title: '彩池定价机制',
+        kind: 'note',
+        tags: ['金融', '资产定价'],
+      });
+      const createdId = created.card_id as string;
+      expect(created.wikilink).toBe(`[[${createdId}|彩池定价机制]]`);
+      expect(JSON.stringify(created)).not.toMatch(/cards\/|books\//);
+      expect(service.files('notes').some(f => f.path === `cards/${createdId}.md`)).toBe(true);
+
+      const secondCard = await executeKnowledgeRequest(service, {
+        operation: 'create_card',
+        vault_id: 'notes',
+        title: '喜诗糖果收购案',
+        body: '经典商业史一手案例。',
+        tags: ['案例', '商业史'],
+      });
+      const secondId = secondCard.card_id as string;
+
+      // Reject accidental YAML frontmatter inside body and duplicate explicit card_id.
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'create_card', vault_id: 'notes', title: '误传属性', body: '---\ntitle: 误传属性\n---\n正文',
+      })).toMatchObject({ ok: false, errorCode: 'INVALID_CARD_BODY_FRONTMATTER' });
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'create_card', vault_id: 'notes', title: '重复ID', body: '正文', card_id: createdId,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT' });
+
+      // 2. Update card by card_id: preserves source metadata and updates title/tags/body cleanly.
+      const updated = await executeKnowledgeRequest(service, {
+        operation: 'update_card',
+        vault_id: 'notes',
+        card_id: createdId,
+        expected_hash: created.hash as string,
+        tags: ['金融', '市场微结构'],
+      });
+      expect(updated).toMatchObject({ status: 'local_saved', card_id: createdId, tags: ['金融', '市场微结构'] });
+      expect(JSON.stringify(updated)).not.toContain('cards/');
+      const readUpdated = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', id: createdId });
+      expect(readUpdated).toMatchObject({ id: createdId, title: '彩池定价机制', tags: ['金融', '市场微结构'] });
+      expect(String(readUpdated.text)).toContain('source_label: 第 24 页');
+      expect(String(readUpdated.text)).toContain('generated_by: ai');
+
+      // 3. Filter documents by kind/tag and paginate with opaque cursor (zero path leakage).
+      await service.refresh(true);
+      const byTag = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes', kind: 'note', tag: '案例' });
+      expect((byTag.documents as Array<{ id: string }>).map(d => d.id)).toEqual([secondId]);
+      expect(JSON.stringify(byTag)).not.toMatch(/cards\/|books\//);
+      const page1 = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes', limit: 1 });
+      expect(page1.documents).toHaveLength(1);
+      expect(String(page1.next_cursor)).toMatch(/^cur:/);
+      const page2 = await executeKnowledgeRequest(service, { operation: 'documents', vault_id: 'notes', limit: 1, cursor: page1.next_cursor as string });
+      expect(page2.documents).toHaveLength(1);
+      expect((page2.documents as Array<{ id: string }>)[0].id).not.toBe((page1.documents as Array<{ id: string }>)[0].id);
+
+      // 4. Create whiteboard without path, reject duplicate live title, and place cards concurrently at revision 0
+      //    plus immediately after background sync advances 0 -> 1.
+      const createdBoard = await executeKnowledgeRequest(service, {
+        operation: 'create_whiteboard',
+        vault_id: 'notes',
+        title: '选题-彩池定价与赔率',
+      });
+      expect(createdBoard).toMatchObject({
+        status: 'local_saved',
+        sync_status: 'queued',
+        title: '选题-彩池定价与赔率',
+        revision: 0,
+        format: 'canvas',
+      });
+      expect(JSON.stringify(createdBoard)).not.toContain('whiteboards/');
+      const newBoardId = createdBoard.board_id as string;
+
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'create_whiteboard', vault_id: 'notes', title: '选题-彩池定价与赔率',
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_CONFLICT', existing_board: { board_id: newBoardId } });
+
+      // Parallel placements right after creation (revision 0) must serialize without losing either card.
+      const [p1, p2] = await Promise.all([
+        executeKnowledgeRequest(service, {
+          operation: 'place_whiteboard_card', vault_id: 'notes', board_id: newBoardId, card_id: createdId, expected_revision: 0,
+        }),
+        executeKnowledgeRequest(service, {
+          operation: 'place_whiteboard_card', vault_id: 'notes', board_id: newBoardId, card_id: secondId, expected_revision: 0,
+        }),
+      ]);
+      expect(p1).toMatchObject({ status: 'local_saved', card_id: createdId });
+      expect(p2).toMatchObject({ status: 'local_saved', card_id: secondId });
+
+      // Background sync advances revision 0 -> 1; chaining an edge with prior expected_revision 0 succeeds via self-write hash CAS.
+      await service.refresh(true);
+      const linked = await executeKnowledgeRequest(service, {
+        operation: 'place_whiteboard_card',
+        vault_id: 'notes',
+        board_id: newBoardId,
+        card_id: secondId,
+        expected_revision: 0,
+        connect_from_node_id: p1.node_id as string,
+        link_label: '典型案例',
+      });
+      expect(linked).toMatchObject({ status: 'local_saved', node_id: p2.node_id });
+      const readNewBoard = await executeKnowledgeRequest(service, { operation: 'read_whiteboard', vault_id: 'notes', board_id: newBoardId });
+      expect(readNewBoard.items).toHaveLength(2);
+      expect(readNewBoard.links).toEqual([expect.objectContaining({ from: p1.node_id, to: p2.node_id, label: '典型案例' })]);
+      expect(JSON.stringify(readNewBoard)).not.toMatch(/whiteboards\/|cards\//);
+
+      // 5. Hidden legacy write/move blocks nested cards/ AND materials/ folders while keeping legacy files updatable & flattenable.
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'write', vault_id: 'notes', path: 'cards/金融/资产定价/凯利公式.md', text: '---\ntitle: 凯利公式\n---\n正文\n', expected_hash: null,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_NESTED_CARD_PATH' });
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'write', vault_id: 'notes', path: 'materials/案例/喜诗糖果.md', text: '---\ntitle: 喜诗糖果\n---\n正文\n', expected_hash: null,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_NESTED_PATH' });
+      const createdFile = service.files('notes').find(f => f.path === `cards/${createdId}.md`)!;
+      expect(await executeKnowledgeRequest(service, {
+        operation: 'move', vault_id: 'notes', from_path: createdFile.path, to_path: 'cards/金融/彩池定价机制.md', expected_revision: createdFile.revision,
+      })).toMatchObject({ ok: false, errorCode: 'KNOWLEDGE_NESTED_CARD_PATH' });
+
+      const legacyRead = await executeKnowledgeRequest(service, { operation: 'read', vault_id: 'notes', path: 'cards/金融/旧卡.md' });
+      const legacyUpdate = await executeKnowledgeRequest(service, {
+        operation: 'write', vault_id: 'notes', path: 'cards/金融/旧卡.md',
+        text: '---\ntype: card\ncard_id: legacy-nested\ntitle: 旧嵌套卡\ntags:\n  - 金融\n---\n更新后的内容\n',
+        expected_hash: legacyRead.hash as string,
+      });
+      expect(legacyUpdate).toMatchObject({ status: 'local_saved' });
+      await service.refresh(true);
+      const legacyFile = service.files('notes').find(f => f.path === 'cards/金融/旧卡.md')!;
+      const flattened = await executeKnowledgeRequest(service, {
+        operation: 'move', vault_id: 'notes', from_path: 'cards/金融/旧卡.md', to_path: 'cards/旧卡.md', expected_revision: legacyFile.revision,
+      });
+      expect(flattened).toMatchObject({ status: 'local_queued', from: 'cards/金融/旧卡.md', to: 'cards/旧卡.md' });
+
+      // 6. Trash by card id works cleanly without path.
+      const trashed = await executeKnowledgeRequest(service, {
+        operation: 'trash', vault_id: 'notes', id: createdId, expected_hash: readUpdated.hash as string,
+      });
+      expect(trashed).toMatchObject({ status: 'trashed', recoverable: true, id: createdId });
+      expect(JSON.stringify(trashed)).not.toContain('cards/');
+      expect(service.files('notes').some(f => f.path === `cards/${createdId}.md`)).toBe(false);
     } finally { service.dispose(); }
   });
 });
