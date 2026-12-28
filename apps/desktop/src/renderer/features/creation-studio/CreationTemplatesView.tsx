@@ -54,6 +54,7 @@ import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { requestCreation } from './client';
 import { CreationSelect } from './CreationSelect';
+import { useActionSignal } from './useActionSignal';
 import { CreationSeriesPicker, type CreationSeriesOption } from './CreationSeriesPicker';
 import { orderTemplatesForEvolution, templateColorVar } from './creationPalette';
 import './CreationTemplateEditor.css';
@@ -203,9 +204,7 @@ export function CreationTemplatesView({
   const [newParentId, setNewParentId] = useState('');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    if (createSignal > 0) setCreateOpen(true);
-  }, [createSignal]);
+  useActionSignal(createSignal, () => setCreateOpen(true));
 
   const orderedTemplates = useMemo(() => orderTemplatesForEvolution(templates), [templates]);
   const orderedTemplateIds = useMemo(() => orderedTemplates.map((tpl) => tpl.id), [orderedTemplates]);
@@ -275,14 +274,6 @@ export function CreationTemplatesView({
     const list = computeTemplateAggregates(comparisons, orderedTemplates);
     return new Map(list.filter((a) => a.template_id).map((a) => [a.template_id!, a]));
   }, [comparisons, orderedTemplates]);
-
-  const worksCountByTemplateId = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const w of works) {
-      if (w.template_id) counts.set(w.template_id, (counts.get(w.template_id) ?? 0) + 1);
-    }
-    return counts;
-  }, [works]);
 
   // Draft state for selected template
   const [draftVersion, setDraftVersion] = useState('');
@@ -737,7 +728,7 @@ export function CreationTemplatesView({
           {/* Left Template List (active state silent; kind-aware units) */}
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
             {groupedTemplates.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-10 text-center">
+              <div className="px-4 py-12 text-center">
                 <p className="text-13 font-medium text-[var(--text-primary)]">
                   {t('umedaCreation.templates.emptyTitle')}
                 </p>
@@ -781,9 +772,6 @@ export function CreationTemplatesView({
                           {group.items.map((tpl) => {
                             const isSelected = selectedTemplate?.id === tpl.id;
                             const color = templateColorVar(tpl.id, orderedTemplateIds);
-                            const agg = aggregatesByTemplateId.get(tpl.id);
-                            const workCount = worksCountByTemplateId.get(tpl.id) ?? 0;
-                            const tplIsArticle = tpl.kind === 'article';
                             const isArchived = tpl.status === 'archived';
 
                             return (
@@ -845,25 +833,6 @@ export function CreationTemplatesView({
                                     )}
                                   </div>
 
-                                  {(workCount > 0 || (agg && agg.avg_views !== null)) && (
-                                    <div className="flex items-center gap-2 pl-3.5 text-11 text-[var(--text-tertiary)] tabular-nums">
-                                      {workCount > 0 && (
-                                        <span>
-                                          {tplIsArticle
-                                            ? t('umedaCreation.templates.articleCount', { count: workCount })
-                                            : t('umedaCreation.templates.workCount', { count: workCount })}
-                                        </span>
-                                      )}
-                                      {agg && agg.avg_views !== null && (
-                                        <span>
-                                          {workCount > 0 ? '· ' : ''}
-                                          {tplIsArticle
-                                            ? t('umedaCreation.templates.avgReadsShort', { views: formatCompactMetric(agg.avg_views) })
-                                            : t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
                                 </button>
                               </li>
                             );
@@ -1303,7 +1272,7 @@ export function CreationTemplatesView({
                   )}
 
                   {linkedWorks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--border-default)] px-5 py-10 text-center text-13 text-[var(--text-secondary)]">
+                    <div className="px-5 py-10 text-center text-13 text-[var(--text-secondary)]">
                       {t('umedaCreation.templates.noLinkedWorks')}
                     </div>
                   ) : (

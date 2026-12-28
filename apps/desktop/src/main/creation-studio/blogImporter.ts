@@ -59,7 +59,7 @@ async function walkMdxFiles(dir: string, root: string): Promise<string[]> {
  * Safely extract a TS array literal (e.g. `export const CONTENT_GRAPH_TRAILS: ... = [ ... ];`)
  * without executing arbitrary code, by converting single-quoted / trailing-comma JS literal blocks.
  */
-function extractTsExportedArray<T>(source: string, exportName: string): T[] {
+export function extractTsExportedArray<T>(source: string, exportName: string): T[] {
   const markerRe = new RegExp(`export\\s+const\\s+${exportName}\\b[^=]*=\\s*\\[`);
   const match = markerRe.exec(source);
   if (!match) return [];

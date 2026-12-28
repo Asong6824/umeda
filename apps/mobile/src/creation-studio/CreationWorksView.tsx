@@ -14,8 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, ChevronRight, FileText, Film, SlidersHorizontal, X } from 'lucide-react-native';
 import {
   formatCompactMetric,
-  formatTemplateVersionPair,
-  platformDisplayLabel,
   type CreationKind,
   type CreationOverviewStats,
   type CreationRequest,
@@ -34,7 +32,6 @@ import {
   deriveCreationSeriesId,
   parseCsvTags,
   parseOptionalNumber,
-  resolveStageDotColor,
   resolveTemplateAccentColor,
   stagesForCreationKind,
 } from './creationHelpers';
@@ -92,7 +89,7 @@ export function CreationWorksView({
   onRefresh,
   onOpenTemplate,
 }: CreationWorksViewProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
@@ -327,6 +324,7 @@ export function CreationWorksView({
             <View key={group.key} style={styles.seriesGroup}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ expanded: !isCollapsed }}
                 onPress={() => setCollapsedSeries((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
                 style={styles.seriesHeader}
               >
@@ -339,93 +337,60 @@ export function CreationWorksView({
                 <Text style={styles.groupCount}>{String(group.items.length)}</Text>
               </Pressable>
 
-              {!isCollapsed ? (
-                <View style={styles.groupCard}>
-                  {group.items.map((w, idx) => {
-                    const selected = w.id === selectedWorkId;
-                    const tpl = w.template_id ? templateMap.get(w.template_id) : undefined;
-                    const prevTpl = w.previous_template_id ? templateMap.get(w.previous_template_id) : undefined;
-                    const versionLabel = formatTemplateVersionPair(tpl?.version, prevTpl?.version);
-                    const totalViews = w.publications.reduce((sum, p) => sum + (p.latest_metrics?.views ?? 0), 0);
-                    const publishedPlatforms = [...new Set(
-                      w.publications
-                        .filter((p) => p.status === 'published')
-                        .map((p) => platformDisplayLabel(p.platform, i18n.language)),
-                    )];
-                    const allPlatforms = [...new Set(w.publications.map((p) => platformDisplayLabel(p.platform, i18n.language)))];
-                    const metricUnit = w.kind === 'video'
-                      ? t('umedaCreation.mobile.viewsShort')
-                      : t('umedaCreation.mobile.readsShort');
-                    // Silent published stage when published platforms are already shown
-                    const showStage = w.stage !== 'published' || publishedPlatforms.length === 0;
+              {/* Flat rows: P0 title + one status slot; slug, template version and platforms live in the detail. */}
+              {!isCollapsed ? group.items.map((w) => {
+                const selected = w.id === selectedWorkId;
+                const publishedPubs = w.publications.filter((p) => p.status === 'published');
+                const measuredPubs = publishedPubs.filter((p) => typeof p.latest_metrics?.views === 'number');
+                const totalViews = measuredPubs.reduce((sum, p) => sum + (p.latest_metrics?.views ?? 0), 0);
+                const takenDownCount = w.publications.filter((p) => p.status === 'taken_down').length;
+                const metricUnit = w.kind === 'video'
+                  ? t('umedaCreation.mobile.viewsShort')
+                  : t('umedaCreation.mobile.readsShort');
 
-                    return (
-                      <View key={w.id}>
-                        {idx > 0 ? <View style={styles.rowDivider} /> : null}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => onSelectWork(w.id)}
-                          style={({ pressed }) => [
-                            styles.workRow,
-                            selected && styles.workRowSelected,
-                            pressed && styles.pressed,
-                          ]}
-                          testID={`creation.work.row.${w.id}`}
-                        >
-                          <View style={styles.workRowTop}>
-                            <View style={styles.workTitleWrap}>
-                              {groupHasMixedKinds ? (
-                                w.kind === 'video' ? (
-                                  <Film size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                                ) : (
-                                  <FileText size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                                )
-                              ) : null}
-                              <Text numberOfLines={2} style={styles.workRowTitle}>
-                                {w.slug ? `${w.slug} · ` : ''}
-                                {w.title}
-                              </Text>
-                            </View>
-                            {totalViews > 0 ? (
-                              <View style={styles.viewsStatWrap}>
-                                <Text style={styles.viewsStat}>{formatCompactMetric(totalViews)}</Text>
-                                <Text style={styles.viewsUnit}>{metricUnit}</Text>
-                              </View>
-                            ) : null}
-                          </View>
-
-                          <View style={groupHasMixedKinds ? styles.workMetaLineIndented : styles.workMetaLine}>
-                            {showStage ? (
-                              <>
-                                <View style={[styles.dot, { backgroundColor: resolveStageDotColor(colors, w.stage) }]} />
-                                <Text style={styles.metaPrimary}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
-                              </>
-                            ) : null}
-                            {allPlatforms.length > 0 ? (
-                              <Text numberOfLines={1} style={styles.metaText}>
-                                {`${showStage ? '· ' : ''}${allPlatforms.join('/')}`}
-                              </Text>
-                            ) : null}
-                            {versionLabel ? (
-                              <View style={styles.versionInline}>
-                                {(showStage || allPlatforms.length > 0) ? <Text style={styles.metaText}>·</Text> : null}
-                                <View
-                                  style={[
-                                    styles.versionDot,
-                                    { backgroundColor: resolveTemplateAccentColor(colors, w.template_id, orderedTemplateIds) },
-                                  ]}
-                                />
-                                <Text style={styles.versionInlineText}>{versionLabel}</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </Pressable>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
+                return (
+                  <Pressable
+                    key={w.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => onSelectWork(w.id)}
+                    style={({ pressed }) => [
+                      styles.workRow,
+                      selected && styles.workRowSelected,
+                      pressed && styles.pressed,
+                    ]}
+                    testID={`creation.work.row.${w.id}`}
+                  >
+                    {groupHasMixedKinds ? (
+                      w.kind === 'video' ? (
+                        <Film size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                      ) : (
+                        <FileText size={iconSize.sm} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                      )
+                    ) : null}
+                    <View style={styles.workTitleWrap}>
+                      <Text numberOfLines={2} style={styles.workRowTitle}>{w.title}</Text>
+                      {takenDownCount > 0 ? (
+                        <Text numberOfLines={1} style={styles.metaPrimary}>
+                          {t('umedaCreation.list.takenDown', { count: takenDownCount })}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {publishedPubs.length > 0 ? (
+                      measuredPubs.length > 0 ? (
+                        <View style={styles.viewsStatWrap}>
+                          <Text style={styles.viewsStat}>{formatCompactMetric(totalViews)}</Text>
+                          <Text style={styles.viewsUnit}>{metricUnit}</Text>
+                        </View>
+                      ) : (
+                        <Text style={styles.metaText}>{t('umedaCreation.pubStatus.published')}</Text>
+                      )
+                    ) : (
+                      <Text style={styles.metaPrimary}>{t(`umedaCreation.stage.${w.stage}`)}</Text>
+                    )}
+                  </Pressable>
+                );
+              }) : null}
             </View>
           );
         })
@@ -845,7 +810,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     minHeight: 36,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
   groupTitle: {
     flex: 1,
@@ -861,39 +826,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textTertiary,
   },
 
-  groupCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
     marginLeft: spacing.md,
     backgroundColor: colors.border,
   },
   workRow: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    gap: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.control,
   },
   workRowSelected: {
     backgroundColor: colors.surfaceChip,
   },
   pressed: { opacity: 0.78 },
-  workRowTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
   workTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
     flex: 1,
     minWidth: 0,
+    gap: 2,
   },
   workRowTitle: {
     flex: 1,
@@ -921,19 +875,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
   },
-  workMetaLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  workMetaLineIndented: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingLeft: iconSize.sm + spacing.sm,
-  },
   dot: { width: 6, height: 6, borderRadius: radius.pill, flexShrink: 0 },
   metaPrimary: {
     fontSize: typeScale.caption,
@@ -946,23 +887,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
-  },
-  versionInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  versionDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
-  },
-  versionInlineText: {
-    fontSize: typeScale.caption,
-    lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.medium,
-    color: colors.textSecondary,
-    fontFamily: monoFont,
   },
 
   /* Filter & Create Modals */

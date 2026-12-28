@@ -8,6 +8,7 @@ import type {
   CreationWorkWithPublications,
 } from '@umeda/maker-shared/creation-studio';
 import { CreationRoute } from '../../../src/renderer/features/creation-studio/CreationPage';
+import { extremeArticles, extremeStamps, extremeStats, extremeWorks } from './extremeData';
 
 const now = Date.UTC(2026, 11, 22, 19, 30);
 const HOUR = 3_600_000;
@@ -298,8 +299,40 @@ const assets = [
   },
 ];
 
+const extremeAssets = [
+  ...assets,
+  {
+    id: 'asset-remote-1',
+    kind: 'bgm',
+    title: 'Lo-fi 背景乐 Loop（在另一台电脑上，无描述，已同步 Drive）',
+    description: '',
+    tags: [],
+    url: null,
+    local_path: '/Volumes/Studio/bgm/lofi-loop-final.wav',
+    device_hint: 'Mac Studio（客厅）',
+    local_exists: false,
+    cloud_ref: { provider: 'gdrive', remote_path: 'creation/assets/bgm/lofi-loop-final.wav', web_url: null },
+    knowledge_links: [],
+    meta: {},
+    created_at: now - 10 * HOUR,
+    updated_at: now - 2 * HOUR,
+  },
+];
+
+const emptyStats = {
+  total_works: 0,
+  video_works: 0,
+  article_works: 0,
+  published_publications: 0,
+  total_views: 0,
+  total_likes: 0,
+  total_favorites: 0,
+  total_new_followers: 0,
+  avg_completion_rate: null,
+};
+
 void mountPage({
-  host: () => ({
+  host: (ctx) => ({
     creationStudio: {
       available: async () => true,
       onChanged: subscription('creation-changed'),
@@ -308,16 +341,35 @@ void mountPage({
           return { ok: true, settings: { default_platforms_by_kind: { video: ['douyin', 'bilibili', 'xiaohongshu'], article: ['wechat_mp', 'zhihu', 'x'] } } };
         }
         if (request.operation === 'list_templates') {
-          return { ok: true, templates };
+          return { ok: true, templates: ctx.case === 'empty' ? [] : templates };
+        }
+        if (request.operation === 'list_article_bundles') {
+          return { ok: true, article_bundles: ctx.case === 'site-articles' ? extremeArticles : [] };
+        }
+        if (request.operation === 'get_article_bundle') {
+          return { ok: true, article_bundle: extremeArticles.find((b) => b.work_id === request.work_id) ?? extremeArticles[0] };
+        }
+        if (request.operation === 'list_stamps_state') {
+          return {
+            ok: true,
+            stamps_state: ctx.case === 'site-stamps' ? extremeStamps : { stations: [], stamps: [], routes: [], journeys: [] },
+          };
         }
         if (request.operation === 'list_assets') {
           const q = request.query?.trim().toLowerCase() ?? '';
-          const filtered = assets.filter((a) => {
+          const source = ctx.case === 'empty' ? [] : ctx.case === 'extreme' ? extremeAssets : assets;
+          const filtered = source.filter((a) => {
             if (request.kind && a.kind !== request.kind) return false;
             if (q && !a.title.toLowerCase().includes(q) && !a.description.toLowerCase().includes(q)) return false;
             return true;
           });
           return { ok: true, assets: filtered };
+        }
+        if (request.operation === 'list_works' && ctx.case === 'extreme') {
+          return { ok: true, works: extremeWorks, stats: extremeStats };
+        }
+        if (request.operation === 'list_works' && ctx.case === 'empty') {
+          return { ok: true, works: [], stats: emptyStats };
         }
         if (request.operation === 'list_works') {
           return {
@@ -340,7 +392,8 @@ void mountPage({
           return { ok: true, comparisons };
         }
         if (request.operation === 'get_work') {
-          const found = works.find((w) => w.id === request.id) ?? works[0];
+          const pool = ctx.case === 'extreme' ? extremeWorks : works;
+          const found = pool.find((w) => w.id === request.id) ?? pool[0];
           return {
             ok: true,
             detail: {

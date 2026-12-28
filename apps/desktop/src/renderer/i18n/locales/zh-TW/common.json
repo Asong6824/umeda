@@ -20086,7 +20086,7 @@
       "analytics": "複盤對比",
       "assets": "內容資產",
       "templates": "創作範本",
-      "blog": "部落格"
+      "blog": "個人網站"
     },
     "kind": {
       "all": "全部",
@@ -20132,7 +20132,8 @@
     },
     "empty": {
       "title": "还没有创作记录",
-      "hint": "可以手动录入作品并绑定本机成片/文稿路径，或让 Agent 在制作完成时自动录入。"
+      "hint": "可以手动录入作品并绑定本机成片/文稿路径，或让 Agent 在制作完成时自动录入。",
+      "noMatch": "沒有符合篩選的作品"
     },
     "form": {
       "titlePlaceholder": "作品标题",
@@ -20329,7 +20330,8 @@
       "searchPlaceholder": "搜尋資產名稱、說明或標籤…",
       "count": "{{count}} 項資產",
       "deleteConfirmTitle": "刪除內容資產",
-      "deleteConfirmDesc": "將從資產庫移除「{{title}}」，不會刪除本機實體檔案。"
+      "deleteConfirmDesc": "將從資產庫移除「{{title}}」，不會刪除本機實體檔案。",
+      "noMatch": "沒有符合篩選的資產"
     },
     "errors": {
       "loadFailed": "加载创作数据失败。",
@@ -20411,6 +20413,25 @@
     "blog": {
       "new": "新建部落格",
       "openEditor": "編輯正文"
+    },
+    "site": {
+      "articles": "部落格文章",
+      "stamps": "車站印章",
+      "graph": "內容圖譜",
+      "settings": "站點與發布"
+    },
+    "stamps": {
+      "new": "新增車站印章",
+      "journeys": "旅程線",
+      "importReleases": "匯入與版本"
+    },
+    "spaces": {
+      "label": "創作空間",
+      "media": "自媒體",
+      "site": "個人網站"
+    },
+    "list": {
+      "takenDown": "{{count}} 個平台已下架"
     }
   },
   "umedaCloudStorage": {

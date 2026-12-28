@@ -20,7 +20,7 @@
     "analytics": "複盤對比",
     "assets": "內容資產",
     "templates": "創作範本",
-    "blog": "個人部落格"
+    "blog": "個人網站"
   },
   "kind": {
     "all": "全部",
@@ -383,7 +383,7 @@
       "templates": "範本",
       "analytics": "複盤",
       "assets": "資產",
-      "blog": "部落格"
+      "blog": "網站"
     },
     "filterSheetTitle": "篩選作品",
     "filterActive": "篩選 ({{count}})",
@@ -438,6 +438,53 @@
     "publishedRevalidated": "已發佈 {{count}} 篇文章並重新整理線上快取。",
     "publishedSnapshotOnly": "已發佈 {{count}} 篇文章快照至雲端。",
     "previewFailed": "產生預覽失敗",
-    "uploadFailed": "上傳圖片失敗"
+    "uploadFailed": "上傳圖片失敗",
+    "statusPending": "待發布"
+  },
+  "site": {
+    "articles": "部落格文章",
+    "stamps": "車站印章"
+  },
+  "stamps": {
+    "newStation": "新增車站印章",
+    "summaryLine": "{{total}} 枚印章 · 已寫故事 {{storied}}",
+    "publishSnapshot": "發佈快照",
+    "emptyTitle": "還沒有車站印章",
+    "emptyHint": "點右上角 + 新增，或等待 CloudVault 同步 Mac 上的車站印章資料。",
+    "selectPrompt": "選擇左側一座車站以編輯故事、關係與照片。",
+    "photosSection": "照片上傳（直傳火山引擎 TOS）",
+    "uploadStamp": "傳印章圖",
+    "uploadStation": "傳車站外觀",
+    "uploadContext": "傳蓋章現場",
+    "dateLabel": "收集日期",
+    "collectedAtLabel": "盖章位置",
+    "collectedAtPlaceholder": "例：改札外 中央口案内所",
+    "relationSection": "我與這座車站的關係",
+    "companionsLabel": "同行的人",
+    "companionsPlaceholder": "用逗号分隔（可选）",
+    "highlightsLabel": "周边印象 / 美食 / 地标",
+    "highlightsPlaceholder": "用逗号分隔（可选）",
+    "storyLabel": "車站故事",
+    "storyPlaceholder": "记录你与这座车站的回忆与故事…",
+    "noteLabel": "简短备注",
+    "notePlaceholder": "如印章位置、油墨状态等（可选）",
+    "memoriesSection": "多次造訪記憶（{{count}}）",
+    "addMemoryPlaceholder": "记一条新的造访瞬间…",
+    "addMemoryBtn": "追加",
+    "routesSection": "相連的已收藏車站（{{count}}）",
+    "deleteStation": "刪除車站與印章",
+    "deleteConfirmTitle": "刪除車站印章",
+    "deleteConfirmDesc": "將刪除「{{name}}」及其印章與關聯路線，確定繼續？",
+    "publishedSummary": "已發佈雲端印章快照（{{count}} 枚印章）。",
+    "flagLocalImage": "待傳印章圖",
+    "flagPlaceholderDate": "日期待核對"
+  },
+  "spaces": {
+    "label": "創作空間",
+    "media": "自媒體",
+    "site": "個人網站"
+  },
+  "list": {
+    "takenDown": "{{count}} 個平台已下架"
   }
 }

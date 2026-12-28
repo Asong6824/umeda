@@ -20,7 +20,7 @@
     "analytics": "复盘对比",
     "assets": "内容资产",
     "templates": "创作模板",
-    "blog": "个人博客"
+    "blog": "个人网站"
   },
   "kind": {
     "all": "全部",
@@ -383,7 +383,7 @@
       "templates": "模板",
       "analytics": "复盘",
       "assets": "资产",
-      "blog": "博客"
+      "blog": "网站"
     },
     "filterSheetTitle": "筛选作品",
     "filterActive": "筛选 ({{count}})",
@@ -438,6 +438,53 @@
     "publishedRevalidated": "已发布 {{count}} 篇文章并刷新线上缓存。",
     "publishedSnapshotOnly": "已发布 {{count}} 篇文章快照至云端。",
     "previewFailed": "生成预览失败",
-    "uploadFailed": "上传图片失败"
+    "uploadFailed": "上传图片失败",
+    "statusPending": "待发布"
+  },
+  "site": {
+    "articles": "博客文章",
+    "stamps": "车站印章"
+  },
+  "stamps": {
+    "newStation": "新增车站印章",
+    "summaryLine": "{{total}} 枚印章 · 已写故事 {{storied}}",
+    "publishSnapshot": "发布快照",
+    "emptyTitle": "还没有车站印章",
+    "emptyHint": "点右上角 + 新增，或等待 CloudVault 同步 Mac 上的车站印章数据。",
+    "selectPrompt": "选择左侧一座车站以编辑故事、关系和照片。",
+    "photosSection": "照片上传（直传火山引擎 TOS）",
+    "uploadStamp": "传印章图",
+    "uploadStation": "传车站外观",
+    "uploadContext": "传盖章现场",
+    "dateLabel": "收集日期",
+    "collectedAtLabel": "盖章位置",
+    "collectedAtPlaceholder": "例：改札外 中央口案内所",
+    "relationSection": "我与这座车站的关系",
+    "companionsLabel": "同行的人",
+    "companionsPlaceholder": "用逗号分隔（可选）",
+    "highlightsLabel": "周边印象 / 美食 / 地标",
+    "highlightsPlaceholder": "用逗号分隔（可选）",
+    "storyLabel": "车站故事",
+    "storyPlaceholder": "记录你与这座车站的回忆与故事…",
+    "noteLabel": "简短备注",
+    "notePlaceholder": "如印章位置、油墨状态等（可选）",
+    "memoriesSection": "多次造访记忆（{{count}}）",
+    "addMemoryPlaceholder": "记一条新的造访瞬间…",
+    "addMemoryBtn": "追加",
+    "routesSection": "相连的已收藏车站（{{count}}）",
+    "deleteStation": "删除车站与印章",
+    "deleteConfirmTitle": "删除车站印章",
+    "deleteConfirmDesc": "将删除「{{name}}」及其印章和关联路线，确定继续？",
+    "publishedSummary": "已发布云端印章快照（{{count}} 枚印章）。",
+    "flagLocalImage": "待传印章图",
+    "flagPlaceholderDate": "日期待核对"
+  },
+  "spaces": {
+    "label": "创作空间",
+    "media": "自媒体",
+    "site": "个人网站"
+  },
+  "list": {
+    "takenDown": "{{count}} 个平台已下架"
   }
 }

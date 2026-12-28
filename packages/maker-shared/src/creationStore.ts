@@ -49,6 +49,28 @@ import {
   type BlogMediaRef,
   type BlogSiteSchema,
 } from './blogStudio';
+import {
+  isValidStampRegion,
+  makeRouteKey,
+  nextStampCollectionId,
+  normalizeStationId,
+  validateStampsRelease,
+  type StampImages,
+  type StampJourney,
+  type StampJourneyInput,
+  type StampMemoryEntry,
+  type StampRecord,
+  type StampRecordInput,
+  type StampRegion,
+  type StampRouteType,
+  type StampStation,
+  type StampStationInput,
+  type StampStudioState,
+  type StationRailDiagram,
+  type StationRoute,
+  type StationRouteInput,
+  type StationStampStatus,
+} from './stampStudio';
 
 export class CreationStudioError extends Error {
   constructor(
@@ -96,7 +118,18 @@ export interface CreationStudioStoreDeps {
   openLocalPath?: (absPath: string, reveal: boolean) => Promise<boolean>;
 }
 
-export type CreationSyncEntityKind = 'work' | 'metrics' | 'template' | 'asset' | 'settings' | 'article' | 'blog_graph';
+export type CreationSyncEntityKind =
+  | 'work'
+  | 'metrics'
+  | 'template'
+  | 'asset'
+  | 'settings'
+  | 'article'
+  | 'blog_graph'
+  | 'station'
+  | 'stamp'
+  | 'stamp_routes'
+  | 'stamp_journeys';
 
 export interface CreationSyncFileRow {
   path: string;
@@ -109,7 +142,7 @@ export interface CreationSyncFileRow {
   updated_at: number;
 }
 
-export const CREATION_STUDIO_SCHEMA_VERSION = 7;
+export const CREATION_STUDIO_SCHEMA_VERSION = 8;
 
 export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }> = [
   {
@@ -291,10 +324,76 @@ export const CREATION_STUDIO_SCHEMA: Array<{ toVersion: number; sql: string[] }>
       )`,
     ],
   },
+  {
+    toVersion: 8,
+    sql: [
+      `CREATE TABLE IF NOT EXISTS creation_stations (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        line TEXT NOT NULL DEFAULT '',
+        city TEXT NOT NULL DEFAULT '',
+        prefecture TEXT NOT NULL DEFAULT '',
+        region TEXT NOT NULL DEFAULT '近畿',
+        operator TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        lat REAL,
+        lng REAL,
+        stamp_status TEXT NOT NULL DEFAULT 'unknown',
+        rail_diagram_json TEXT,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS creation_stamps (
+        id TEXT PRIMARY KEY,
+        station_id TEXT NOT NULL,
+        date TEXT NOT NULL DEFAULT '',
+        date_placeholder INTEGER NOT NULL DEFAULT 0,
+        collected_at TEXT NOT NULL DEFAULT '',
+        images_json TEXT NOT NULL DEFAULT '{}',
+        story TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        size TEXT NOT NULL DEFAULT 'square',
+        relation_roles_json TEXT NOT NULL DEFAULT '[]',
+        visit_count INTEGER,
+        companions_json TEXT NOT NULL DEFAULT '[]',
+        highlights_json TEXT NOT NULL DEFAULT '[]',
+        linked_post_slugs_json TEXT NOT NULL DEFAULT '[]',
+        knowledge_links_json TEXT NOT NULL DEFAULT '[]',
+        memories_json TEXT NOT NULL DEFAULT '[]',
+        publish_enabled INTEGER NOT NULL DEFAULT 1,
+        published_rev TEXT,
+        published_at INTEGER,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_creation_stamps_station ON creation_stamps(station_id)`,
+      `CREATE TABLE IF NOT EXISTS creation_station_routes (
+        id TEXT PRIMARY KEY,
+        from_station_id TEXT NOT NULL,
+        to_station_id TEXT NOT NULL,
+        route_type TEXT,
+        line TEXT NOT NULL DEFAULT '',
+        duration TEXT NOT NULL DEFAULT '',
+        label TEXT NOT NULL DEFAULT '',
+        geometry_json TEXT,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_creation_station_routes_from ON creation_station_routes(from_station_id)`,
+      `CREATE TABLE IF NOT EXISTS creation_stamp_journeys (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        date_range TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        station_ids_json TEXT NOT NULL DEFAULT '[]',
+        linked_post_slugs_json TEXT NOT NULL DEFAULT '[]',
+        updated_at INTEGER NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const CREATION_SETTINGS_VAULT_PATH = 'settings.json';
 export const CREATION_BLOG_GRAPH_VAULT_PATH = 'blog/graph.json';
+export const CREATION_STAMP_ROUTES_VAULT_PATH = 'stamps/routes.json';
+export const CREATION_STAMP_JOURNEYS_VAULT_PATH = 'stamps/journeys.json';
 
 const UTF8_ENCODER = new TextEncoder();
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
@@ -368,6 +467,14 @@ export function creationArticleVaultPath(workId: string): string {
   return `articles/${encodeCreationFileKey(workId)}.json`;
 }
 
+export function creationStationVaultPath(stationId: string): string {
+  return `stamps/stations/${encodeCreationFileKey(stationId)}.json`;
+}
+
+export function creationStampVaultPath(stampId: string): string {
+  return `stamps/records/${encodeCreationFileKey(stampId)}.json`;
+}
+
 export function parseCreationVaultPath(vaultPath: string): {
   entityKind: CreationSyncEntityKind;
   entityId: string;
@@ -377,6 +484,22 @@ export function parseCreationVaultPath(vaultPath: string): {
   }
   if (vaultPath === CREATION_BLOG_GRAPH_VAULT_PATH) {
     return { entityKind: 'blog_graph', entityId: 'default' };
+  }
+  if (vaultPath === CREATION_STAMP_ROUTES_VAULT_PATH) {
+    return { entityKind: 'stamp_routes', entityId: 'default' };
+  }
+  if (vaultPath === CREATION_STAMP_JOURNEYS_VAULT_PATH) {
+    return { entityKind: 'stamp_journeys', entityId: 'default' };
+  }
+  const stampMatch = /^stamps\/(stations|records)\/([^/]+)\.json$/.exec(vaultPath);
+  if (stampMatch) {
+    const [, kindDir, rawKey] = stampMatch;
+    const entityId = decodeCreationFileKey(rawKey);
+    if (!entityId) return null;
+    return {
+      entityKind: kindDir === 'stations' ? 'station' : 'stamp',
+      entityId,
+    };
   }
   const match = /^(works|metrics|templates|assets|articles)\/([^/]+)\.(json|md)$/.exec(vaultPath);
   if (!match) return null;
@@ -2370,6 +2493,46 @@ export class CreationStudioStore {
       });
     }
 
+    const stationRows = await this.queryRows<{ id: string; updated_at: number }>(
+      'SELECT id, updated_at FROM creation_stations',
+    );
+    for (const st of stationRows) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [creationStationVaultPath(st.id), 'station', st.id, st.updated_at || now],
+      });
+    }
+
+    const stampRows = await this.queryRows<{ id: string; updated_at: number }>(
+      'SELECT id, updated_at FROM creation_stamps',
+    );
+    for (const rec of stampRows) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [creationStampVaultPath(rec.id), 'stamp', rec.id, rec.updated_at || now],
+      });
+    }
+
+    const routeRows = await this.queryRows<{ updated_at: number }>(
+      'SELECT MAX(updated_at) AS updated_at FROM creation_station_routes',
+    );
+    if (routeRows[0]?.updated_at) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [CREATION_STAMP_ROUTES_VAULT_PATH, 'stamp_routes', 'default', routeRows[0].updated_at],
+      });
+    }
+
+    const journeyRows = await this.queryRows<{ updated_at: number }>(
+      'SELECT MAX(updated_at) AS updated_at FROM creation_stamp_journeys',
+    );
+    if (journeyRows[0]?.updated_at) {
+      statements.push({
+        sql: insertIgnoreSql,
+        params: [CREATION_STAMP_JOURNEYS_VAULT_PATH, 'stamp_journeys', 'default', journeyRows[0].updated_at],
+      });
+    }
+
     statements.push({
       sql: 'INSERT OR REPLACE INTO creation_sync_meta (key, value) VALUES (?, ?)',
       params: ['initial_seeded', '1'],
@@ -2594,6 +2757,543 @@ export class CreationStudioStore {
     ]);
   }
 
+  // -------------------------------------------------------------------------
+  // Station Stamps Collection Studio (CRUD + Vault sync helpers)
+  // -------------------------------------------------------------------------
+
+  private mapStationRow(row: Record<string, unknown>): StampStation {
+    const rawRegion = String(row.region ?? '近畿');
+    const region: StampRegion = isValidStampRegion(rawRegion) ? rawRegion : '近畿';
+    const rawStatus = String(row.stamp_status ?? 'unknown');
+    const stampStatus: StationStampStatus =
+      rawStatus === 'active' || rawStatus === 'removed' || rawStatus === 'seasonal' ? rawStatus : 'unknown';
+    return {
+      id: String(row.id ?? ''),
+      name: String(row.name ?? ''),
+      line: String(row.line ?? ''),
+      city: String(row.city ?? ''),
+      prefecture: String(row.prefecture ?? ''),
+      region,
+      operator: typeof row.operator === 'string' && row.operator ? row.operator : undefined,
+      address: typeof row.address === 'string' && row.address ? row.address : undefined,
+      lat: typeof row.lat === 'number' && Number.isFinite(row.lat) ? row.lat : undefined,
+      lng: typeof row.lng === 'number' && Number.isFinite(row.lng) ? row.lng : undefined,
+      stamp_status: stampStatus,
+      rail_diagram: parseJson<StationRailDiagram | null>(
+        typeof row.rail_diagram_json === 'string' ? row.rail_diagram_json : null,
+        null,
+      ),
+      updated_at: Number(row.updated_at ?? 0) || 0,
+    };
+  }
+
+  private mapStampRow(row: Record<string, unknown>): StampRecord {
+    const rawImages = parseJson<Partial<StampImages>>(
+      typeof row.images_json === 'string' ? row.images_json : null,
+      {},
+    );
+    const sizeRaw = String(row.size ?? 'square');
+    const size: StampRecord['size'] = sizeRaw === 'wide' || sizeRaw === 'large' ? sizeRaw : 'square';
+    return {
+      id: String(row.id ?? ''),
+      station_id: String(row.station_id ?? ''),
+      date: String(row.date ?? ''),
+      date_placeholder: Number(row.date_placeholder ?? 0) === 1,
+      collected_at: typeof row.collected_at === 'string' && row.collected_at ? row.collected_at : undefined,
+      images: {
+        stamp: typeof rawImages.stamp === 'string' ? rawImages.stamp : '',
+        ...(typeof rawImages.station === 'string' && rawImages.station ? { station: rawImages.station } : {}),
+        ...(typeof rawImages.context === 'string' && rawImages.context ? { context: rawImages.context } : {}),
+        ...(Array.isArray(rawImages.album) && rawImages.album.length > 0
+          ? { album: rawImages.album.filter((u): u is string => typeof u === 'string' && u.trim().length > 0) }
+          : {}),
+      },
+      story: String(row.story ?? ''),
+      note: typeof row.note === 'string' && row.note ? row.note : undefined,
+      size,
+      relation_roles: parseJson<string[]>(typeof row.relation_roles_json === 'string' ? row.relation_roles_json : null, []),
+      visit_count: typeof row.visit_count === 'number' && Number.isFinite(row.visit_count) ? row.visit_count : undefined,
+      companions: parseJson<string[]>(typeof row.companions_json === 'string' ? row.companions_json : null, []),
+      highlights: parseJson<string[]>(typeof row.highlights_json === 'string' ? row.highlights_json : null, []),
+      linked_post_slugs: parseJson<string[]>(
+        typeof row.linked_post_slugs_json === 'string' ? row.linked_post_slugs_json : null,
+        [],
+      ),
+      knowledge_links: parseJson<WorkKnowledgeLink[]>(
+        typeof row.knowledge_links_json === 'string' ? row.knowledge_links_json : null,
+        [],
+      ),
+      memories: parseJson<StampMemoryEntry[]>(
+        typeof row.memories_json === 'string' ? row.memories_json : null,
+        [],
+      ),
+      publish_enabled: Number(row.publish_enabled ?? 1) === 1,
+      published_rev: typeof row.published_rev === 'string' && row.published_rev ? row.published_rev : null,
+      published_at: typeof row.published_at === 'number' && Number.isFinite(row.published_at) ? row.published_at : null,
+      updated_at: Number(row.updated_at ?? 0) || 0,
+    };
+  }
+
+  private mapRouteRow(row: Record<string, unknown>): StationRoute {
+    const rt = typeof row.route_type === 'string' ? (row.route_type as StampRouteType) : undefined;
+    return {
+      id: String(row.id ?? ''),
+      from_station_id: String(row.from_station_id ?? ''),
+      to_station_id: String(row.to_station_id ?? ''),
+      route_type: rt || undefined,
+      line: typeof row.line === 'string' && row.line ? row.line : undefined,
+      duration: typeof row.duration === 'string' && row.duration ? row.duration : undefined,
+      label: typeof row.label === 'string' && row.label ? row.label : undefined,
+      geometry: parseJson<Array<[number, number]> | undefined>(
+        typeof row.geometry_json === 'string' ? row.geometry_json : null,
+        undefined,
+      ),
+      updated_at: Number(row.updated_at ?? 0) || 0,
+    };
+  }
+
+  private mapJourneyRow(row: Record<string, unknown>): StampJourney {
+    return {
+      id: String(row.id ?? ''),
+      title: String(row.title ?? ''),
+      date_range: String(row.date_range ?? ''),
+      description: String(row.description ?? ''),
+      station_ids: parseJson<string[]>(typeof row.station_ids_json === 'string' ? row.station_ids_json : null, []),
+      linked_post_slugs: parseJson<string[]>(
+        typeof row.linked_post_slugs_json === 'string' ? row.linked_post_slugs_json : null,
+        [],
+      ),
+      updated_at: Number(row.updated_at ?? 0) || 0,
+    };
+  }
+
+  private stationInsertStatement(st: StampStation): { sql: string; params: unknown[] } {
+    return {
+      sql: `INSERT OR REPLACE INTO creation_stations (
+        id, name, line, city, prefecture, region, operator, address, lat, lng, stamp_status, rail_diagram_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        st.id,
+        st.name,
+        st.line,
+        st.city,
+        st.prefecture,
+        st.region,
+        st.operator ?? '',
+        st.address ?? '',
+        st.lat ?? null,
+        st.lng ?? null,
+        st.stamp_status ?? 'unknown',
+        st.rail_diagram ? JSON.stringify(st.rail_diagram) : null,
+        st.updated_at,
+      ],
+    };
+  }
+
+  private stampInsertStatement(rec: StampRecord): { sql: string; params: unknown[] } {
+    return {
+      sql: `INSERT OR REPLACE INTO creation_stamps (
+        id, station_id, date, date_placeholder, collected_at, images_json, story, note, size,
+        relation_roles_json, visit_count, companions_json, highlights_json, linked_post_slugs_json,
+        knowledge_links_json, memories_json, publish_enabled, published_rev, published_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        rec.id,
+        rec.station_id,
+        rec.date,
+        rec.date_placeholder ? 1 : 0,
+        rec.collected_at ?? '',
+        JSON.stringify(rec.images),
+        rec.story,
+        rec.note ?? '',
+        rec.size,
+        JSON.stringify(rec.relation_roles),
+        rec.visit_count ?? null,
+        JSON.stringify(rec.companions ?? []),
+        JSON.stringify(rec.highlights ?? []),
+        JSON.stringify(rec.linked_post_slugs),
+        JSON.stringify(rec.knowledge_links),
+        JSON.stringify(rec.memories),
+        rec.publish_enabled ? 1 : 0,
+        rec.published_rev ?? null,
+        rec.published_at ?? null,
+        rec.updated_at,
+      ],
+    };
+  }
+
+  private routeInsertStatement(route: StationRoute): { sql: string; params: unknown[] } {
+    return {
+      sql: `INSERT OR REPLACE INTO creation_station_routes (
+        id, from_station_id, to_station_id, route_type, line, duration, label, geometry_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        route.id,
+        route.from_station_id,
+        route.to_station_id,
+        route.route_type ?? null,
+        route.line ?? '',
+        route.duration ?? '',
+        route.label ?? '',
+        route.geometry ? JSON.stringify(route.geometry) : null,
+        route.updated_at,
+      ],
+    };
+  }
+
+  private journeyInsertStatement(journey: StampJourney): { sql: string; params: unknown[] } {
+    return {
+      sql: `INSERT OR REPLACE INTO creation_stamp_journeys (
+        id, title, date_range, description, station_ids_json, linked_post_slugs_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        journey.id,
+        journey.title,
+        journey.date_range,
+        journey.description,
+        JSON.stringify(journey.station_ids),
+        JSON.stringify(journey.linked_post_slugs),
+        journey.updated_at,
+      ],
+    };
+  }
+
+  async listStampsState(): Promise<StampStudioState> {
+    const [stationRows, stampRows, routeRows, journeyRows] = await Promise.all([
+      this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stations ORDER BY region ASC, id ASC'),
+      this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stamps ORDER BY id ASC'),
+      this.queryRows<Record<string, unknown>>('SELECT * FROM creation_station_routes ORDER BY from_station_id ASC, to_station_id ASC'),
+      this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stamp_journeys ORDER BY updated_at DESC, id ASC'),
+    ]);
+    return {
+      stations: stationRows.map((r) => this.mapStationRow(r)),
+      stamps: stampRows.map((r) => this.mapStampRow(r)),
+      routes: routeRows.map((r) => this.mapRouteRow(r)),
+      journeys: journeyRows.map((r) => this.mapJourneyRow(r)),
+    };
+  }
+
+  async getStation(id: string): Promise<StampStation | null> {
+    const rows = await this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stations WHERE id = ?', [id]);
+    return rows[0] ? this.mapStationRow(rows[0]) : null;
+  }
+
+  async upsertStation(input: StampStationInput): Promise<StampStation> {
+    const id = normalizeStationId(input.id);
+    if (!id) throw new CreationStudioError('CREATION_INVALID_INPUT', '请填写合法的英文小写车站 ID（如 shin-osaka）。');
+    const existing = await this.getStation(id);
+    const now = this.now();
+    const region: StampRegion = isValidStampRegion(input.region) ? input.region : (existing?.region ?? '近畿');
+    const station: StampStation = {
+      id,
+      name: input.name.trim() || existing?.name || id,
+      line: input.line.trim(),
+      city: input.city.trim(),
+      prefecture: input.prefecture.trim(),
+      region,
+      operator: input.operator !== undefined ? (input.operator.trim() || undefined) : existing?.operator,
+      address: input.address !== undefined ? (input.address.trim() || undefined) : existing?.address,
+      lat: input.lat === null ? undefined : (typeof input.lat === 'number' && Number.isFinite(input.lat) ? input.lat : existing?.lat),
+      lng: input.lng === null ? undefined : (typeof input.lng === 'number' && Number.isFinite(input.lng) ? input.lng : existing?.lng),
+      stamp_status: input.stamp_status ?? existing?.stamp_status ?? 'unknown',
+      rail_diagram: input.rail_diagram !== undefined ? input.rail_diagram : (existing?.rail_diagram ?? null),
+      updated_at: now,
+    };
+    await this.runBatch([
+      this.stationInsertStatement(station),
+      markDirtyStatement(creationStationVaultPath(station.id), 'station', station.id, false, now),
+    ]);
+    return station;
+  }
+
+  async deleteStation(id: string): Promise<void> {
+    const now = this.now();
+    const [stamps, journeys] = await Promise.all([
+      this.queryRows<{ id: string }>('SELECT id FROM creation_stamps WHERE station_id = ?', [id]),
+      this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stamp_journeys'),
+    ]);
+    const statements: Array<{ sql: string; params?: unknown[] }> = [
+      { sql: 'DELETE FROM creation_stations WHERE id = ?', params: [id] },
+      markDirtyStatement(creationStationVaultPath(id), 'station', id, true, now),
+      { sql: 'DELETE FROM creation_station_routes WHERE from_station_id = ? OR to_station_id = ?', params: [id, id] },
+      markDirtyStatement(CREATION_STAMP_ROUTES_VAULT_PATH, 'stamp_routes', 'default', false, now),
+    ];
+    for (const st of stamps) {
+      statements.push({ sql: 'DELETE FROM creation_stamps WHERE id = ?', params: [st.id] });
+      statements.push(markDirtyStatement(creationStampVaultPath(st.id), 'stamp', st.id, true, now));
+    }
+    let journeysTouched = false;
+    for (const row of journeys) {
+      const journey = this.mapJourneyRow(row);
+      if (journey.station_ids.includes(id)) {
+        journeysTouched = true;
+        statements.push(
+          this.journeyInsertStatement({
+            ...journey,
+            station_ids: journey.station_ids.filter((s) => s !== id),
+            updated_at: now,
+          }),
+        );
+      }
+    }
+    if (journeysTouched) {
+      statements.push(markDirtyStatement(CREATION_STAMP_JOURNEYS_VAULT_PATH, 'stamp_journeys', 'default', false, now));
+    }
+    await this.runBatch(statements);
+  }
+
+  async getStamp(id: string): Promise<StampRecord | null> {
+    const rows = await this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stamps WHERE id = ?', [id]);
+    return rows[0] ? this.mapStampRow(rows[0]) : null;
+  }
+
+  async upsertStamp(input: StampRecordInput): Promise<StampRecord> {
+    const stationId = normalizeStationId(input.station_id);
+    if (!stationId) throw new CreationStudioError('CREATION_INVALID_INPUT', '请关联有效的车站 ID。');
+    const existingAll = await this.queryRows<Record<string, unknown>>('SELECT * FROM creation_stamps');
+    const existingMapped = existingAll.map((r) => this.mapStampRow(r));
+    const id = input.id?.trim() || nextStampCollectionId(existingMapped);
+    const existing = existingMapped.find((r) => r.id === id) ?? null;
+    const now = this.now();
+
+    const prevImages = existing?.images ?? { stamp: '' };
+    const nextImages: StampImages = {
+      stamp: input.images?.stamp !== undefined ? input.images.stamp.trim() : prevImages.stamp,
+      ...(input.images?.station !== undefined
+        ? (input.images.station.trim() ? { station: input.images.station.trim() } : {})
+        : (prevImages.station ? { station: prevImages.station } : {})),
+      ...(input.images?.context !== undefined
+        ? (input.images.context.trim() ? { context: input.images.context.trim() } : {})
+        : (prevImages.context ? { context: prevImages.context } : {})),
+      ...(input.images?.album !== undefined
+        ? (input.images.album.filter((u) => u.trim()).length > 0 ? { album: input.images.album.map((u) => u.trim()).filter(Boolean) } : {})
+        : (prevImages.album && prevImages.album.length > 0 ? { album: prevImages.album } : {})),
+    };
+
+    const stamp: StampRecord = {
+      id,
+      station_id: stationId,
+      date: input.date !== undefined ? input.date.trim() : (existing?.date ?? ''),
+      date_placeholder: input.date_placeholder !== undefined ? input.date_placeholder : Boolean(existing?.date_placeholder),
+      collected_at: input.collected_at !== undefined ? (input.collected_at.trim() || undefined) : existing?.collected_at,
+      images: nextImages,
+      story: input.story !== undefined ? input.story : (existing?.story ?? ''),
+      note: input.note !== undefined ? (input.note.trim() || undefined) : existing?.note,
+      size: input.size ?? existing?.size ?? 'square',
+      relation_roles: input.relation_roles !== undefined
+        ? [...new Set(input.relation_roles.map((r) => r.trim()).filter(Boolean))]
+        : (existing?.relation_roles ?? []),
+      visit_count: input.visit_count === null
+        ? undefined
+        : (typeof input.visit_count === 'number' && Number.isFinite(input.visit_count) ? Math.max(0, Math.round(input.visit_count)) : existing?.visit_count),
+      companions: input.companions !== undefined
+        ? [...new Set(input.companions.map((c) => c.trim()).filter(Boolean))]
+        : (existing?.companions ?? []),
+      highlights: input.highlights !== undefined
+        ? [...new Set(input.highlights.map((h) => h.trim()).filter(Boolean))]
+        : (existing?.highlights ?? []),
+      linked_post_slugs: input.linked_post_slugs !== undefined
+        ? [...new Set(input.linked_post_slugs.map((s) => s.trim()).filter(Boolean))]
+        : (existing?.linked_post_slugs ?? []),
+      knowledge_links: input.knowledge_links !== undefined ? input.knowledge_links : (existing?.knowledge_links ?? []),
+      memories: input.memories !== undefined ? input.memories : (existing?.memories ?? []),
+      publish_enabled: input.publish_enabled !== undefined ? input.publish_enabled : (existing?.publish_enabled ?? true),
+      published_rev: input.published_rev !== undefined ? input.published_rev : (existing?.published_rev ?? null),
+      published_at: input.published_at !== undefined ? input.published_at : (existing?.published_at ?? null),
+      updated_at: now,
+    };
+
+    await this.runBatch([
+      this.stampInsertStatement(stamp),
+      markDirtyStatement(creationStampVaultPath(stamp.id), 'stamp', stamp.id, false, now),
+    ]);
+    return stamp;
+  }
+
+  async deleteStamp(id: string): Promise<void> {
+    const now = this.now();
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_stamps WHERE id = ?', params: [id] },
+      markDirtyStatement(creationStampVaultPath(id), 'stamp', id, true, now),
+    ]);
+  }
+
+  async upsertStationRoute(input: StationRouteInput, bidirectional = false): Promise<StationRoute> {
+    const fromId = normalizeStationId(input.from_station_id);
+    const toId = normalizeStationId(input.to_station_id);
+    if (!fromId || !toId || fromId === toId) {
+      throw new CreationStudioError('CREATION_INVALID_INPUT', '路线起点和终点必须为两个不同的车站。');
+    }
+    const now = this.now();
+    const line = input.line?.trim() || undefined;
+    const id = input.id?.trim() || makeRouteKey(fromId, toId, line);
+    const route: StationRoute = {
+      id,
+      from_station_id: fromId,
+      to_station_id: toId,
+      route_type: input.route_type,
+      line,
+      duration: input.duration?.trim() || undefined,
+      label: input.label?.trim() || undefined,
+      geometry: input.geometry,
+      updated_at: now,
+    };
+    const statements: Array<{ sql: string; params?: unknown[] }> = [this.routeInsertStatement(route)];
+    if (bidirectional) {
+      const reverseRoute: StationRoute = {
+        id: makeRouteKey(toId, fromId, line),
+        from_station_id: toId,
+        to_station_id: fromId,
+        route_type: input.route_type,
+        line,
+        duration: input.duration?.trim() || undefined,
+        label: input.label?.trim() || undefined,
+        geometry: input.geometry ? [...input.geometry].reverse() : undefined,
+        updated_at: now,
+      };
+      statements.push(this.routeInsertStatement(reverseRoute));
+    }
+    statements.push(markDirtyStatement(CREATION_STAMP_ROUTES_VAULT_PATH, 'stamp_routes', 'default', false, now));
+    await this.runBatch(statements);
+    return route;
+  }
+
+  async deleteStationRoute(id: string): Promise<void> {
+    const now = this.now();
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_station_routes WHERE id = ?', params: [id] },
+      markDirtyStatement(CREATION_STAMP_ROUTES_VAULT_PATH, 'stamp_routes', 'default', false, now),
+    ]);
+  }
+
+  async upsertStampJourney(input: StampJourneyInput): Promise<StampJourney> {
+    const title = input.title.trim();
+    if (!title) throw new CreationStudioError('CREATION_INVALID_INPUT', '请填写旅程标题。');
+    const now = this.now();
+    const id = input.id?.trim() || `journey-${this.randomId().slice(0, 8)}`;
+    const existingRows = await this.queryRows<Record<string, unknown>>(
+      'SELECT * FROM creation_stamp_journeys WHERE id = ?',
+      [id],
+    );
+    const existing = existingRows[0] ? this.mapJourneyRow(existingRows[0]) : null;
+    const journey: StampJourney = {
+      id,
+      title,
+      date_range: input.date_range !== undefined ? input.date_range.trim() : (existing?.date_range ?? ''),
+      description: input.description !== undefined ? input.description : (existing?.description ?? ''),
+      station_ids: input.station_ids !== undefined
+        ? input.station_ids.map((s) => normalizeStationId(s)).filter(Boolean)
+        : (existing?.station_ids ?? []),
+      linked_post_slugs: input.linked_post_slugs !== undefined
+        ? [...new Set(input.linked_post_slugs.map((s) => s.trim()).filter(Boolean))]
+        : (existing?.linked_post_slugs ?? []),
+      updated_at: now,
+    };
+    await this.runBatch([
+      this.journeyInsertStatement(journey),
+      markDirtyStatement(CREATION_STAMP_JOURNEYS_VAULT_PATH, 'stamp_journeys', 'default', false, now),
+    ]);
+    return journey;
+  }
+
+  async deleteStampJourney(id: string): Promise<void> {
+    const now = this.now();
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_stamp_journeys WHERE id = ?', params: [id] },
+      markDirtyStatement(CREATION_STAMP_JOURNEYS_VAULT_PATH, 'stamp_journeys', 'default', false, now),
+    ]);
+  }
+
+  async exportStation(stationId: string): Promise<StampStation | null> {
+    return this.getStation(stationId);
+  }
+
+  async exportStamp(stampId: string): Promise<StampRecord | null> {
+    return this.getStamp(stampId);
+  }
+
+  async exportStationRoutes(): Promise<{ routes: StationRoute[]; updated_at: number }> {
+    const rows = await this.queryRows<Record<string, unknown>>(
+      'SELECT * FROM creation_station_routes ORDER BY from_station_id ASC, to_station_id ASC',
+    );
+    const routes = rows.map((r) => this.mapRouteRow(r));
+    const updated_at = routes.reduce((acc, r) => Math.max(acc, r.updated_at), 0);
+    return { routes, updated_at };
+  }
+
+  async exportStampJourneys(): Promise<{ journeys: StampJourney[]; updated_at: number }> {
+    const rows = await this.queryRows<Record<string, unknown>>(
+      'SELECT * FROM creation_stamp_journeys ORDER BY updated_at DESC, id ASC',
+    );
+    const journeys = rows.map((r) => this.mapJourneyRow(r));
+    const updated_at = journeys.reduce((acc, j) => Math.max(acc, j.updated_at), 0);
+    return { journeys, updated_at };
+  }
+
+  async applyRemoteStation(
+    station: StampStation,
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    await this.runBatch([
+      this.stationInsertStatement(station),
+      upsertSyncStateStatement(sync.path, 'station', station.id, sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    ]);
+  }
+
+  async applyRemoteDeleteStation(
+    stationId: string,
+    sync: { path: string; remoteRevision: number },
+  ): Promise<void> {
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_stations WHERE id = ?', params: [stationId] },
+      upsertSyncStateStatement(sync.path, 'station', stationId, sync.remoteRevision, null, false, true, this.now()),
+    ]);
+  }
+
+  async applyRemoteStamp(
+    stamp: StampRecord,
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    await this.runBatch([
+      this.stampInsertStatement(stamp),
+      upsertSyncStateStatement(sync.path, 'stamp', stamp.id, sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    ]);
+  }
+
+  async applyRemoteDeleteStamp(
+    stampId: string,
+    sync: { path: string; remoteRevision: number },
+  ): Promise<void> {
+    await this.runBatch([
+      { sql: 'DELETE FROM creation_stamps WHERE id = ?', params: [stampId] },
+      upsertSyncStateStatement(sync.path, 'stamp', stampId, sync.remoteRevision, null, false, true, this.now()),
+    ]);
+  }
+
+  async applyRemoteStationRoutes(
+    routes: StationRoute[],
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    const statements: Array<{ sql: string; params?: unknown[] }> = [{ sql: 'DELETE FROM creation_station_routes' }];
+    for (const route of routes) statements.push(this.routeInsertStatement(route));
+    statements.push(
+      upsertSyncStateStatement(sync.path, 'stamp_routes', 'default', sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    );
+    await this.runBatch(statements);
+  }
+
+  async applyRemoteStampJourneys(
+    journeys: StampJourney[],
+    sync: { path: string; remoteRevision: number; remoteHash: string | null; dirty: boolean },
+  ): Promise<void> {
+    const statements: Array<{ sql: string; params?: unknown[] }> = [{ sql: 'DELETE FROM creation_stamp_journeys' }];
+    for (const journey of journeys) statements.push(this.journeyInsertStatement(journey));
+    statements.push(
+      upsertSyncStateStatement(sync.path, 'stamp_journeys', 'default', sync.remoteRevision, sync.remoteHash, sync.dirty, false, this.now()),
+    );
+    await this.runBatch(statements);
+  }
+
   async execute(request: CreationRequest): Promise<CreationResponse> {
     switch (request.operation) {
       case 'list_works': {
@@ -2754,6 +3454,47 @@ export class CreationStudioStore {
         const graph = await this.getBlogGraph();
         const validation = validateBlogRelease(bundles, graph, schema);
         return { ok: true, validation };
+      }
+      case 'list_stamps_state': {
+        const stamps_state = await this.listStampsState();
+        return { ok: true, stamps_state };
+      }
+      case 'upsert_station': {
+        const station = await this.upsertStation(request.station);
+        return { ok: true, station };
+      }
+      case 'delete_station': {
+        await this.deleteStation(request.id);
+        return { ok: true };
+      }
+      case 'upsert_stamp': {
+        const stamp = await this.upsertStamp(request.stamp);
+        return { ok: true, stamp };
+      }
+      case 'delete_stamp': {
+        await this.deleteStamp(request.id);
+        return { ok: true };
+      }
+      case 'upsert_station_route': {
+        const station_route = await this.upsertStationRoute(request.route, request.bidirectional === true);
+        return { ok: true, station_route };
+      }
+      case 'delete_station_route': {
+        await this.deleteStationRoute(request.id);
+        return { ok: true };
+      }
+      case 'upsert_stamp_journey': {
+        const stamp_journey = await this.upsertStampJourney(request.journey);
+        return { ok: true, stamp_journey };
+      }
+      case 'delete_stamp_journey': {
+        await this.deleteStampJourney(request.id);
+        return { ok: true };
+      }
+      case 'validate_stamps': {
+        const state = await this.listStampsState();
+        const stamps_validation = validateStampsRelease(state);
+        return { ok: true, stamps_validation };
       }
       default:
         return { ok: false, errorCode: 'CREATION_UNSUPPORTED', hint: `当前环境不支持操作：${(request as { operation: string }).operation}` };

@@ -7,6 +7,7 @@ import { CreationStudioStore, type CreationSqlPort } from '@umeda/maker-shared/c
 import { BlogPublisherCredentialStore, type SafeStoragePort } from '../blogCredentials';
 import { exportBlogArchiveToDir } from '../blogExporter';
 import { importLocalBlogRepo } from '../blogImporter';
+import { importLocalStampsRepo } from '../stampImporter';
 import { buildTosPutHeaders, uploadImageToTos } from '../tosUploader';
 
 const tempDirs: string[] = [];
@@ -264,5 +265,41 @@ describe('Desktop blog studio main services', () => {
       await fs.readFile(path.join(exportDir, 'content', 'embeds', 'tech', 'ai-engineering', 'demo.json'), 'utf8'),
     );
     expect(exportedEmbeds[0].id).toBe('w1');
+  });
+
+  it('imports personalsite stamps.ts read-only with placeholder date detection and routes', async () => {
+    const dir = await makeTempDir();
+    const repoDir = path.join(dir, 'repo');
+    await fs.mkdir(path.join(repoDir, 'src', 'data'), { recursive: true });
+    const stampsTs = `
+      export const stations = [
+        { id: 'ibaraki', name: '茨木駅', line: 'JR京都線', city: '茨木', prefecture: '大阪府', region: '近畿', operator: 'JR西日本', lat: 34.8154, lng: 135.5623 },
+        { id: 'ogaki', name: '大垣駅', line: '東海道本線', city: '大垣', prefecture: '岐阜県', region: '東海', operator: 'JR東海', lat: 35.3703, lng: 136.6069 },
+      ];
+      export const stampRecords = [
+        { id: '090', stationId: 'ibaraki', date: '2025/05/25', images: { stamp: 'https://blog-assets-asong.tos-cn-beijing.volces.com/life/train/stamp/jrw-ibaraki.jpg' }, story: '茨木站是我使用最频繁的车站', size: 'square' },
+        // TODO: 请替换以下占位日期和图片 URL
+        { id: '094', stationId: 'ogaki', date: '2026/05/25', collectedAt: '改札外 観光案内所（JR東海实体印章已撤去）', images: { stamp: 'https://blog-assets-asong.tos-cn-beijing.volces.com/life/train/stamp/jrc-r150-oogaki.jpg' }, size: 'square' },
+      ];
+      export const stationRoutes = [
+        { fromStationId: 'ibaraki', toStationId: 'ogaki', line: '東海道本線', duration: '約1時間20分' },
+      ];
+    `;
+    await fs.writeFile(path.join(repoDir, 'src', 'data', 'stamps.ts'), stampsTs, 'utf8');
+
+    const store = new CreationStudioStore({
+      databasePath: path.join(dir, 'creation.sqlite'),
+      sql: makeNodeSqlitePort(),
+    });
+    const res = await importLocalStampsRepo(store, repoDir);
+    expect(res.imported_stations).toBe(2);
+    expect(res.imported_stamps).toBe(2);
+    expect(res.imported_routes).toBe(1);
+
+    const state = await store.listStampsState();
+    expect(state.stations.find((s) => s.id === 'ogaki')?.stamp_status).toBe('removed');
+    expect(state.stamps.find((s) => s.id === '094')?.date_placeholder).toBe(true);
+    expect(state.stamps.find((s) => s.id === '090')?.relation_roles).toEqual(['生活主场', '通学必经']);
+    expect(state.routes).toHaveLength(1);
   });
 });

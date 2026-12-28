@@ -6,6 +6,10 @@ import {
   type BlogSiteSchema,
   type PublicBlogPostPayload,
 } from '@umeda/maker-shared/blog-studio';
+import {
+  buildPublicStampsReleaseBundle,
+  type StampReleaseSummary,
+} from '@umeda/maker-shared/stamp-studio';
 import type { CreationStudioStore } from '@umeda/maker-shared/creation-store';
 import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 
@@ -312,6 +316,96 @@ export async function handleMobileBlogOperation(
           revalidated: Boolean(rbResp.revalidated),
           revalidate_error: rbResp.revalidate_error ?? null,
         };
+      }
+
+      case 'upload_stamp_image': {
+        if (!request.data_base64) {
+          return { ok: false, errorCode: 'CREATION_INVALID_INPUT', hint: '请先选择要上传的照片。' };
+        }
+        const uploadRes = await fetcher(`${base}/api/stamps/media/upload`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            data_base64: request.data_base64,
+            file_name: request.file_name,
+            mime_type: request.mime_type,
+            station_id: request.station_id,
+            slot: request.slot ?? 'stamp',
+            alt: request.alt,
+          }),
+        });
+        const body = (await uploadRes.json().catch(() => ({}))) as { media?: BlogMediaRef; error?: string };
+        if (!uploadRes.ok || !body.media) {
+          return {
+            ok: false,
+            errorCode: uploadRes.status === 503 ? 'TOS_NOT_CONFIGURED' : 'TOS_UPLOAD_FAILED',
+            hint: body.error || `云端 TOS 上传失败（HTTP ${uploadRes.status}）`,
+          };
+        }
+        return { ok: true, uploaded_media: body.media };
+      }
+
+      case 'publish_stamps': {
+        const state = await store.listStampsState();
+        const nowMs = Date.now();
+        const iso = new Date(nowMs).toISOString().replace(/[-:.]/g, '').slice(0, 15);
+        const rev = `stamps-${iso}-${Math.random().toString(36).slice(2, 6)}`;
+        const { validation, bundle } = buildPublicStampsReleaseBundle(state, rev, nowMs);
+        if (!validation.ok || !bundle) {
+          return {
+            ok: false,
+            errorCode: 'STAMPS_VALIDATION_FAILED',
+            hint: validation.errors[0]?.message || '印章发布前校验未通过。',
+            stamps_validation: validation,
+          };
+        }
+        const res = await fetcher(`${base}/api/stamps/publish`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...bundle, note: request.note }),
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          return {
+            ok: false,
+            errorCode: 'STAMPS_PUBLISH_FAILED',
+            hint: `云端印章快照发布失败（HTTP ${res.status}）${text ? `: ${text.slice(0, 140)}` : ''}`,
+          };
+        }
+        for (const rec of state.stamps) {
+          if (!rec.publish_enabled) continue;
+          await store.upsertStamp({
+            id: rec.id,
+            station_id: rec.station_id,
+            published_rev: rev,
+            published_at: nowMs,
+          });
+        }
+        return {
+          ok: true,
+          stamps_validation: validation,
+          published_rev: rev,
+          published_count: bundle.stampRecords.length,
+        };
+      }
+
+      case 'list_stamps_releases': {
+        const res = await fetcher(`${base}/api/stamps/releases`);
+        if (!res.ok) return { ok: true, stamps_releases: [] };
+        const data = (await res.json()) as { releases?: StampReleaseSummary[] };
+        return { ok: true, stamps_releases: Array.isArray(data.releases) ? data.releases : [] };
+      }
+
+      case 'rollback_stamps_release': {
+        const res = await fetcher(`${base}/api/stamps/rollback`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rev: request.rev }),
+        });
+        if (!res.ok) {
+          return { ok: false, errorCode: 'STAMPS_ROLLBACK_FAILED', hint: `回滚印章快照失败（HTTP ${res.status}）` };
+        }
+        return { ok: true, published_rev: request.rev };
       }
 
       default:

@@ -487,6 +487,48 @@ describe('Mobile CreationScreen', () => {
           return { ok: true, preview_url: 'https://asong.one/api/preview?id=p1&token=t1' };
         case 'publish_blog':
           return { ok: true, published_rev: 'rev-2', published_count: 1, revalidated: true };
+        case 'list_stamps_state':
+          return {
+            ok: true,
+            stamps_state: {
+              stations: [
+                {
+                  id: 'ibaraki',
+                  name: '茨木駅',
+                  line: 'JR京都線',
+                  city: '茨木',
+                  prefecture: '大阪府',
+                  region: '近畿',
+                  operator: 'JR西日本',
+                  updated_at: 1_700_100_000_000,
+                },
+              ],
+              stamps: [
+                {
+                  id: '090',
+                  station_id: 'ibaraki',
+                  date: '2025/05/25',
+                  images: { stamp: 'https://blog-assets-asong.tos-cn-beijing.volces.com/life/train/stamp/jrw-ibaraki.jpg' },
+                  story: '茨木站故事测试',
+                  size: 'square',
+                  relation_roles: ['生活主场'],
+                  linked_post_slugs: [],
+                  knowledge_links: [],
+                  memories: [],
+                  publish_enabled: true,
+                  published_rev: null,
+                  published_at: null,
+                  updated_at: 1_700_100_000_000,
+                },
+              ],
+              routes: [],
+              journeys: [],
+            },
+          };
+        case 'upsert_stamp':
+          return { ok: true };
+        case 'publish_stamps':
+          return { ok: true, published_rev: 'stamps-1', published_count: 1 };
         default:
           return { ok: true };
       }
@@ -525,9 +567,11 @@ describe('Mobile CreationScreen', () => {
     expect(host.querySelector('[data-testid="creation.works.summary"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="creation.works.filterBar"]')).not.toBeNull();
     expect(host.textContent).toContain('杠杆的真相');
-    expect(host.textContent).toContain('V2→V3');
+    // Template version pair is detail-level (P2): absent from the list row, shown once the work opens.
+    expect(host.querySelector('[data-testid="creation.work.row.naval/ep04"]')?.textContent).not.toContain('V2→V3');
     await click('[data-testid="creation.work.row.naval/ep04"]');
     expect(host.textContent).toContain('纳瓦尔：普通人如何用杠杆？');
+    expect(host.textContent).toContain('V2→V3');
     expect(host.textContent).toContain('成片 MP4');
     await click('[data-testid="creation.back"]');
 
@@ -561,10 +605,13 @@ describe('Mobile CreationScreen', () => {
     // 5. Assets tab renders reusable content assets
     await click('[data-testid="creation.tab.assets"]');
     expect(host.textContent).toContain('Sulafat 旁白音色');
-    expect(host.textContent).toContain('MacBook Pro');
+    // Linked assets open on the phone; description and Mac-local path stay in the edit sheet (P2).
+    const assetRow = host.querySelector('[data-testid="creation.asset.row.asset-voice-1"]');
+    expect(assetRow?.textContent).not.toContain('/Users/asong/voice/sulafat.wav');
+    expect(assetRow?.textContent).not.toContain('整集配音预设');
 
     // 6. Blog tab lists synced blog posts, opens editor, triggers live preview & publish
-    await click('[data-testid="creation.tab.blog"]');
+    await click('[data-testid="creation.space.site"]');
     expect(host.textContent).toContain('Agent Loop 架构拆解');
     await click('[data-testid="creation.blog.row.blog/tech/ai-engineering/agent-loop"]');
     await click('[data-testid="creation.blog.preview"]');
@@ -577,5 +624,15 @@ describe('Mobile CreationScreen', () => {
     expect(h.openURL).toHaveBeenCalledWith('https://asong.one/api/preview?id=p1&token=t1');
     await click('[data-testid="creation.blog.publishDetail"]');
     expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'publish_blog' }));
+    await click('[data-testid="creation.back"]');
+
+    // 7. Site -> Stamps sub-tab lists synced stations, opens detail, saves & publishes snapshot
+    await click('[data-testid="creation.tab.stamps"]');
+    expect(host.textContent).toContain('茨木駅');
+    await click('[data-testid="creation.stamps.row.090"]');
+    await click('[data-testid="creation.stamps.save"]');
+    expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'upsert_stamp' }));
+    await click('[data-testid="creation.stamps.publishDetail"]');
+    expect(h.execute).toHaveBeenCalledWith(expect.objectContaining({ operation: 'publish_stamps' }));
   });
 });

@@ -15,6 +15,7 @@
     "./creation-store": "./src/creationStore.ts",
     "./creation-vault-sync": "./src/creationVaultSync.ts",
     "./blog-studio": "./src/blogStudio.ts",
+    "./stamp-studio": "./src/stampStudio.ts",
     "./cloud-storage": "./src/cloudStorage.ts",
     ".": "./src/index.ts",
     "./model-route": "./src/modelRoute.ts",

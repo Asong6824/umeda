@@ -37,6 +37,17 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'upload_blog_image',
   'publish_blog',
   'rollback_blog_release',
+  'upsert_station',
+  'delete_station',
+  'upsert_stamp',
+  'delete_stamp',
+  'upsert_station_route',
+  'delete_station_route',
+  'upsert_stamp_journey',
+  'delete_stamp_journey',
+  'upload_stamp_image',
+  'publish_stamps',
+  'rollback_stamps_release',
 ]);
 
 const listeners = new Set<() => void>();

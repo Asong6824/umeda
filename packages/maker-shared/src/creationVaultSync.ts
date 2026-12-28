@@ -11,13 +11,23 @@ import type {
   BlogArticleBundle,
   BlogContentGraph,
 } from './blogStudio';
+import type {
+  StampJourney,
+  StampRecord,
+  StampStation,
+  StationRoute,
+} from './stampStudio';
 import {
   CREATION_BLOG_GRAPH_VAULT_PATH,
   CREATION_SETTINGS_VAULT_PATH,
+  CREATION_STAMP_JOURNEYS_VAULT_PATH,
+  CREATION_STAMP_ROUTES_VAULT_PATH,
   CreationStudioStore,
   creationArticleVaultPath,
   creationAssetVaultPath,
   creationMetricsVaultPath,
+  creationStampVaultPath,
+  creationStationVaultPath,
   creationTemplateVaultPath,
   creationWorkVaultPath,
   parseCreationVaultPath,
@@ -559,6 +569,141 @@ export function mergeSettings(
   };
 }
 
+export function serializeStation(station: StampStation): Uint8Array {
+  return encodeJson({ schema: 1, station });
+}
+
+export function parseStation(bytes: Uint8Array, fallbackId: string): StampStation {
+  const raw = decodeJson<{ station?: StampStation }>(bytes);
+  if (!raw || typeof raw !== 'object' || !raw.station || typeof raw.station !== 'object') {
+    throw new Error('INVALID_CREATION_STATION_FILE');
+  }
+  const s = raw.station;
+  return {
+    ...s,
+    id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : fallbackId,
+    name: typeof s.name === 'string' ? s.name : fallbackId,
+    line: typeof s.line === 'string' ? s.line : '',
+    city: typeof s.city === 'string' ? s.city : '',
+    prefecture: typeof s.prefecture === 'string' ? s.prefecture : '',
+    region: s.region ?? '近畿',
+    updated_at: typeof s.updated_at === 'number' && Number.isFinite(s.updated_at) ? s.updated_at : 0,
+  };
+}
+
+export function mergeStations(local: StampStation, remote: StampStation): StampStation {
+  const localWins = local.updated_at >= remote.updated_at;
+  const winner = localWins ? local : remote;
+  const loser = localWins ? remote : local;
+  return {
+    ...loser,
+    ...winner,
+    rail_diagram: winner.rail_diagram ?? loser.rail_diagram ?? null,
+    updated_at: Math.max(local.updated_at, remote.updated_at),
+  };
+}
+
+export function serializeStampRecord(stamp: StampRecord): Uint8Array {
+  return encodeJson({ schema: 1, stamp });
+}
+
+export function parseStampRecord(bytes: Uint8Array, fallbackId: string): StampRecord {
+  const raw = decodeJson<{ stamp?: StampRecord }>(bytes);
+  if (!raw || typeof raw !== 'object' || !raw.stamp || typeof raw.stamp !== 'object') {
+    throw new Error('INVALID_CREATION_STAMP_FILE');
+  }
+  const s = raw.stamp;
+  return {
+    ...s,
+    id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : fallbackId,
+    station_id: typeof s.station_id === 'string' ? s.station_id : '',
+    date: typeof s.date === 'string' ? s.date : '',
+    images: s.images && typeof s.images === 'object' ? { ...s.images, stamp: s.images.stamp ?? '' } : { stamp: '' },
+    story: typeof s.story === 'string' ? s.story : '',
+    size: s.size === 'wide' || s.size === 'large' ? s.size : 'square',
+    relation_roles: Array.isArray(s.relation_roles) ? s.relation_roles : [],
+    linked_post_slugs: Array.isArray(s.linked_post_slugs) ? s.linked_post_slugs : [],
+    knowledge_links: Array.isArray(s.knowledge_links) ? s.knowledge_links : [],
+    memories: Array.isArray(s.memories) ? s.memories : [],
+    publish_enabled: s.publish_enabled !== false,
+    published_rev: typeof s.published_rev === 'string' ? s.published_rev : null,
+    published_at: typeof s.published_at === 'number' ? s.published_at : null,
+    updated_at: typeof s.updated_at === 'number' && Number.isFinite(s.updated_at) ? s.updated_at : 0,
+  };
+}
+
+export function mergeStampRecords(local: StampRecord, remote: StampRecord): StampRecord {
+  const localWins = local.updated_at >= remote.updated_at;
+  const winner = localWins ? local : remote;
+  const loser = localWins ? remote : local;
+  const memMap = new Map(loser.memories.map((m) => [m.id, m]));
+  for (const m of winner.memories) memMap.set(m.id, m);
+  return {
+    ...loser,
+    ...winner,
+    relation_roles: [...new Set([...loser.relation_roles, ...winner.relation_roles])],
+    linked_post_slugs: [...new Set([...loser.linked_post_slugs, ...winner.linked_post_slugs])],
+    memories: [...memMap.values()],
+    updated_at: Math.max(local.updated_at, remote.updated_at),
+  };
+}
+
+export function serializeStationRoutes(routes: StationRoute[], updated_at: number): Uint8Array {
+  return encodeJson({ schema: 1, updated_at, routes });
+}
+
+export function parseStationRoutes(bytes: Uint8Array): { routes: StationRoute[]; updated_at: number } {
+  const raw = decodeJson<{ routes?: StationRoute[]; updated_at?: number }>(bytes);
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.routes)) {
+    throw new Error('INVALID_CREATION_STAMP_ROUTES_FILE');
+  }
+  return {
+    routes: raw.routes.filter((r): r is StationRoute => !!r && typeof r === 'object' && typeof r.id === 'string'),
+    updated_at: typeof raw.updated_at === 'number' && Number.isFinite(raw.updated_at) ? raw.updated_at : 0,
+  };
+}
+
+export function mergeStationRoutes(
+  local: { routes: StationRoute[]; updated_at: number },
+  remote: { routes: StationRoute[]; updated_at: number },
+): StationRoute[] {
+  const byId = new Map<string, StationRoute>();
+  for (const r of remote.routes) byId.set(r.id, r);
+  for (const r of local.routes) {
+    const prev = byId.get(r.id);
+    if (!prev || r.updated_at >= prev.updated_at) byId.set(r.id, r);
+  }
+  return [...byId.values()];
+}
+
+export function serializeStampJourneys(journeys: StampJourney[], updated_at: number): Uint8Array {
+  return encodeJson({ schema: 1, updated_at, journeys });
+}
+
+export function parseStampJourneys(bytes: Uint8Array): { journeys: StampJourney[]; updated_at: number } {
+  const raw = decodeJson<{ journeys?: StampJourney[]; updated_at?: number }>(bytes);
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.journeys)) {
+    throw new Error('INVALID_CREATION_STAMP_JOURNEYS_FILE');
+  }
+  return {
+    journeys: raw.journeys.filter((j): j is StampJourney => !!j && typeof j === 'object' && typeof j.id === 'string'),
+    updated_at: typeof raw.updated_at === 'number' && Number.isFinite(raw.updated_at) ? raw.updated_at : 0,
+  };
+}
+
+export function mergeStampJourneys(
+  local: { journeys: StampJourney[]; updated_at: number },
+  remote: { journeys: StampJourney[]; updated_at: number },
+): StampJourney[] {
+  const byId = new Map<string, StampJourney>();
+  for (const j of remote.journeys) byId.set(j.id, j);
+  for (const j of local.journeys) {
+    const prev = byId.get(j.id);
+    if (!prev || j.updated_at >= prev.updated_at) byId.set(j.id, j);
+  }
+  return [...byId.values()];
+}
+
 // ---------------------------------------------------------------------------
 // Bounded Pull -> Apply -> Push sync engine
 // ---------------------------------------------------------------------------
@@ -573,7 +718,11 @@ const APPLY_PRIORITY: Record<CreationSyncEntityKind, number> = {
   work: 3,
   article: 4,
   blog_graph: 5,
-  metrics: 6,
+  station: 6,
+  stamp: 7,
+  stamp_routes: 8,
+  stamp_journeys: 9,
+  metrics: 10,
 };
 
 function httpStatus(error: unknown): number | null {
@@ -739,6 +888,18 @@ async function applyPulledFile(
       case 'blog_graph':
         await store.markSyncFileClean(file.path, 'blog_graph', 'default', file.revision, null, true);
         return false;
+      case 'station':
+        await store.applyRemoteDeleteStation(entityId, { path: file.path, remoteRevision: file.revision });
+        return true;
+      case 'stamp':
+        await store.applyRemoteDeleteStamp(entityId, { path: file.path, remoteRevision: file.revision });
+        return true;
+      case 'stamp_routes':
+        await store.markSyncFileClean(file.path, 'stamp_routes', 'default', file.revision, null, true);
+        return false;
+      case 'stamp_journeys':
+        await store.markSyncFileClean(file.path, 'stamp_journeys', 'default', file.revision, null, true);
+        return false;
     }
   }
 
@@ -837,6 +998,54 @@ async function applyPulledFile(
       await store.applyRemoteBlogGraph(remoteGraph, syncClean);
       return true;
     }
+    case 'station': {
+      const remoteStation = parseStation(bytes, entityId);
+      if (localDirty) {
+        const localStation = await store.exportStation(entityId);
+        if (localStation) {
+          const merged = mergeStations(localStation, remoteStation);
+          await store.applyRemoteStation(merged, syncMergedDirty);
+          return true;
+        }
+      }
+      await store.applyRemoteStation(remoteStation, syncClean);
+      return true;
+    }
+    case 'stamp': {
+      const remoteStamp = parseStampRecord(bytes, entityId);
+      if (localDirty) {
+        const localStamp = await store.exportStamp(entityId);
+        if (localStamp) {
+          const merged = mergeStampRecords(localStamp, remoteStamp);
+          await store.applyRemoteStamp(merged, syncMergedDirty);
+          return true;
+        }
+      }
+      await store.applyRemoteStamp(remoteStamp, syncClean);
+      return true;
+    }
+    case 'stamp_routes': {
+      const remoteRoutes = parseStationRoutes(bytes);
+      if (localDirty) {
+        const localRoutes = await store.exportStationRoutes();
+        const merged = mergeStationRoutes(localRoutes, remoteRoutes);
+        await store.applyRemoteStationRoutes(merged, syncMergedDirty);
+        return true;
+      }
+      await store.applyRemoteStationRoutes(remoteRoutes.routes, syncClean);
+      return true;
+    }
+    case 'stamp_journeys': {
+      const remoteJourneys = parseStampJourneys(bytes);
+      if (localDirty) {
+        const localJourneys = await store.exportStampJourneys();
+        const merged = mergeStampJourneys(localJourneys, remoteJourneys);
+        await store.applyRemoteStampJourneys(merged, syncMergedDirty);
+        return true;
+      }
+      await store.applyRemoteStampJourneys(remoteJourneys.journeys, syncClean);
+      return true;
+    }
   }
 }
 
@@ -929,6 +1138,50 @@ async function rebaseDirtyRevision(
       }
       return;
     }
+    case 'station': {
+      const st = await store.exportStation(entityId);
+      if (st) {
+        await store.applyRemoteStation(st, {
+          path: vaultPath,
+          remoteRevision,
+          remoteHash: null,
+          dirty: true,
+        });
+      }
+      return;
+    }
+    case 'stamp': {
+      const rec = await store.exportStamp(entityId);
+      if (rec) {
+        await store.applyRemoteStamp(rec, {
+          path: vaultPath,
+          remoteRevision,
+          remoteHash: null,
+          dirty: true,
+        });
+      }
+      return;
+    }
+    case 'stamp_routes': {
+      const { routes } = await store.exportStationRoutes();
+      await store.applyRemoteStationRoutes(routes, {
+        path: vaultPath,
+        remoteRevision,
+        remoteHash: null,
+        dirty: true,
+      });
+      return;
+    }
+    case 'stamp_journeys': {
+      const { journeys } = await store.exportStampJourneys();
+      await store.applyRemoteStampJourneys(journeys, {
+        path: vaultPath,
+        remoteRevision,
+        remoteHash: null,
+        dirty: true,
+      });
+      return;
+    }
   }
 }
 
@@ -965,6 +1218,22 @@ async function serializeLocalEntityForPath(
     case 'blog_graph': {
       const graph = await store.exportBlogGraph();
       return graph ? serializeBlogGraph(graph) : null;
+    }
+    case 'station': {
+      const st = await store.exportStation(entityId);
+      return st ? serializeStation(st) : null;
+    }
+    case 'stamp': {
+      const rec = await store.exportStamp(entityId);
+      return rec ? serializeStampRecord(rec) : null;
+    }
+    case 'stamp_routes': {
+      const { routes, updated_at } = await store.exportStationRoutes();
+      return serializeStationRoutes(routes, updated_at);
+    }
+    case 'stamp_journeys': {
+      const { journeys, updated_at } = await store.exportStampJourneys();
+      return serializeStampJourneys(journeys, updated_at);
     }
   }
 }
@@ -1026,9 +1295,13 @@ async function pushDirtyFile(
 export {
   CREATION_BLOG_GRAPH_VAULT_PATH,
   CREATION_SETTINGS_VAULT_PATH,
+  CREATION_STAMP_JOURNEYS_VAULT_PATH,
+  CREATION_STAMP_ROUTES_VAULT_PATH,
   creationArticleVaultPath,
   creationAssetVaultPath,
   creationMetricsVaultPath,
+  creationStampVaultPath,
+  creationStationVaultPath,
   creationTemplateVaultPath,
   creationWorkVaultPath,
   parseCreationVaultPath,

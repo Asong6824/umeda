@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Cloud, ExternalLink, HardDrive, MoreHorizontal, X } from 'lucide-react-native';
+import { Check, ChevronDown, Cloud, ExternalLink, MoreHorizontal, X } from 'lucide-react-native';
 import type {
   CreationAsset,
   CreationAssetKind,
@@ -289,70 +289,57 @@ export function CreationAssetsView({
             />
           </MainWindowEmptyState>
         ) : (
-          <View style={styles.groupCard}>
-            {assets.map((asset, idx) => {
+          // Flat rows: P0 title; P1 where the file lives (phones never hold local files), kind only in the "all" view.
+          <View>
+            {assets.map((asset) => {
               const primaryUrl = isSafeExternalUrl(asset.url)
                 ? asset.url
                 : isSafeExternalUrl(asset.cloud_ref?.web_url)
                   ? asset.cloud_ref!.web_url!
                   : null;
+              const locationHint = !primaryUrl && asset.local_path
+                ? (asset.device_hint
+                  ? t('umedaCreation.artifacts.otherDevice', { device: asset.device_hint })
+                  : t('umedaCreation.artifacts.notOnThisDevice'))
+                : null;
 
               return (
-                <View key={asset.id}>
-                  {idx > 0 ? <View style={styles.rowDivider} /> : null}
-                  <View style={styles.assetRowWrap} testID={`creation.asset.row.${asset.id}`}>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        if (primaryUrl) openUrl(primaryUrl);
-                        else openEditModal(asset);
-                      }}
-                      style={({ pressed }) => [styles.assetRowMain, pressed && styles.pressed]}
-                    >
-                      <View style={styles.cardTopRow}>
-                        <View style={styles.kindChip}>
-                          <Text style={styles.kindChipText}>{kindLabel(asset.kind)}</Text>
-                        </View>
-                        <Text numberOfLines={1} style={styles.cardTitle}>{asset.title}</Text>
-                      </View>
-
-                      {asset.description ? (
-                        <Text numberOfLines={2} style={styles.descText}>{asset.description}</Text>
+                <View key={asset.id} style={styles.assetRowWrap} testID={`creation.asset.row.${asset.id}`}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (primaryUrl) openUrl(primaryUrl);
+                      else openEditModal(asset);
+                    }}
+                    style={({ pressed }) => [styles.assetRowMain, pressed && styles.pressed]}
+                  >
+                    <View style={styles.cardTopRow}>
+                      <Text numberOfLines={2} style={styles.cardTitle}>{asset.title}</Text>
+                      {primaryUrl ? (
+                        isSafeExternalUrl(asset.url) ? (
+                          <ExternalLink size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                        ) : (
+                          <Cloud size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
+                        )
                       ) : null}
+                    </View>
+                    {locationHint ? (
+                      <Text numberOfLines={1} style={styles.metaText}>{locationHint}</Text>
+                    ) : null}
+                  </Pressable>
 
-                      {(asset.local_path || primaryUrl) ? (
-                        <View style={styles.metaFooterRow}>
-                          {asset.local_path ? (
-                            <View style={styles.inlineMeta}>
-                              <HardDrive size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                              <Text numberOfLines={1} style={styles.metaText}>
-                                {asset.device_hint ? `${asset.device_hint} · ` : ''}
-                                {asset.local_path}
-                              </Text>
-                            </View>
-                          ) : primaryUrl ? (
-                            <View style={styles.inlineMeta}>
-                              {isSafeExternalUrl(asset.url) ? (
-                                <ExternalLink size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                              ) : (
-                                <Cloud size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
-                              )}
-                              <Text numberOfLines={1} style={styles.metaText}>{primaryUrl}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      ) : null}
-                    </Pressable>
+                  {kindFilter === 'all' ? (
+                    <Text numberOfLines={1} style={styles.kindTrailing}>{kindLabel(asset.kind)}</Text>
+                  ) : null}
 
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('umedaCreation.templates.moreActions')}
-                      onPress={() => openAssetOverflow(asset)}
-                      style={styles.iconBtn}
-                    >
-                      <MoreHorizontal size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
-                    </Pressable>
-                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('umedaCreation.templates.moreActions')}
+                    onPress={() => openAssetOverflow(asset)}
+                    style={styles.iconBtn}
+                  >
+                    <MoreHorizontal size={iconSize.md} strokeWidth={iconStroke.regular} color={colors.textSecondary} />
+                  </Pressable>
                 </View>
               );
             })}
@@ -572,45 +559,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   wrapChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   centerBox: { paddingVertical: spacing.xxl, alignItems: 'center', justifyContent: 'center' },
-  groupCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  rowDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: spacing.md,
-    backgroundColor: colors.border,
-  },
   assetRowWrap: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
-    paddingVertical: spacing.md,
+    alignItems: 'center',
+    minHeight: 48,
+    paddingLeft: spacing.sm,
     gap: spacing.xs,
   },
   assetRowMain: {
     flex: 1,
     minWidth: 0,
-    gap: spacing.xs,
+    gap: 2,
+    paddingVertical: spacing.sm,
+  },
+  kindTrailing: {
+    flexShrink: 0,
+    fontSize: typeScale.caption,
+    lineHeight: lineHeight.caption,
+    fontWeight: fontWeight.regular,
+    color: colors.textTertiary,
   },
   pressed: { opacity: 0.78 },
   cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  kindChip: {
-    backgroundColor: colors.surfaceChip,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  kindChipText: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
-    fontWeight: fontWeight.medium,
-    color: colors.textSecondary,
-  },
   cardTitle: {
     flex: 1,
     fontSize: typeScale.bodySmall,
@@ -619,14 +589,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textPrimary,
   },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
-  descText: {
-    fontSize: typeScale.footnote,
-    lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.regular,
-    color: colors.textSecondary,
-  },
-  metaFooterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  inlineMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1, minWidth: 0 },
   metaText: {
     flex: 1,
     fontSize: typeScale.caption,

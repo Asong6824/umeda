@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -29,13 +29,24 @@ import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScal
 import { CreationAnalyticsView } from './CreationAnalyticsView';
 import { CreationAssetsView } from './CreationAssetsView';
 import { CreationBlogView } from './CreationBlogView';
+import { CreationStampsView } from './CreationStampsView';
 import { CreationTemplatesView } from './CreationTemplatesView';
 import { CreationWorksView } from './CreationWorksView';
 import { orderTemplatesForEvolution } from './creationHelpers';
 import { mobileCreation, subscribeCreationChanges } from './runtime';
 
-type StudioTab = 'works' | 'blog' | 'templates' | 'analytics' | 'assets';
-const STUDIO_TABS: readonly StudioTab[] = ['works', 'blog', 'templates', 'analytics', 'assets'];
+/** Two top-level spaces: social-media production (自媒体) and the personal website (个人网站). */
+type CreationSpace = 'media' | 'site';
+type StudioTab = 'works' | 'templates' | 'analytics' | 'assets' | 'articles' | 'stamps';
+const SPACES: readonly CreationSpace[] = ['media', 'site'];
+const SPACE_TABS: Record<CreationSpace, readonly StudioTab[]> = {
+  media: ['works', 'templates', 'analytics', 'assets'],
+  site: ['articles', 'stamps'],
+};
+
+function spaceOfTab(tab: StudioTab): CreationSpace {
+  return tab === 'articles' || tab === 'stamps' ? 'site' : 'media';
+}
 
 function CreationContent() {
   const { t } = useTranslation();
@@ -46,7 +57,14 @@ function CreationContent() {
   const navigation = usePrimaryNavigation();
   const [runtime] = useState(mobileCreation);
 
-  const [tab, setTab] = useState<StudioTab>('works');
+  const [tab, setTabState] = useState<StudioTab>('works');
+  const space = spaceOfTab(tab);
+  // Switching spaces returns to the sub-page last used in that space.
+  const lastTabBySpaceRef = useRef<Record<CreationSpace, StudioTab>>({ media: 'works', site: 'articles' });
+  const setTab = useCallback((next: StudioTab) => {
+    lastTabBySpaceRef.current[spaceOfTab(next)] = next;
+    setTabState(next);
+  }, []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -68,6 +86,7 @@ function CreationContent() {
 
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [selectedBlogWorkId, setSelectedBlogWorkId] = useState<string | null>(null);
+  const [selectedStampId, setSelectedStampId] = useState<string | null>(null);
   const [workDetail, setWorkDetail] = useState<CreationWorkDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
@@ -75,6 +94,7 @@ function CreationContent() {
 
   const [workCreateSignal, setWorkCreateSignal] = useState(0);
   const [blogCreateSignal, setBlogCreateSignal] = useState(0);
+  const [stampCreateSignal, setStampCreateSignal] = useState(0);
   const [templateCreateSignal, setTemplateCreateSignal] = useState(0);
   const [assetCreateSignal, setAssetCreateSignal] = useState(0);
 
@@ -189,13 +209,15 @@ function CreationContent() {
     !pane.persistent
     && (
       (tab === 'works' && selectedWorkId !== null)
-      || (tab === 'blog' && selectedBlogWorkId !== null)
+      || (tab === 'articles' && selectedBlogWorkId !== null)
+      || (tab === 'stamps' && selectedStampId !== null)
       || (tab === 'templates' && selectedTemplateId !== null)
     );
 
   const handleDrillBack = useCallback(() => {
     if (tab === 'works') setSelectedWorkId(null);
-    else if (tab === 'blog') setSelectedBlogWorkId(null);
+    else if (tab === 'articles') setSelectedBlogWorkId(null);
+    else if (tab === 'stamps') setSelectedStampId(null);
     else if (tab === 'templates') setSelectedTemplateId(null);
   }, [tab]);
 
@@ -220,7 +242,8 @@ function CreationContent() {
 
   const handlePrimaryCreate = () => {
     if (tab === 'works') setWorkCreateSignal((n) => n + 1);
-    else if (tab === 'blog') setBlogCreateSignal((n) => n + 1);
+    else if (tab === 'articles') setBlogCreateSignal((n) => n + 1);
+    else if (tab === 'stamps') setStampCreateSignal((n) => n + 1);
     else if (tab === 'templates') setTemplateCreateSignal((n) => n + 1);
     else if (tab === 'assets') setAssetCreateSignal((n) => n + 1);
   };
@@ -228,8 +251,8 @@ function CreationContent() {
   const resolvedHeaderTitle =
     phoneDrillActive && tab === 'works' && workDetail
       ? workDetail.work.title
-      : phoneDrillActive && tab === 'blog'
-        ? t('umedaCreation.tabs.blog')
+      : phoneDrillActive && space === 'site'
+        ? (tab === 'stamps' ? t('umedaCreation.site.stamps') : t('umedaCreation.site.articles'))
       : phoneDrillActive && tab === 'templates'
         ? (orderedTemplates.find((tpl) => tpl.id === selectedTemplateId)?.title ?? t('umedaCreation.tabs.templates'))
         : t('umedaCreation.title');
@@ -380,8 +403,8 @@ function CreationContent() {
                 accessibilityLabel={
                   tab === 'works'
                     ? t('umedaCreation.newWork')
-                    : tab === 'blog'
-                      ? t('umedaCreation.blog.newArticle')
+                    : space === 'site'
+                      ? (tab === 'stamps' ? t('umedaCreation.stamps.newStation') : t('umedaCreation.blog.newArticle'))
                     : tab === 'templates'
                       ? t('umedaCreation.templates.new')
                       : t('umedaCreation.assets.add')
@@ -396,25 +419,48 @@ function CreationContent() {
         </View>
       </View>
 
-      {/* Equal-width 4-segment non-scrolling top switcher (clean labels, no cramped partial counts) */}
+      {/* ① 位置: space switch (自媒体 | 个人网站) + plain text sub-pages, no nested segmented controls */}
       {!phoneDrillActive ? (
         <View style={styles.segmentedWrap}>
           <View accessibilityRole="tablist" style={styles.segmentedTrack}>
-            {STUDIO_TABS.map((key) => {
+            {SPACES.map((key) => {
+              const active = space === key;
+              return (
+                <Pressable
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setTab(lastTabBySpaceRef.current[key])}
+                  style={[styles.segmentItem, active && styles.segmentItemActive]}
+                  testID={`creation.space.${key}`}
+                >
+                  <Text numberOfLines={1} style={active ? styles.segmentLabelActive : styles.segmentLabel}>
+                    {t(`umedaCreation.spaces.${key}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View accessibilityRole="tablist" style={styles.subTabRow}>
+            {SPACE_TABS[space].map((key) => {
               const active = tab === key;
-              const label = pane.persistent
-                ? t(`umedaCreation.tabs.${key}`)
-                : t(`umedaCreation.mobile.tabShort.${key}`);
+              const label = key === 'articles' || key === 'stamps'
+                ? t(`umedaCreation.site.${key}`)
+                : pane.persistent
+                  ? t(`umedaCreation.tabs.${key}`)
+                  : t(`umedaCreation.mobile.tabShort.${key}`);
               return (
                 <Pressable
                   key={key}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   onPress={() => setTab(key)}
-                  style={[styles.segmentItem, active && styles.segmentItemActive]}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  style={styles.subTabItem}
                   testID={`creation.tab.${key}`}
                 >
-                  <Text numberOfLines={1} style={active ? styles.segmentLabelActive : styles.segmentLabel}>
+                  <Text numberOfLines={1} style={active ? styles.subTabLabelActive : styles.subTabLabel}>
                     {label}
                   </Text>
                 </Pressable>
@@ -491,18 +537,32 @@ function CreationContent() {
               setTab('templates');
             }}
           />
-        ) : tab === 'blog' ? (
-          <CreationBlogView
-            selectedWorkId={selectedBlogWorkId}
-            onSelectWork={setSelectedBlogWorkId}
-            splitPane={pane.persistent}
-            listWidth={pane.listWidth}
-            createSignal={blogCreateSignal}
-            query={deferredQuery}
-            version={version}
-            execute={execute}
-            onRefresh={refresh}
-          />
+        ) : space === 'site' ? (
+          tab === 'articles' ? (
+            <CreationBlogView
+              selectedWorkId={selectedBlogWorkId}
+              onSelectWork={setSelectedBlogWorkId}
+              splitPane={pane.persistent}
+              listWidth={pane.listWidth}
+              createSignal={blogCreateSignal}
+              query={deferredQuery}
+              version={version}
+              execute={execute}
+              onRefresh={refresh}
+            />
+          ) : (
+            <CreationStampsView
+              selectedStampId={selectedStampId}
+              onSelectStamp={setSelectedStampId}
+              splitPane={pane.persistent}
+              listWidth={pane.listWidth}
+              createSignal={stampCreateSignal}
+              query={deferredQuery}
+              version={version}
+              execute={execute}
+              onRefresh={refresh}
+            />
+          )
         ) : tab === 'templates' ? (
           <CreationTemplatesView
             templates={orderedTemplates}
@@ -631,6 +691,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.container,
     padding: 3,
     gap: 2,
+  },
+  subTabRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xs,
+  },
+  subTabItem: {
+    minHeight: 32,
+    justifyContent: 'center',
+  },
+  subTabLabel: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.regular,
+    color: colors.textSecondary,
+  },
+  subTabLabelActive: {
+    fontSize: typeScale.bodySmall,
+    lineHeight: lineHeight.bodySmall,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
   },
   segmentItem: {
     flex: 1,

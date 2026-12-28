@@ -474,4 +474,199 @@ export function registerCreationTools(
       }
     },
   });
+
+  // -------------------------------------------------------------------------
+  // Japan Station Stamps Collection Tools
+  // -------------------------------------------------------------------------
+
+  registry.register({
+    name: 'list_station_stamps',
+    category: 'creation',
+    inputShape: {
+      region: z.string().trim().max(20).optional().describe('按地域筛选（如 近畿、関東、東海、北陸、中国）。'),
+      missing_story_only: z.boolean().optional().describe('仅列出尚未撰写故事的车站。'),
+    },
+    description: '列出 Umeda 创作管理中所有日本车站印章、个人关系标签、路线与旅程线，用于去重检查、补写故事或规划路线。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      const res = await execute(context, { operation: 'list_stamps_state' });
+      if (res.ok === false || !res.stamps_state) {
+        return errorPayload(String(res.errorCode ?? 'CREATION_UNAVAILABLE'), String(res.hint ?? '读取车站印章失败。'));
+      }
+      const state = res.stamps_state as {
+        stations: Array<{ id: string; name: string; region: string; prefecture: string; line: string; operator?: string }>;
+        stamps: Array<{ id: string; station_id: string; date: string; story: string; relation_roles: string[]; date_placeholder?: boolean }>;
+        routes: unknown[];
+        journeys: unknown[];
+      };
+      const stationMap = new Map(state.stations.map((s) => [s.id, s]));
+      const items = state.stamps
+        .filter((rec) => {
+          const st = stationMap.get(rec.station_id);
+          if (args.region && st?.region !== args.region) return false;
+          if (args.missing_story_only && rec.story.trim().length > 0) return false;
+          return true;
+        })
+        .map((rec) => {
+          const st = stationMap.get(rec.station_id);
+          return {
+            stamp_id: rec.id,
+            station_id: rec.station_id,
+            name: st?.name ?? rec.station_id,
+            region: st?.region,
+            prefecture: st?.prefecture,
+            line: st?.line,
+            operator: st?.operator,
+            date: rec.date,
+            date_placeholder: Boolean(rec.date_placeholder),
+            has_story: rec.story.trim().length > 0,
+            relation_roles: rec.relation_roles,
+          };
+        });
+      return okPayload({
+        total_stations: state.stations.length,
+        total_stamps: state.stamps.length,
+        total_routes: state.routes.length,
+        total_journeys: state.journeys.length,
+        items,
+      });
+    },
+  });
+
+  registry.register({
+    name: 'upsert_station_stamp',
+    category: 'creation',
+    inputShape: {
+      station_id: z.string().trim().min(1).max(80).describe('英文小写连字符车站 ID（如 nara、shin-osaka）。'),
+      name: z.string().trim().min(1).max(80).describe('日文汉字站名（必须使用日文汉字，如 奈良駅、大阪駅）。'),
+      line: z.string().trim().max(120).describe('所属线路名（日文，如 東海道本線（JR京都線））。'),
+      city: z.string().trim().max(80).describe('所在城市（日文，如 大阪、京都）。'),
+      prefecture: z.string().trim().max(40).describe('都道府県（日文，如 大阪府、京都府）。'),
+      region: z.enum(['北海道', '東北', '関東', '甲信越', '東海', '近畿', '北陸', '中国', '四国', '九州', '沖縄']).describe('日本地域区分。'),
+      operator: z.string().trim().max(60).optional().describe('运营公司（如 JR西日本、JR東日本、JR東海）。'),
+      address: z.string().trim().max(240).optional().describe('车站详细地址（日文）。'),
+      lat: z.number().optional().describe('纬度。'),
+      lng: z.number().optional().describe('经度。'),
+      stamp_status: z.enum(['active', 'removed', 'seasonal', 'unknown']).optional().describe('实体印章状态。'),
+      stamp_id: z.string().trim().max(20).optional().describe('3 位收藏编号（留空则自动递增分配）。'),
+      date: z.string().trim().regex(/^\d{4}\/\d{2}\/\d{2}$/).optional().describe('收集日期 YYYY/MM/DD。'),
+      collected_at: z.string().trim().max(160).optional().describe('盖章位置（如 改札外 案内所）。'),
+      stamp_image_url: z.string().trim().max(500).optional().describe('印章照片 TOS URL。'),
+      story: z.string().max(50_000).optional().describe('我与这座车站的故事（支持空行分段）。'),
+      note: z.string().max(1000).optional().describe('简短备注。'),
+      relation_roles: z.array(z.string().trim().min(1).max(40)).optional().describe('我与这座车站的关系角色（如 生活主场、通学必经、旅途偶遇）。'),
+      companions: z.array(z.string().trim().min(1).max(40)).optional().describe('同行人列表。'),
+      highlights: z.array(z.string().trim().min(1).max(60)).optional().describe('周边印象/美食/地标。'),
+      linked_post_slugs: z.array(z.string().trim().min(1).max(160)).optional().describe('关联的个人博客文章 slug 列表。'),
+    },
+    description: '新增或更新日本车站元数据与印章故事、个人关系标签（写入本地 SQLite 并自动同步 Mac/iPhone）。建议先用日文关键字查清站名、线路、都道府県和经纬度后再调用。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      const stRes = await execute(context, {
+        operation: 'upsert_station',
+        station: {
+          id: args.station_id,
+          name: args.name,
+          line: args.line,
+          city: args.city,
+          prefecture: args.prefecture,
+          region: args.region,
+          operator: args.operator,
+          address: args.address,
+          lat: args.lat,
+          lng: args.lng,
+          stamp_status: args.stamp_status,
+        },
+      });
+      if (stRes.ok === false) {
+        return errorPayload(String(stRes.errorCode ?? 'CREATION_FAILED'), String(stRes.hint ?? '保存车站失败。'));
+      }
+      const stampRes = await execute(context, {
+        operation: 'upsert_stamp',
+        stamp: {
+          ...(args.stamp_id ? { id: args.stamp_id } : {}),
+          station_id: args.station_id,
+          ...(args.date ? { date: args.date, date_placeholder: false } : {}),
+          ...(args.collected_at !== undefined ? { collected_at: args.collected_at } : {}),
+          ...(args.stamp_image_url !== undefined ? { images: { stamp: args.stamp_image_url } } : {}),
+          ...(args.story !== undefined ? { story: args.story } : {}),
+          ...(args.note !== undefined ? { note: args.note } : {}),
+          ...(args.relation_roles !== undefined ? { relation_roles: args.relation_roles } : {}),
+          ...(args.companions !== undefined ? { companions: args.companions } : {}),
+          ...(args.highlights !== undefined ? { highlights: args.highlights } : {}),
+          ...(args.linked_post_slugs !== undefined ? { linked_post_slugs: args.linked_post_slugs } : {}),
+        },
+      });
+      if (stampRes.ok === false) {
+        return errorPayload(String(stampRes.errorCode ?? 'CREATION_FAILED'), String(stampRes.hint ?? '保存印章失败。'));
+      }
+      return okPayload({ ok: true, station: stRes.station, stamp: stampRes.stamp });
+    },
+  });
+
+  registry.register({
+    name: 'upsert_station_route',
+    category: 'creation',
+    inputShape: {
+      from_station_id: z.string().trim().min(1).max(80).describe('起点车站 ID。'),
+      to_station_id: z.string().trim().min(1).max(80).describe('终点车站 ID。'),
+      route_type: z.enum(['shinkansen', 'railway', 'subway', 'monorail', 'air']).optional().describe('交通线型。'),
+      line: z.string().trim().max(120).optional().describe('线路名称（日文，如 東海道新幹線、JR京都線）。'),
+      duration: z.string().trim().max(40).optional().describe('大致耗时（日文格式，如 約25分）。'),
+      bidirectional: z.boolean().optional().describe('是否同时创建反向路线（默认 true）。'),
+    },
+    description: '在两座已收藏车站之间添加或更新铁路连接关系（默认双向）。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      const res = await execute(context, {
+        operation: 'upsert_station_route',
+        route: {
+          from_station_id: args.from_station_id,
+          to_station_id: args.to_station_id,
+          route_type: args.route_type,
+          line: args.line,
+          duration: args.duration,
+        },
+        bidirectional: args.bidirectional !== false,
+      });
+      return res.ok === false
+        ? errorPayload(String(res.errorCode ?? 'CREATION_FAILED'), String(res.hint ?? '保存车站路线失败。'))
+        : okPayload({ ok: true, route: res.station_route });
+    },
+  });
+
+  registry.register({
+    name: 'upsert_stamp_journey',
+    category: 'creation',
+    inputShape: {
+      id: z.string().trim().max(80).optional().describe('已有旅程 ID（留空则新建）。'),
+      title: z.string().trim().min(1).max(120).describe('旅程标题，如「2025 东海道普通列车东行」。'),
+      date_range: z.string().trim().max(80).optional().describe('时间段，如「2025/05/25」。'),
+      description: z.string().max(4000).optional().describe('旅程简介或背景故事。'),
+      station_ids: z.array(z.string().trim().min(1).max(80)).describe('按沿途顺序排列的车站 ID 列表。'),
+      linked_post_slugs: z.array(z.string().trim().min(1).max(160)).optional().describe('关联的博客游记 slug 列表。'),
+    },
+    description: '创建或更新一条将多个车站串联起来的旅程线（Journey）。',
+    handler: async (args) => {
+      const context = current();
+      if (!context.sessionId) return errorPayload('NO_SESSION_CONTEXT', '请在宿主绑定的当前执行任务中调用。');
+      const res = await execute(context, {
+        operation: 'upsert_stamp_journey',
+        journey: {
+          id: args.id,
+          title: args.title,
+          date_range: args.date_range,
+          description: args.description,
+          station_ids: args.station_ids,
+          linked_post_slugs: args.linked_post_slugs,
+        },
+      });
+      return res.ok === false
+        ? errorPayload(String(res.errorCode ?? 'CREATION_FAILED'), String(res.hint ?? '保存旅程线失败。'))
+        : okPayload({ ok: true, journey: res.stamp_journey });
+    },
+  });
 }

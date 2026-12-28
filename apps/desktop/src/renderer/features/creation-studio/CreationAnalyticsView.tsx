@@ -417,9 +417,9 @@ export function CreationAnalyticsView({
       {loading && allRows.length === 0 ? (
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : scopedRows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--border-default)] px-6 py-14 text-center">
+        <div className="px-6 py-20 text-center">
           <p className="text-15 font-medium text-[var(--text-primary)]">{t('umedaCreation.analytics.empty')}</p>
-          <p className="mt-1.5 text-13 text-[var(--text-secondary)]">{t('umedaCreation.analytics.emptyHint')}</p>
+          <p className="mx-auto mt-1.5 max-w-[46ch] text-13 text-[var(--text-secondary)]">{t('umedaCreation.analytics.emptyHint')}</p>
         </div>
       ) : (
         <>

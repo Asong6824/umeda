@@ -8,16 +8,18 @@ import {
   Film,
   FileText,
   FolderPlus,
+  GitBranch,
   MoreHorizontal,
   Plus,
   RotateCcw,
+  Route,
   Search,
+  Settings2,
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   formatCompactMetric,
-  formatTemplateVersionPair,
   platformDisplayLabel,
   type CreationKind,
   type CreationLocalArtifactInput,
@@ -70,6 +72,9 @@ const CreationWorkDetail = lazy(() =>
 const CreationBlogView = lazy(() =>
   import('./CreationBlogView').then((m) => ({ default: m.CreationBlogView })),
 );
+const CreationStampsView = lazy(() =>
+  import('./CreationStampsView').then((m) => ({ default: m.CreationStampsView })),
+);
 const CloudStorageCard = lazy(() =>
   import('@/features/cloud-storage/CloudStorageCard').then((m) => ({ default: m.CloudStorageCard })),
 );
@@ -82,7 +87,27 @@ function LazyPaneFallback() {
   );
 }
 
-type StudioTab = 'works' | 'blog' | 'templates' | 'analytics' | 'assets';
+/** Two top-level spaces: social-media production (自媒体) and the personal website (个人网站). */
+type CreationSpace = 'media' | 'site';
+type StudioTab = 'works' | 'templates' | 'analytics' | 'assets' | 'articles' | 'stamps';
+
+const SPACE_TABS: Record<CreationSpace, readonly StudioTab[]> = {
+  media: ['works', 'templates', 'analytics', 'assets'],
+  site: ['articles', 'stamps'],
+};
+
+const TAB_LABEL_KEYS: Record<StudioTab, string> = {
+  works: 'umedaCreation.tabs.works',
+  templates: 'umedaCreation.tabs.templates',
+  analytics: 'umedaCreation.tabs.analytics',
+  assets: 'umedaCreation.tabs.assets',
+  articles: 'umedaCreation.site.articles',
+  stamps: 'umedaCreation.site.stamps',
+};
+
+function spaceOfTab(tab: StudioTab): CreationSpace {
+  return tab === 'articles' || tab === 'stamps' ? 'site' : 'media';
+}
 
 const DETAIL_MIN_WIDTH = 380;
 const DETAIL_DEFAULT_WIDTH = 500;
@@ -96,7 +121,14 @@ export function CreationRoute() {
   const workOwner = useWorkOwner();
   const cloudAvailable = useCloudStorageAvailable();
 
-  const [tab, setTab] = useState<StudioTab>('works');
+  const [tab, setTabState] = useState<StudioTab>('works');
+  const space = spaceOfTab(tab);
+  // Remember the last sub-page per space so switching spaces returns to where the user was.
+  const lastTabBySpaceRef = useRef<Record<CreationSpace, StudioTab>>({ media: 'works', site: 'articles' });
+  const setTab = useCallback((next: StudioTab) => {
+    lastTabBySpaceRef.current[spaceOfTab(next)] = next;
+    setTabState(next);
+  }, []);
   const [kindFilter, setKindFilter] = useState<CreationKind | 'all'>('all');
   const [seriesFilter, setSeriesFilter] = useState<string>('all');
   const [templateFilter, setTemplateFilter] = useState<string>('all');
@@ -123,6 +155,12 @@ export function CreationRoute() {
   const [detailLoading, setDetailLoading] = useState(false);
 
   const [blogCreateSignal, setBlogCreateSignal] = useState(0);
+  const [stampCreateSignal, setStampCreateSignal] = useState(0);
+  // Space-level tools live in the header overflow menu; child views open their own dialogs on these signals.
+  const [blogGraphSignal, setBlogGraphSignal] = useState(0);
+  const [blogSettingsSignal, setBlogSettingsSignal] = useState(0);
+  const [stampJourneysSignal, setStampJourneysSignal] = useState(0);
+  const [stampSettingsSignal, setStampSettingsSignal] = useState(0);
   const [templateCreateSignal, setTemplateCreateSignal] = useState(0);
   const [assetCreateSignal, setAssetCreateSignal] = useState(0);
   const [cloudDialogOpen, setCloudDialogOpen] = useState(false);
@@ -504,22 +542,40 @@ export function CreationRoute() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface)]">
-      {/* Global Header: primary navigation + single contextual action + optional overflow for Cloud Storage */}
+      {/* Header: ① where am I (space + sub-page) · ③ one create action · ⑤ space-level tools in overflow */}
       <header className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-7 py-2">
-        <div className="flex flex-wrap items-center gap-3.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-16 font-semibold text-[var(--text-primary)]">{t('umedaCreation.title')}</h1>
           <SegmentedControl
-            aria-label={t('umedaCreation.title')}
-            value={tab}
-            onValueChange={(value) => setTab(value as StudioTab)}
+            aria-label={t('umedaCreation.spaces.label')}
+            value={space}
+            onValueChange={(value) => setTab(lastTabBySpaceRef.current[value as CreationSpace])}
             options={[
-              { value: 'works', label: t('umedaCreation.tabs.works') },
-              { value: 'blog', label: t('umedaCreation.tabs.blog') },
-              { value: 'templates', label: t('umedaCreation.tabs.templates') },
-              { value: 'analytics', label: t('umedaCreation.tabs.analytics') },
-              { value: 'assets', label: t('umedaCreation.tabs.assets') },
+              { value: 'media', label: t('umedaCreation.spaces.media') },
+              { value: 'site', label: t('umedaCreation.spaces.site') },
             ]}
           />
+          <nav aria-label={t(`umedaCreation.spaces.${space}`)} className="flex flex-wrap items-center gap-0.5">
+            {SPACE_TABS[space].map((value) => {
+              const active = value === tab;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setTab(value)}
+                  className={cn(
+                    'h-7 rounded-full px-2.5 text-13 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                    active
+                      ? 'font-semibold text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover-soft)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  {t(TAB_LABEL_KEYS[value])}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -529,10 +585,16 @@ export function CreationRoute() {
               {t('umedaCreation.newWork')}
             </Button>
           )}
-          {tab === 'blog' && (
+          {tab === 'articles' && (
             <Button size="sm" compact disabled={!available} onClick={() => setBlogCreateSignal((n) => n + 1)}>
               <Plus size={14} aria-hidden="true" />
               {t('umedaCreation.blog.new')}
+            </Button>
+          )}
+          {tab === 'stamps' && (
+            <Button size="sm" compact disabled={!available} onClick={() => setStampCreateSignal((n) => n + 1)}>
+              <Plus size={14} aria-hidden="true" />
+              {t('umedaCreation.stamps.new')}
             </Button>
           )}
           {tab === 'templates' && (
@@ -547,7 +609,7 @@ export function CreationRoute() {
               {t('umedaCreation.assets.add')}
             </Button>
           )}
-          {available && cloudAvailable && (
+          {available && (space === 'site' || cloudAvailable) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -563,10 +625,34 @@ export function CreationRoute() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setCloudDialogOpen(true)}>
-                  <Cloud size={13} className="mr-2" aria-hidden="true" />
-                  {t('umedaCreation.cloudStorageMenu')}
-                </DropdownMenuItem>
+                {tab === 'articles' ? (
+                  <>
+                    <DropdownMenuItem onSelect={() => setBlogGraphSignal((n) => n + 1)}>
+                      <GitBranch size={13} className="mr-2" aria-hidden="true" />
+                      {t('umedaCreation.site.graph')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setBlogSettingsSignal((n) => n + 1)}>
+                      <Settings2 size={13} className="mr-2" aria-hidden="true" />
+                      {t('umedaCreation.site.settings')}
+                    </DropdownMenuItem>
+                  </>
+                ) : tab === 'stamps' ? (
+                  <>
+                    <DropdownMenuItem onSelect={() => setStampJourneysSignal((n) => n + 1)}>
+                      <Route size={13} className="mr-2" aria-hidden="true" />
+                      {t('umedaCreation.stamps.journeys')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setStampSettingsSignal((n) => n + 1)}>
+                      <Settings2 size={13} className="mr-2" aria-hidden="true" />
+                      {t('umedaCreation.stamps.importReleases')}
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem onSelect={() => setCloudDialogOpen(true)}>
+                    <Cloud size={13} className="mr-2" aria-hidden="true" />
+                    {t('umedaCreation.cloudStorageMenu')}
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -588,16 +674,28 @@ export function CreationRoute() {
             </div>
           )}
 
-          {tab === 'blog' ? (
+          {space === 'site' ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <Suspense fallback={<LazyPaneFallback />}>
-                <CreationBlogView
-                  selectedWorkId={selectedBlogWorkId}
-                  createSignal={blogCreateSignal}
-                  version={version}
-                  onSelectWorkId={setSelectedBlogWorkId}
-                  onChanged={() => setVersion((v) => v + 1)}
-                />
+                {tab === 'articles' ? (
+                  <CreationBlogView
+                    selectedWorkId={selectedBlogWorkId}
+                    createSignal={blogCreateSignal}
+                    graphSignal={blogGraphSignal}
+                    settingsSignal={blogSettingsSignal}
+                    version={version}
+                    onSelectWorkId={setSelectedBlogWorkId}
+                    onChanged={() => setVersion((v) => v + 1)}
+                  />
+                ) : (
+                  <CreationStampsView
+                    createSignal={stampCreateSignal}
+                    journeysSignal={stampJourneysSignal}
+                    settingsSignal={stampSettingsSignal}
+                    version={version}
+                    onChanged={() => setVersion((v) => v + 1)}
+                  />
+                )}
               </Suspense>
             </div>
           ) : tab === 'templates' ? (
@@ -674,78 +772,84 @@ export function CreationRoute() {
             >
               {/* Left Works Matrix */}
               <div className={cn('min-w-0 flex-1 px-7 pb-8 pt-4 xl:overflow-y-auto', selectedId && 'hidden xl:block')}>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-[220px] sm:w-[240px]">
-                      <Search
-                        size={13}
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[var(--text-tertiary)]"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        size="sm"
-                        inputClassName="pl-8"
-                        value={query}
-                        onChange={setQuery}
-                        placeholder={t('umedaCreation.searchPlaceholder')}
-                      />
+                {(works.length > 0 || hasActiveFilter || loading) && (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative w-[220px] sm:w-[240px]">
+                        <Search
+                          size={13}
+                          className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[var(--text-tertiary)]"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          size="sm"
+                          inputClassName="pl-8"
+                          value={query}
+                          onChange={setQuery}
+                          placeholder={t('umedaCreation.searchPlaceholder')}
+                        />
+                      </div>
+
+                      {seriesOptions.length > 1 && (
+                        <CreationSelect
+                          label={t('umedaCreation.allSeries')}
+                          value={seriesFilter}
+                          onValueChange={setSeriesFilter}
+                          options={seriesSelectOptions}
+                          className="max-w-[180px]"
+                        />
+                      )}
+
+                      {orderedTemplates.length > 0 && (
+                        <CreationSelect
+                          label={t('umedaCreation.analytics.templateCol')}
+                          value={templateFilter}
+                          onValueChange={setTemplateFilter}
+                          options={templateSelectOptions}
+                          className="max-w-[180px]"
+                        />
+                      )}
+
+                      {hasBothKinds && (
+                        <CreationSelect
+                          label={t('umedaCreation.kind.allTypes')}
+                          value={kindFilter}
+                          onValueChange={(v) => setKindFilter(v as CreationKind | 'all')}
+                          options={kindSelectOptions}
+                          className="max-w-[120px]"
+                        />
+                      )}
+
+                      {hasActiveFilter && (
+                        <Button size="sm" variant="secondary" tone="quiet" compact onClick={resetFilters}>
+                          <RotateCcw size={12} aria-hidden="true" />
+                          {t('umedaCreation.resetFilters')}
+                        </Button>
+                      )}
                     </div>
 
-                    {seriesOptions.length > 1 && (
-                      <CreationSelect
-                        label={t('umedaCreation.allSeries')}
-                        value={seriesFilter}
-                        onValueChange={setSeriesFilter}
-                        options={seriesSelectOptions}
-                        className="max-w-[180px]"
-                      />
-                    )}
-
-                    {orderedTemplates.length > 0 && (
-                      <CreationSelect
-                        label={t('umedaCreation.analytics.templateCol')}
-                        value={templateFilter}
-                        onValueChange={setTemplateFilter}
-                        options={templateSelectOptions}
-                        className="max-w-[180px]"
-                      />
-                    )}
-
-                    {hasBothKinds && (
-                      <CreationSelect
-                        label={t('umedaCreation.kind.allTypes')}
-                        value={kindFilter}
-                        onValueChange={(v) => setKindFilter(v as CreationKind | 'all')}
-                        options={kindSelectOptions}
-                        className="max-w-[120px]"
-                      />
-                    )}
-
-                    {hasActiveFilter && (
-                      <Button size="sm" variant="secondary" tone="quiet" compact onClick={resetFilters}>
-                        <RotateCcw size={12} aria-hidden="true" />
-                        {t('umedaCreation.resetFilters')}
-                      </Button>
+                    {stats && (
+                      <span className="text-12 text-[var(--text-tertiary)] tabular-nums">
+                        {t('umedaCreation.summaryLine', {
+                          works: stats.total_works,
+                          published: stats.published_publications,
+                          views: formatCompactMetric(stats.total_views),
+                        })}
+                      </span>
                     )}
                   </div>
-
-                  {stats && (
-                    <span className="text-12 text-[var(--text-tertiary)] tabular-nums">
-                      {t('umedaCreation.summaryLine', {
-                        works: stats.total_works,
-                        published: stats.published_publications,
-                        views: formatCompactMetric(stats.total_views),
-                      })}
-                    </span>
-                  )}
-                </div>
+                )}
 
                 {loading && works.length === 0 ? (
                   <div className="flex justify-center py-14"><Spinner /></div>
                 ) : groupedWorks.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[var(--border-default)] px-6 py-16 text-center">
-                    <p className="text-15 font-medium text-[var(--text-primary)]">{t('umedaCreation.empty.title')}</p>
-                    <p className="mt-1.5 text-13 text-[var(--text-secondary)]">{t('umedaCreation.empty.hint')}</p>
+                  <div className="px-6 py-20 text-center">
+                    <p className="text-15 font-medium text-[var(--text-primary)]">
+                      {hasActiveFilter ? t('umedaCreation.empty.noMatch') : t('umedaCreation.empty.title')}
+                    </p>
+                    {!hasActiveFilter && (
+                      <p className="mx-auto mt-1.5 max-w-[46ch] text-13 text-[var(--text-secondary)]">{t('umedaCreation.empty.hint')}</p>
+                    )}
                     <div className="mt-4 flex justify-center gap-2">
                       {hasActiveFilter ? (
                         <Button size="sm" variant="secondary" compact onClick={resetFilters}>
@@ -760,7 +864,8 @@ export function CreationRoute() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-5">
+                  // Flat list: series header is plain text, rows separate by whitespace and hover, no card or dividers.
+                  <div className="-mx-3 flex flex-col gap-5">
                     {groupedWorks.map((group) => {
                       const isCollapsed = collapsedSeries[group.key] === true;
                       const groupHasMixedKinds =
@@ -774,7 +879,7 @@ export function CreationRoute() {
                               setCollapsedSeries((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
                             }
                             aria-expanded={!isCollapsed}
-                            className="mb-2 flex w-full items-center justify-between rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-[var(--surface-hover-soft)]"
+                            className="mb-0.5 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-1 text-left transition-colors hover:bg-[var(--surface-hover-soft)]"
                           >
                             <span className="inline-flex min-w-0 items-center gap-1.5 text-12 font-semibold text-[var(--text-secondary)]">
                               {isCollapsed ? (
@@ -782,117 +887,72 @@ export function CreationRoute() {
                               ) : (
                                 <ChevronDown size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
                               )}
-                              <span className="truncate">{group.title}</span>
+                              <span className="truncate" title={group.title}>{group.title}</span>
                             </span>
                             <span className="shrink-0 text-11 text-[var(--text-tertiary)] tabular-nums">{group.items.length}</span>
                           </button>
 
                           {!isCollapsed && (
-                            <ul className="divide-y divide-[var(--border-default)] overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)]">
+                            <ul className="flex flex-col">
                               {group.items.map((work) => {
                                 const isSelected = selectedId === work.id;
                                 const publications = work.publications ?? [];
                                 const publishedPubs = publications.filter((p) => p.status === 'published');
-                                const visiblePubs = publications.slice(0, 3);
-                                const overflowPubCount = Math.max(0, publications.length - visiblePubs.length);
-                                const currTpl = work.template_id ? templateById.get(work.template_id) : undefined;
-                                const prevTpl = work.previous_template_id ? templateById.get(work.previous_template_id) : undefined;
-                                const tplPair = formatTemplateVersionPair(currTpl?.version, prevTpl?.version);
-                                const tplColor = templateColorVar(work.template_id, orderedTemplateIds);
-                                // Quiet normal published state when published platforms already signal it
-                                const showStageLabel = work.stage !== 'published' || publishedPubs.length === 0;
+                                const measuredPubs = publishedPubs.filter((p) => typeof p.latest_metrics?.views === 'number');
+                                const totalViews = measuredPubs.reduce((sum, p) => sum + (p.latest_metrics?.views ?? 0), 0);
+                                const takenDownCount = publications.filter((p) => p.status === 'taken_down').length;
+                                // P0 status slot: published -> combined views (per-platform split on hover); otherwise the stage.
+                                const viewsBreakdown = measuredPubs
+                                  .map((p) => `${platformDisplayLabel(p.platform, i18n.language)} ${formatCompactMetric(p.latest_metrics?.views ?? 0)}`)
+                                  .join(' · ');
 
                                 return (
-                                  <li
-                                    key={work.id}
-                                    className={cn(
-                                      'transition-colors',
-                                      isSelected
-                                        ? 'bg-[var(--surface-chip)]'
-                                        : 'hover:bg-[var(--surface-hover-soft)]',
-                                    )}
-                                  >
+                                  <li key={work.id}>
                                     <button
                                       type="button"
                                       aria-current={isSelected ? 'true' : undefined}
                                       onClick={() => setSelectedId((prev) => (prev === work.id ? null : work.id))}
-                                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                                      className={cn(
+                                        'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
+                                        isSelected ? 'bg-[var(--surface-chip)]' : 'hover:bg-[var(--surface-hover-soft)]',
+                                      )}
                                     >
-                                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                                        {groupHasMixedKinds && (
-                                          <span className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true">
-                                            {work.kind === 'video' ? <Film size={13} /> : <FileText size={13} />}
-                                          </span>
-                                        )}
-                                        {work.slug && (
-                                          <span className="shrink-0 text-12 font-medium text-[var(--text-tertiary)] tabular-nums">
-                                            {work.slug}
-                                          </span>
-                                        )}
-                                        <span
-                                          className="min-w-0 flex-1 truncate text-14 font-medium text-[var(--text-primary)]"
-                                          title={work.title}
-                                        >
-                                          {work.title}
+                                      {groupHasMixedKinds && (
+                                        <span className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true">
+                                          {work.kind === 'video' ? <Film size={13} /> : <FileText size={13} />}
                                         </span>
-                                      </div>
+                                      )}
+                                      <span
+                                        className="min-w-0 flex-1 truncate text-14 font-medium text-[var(--text-primary)]"
+                                        title={work.title}
+                                      >
+                                        {work.title}
+                                      </span>
 
-                                      <div className="flex shrink-0 items-center gap-2.5">
-                                        {tplPair && (
-                                          <span className="inline-flex shrink-0 items-center gap-1 text-11 font-medium text-[var(--text-secondary)] tabular-nums">
-                                            <span
-                                              className="h-1.5 w-1.5 rounded-full"
-                                              style={{ backgroundColor: tplColor }}
-                                              aria-hidden="true"
-                                            />
-                                            {tplPair}
+                                      {takenDownCount > 0 && (
+                                        <span className="shrink-0 text-11 text-[var(--warning-fg)]">
+                                          {t('umedaCreation.list.takenDown', { count: takenDownCount })}
+                                        </span>
+                                      )}
+
+                                      {publishedPubs.length > 0 ? (
+                                        measuredPubs.length > 0 ? (
+                                          <span
+                                            className="shrink-0 text-13 font-medium text-[var(--text-primary)] tabular-nums"
+                                            title={viewsBreakdown}
+                                          >
+                                            {formatCompactMetric(totalViews)}
                                           </span>
-                                        )}
-
-                                        {showStageLabel && (
-                                          <span className="shrink-0 text-11 text-[var(--text-tertiary)]">
-                                            {t(`umedaCreation.stage.${work.stage}`, { defaultValue: work.stage })}
+                                        ) : (
+                                          <span className="shrink-0 text-12 text-[var(--text-tertiary)]">
+                                            {t('umedaCreation.pubStatus.published')}
                                           </span>
-                                        )}
-
-                                        {visiblePubs.length > 0 && (
-                                          <div className="flex shrink-0 items-center gap-1.5">
-                                            {visiblePubs.map((pub) => {
-                                              const isPublished = pub.status === 'published';
-                                              const views = pub.latest_metrics?.views;
-                                              return (
-                                                <span
-                                                  key={pub.id}
-                                                  className={cn(
-                                                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-11 tabular-nums',
-                                                    isPublished
-                                                      ? 'border-[var(--border-default)] bg-[var(--surface)] text-[var(--text-primary)]'
-                                                      : 'border-[var(--border-default)] bg-transparent text-[var(--text-secondary)]',
-                                                  )}
-                                                >
-                                                  <span>{platformDisplayLabel(pub.platform, i18n.language)}</span>
-                                                  {isPublished ? (
-                                                    <span className="font-semibold text-[var(--text-primary)]">
-                                                      {typeof views === 'number'
-                                                        ? formatCompactMetric(views)
-                                                        : t('umedaCreation.pubStatus.publishedShort')}
-                                                    </span>
-                                                  ) : (
-                                                    <span className="text-[var(--text-tertiary)]">
-                                                      {t(`umedaCreation.pubStatus.${pub.status}`)}
-                                                    </span>
-                                                  )}
-                                                </span>
-                                              );
-                                            })}
-                                            {overflowPubCount > 0 && (
-                                              <span className="text-11 text-[var(--text-tertiary)] tabular-nums">
-                                                +{overflowPubCount}
-                                              </span>
-                                            )}
-                                          </div>
-                                        )}
-                                      </div>
+                                        )
+                                      ) : (
+                                        <span className="shrink-0 text-12 text-[var(--text-secondary)]">
+                                          {t(`umedaCreation.stage.${work.stage}`, { defaultValue: work.stage })}
+                                        </span>
+                                      )}
                                     </button>
                                   </li>
                                 );
@@ -942,7 +1002,7 @@ export function CreationRoute() {
                           }}
                           onOpenBlogEditor={(workId) => {
                             setSelectedBlogWorkId(workId);
-                            setTab('blog');
+                            setTab('articles');
                           }}
                           onOpenCloudSettings={() => setCloudDialogOpen(true)}
                           onUpdated={async () => { setVersion((v) => v + 1); }}

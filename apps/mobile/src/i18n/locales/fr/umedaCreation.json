@@ -20,7 +20,7 @@
     "analytics": "Review",
     "assets": "Assets",
     "templates": "Modèles",
-    "blog": "Personal Blog"
+    "blog": "Personal Site"
   },
   "kind": {
     "all": "All",
@@ -383,7 +383,7 @@
       "templates": "Modèles",
       "analytics": "Bilan",
       "assets": "Ressources",
-      "blog": "Blog"
+      "blog": "Site"
     },
     "filterSheetTitle": "Filtrer les œuvres",
     "filterActive": "Filtres ({{count}})",
@@ -438,6 +438,53 @@
     "publishedRevalidated": "Published {{count}} posts and revalidated live cache.",
     "publishedSnapshotOnly": "Published snapshot of {{count}} posts.",
     "previewFailed": "Preview failed",
-    "uploadFailed": "Image upload failed"
+    "uploadFailed": "Image upload failed",
+    "statusPending": "Pending"
+  },
+  "site": {
+    "articles": "Blog Posts",
+    "stamps": "Station Stamps"
+  },
+  "stamps": {
+    "newStation": "New Station Stamp",
+    "summaryLine": "{{total}} stamps · {{storied}} stories",
+    "publishSnapshot": "Publish Snapshot",
+    "emptyTitle": "No station stamps yet",
+    "emptyHint": "Tap + to add a station stamp, or wait for CloudVault to sync from Mac.",
+    "selectPrompt": "Select a station to edit stories, relations, and photos.",
+    "photosSection": "Photos (Volcengine TOS)",
+    "uploadStamp": "Stamp Photo",
+    "uploadStation": "Station Exterior",
+    "uploadContext": "Context Photo",
+    "dateLabel": "Collected Date",
+    "collectedAtLabel": "Stamp Booth Location",
+    "collectedAtPlaceholder": "e.g. Outside North Gate Info Desk",
+    "relationSection": "My Relation to This Station",
+    "companionsLabel": "Companions",
+    "companionsPlaceholder": "Comma-separated (optional)",
+    "highlightsLabel": "Highlights / Food / Spots",
+    "highlightsPlaceholder": "Comma-separated (optional)",
+    "storyLabel": "Station Story",
+    "storyPlaceholder": "Write your memories and story with this station…",
+    "noteLabel": "Short Note",
+    "notePlaceholder": "Ink condition or booth note (optional)",
+    "memoriesSection": "Visit Memories ({{count}})",
+    "addMemoryPlaceholder": "Add a quick visit memory…",
+    "addMemoryBtn": "Add",
+    "routesSection": "Connected Collected Stations ({{count}})",
+    "deleteStation": "Delete Station & Stamp",
+    "deleteConfirmTitle": "Delete Station Stamp",
+    "deleteConfirmDesc": "Delete \"{{name}}\", its stamp, and linked routes?",
+    "publishedSummary": "Published cloud stamp snapshot ({{count}} stamps).",
+    "flagLocalImage": "Image not uploaded",
+    "flagPlaceholderDate": "Check date"
+  },
+  "spaces": {
+    "label": "Creation space",
+    "media": "Social Media",
+    "site": "Personal Site"
+  },
+  "list": {
+    "takenDown": "Taken down on {{count}}"
   }
 }

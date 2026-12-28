@@ -38,7 +38,11 @@ export function registerCreationStudioIpc(): void {
     }
     try {
       const result = await executeCreationStudioRequest(request);
-      if (result.ok === false && result.errorCode !== 'BLOG_VALIDATION_FAILED') {
+      if (
+        result.ok === false
+        && result.errorCode !== 'BLOG_VALIDATION_FAILED'
+        && result.errorCode !== 'STAMPS_VALIDATION_FAILED'
+      ) {
         const code = result.errorCode === 'CREATION_NOT_FOUND'
           ? 'NOT_FOUND'
           : result.errorCode === 'CREATION_INVALID_INPUT'

@@ -7,6 +7,7 @@ import { resolveBetterSqliteModuleEntry, resolveBetterSqliteNativeBinding } from
 import { createLogger } from '../logger';
 import { BlogPublisherCredentialStore } from './blogCredentials';
 import { handleDesktopBlogOperation } from './blogPublisher';
+import { handleDesktopStampsOperation } from './stampPublisher';
 import { describePickedLocalPath } from './localFiles';
 import { CreationStudioError, CreationStudioStore } from './store';
 import { wakeCreationSync } from './sync';
@@ -38,6 +39,18 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'publish_blog',
   'rollback_blog_release',
   'import_local_blog_repo',
+  'upsert_station',
+  'delete_station',
+  'upsert_stamp',
+  'delete_stamp',
+  'upsert_station_route',
+  'delete_station_route',
+  'upsert_stamp_journey',
+  'delete_stamp_journey',
+  'upload_stamp_image',
+  'publish_stamps',
+  'rollback_stamps_release',
+  'import_local_stamps_repo',
 ]);
 
 export function isCreationStudioAvailable(): boolean {
@@ -110,8 +123,10 @@ export async function executeCreationStudioRequest(request: CreationRequest): Pr
   }
   try {
     const store = getStore();
-    const blogHandled = await handleDesktopBlogOperation(request, store, getBlogCredentials());
-    const result = blogHandled ?? (await store.execute(request));
+    const creds = getBlogCredentials();
+    const blogHandled = await handleDesktopBlogOperation(request, store, creds);
+    const stampsHandled = blogHandled ? null : await handleDesktopStampsOperation(request, store, creds);
+    const result = blogHandled ?? stampsHandled ?? (await store.execute(request));
     if (result.ok !== false && MUTATING_OPERATIONS.has(request.operation)) {
       wakeCreationSync();
       try {

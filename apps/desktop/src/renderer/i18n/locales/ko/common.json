@@ -20086,7 +20086,7 @@
       "analytics": "Review",
       "assets": "Assets",
       "templates": "템플릿",
-      "blog": "블로그"
+      "blog": "Personal Site"
     },
     "kind": {
       "all": "All",
@@ -20132,7 +20132,8 @@
     },
     "empty": {
       "title": "No creation works yet",
-      "hint": "Record a work manually and bind local video/document files, or let your Agent record works automatically after production."
+      "hint": "Record a work manually and bind local video/document files, or let your Agent record works automatically after production.",
+      "noMatch": "No works match these filters"
     },
     "form": {
       "titlePlaceholder": "Work title",
@@ -20329,7 +20330,8 @@
       "searchPlaceholder": "자산 이름, 설명 또는 태그 검색…",
       "count": "자산 {{count}}개",
       "deleteConfirmTitle": "콘텐츠 자산 삭제",
-      "deleteConfirmDesc": "자산 라이브러리에서 \"{{title}}\"을(를) 제거하며 로컬 파일은 삭제하지 않습니다."
+      "deleteConfirmDesc": "자산 라이브러리에서 \"{{title}}\"을(를) 제거하며 로컬 파일은 삭제하지 않습니다.",
+      "noMatch": "No assets match these filters"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20411,6 +20413,25 @@
     "blog": {
       "new": "새 글",
       "openEditor": "본문 편집"
+    },
+    "site": {
+      "articles": "Blog Posts",
+      "stamps": "Station Stamps",
+      "graph": "Content Graph",
+      "settings": "Site & Publishing"
+    },
+    "stamps": {
+      "new": "New Station Stamp",
+      "journeys": "Journeys",
+      "importReleases": "Import & Versions"
+    },
+    "spaces": {
+      "label": "Creation space",
+      "media": "Social Media",
+      "site": "Personal Site"
+    },
+    "list": {
+      "takenDown": "Taken down on {{count}}"
     }
   },
   "umedaCloudStorage": {

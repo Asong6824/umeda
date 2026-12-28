@@ -1319,7 +1319,7 @@ export function CreationWorkDetail({
               <ArrowLeft size={13} aria-hidden="true" />
               {t('umedaCreation.back')}
             </button>
-            {work.series_title && <span className="truncate text-[var(--text-secondary)]">{work.series_title}</span>}
+            {work.series_title && <span className="truncate text-[var(--text-secondary)]" title={work.series_title}>{work.series_title}</span>}
             {work.slug && (
               <>
                 {work.series_title && <span aria-hidden="true">·</span>}

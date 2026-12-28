@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, ExternalLink, FileText, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react-native';
+import { Check, ExternalLink, FileText, Pencil, Pin, Plus, RefreshCw, Trash2, X } from 'lucide-react-native';
 import {
   DEFAULT_BLOG_SITE_SCHEMA,
   stripArticleFromGraph,
@@ -590,37 +590,29 @@ export function CreationBlogView({
         <ScrollView contentContainerStyle={styles.listContent}>
           {filteredBundles.map((bundle) => {
             const active = bundle.work_id === selectedWorkId;
-            const channelName = schema.channels[bundle.frontmatter.channel]?.name || bundle.frontmatter.channel;
-            const statusText = !bundle.publish_enabled
-              ? t('umedaCreation.blog.statusDraft')
-              : bundle.frontmatter.hidden
-                ? t('umedaCreation.blog.statusHidden')
-                : t('umedaCreation.blog.statusPublished');
+            const displayTitle = bundle.frontmatter.title.trim() || bundle.blog_slug;
+            // Exception-only status: live is the normal state and stays silent. Channel, date and excerpt live in the editor.
+            const statusText = bundle.frontmatter.hidden
+              ? t('umedaCreation.blog.statusHidden')
+              : !bundle.publish_enabled
+                ? t('umedaCreation.blog.statusDraft')
+                : !bundle.published_rev
+                  ? t('umedaCreation.blog.statusPending')
+                  : null;
             return (
               <Pressable
                 key={bundle.work_id}
                 accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => onSelectWork(bundle.work_id)}
                 style={[styles.articleRow, active && styles.articleRowActive]}
                 testID={`creation.blog.row.${bundle.work_id}`}
               >
-                <View style={styles.rowHeader}>
-                  <Text numberOfLines={2} style={styles.articleTitle}>
-                    {bundle.frontmatter.title}
-                  </Text>
-                  <View style={styles.statusPill}>
-                    <Text style={styles.statusPillText}>{statusText}</Text>
-                  </View>
-                </View>
-                <Text numberOfLines={1} style={styles.articleMeta}>
-                  {channelName} · {bundle.frontmatter.date}
-                  {bundle.embeds.length > 0 ? ` · ${t('umedaCreation.blog.embedsBadge', { count: bundle.embeds.length })}` : ''}
-                </Text>
-                {bundle.frontmatter.excerpt ? (
-                  <Text numberOfLines={2} style={styles.articleExcerpt}>
-                    {bundle.frontmatter.excerpt}
-                  </Text>
+                {bundle.frontmatter.pinned ? (
+                  <Pin size={iconSize.xs} strokeWidth={iconStroke.regular} color={colors.textTertiary} />
                 ) : null}
+                <Text numberOfLines={2} style={styles.articleTitle}>{displayTitle}</Text>
+                {statusText ? <Text style={styles.articleStatus}>{statusText}</Text> : null}
               </Pressable>
             );
           })}
@@ -1069,26 +1061,20 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     gap: spacing.xs,
   },
   listContent: {
-    padding: spacing.lg,
-    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   articleRow: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.container,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.control,
   },
   articleRowActive: {
     backgroundColor: colors.surfaceChip,
-    borderColor: colors.borderStrong,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
   },
   articleTitle: {
     flex: 1,
@@ -1097,29 +1083,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: fontWeight.medium,
     color: colors.textPrimary,
   },
-  statusPill: {
-    backgroundColor: colors.surfaceChip,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  statusPillText: {
-    fontSize: typeScale.micro,
-    lineHeight: lineHeight.micro,
-    fontWeight: fontWeight.medium,
-    color: colors.textSecondary,
-  },
-  articleMeta: {
+  articleStatus: {
+    flexShrink: 0,
     fontSize: typeScale.caption,
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.regular,
     color: colors.textTertiary,
-  },
-  articleExcerpt: {
-    fontSize: typeScale.footnote,
-    lineHeight: lineHeight.caption,
-    fontWeight: fontWeight.regular,
-    color: colors.textSecondary,
   },
   detailTopBar: {
     flexDirection: 'row',

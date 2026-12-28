@@ -517,7 +517,8 @@ describe('CreationRoute', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('V1→V2');
+    // Template version pairs are detail-level (P2); wait for the work row itself.
+    await screen.findByText('复杂表格如何做到一眼可读');
 
     // Templates tab mounts KOS LiveMarkdownEditor and forks V2 -> V3
     fireEvent.click(screen.getByText('umedaCreation.tabs.templates'));

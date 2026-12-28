@@ -233,7 +233,7 @@ async function triggerConfiguredSiteRevalidate(
   }
 }
 
-async function uploadImageToConfiguredTos(
+export async function uploadImageToConfiguredTos(
   env: RelayEnvironment,
   input: {
     data_base64?: string;
@@ -242,6 +242,7 @@ async function uploadImageToConfiguredTos(
     channel?: string;
     slug?: string;
     alt?: string;
+    object_key_prefix?: string;
   },
   fetchImpl: typeof fetch,
 ): Promise<{ ok: true; media: BlogMediaRef } | { ok: false; status: number; error: string }> {
@@ -292,7 +293,16 @@ async function uploadImageToConfiguredTos(
   const amzDate = iso;
   const dateStamp = iso.slice(0, 8);
   const hash = sha256Hex(bytes);
-  const objectKey = `blog/${safePathSegment(input.channel, 'general')}/${safePathSegment(input.slug?.split('/').pop(), 'assets')}/${hash.slice(0, 16)}.${ext}`;
+  const customPrefix = input.object_key_prefix
+    ? input.object_key_prefix
+        .split('/')
+        .map((seg) => safePathSegment(seg, 'item'))
+        .filter(Boolean)
+        .join('/')
+    : '';
+  const objectKey = customPrefix
+    ? `${customPrefix}/${hash.slice(0, 16)}.${ext}`
+    : `blog/${safePathSegment(input.channel, 'general')}/${safePathSegment(input.slug?.split('/').pop(), 'assets')}/${hash.slice(0, 16)}.${ext}`;
   const host = endpoint.startsWith(`${bucket}.`) ? endpoint : `${bucket}.${endpoint}`;
   const canonicalUri = `/${uriEncodePath(objectKey)}`;
 

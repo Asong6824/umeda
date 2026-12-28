@@ -11,6 +11,19 @@ import type {
   BlogSiteSchema,
   BlogValidationReport,
 } from './blogStudio.js';
+import type {
+  StampJourney,
+  StampJourneyInput,
+  StampRecord,
+  StampRecordInput,
+  StampReleaseSummary,
+  StampStation,
+  StampStationInput,
+  StampStudioState,
+  StampValidationReport,
+  StationRoute,
+  StationRouteInput,
+} from './stampStudio.js';
 
 /**
  * Extensible, device-independent personal Umeda Creation Studio contract.
@@ -573,7 +586,24 @@ export type CreationRequest =
   | { operation: 'list_blog_releases' }
   | { operation: 'rollback_blog_release'; rev: string }
   | { operation: 'import_local_blog_repo'; repo_path?: string; overwrite_existing?: boolean }
-  | { operation: 'export_blog_to_local_repo'; target_dir: string; include_unpublished?: boolean };
+  | { operation: 'export_blog_to_local_repo'; target_dir: string; include_unpublished?: boolean }
+  // Station Stamps Collection Studio operations
+  | { operation: 'list_stamps_state' }
+  | { operation: 'upsert_station'; station: StampStationInput }
+  | { operation: 'delete_station'; id: string }
+  | { operation: 'upsert_stamp'; stamp: StampRecordInput }
+  | { operation: 'delete_stamp'; id: string }
+  | { operation: 'upsert_station_route'; route: StationRouteInput; bidirectional?: boolean }
+  | { operation: 'delete_station_route'; id: string }
+  | { operation: 'upsert_stamp_journey'; journey: StampJourneyInput }
+  | { operation: 'delete_stamp_journey'; id: string }
+  | { operation: 'validate_stamps' }
+  | { operation: 'upload_stamp_image'; station_id: string; slot?: 'stamp' | 'station' | 'context' | 'album'; file_path?: string; data_base64?: string; file_name?: string; mime_type?: string; alt?: string }
+  | { operation: 'publish_stamps'; note?: string }
+  | { operation: 'list_stamps_releases' }
+  | { operation: 'rollback_stamps_release'; rev: string }
+  | { operation: 'import_local_stamps_repo'; repo_path?: string; overwrite_existing?: boolean }
+  | { operation: 'export_stamps_archive'; target_dir: string; include_unpublished?: boolean };
 
 export interface CreationResponse {
   ok?: boolean;
@@ -619,6 +649,18 @@ export interface CreationResponse {
   exported_count?: number;
   exported_dir?: string;
   exported_graph_path?: string;
+  // Station Stamps Studio responses
+  stamps_state?: StampStudioState;
+  station?: StampStation;
+  stamp?: StampRecord;
+  station_route?: StationRoute;
+  stamp_journey?: StampJourney;
+  stamps_validation?: StampValidationReport;
+  stamps_releases?: StampReleaseSummary[];
+  imported_stations?: number;
+  imported_stamps?: number;
+  imported_routes?: number;
+  exported_stamps_path?: string;
 }
 
 export interface CreationStudioApi {
@@ -661,6 +703,8 @@ export function computeHoursSincePublish(publishedAt: number | null, capturedAt:
 
 export function formatCompactMetric(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  // Above 1e8 the 万 scale reads as "123456.9w"; switch to 亿 so viral counts stay short.
+  if (Math.abs(value) >= 100_000_000) return `${(value / 100_000_000).toFixed(2).replace(/\.?0+$/, '')}亿`;
   if (Math.abs(value) >= 10_000) return `${(value / 10_000).toFixed(value >= 100_000 ? 1 : 2).replace(/\.?0+$/, '')}w`;
   return value.toLocaleString('en-US');
 }

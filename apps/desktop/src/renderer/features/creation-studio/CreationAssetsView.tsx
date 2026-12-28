@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Cloud,
   CloudUpload,
@@ -8,6 +8,7 @@ import {
   FolderPlus,
   MoreHorizontal,
   Pencil,
+  Plus,
   RotateCcw,
   Search,
   Trash2,
@@ -35,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { requestCloudStorage, useCloudStorageStatus } from '@/features/cloud-storage/client';
 import { requestCreation } from './client';
 import { CreationSelect } from './CreationSelect';
+import { useActionSignal } from './useActionSignal';
 
 interface CreationAssetsViewProps {
   version: number;
@@ -71,6 +73,7 @@ export function CreationAssetsView({
   const [url, setUrl] = useState('');
   const [localPath, setLocalPath] = useState('');
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<CreationAsset | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -109,19 +112,24 @@ export function CreationAssetsView({
     return base;
   }, [hasLegacyTemplateAsset]);
 
+  const openCreateForm = () => {
+    setEditingId(null);
+    const defaultKind = kindFilter !== 'all' && kindFilter !== 'template' ? kindFilter : 'reference';
+    setAssetKind(defaultKind);
+    setTitle('');
+    setDescription('');
+    setTags('');
+    setUrl('');
+    setLocalPath('');
+    setFormOpen(true);
+  };
+
+  // Only a new header click opens the form; changing the kind filter or remounting must not replay it.
+  useActionSignal(createSignal, openCreateForm);
+
   useEffect(() => {
-    if (createSignal > 0) {
-      setEditingId(null);
-      const defaultKind = kindFilter !== 'all' && kindFilter !== 'template' ? kindFilter : 'reference';
-      setAssetKind(defaultKind);
-      setTitle('');
-      setDescription('');
-      setTags('');
-      setUrl('');
-      setLocalPath('');
-      setFormOpen(true);
-    }
-  }, [createSignal, kindFilter]);
+    if (formOpen) formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [formOpen, editingId]);
 
   const openEditForm = (asset: CreationAsset) => {
     setEditingId(asset.id);
@@ -237,67 +245,69 @@ export function CreationAssetsView({
 
   return (
     <div className="flex flex-col gap-4 px-7 pb-8 pt-4">
-      {/* Unified Search + Category Filter Row (no CloudStorage ops card hijacking the viewport) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-[220px] sm:w-[240px]">
-            <Search
-              size={13}
-              className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[var(--text-tertiary)]"
-              aria-hidden="true"
-            />
-            <Input
-              size="sm"
-              inputClassName="pl-8"
-              value={query}
-              onChange={setQuery}
-              placeholder={t('umedaCreation.assets.searchPlaceholder')}
-            />
-          </div>
+      {/* Unified Search + Category Filter Row (hidden when the library is completely empty) */}
+      {(assets.length > 0 || hasFilter || loading) && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-[220px] sm:w-[240px]">
+              <Search
+                size={13}
+                className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[var(--text-tertiary)]"
+                aria-hidden="true"
+              />
+              <Input
+                size="sm"
+                inputClassName="pl-8"
+                value={query}
+                onChange={setQuery}
+                placeholder={t('umedaCreation.assets.searchPlaceholder')}
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center gap-1">
-            {(['all', ...filterKinds] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kindFilter === k}
-                onClick={() => setKindFilter(k)}
-                className={cn(
-                  'rounded-full px-3 py-1 text-12 transition-colors',
-                  kindFilter === k
-                    ? 'bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover-soft)]',
-                )}
+            <div className="flex flex-wrap items-center gap-1">
+              {(['all', ...filterKinds] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kindFilter === k}
+                  onClick={() => setKindFilter(k)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-12 transition-colors',
+                    kindFilter === k
+                      ? 'bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover-soft)]',
+                  )}
+                >
+                  {k === 'all' ? t('umedaCreation.kind.all') : t(`umedaCreation.assetKind.${k}`, { defaultValue: k })}
+                </button>
+              ))}
+            </div>
+
+            {hasFilter && (
+              <Button
+                size="sm"
+                variant="secondary"
+                tone="quiet"
+                compact
+                onClick={() => {
+                  setKindFilter('all');
+                  setQuery('');
+                }}
               >
-                {k === 'all' ? t('umedaCreation.kind.all') : t(`umedaCreation.assetKind.${k}`, { defaultValue: k })}
-              </button>
-            ))}
+                <RotateCcw size={12} aria-hidden="true" />
+                {t('umedaCreation.resetFilters')}
+              </Button>
+            )}
           </div>
 
-          {hasFilter && (
-            <Button
-              size="sm"
-              variant="secondary"
-              tone="quiet"
-              compact
-              onClick={() => {
-                setKindFilter('all');
-                setQuery('');
-              }}
-            >
-              <RotateCcw size={12} aria-hidden="true" />
-              {t('umedaCreation.resetFilters')}
-            </Button>
-          )}
+          <span className="text-12 text-[var(--text-tertiary)] tabular-nums">
+            {t('umedaCreation.assets.count', { count: assets.length })}
+          </span>
         </div>
-
-        <span className="text-12 text-[var(--text-tertiary)] tabular-nums">
-          {t('umedaCreation.assets.count', { count: assets.length })}
-        </span>
-      </div>
+      )}
 
       {formOpen && (
-        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
+        <div ref={formRef} className="scroll-mt-4 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <CreationSelect
               size="md"
@@ -353,176 +363,148 @@ export function CreationAssetsView({
       {loading && assets.length === 0 ? (
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : assets.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--border-default)] px-6 py-14 text-center">
-          <p className="text-15 font-medium text-[var(--text-primary)]">{t('umedaCreation.assets.empty')}</p>
-          <p className="mt-1.5 text-13 text-[var(--text-secondary)]">{t('umedaCreation.assets.emptyHint')}</p>
-          {hasFilter && (
+        !formOpen ? (
+          <div className="px-6 py-20 text-center">
+            <p className="text-15 font-medium text-[var(--text-primary)]">
+              {hasFilter ? t('umedaCreation.assets.noMatch') : t('umedaCreation.assets.empty')}
+            </p>
+            {!hasFilter && (
+              <p className="mx-auto mt-1.5 max-w-[46ch] text-13 text-[var(--text-secondary)]">{t('umedaCreation.assets.emptyHint')}</p>
+            )}
             <div className="mt-4 flex justify-center">
-              <Button
-                size="sm"
-                variant="secondary"
-                compact
-                onClick={() => {
-                  setKindFilter('all');
-                  setQuery('');
-                }}
-              >
-                {t('umedaCreation.resetFilters')}
-              </Button>
+              {hasFilter ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  compact
+                  onClick={() => {
+                    setKindFilter('all');
+                    setQuery('');
+                  }}
+                >
+                  {t('umedaCreation.resetFilters')}
+                </Button>
+              ) : (
+                <Button size="sm" compact onClick={openCreateForm}>
+                  <Plus size={14} aria-hidden="true" />
+                  {t('umedaCreation.assets.add')}
+                </Button>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        ) : null
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        // Single-column rows: P0 title; P1 kind (only in the "all" view) and availability flags; description/tags/path live in edit.
+        <ul className="-mx-3 flex flex-col">
           {assets.map((asset) => {
             const hasLocal = Boolean(asset.local_path);
             const localExists = hasLocal && asset.local_exists !== false;
             const hasLink = Boolean(asset.url);
             const hasCloudLink = Boolean(asset.cloud_ref?.web_url);
+            const notOnThisDevice = hasLocal && asset.local_exists === false;
 
             return (
-              <article
+              <li
                 key={asset.id}
-                className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-4"
+                className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-1.5 transition-colors hover:bg-[var(--surface-hover-soft)]"
               >
-                <div className="min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-11 font-medium text-[var(--text-secondary)]">
-                        {t(`umedaCreation.assetKind.${asset.kind}`, { defaultValue: asset.kind })}
-                      </span>
-                      <h3 className="min-w-0 flex-1 truncate text-14 font-semibold text-[var(--text-primary)]" title={asset.title}>
-                        {asset.title}
-                      </h3>
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => openEditForm(asset)}
+                  title={asset.description ? `${asset.title}\n${asset.description}` : asset.title}
+                  className="min-w-0 flex-1 truncate py-1 text-left text-14 font-medium text-[var(--text-primary)]"
+                >
+                  {asset.title}
+                </button>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      {hasLink ? (
-                        <Button
-                          size="xs"
-                          variant="secondary"
-                          tone="quiet"
-                          compact
-                          aria-label={t('umedaCreation.artifacts.open')}
-                          title={asset.url ?? undefined}
-                          onClick={() => { void window.electronAPI?.openExternal?.(asset.url!); }}
-                        >
-                          <ExternalLink size={12} aria-hidden="true" />
-                        </Button>
-                      ) : localExists ? (
-                        <Button
-                          size="xs"
-                          variant="secondary"
-                          tone="quiet"
-                          compact
-                          onClick={() => { void handleOpenLocal(asset.id, false); }}
-                        >
-                          {t('umedaCreation.artifacts.open')}
-                        </Button>
-                      ) : null}
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            size="xs"
-                            variant="secondary"
-                            tone="quiet"
-                            compact
-                            aria-label={t('umedaCreation.templates.moreActions')}
-                            className="w-7 px-0"
-                          >
-                            <MoreHorizontal size={14} aria-hidden="true" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => openEditForm(asset)}>
-                            <Pencil size={13} className="mr-2" aria-hidden="true" />
-                            {t('umedaCreation.edit')}
-                          </DropdownMenuItem>
-                          {localExists && (
-                            <>
-                              <DropdownMenuItem onSelect={() => { void handleOpenLocal(asset.id, false); }}>
-                                <ExternalLink size={13} className="mr-2" aria-hidden="true" />
-                                {t('umedaCreation.artifacts.open')}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onSelect={() => { void handleOpenLocal(asset.id, true); }}>
-                                <FolderOpen size={13} className="mr-2" aria-hidden="true" />
-                                {t('umedaCreation.artifacts.reveal')}
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                          {localExists && cloudAvailable && (
-                            <DropdownMenuItem
-                              disabled={uploadingAssetId === asset.id}
-                              onSelect={() => { void handleUploadAssetToCloud(asset); }}
-                            >
-                              <CloudUpload size={13} className="mr-2" aria-hidden="true" />
-                              {cloudConnected
-                                ? (asset.cloud_ref ? t('umedaCloudStorage.reupload') : t('umedaCloudStorage.upload'))
-                                : t('umedaCreation.cloudStorageMenu')}
-                            </DropdownMenuItem>
-                          )}
-                          {hasCloudLink && (
-                            <DropdownMenuItem onSelect={() => { void window.electronAPI?.openExternal?.(asset.cloud_ref!.web_url!); }}>
-                              <Cloud size={13} className="mr-2" aria-hidden="true" />
-                              {t('umedaCloudStorage.openInDrive')}
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="danger" onSelect={() => setDeleteTarget(asset)}>
-                            <Trash2 size={13} className="mr-2" aria-hidden="true" />
-                            {t('umedaCreation.delete')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  {asset.description && (
-                    <p
-                      className="mt-1.5 line-clamp-2 whitespace-pre-wrap text-12 text-[var(--text-secondary)] [overflow-wrap:anywhere]"
-                      title={asset.description}
-                    >
-                      {asset.description}
-                    </p>
-                  )}
-
-                  {asset.tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5 text-11 text-[var(--text-tertiary)]">
-                      {asset.tags.slice(0, 6).map((tag) => (
-                        <span key={tag}>#{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {(asset.url || asset.local_path || asset.cloud_ref) && (
-                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2 text-11 text-[var(--text-tertiary)]">
-                    <span
-                      className="min-w-0 flex-1 truncate"
-                      title={asset.url || asset.local_path || asset.cloud_ref?.remote_path}
-                    >
-                      {asset.url || asset.local_path || asset.cloud_ref?.remote_path}
-                    </span>
-                    {hasLocal && asset.local_exists === false && (
-                      <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-10 text-[var(--text-tertiary)]">
-                        {asset.device_hint
-                          ? t('umedaCreation.artifacts.otherDevice', { device: asset.device_hint })
-                          : t('umedaCreation.artifacts.notOnThisDevice')}
-                      </span>
-                    )}
-                    {asset.cloud_ref && !(hasLocal && asset.local_exists === false) && (
-                      <span className="inline-flex shrink-0 items-center gap-1 text-10 text-[var(--text-secondary)]">
-                        <Cloud size={10} aria-hidden="true" />
-                        Drive
-                      </span>
-                    )}
-                  </div>
+                {notOnThisDevice && (
+                  <span className="shrink-0 text-11 text-[var(--text-tertiary)]">
+                    {asset.device_hint
+                      ? t('umedaCreation.artifacts.otherDevice', { device: asset.device_hint })
+                      : t('umedaCreation.artifacts.notOnThisDevice')}
+                  </span>
                 )}
-              </article>
+                {asset.cloud_ref && (
+                  <Cloud size={12} className="shrink-0 text-[var(--text-tertiary)]" aria-label="Drive" />
+                )}
+                {kindFilter === 'all' && (
+                  <span className="shrink-0 text-12 text-[var(--text-tertiary)]">
+                    {t(`umedaCreation.assetKind.${asset.kind}`, { defaultValue: asset.kind })}
+                  </span>
+                )}
+
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {(hasLink || localExists) && (
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      tone="quiet"
+                      compact
+                      aria-label={t('umedaCreation.artifacts.open')}
+                      title={asset.url ?? asset.local_path ?? undefined}
+                      className="w-7 px-0"
+                      onClick={() => {
+                        if (hasLink) void window.electronAPI?.openExternal?.(asset.url!);
+                        else void handleOpenLocal(asset.id, false);
+                      }}
+                    >
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </Button>
+                  )}
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        tone="quiet"
+                        compact
+                        aria-label={t('umedaCreation.templates.moreActions')}
+                        className="w-7 px-0"
+                      >
+                        <MoreHorizontal size={14} aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => openEditForm(asset)}>
+                        <Pencil size={13} className="mr-2" aria-hidden="true" />
+                        {t('umedaCreation.edit')}
+                      </DropdownMenuItem>
+                      {localExists && (
+                        <DropdownMenuItem onSelect={() => { void handleOpenLocal(asset.id, true); }}>
+                          <FolderOpen size={13} className="mr-2" aria-hidden="true" />
+                          {t('umedaCreation.artifacts.reveal')}
+                        </DropdownMenuItem>
+                      )}
+                      {localExists && cloudAvailable && (
+                        <DropdownMenuItem
+                          disabled={uploadingAssetId === asset.id}
+                          onSelect={() => { void handleUploadAssetToCloud(asset); }}
+                        >
+                          <CloudUpload size={13} className="mr-2" aria-hidden="true" />
+                          {cloudConnected
+                            ? (asset.cloud_ref ? t('umedaCloudStorage.reupload') : t('umedaCloudStorage.upload'))
+                            : t('umedaCreation.cloudStorageMenu')}
+                        </DropdownMenuItem>
+                      )}
+                      {hasCloudLink && (
+                        <DropdownMenuItem onSelect={() => { void window.electronAPI?.openExternal?.(asset.cloud_ref!.web_url!); }}>
+                          <Cloud size={13} className="mr-2" aria-hidden="true" />
+                          {t('umedaCloudStorage.openInDrive')}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="danger" onSelect={() => setDeleteTarget(asset)}>
+                        <Trash2 size={13} className="mr-2" aria-hidden="true" />
+                        {t('umedaCreation.delete')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       <ConfirmDialog

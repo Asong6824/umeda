@@ -357,18 +357,15 @@ export function CreationTemplatesView({
             {groupedTemplates.length > 1 ? (
               <Text style={styles.groupTitle}>{group.title}</Text>
             ) : null}
-            <View style={styles.groupCard}>
-              {group.items.map((tpl, idx) => {
+            {/* Flat rows: version + title, draft/archived only; usage counts and averages live in the detail. */}
+            <View>
+              {group.items.map((tpl) => {
                 const selected = tpl.id === selectedTemplateId;
                 const dotColor = resolveTemplateAccentColor(colors, tpl.id, orderedTemplateIds);
-                const agg = aggregatesById.get(tpl.id);
-                const linkedCount = (workCountByTemplate.get(tpl.id) ?? []).length;
-                const tplIsArticle = tpl.kind === 'article';
                 const isArchived = tpl.status === 'archived';
 
                 return (
                   <View key={tpl.id}>
-                    {idx > 0 ? <View style={styles.rowDivider} /> : null}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
@@ -396,25 +393,6 @@ export function CreationTemplatesView({
                         ) : null}
                       </View>
 
-                      {(linkedCount > 0 || agg?.avg_views != null) ? (
-                        <View style={styles.metaRow}>
-                          {linkedCount > 0 ? (
-                            <Text style={styles.metaText}>
-                              {tplIsArticle
-                                ? t('umedaCreation.templates.articleCount', { count: linkedCount })
-                                : t('umedaCreation.templates.workCount', { count: linkedCount })}
-                            </Text>
-                          ) : null}
-                          {agg?.avg_views != null ? (
-                            <Text style={styles.metaText}>
-                              {linkedCount > 0 ? '· ' : ''}
-                              {tplIsArticle
-                                ? t('umedaCreation.templates.avgReadsShort', { views: formatCompactMetric(agg.avg_views) })
-                                : t('umedaCreation.templates.avgViewsShort', { views: formatCompactMetric(agg.avg_views) })}
-                            </Text>
-                          ) : null}
-                        </View>
-                      ) : null}
                     </Pressable>
                   </View>
                 );
@@ -833,7 +811,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.caption,
     fontWeight: fontWeight.semibold,
     color: colors.textTertiary,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
   groupCard: {
     backgroundColor: colors.surfaceElevated,
@@ -848,9 +826,11 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.border,
   },
   templateRow: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    gap: spacing.xs,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.control,
   },
   templateRowSelected: {
     backgroundColor: colors.surfaceChip,

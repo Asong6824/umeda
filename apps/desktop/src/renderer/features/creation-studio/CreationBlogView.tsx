@@ -17,16 +17,15 @@ import {
   Eye,
   EyeOff,
   FileText,
-  GitBranch,
   ImagePlus,
   LayoutGrid,
+  MoreHorizontal,
   Pin,
   Plus,
   RefreshCw,
   Rocket,
   Save,
   Search,
-  Settings2,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -54,6 +53,13 @@ import { isSystemPath } from '@umeda/kos-workbench/library/paths';
 import { LiveMarkdownEditor } from '@umeda/kos-workbench/ui/LiveMarkdownEditor';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input, Textarea } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';
@@ -68,11 +74,16 @@ import { CreationBlogGraphDialog } from './CreationBlogGraphDialog';
 import { CreationBlogSettingsDialog } from './CreationBlogSettingsDialog';
 import { BlogSandboxWebview } from './BlogSandboxWebview';
 import { CreationSelect } from './CreationSelect';
+import { useActionSignal } from './useActionSignal';
 import './CreationTemplateEditor.css';
 
 interface CreationBlogViewProps {
   selectedWorkId: string | null;
   createSignal?: number;
+  /** Header overflow → 内容图谱. */
+  graphSignal?: number;
+  /** Header overflow → 站点与发布. */
+  settingsSignal?: number;
   version: number;
   onSelectWorkId: (workId: string | null) => void;
   onChanged: () => void;
@@ -97,6 +108,8 @@ function readFileAsBase64(file: File): Promise<string> {
 export function CreationBlogView({
   selectedWorkId,
   createSignal = 0,
+  graphSignal = 0,
+  settingsSignal = 0,
   version,
   onSelectWorkId,
   onChanged,
@@ -313,6 +326,9 @@ export function CreationBlogView({
       void handleCreateBlog();
     }
   }, [createSignal, handleCreateBlog]);
+
+  useActionSignal(graphSignal, () => setGraphOpen(true));
+  useActionSignal(settingsSignal, () => setSettingsOpen(true));
 
   const parsedTags = useMemo(
     () => tagsText.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
@@ -722,8 +738,26 @@ export function CreationBlogView({
         listResize.isDragging && 'cursor-col-resize select-none',
       )}
     >
-      {/* Left Rail: Blog Articles */}
-      <aside
+      {!loadingList && bundles.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+          <p className="text-15 font-medium text-[var(--text-primary)]">暂无博客文章</p>
+          <p className="mx-auto mt-1.5 max-w-[46ch] text-13 text-[var(--text-secondary)]">
+            新建一篇开始写作，或从本地仓库导入已有文章。
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <Button size="sm" compact onClick={() => { void handleCreateBlog(); }}>
+              <Plus size={14} aria-hidden="true" />
+              新建博客
+            </Button>
+            <Button size="sm" variant="secondary" compact onClick={() => setSettingsOpen(true)}>
+              导入本地仓库
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Left Rail: Blog Articles */}
+          <aside
         style={{ '--blog-list-w': `${listResize.width}px` } as CSSProperties}
         className="relative flex h-full w-[var(--blog-list-w)] shrink-0 flex-col border-r border-[var(--border-default)] bg-[var(--surface)]"
       >
@@ -769,73 +803,90 @@ export function CreationBlogView({
               ]}
             />
           </div>
-
-          <div className="flex items-center gap-1.5">
-            <Button size="xs" variant="secondary" compact className="flex-1" onClick={() => setGraphOpen(true)}>
-              <GitBranch size={12} aria-hidden="true" />
-              内容图谱 ({graph.trails.length})
-            </Button>
-            <Button size="xs" variant="secondary" compact className="flex-1" onClick={() => setSettingsOpen(true)}>
-              <Settings2 size={12} aria-hidden="true" />
-              站点 / TOS
-            </Button>
-          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {loadingList && bundles.length === 0 ? (
             <div className="flex justify-center py-10"><Spinner /></div>
           ) : filteredBundles.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-10 text-center">
-              <p className="text-13 font-medium text-[var(--text-primary)]">暂无博客文章</p>
-              <p className="mt-1 text-11 text-[var(--text-secondary)]">
-                可新建一篇，或在「站点 / TOS」中一键导入本地仓库存量文章。
-              </p>
-              <div className="mt-3 flex justify-center gap-1.5">
-                <Button size="xs" compact onClick={() => { void handleCreateBlog(); }}>
-                  <Plus size={12} aria-hidden="true" /> 新建博客
-                </Button>
-                <Button size="xs" variant="secondary" compact onClick={() => setSettingsOpen(true)}>
-                  导入仓库
+            bundles.length > 0 ? (
+              <div className="px-4 py-12 text-center">
+                <p className="text-13 font-medium text-[var(--text-primary)]">没有符合筛选的文章</p>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  compact
+                  className="mt-3"
+                  onClick={() => {
+                    setQuery('');
+                    setChannelFilter('all');
+                    setStatusFilter('all');
+                  }}
+                >
+                  重置筛选
                 </Button>
               </div>
-            </div>
+            ) : (
+              <div className="px-4 py-12 text-center">
+                <p className="text-13 font-medium text-[var(--text-primary)]">暂无博客文章</p>
+                <p className="mt-1 text-12 text-[var(--text-secondary)]">
+                  新建一篇，或从本地仓库导入已有文章。
+                </p>
+                <div className="mt-3 flex justify-center gap-1.5">
+                  <Button size="xs" compact onClick={() => { void handleCreateBlog(); }}>
+                    <Plus size={12} aria-hidden="true" /> 新建博客
+                  </Button>
+                  <Button size="xs" variant="secondary" compact onClick={() => setSettingsOpen(true)}>
+                    导入仓库
+                  </Button>
+                </div>
+              </div>
+            )
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col">
               {filteredBundles.map((item) => {
                 const isSelected = item.work_id === selectedWorkId;
-                const chName = schema.channels[item.frontmatter.channel]?.name || item.frontmatter.channel;
-                const colName = schema.channels[item.frontmatter.channel]?.columns?.[item.frontmatter.column]?.name || item.frontmatter.column;
+                const displayTitle = item.frontmatter.title.trim() || item.blog_slug;
+                // Exception-only status: live is the normal state and stays silent.
+                const statusLabel = item.frontmatter.hidden
+                  ? '已隐藏'
+                  : !item.publish_enabled
+                    ? '草稿'
+                    : !item.published_rev
+                      ? '待发布'
+                      : null;
                 return (
                   <li key={item.work_id}>
                     <button
                       type="button"
                       onClick={() => onSelectWorkId(item.work_id)}
+                      aria-current={isSelected ? 'true' : undefined}
                       className={cn(
-                        'flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors',
+                        'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors',
                         isSelected
                           ? 'bg-[var(--surface-chip)]'
                           : 'hover:bg-[var(--surface-hover-soft)]',
                       )}
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="min-w-0 flex-1 truncate text-13 font-medium text-[var(--text-primary)]">
-                          {item.frontmatter.title || item.blog_slug}
+                      {item.frontmatter.pinned && (
+                        <Pin size={11} className="shrink-0 text-[var(--text-tertiary)]" aria-label="已置顶" />
+                      )}
+                      <span
+                        className="min-w-0 flex-1 truncate text-13 font-medium text-[var(--text-primary)]"
+                        title={displayTitle}
+                      >
+                        {displayTitle}
+                      </span>
+                      {statusLabel && (
+                        <span
+                          className={cn(
+                            'shrink-0 text-11',
+                            statusLabel === '待发布' ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]',
+                          )}
+                        >
+                          {statusLabel}
                         </span>
-                        {item.frontmatter.pinned && (
-                          <Pin size={11} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-11 text-[var(--text-tertiary)]">
-                        <span className="truncate">{chName} · {colName}</span>
-                        <span className="shrink-0">
-                          {item.frontmatter.hidden
-                            ? '隐藏'
-                            : item.publish_enabled
-                              ? (item.published_rev ? '已上线' : '待发布')
-                              : '草稿'}
-                        </span>
-                      </div>
+                      )}
                     </button>
                   </li>
                 );
@@ -876,31 +927,32 @@ export function CreationBlogView({
           </div>
         ) : (
           <>
-            {/* Top Editor Toolbar */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-5 py-2.5">
-              <div className="flex min-w-0 items-center gap-2">
+            {/* Top Editor Toolbar: left flex-1 truncates long slugs so actions stay on a single line */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-default)] px-5 py-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Button
                   size="xs"
                   variant="secondary"
                   tone="quiet"
                   compact
                   onClick={() => setMetaOpen((v) => !v)}
+                  className="shrink-0"
                 >
                   <SlidersHorizontal size={12} aria-hidden="true" />
                   属性与脉络
                   {metaOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
                 </Button>
-                <span className="truncate font-mono text-11 text-[var(--text-tertiary)]" title={`/blog/${canonicalSlug}`}>
+                <span className="min-w-0 truncate font-mono text-11 text-[var(--text-tertiary)]" title={`/blog/${canonicalSlug}`}>
                   /blog/{canonicalSlug}
                 </span>
                 {dirty && (
-                  <span className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-10 font-medium text-[var(--text-secondary)]">
+                  <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-10 font-medium text-[var(--text-secondary)]">
                     未保存
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <SegmentedControl
                   aria-label="编辑与预览视图"
                   value={viewMode}
@@ -916,6 +968,7 @@ export function CreationBlogView({
                 <Button
                   size="xs"
                   variant="secondary"
+                  tone="quiet"
                   compact
                   onClick={() => setEmbedsOpen(true)}
                   title="嵌入 KOS 白板快照或交互式组件"
@@ -926,6 +979,7 @@ export function CreationBlogView({
                 <Button
                   size="xs"
                   variant="secondary"
+                  tone="quiet"
                   compact
                   disabled={uploadingImg}
                   onClick={() => { void handlePickAndUploadImage('body'); }}
@@ -937,6 +991,7 @@ export function CreationBlogView({
                 <Button
                   size="xs"
                   variant="secondary"
+                  tone="quiet"
                   compact
                   disabled={saving}
                   onClick={() => { void handleSave(); }}
@@ -959,18 +1014,6 @@ export function CreationBlogView({
                 )}
                 <Button
                   size="xs"
-                  variant="secondary"
-                  tone="quiet"
-                  compact
-                  disabled={previewing}
-                  onClick={() => { void handlePreview(true); }}
-                  title="在系统浏览器打开真站草稿预览"
-                  aria-label="在系统浏览器打开真站草稿预览"
-                >
-                  <ExternalLink size={12} aria-hidden="true" />
-                </Button>
-                <Button
-                  size="xs"
                   compact
                   disabled={publishing}
                   onClick={() => { void handlePublish(); }}
@@ -978,16 +1021,32 @@ export function CreationBlogView({
                   <Rocket size={12} aria-hidden="true" />
                   {publishing ? '发布中…' : '发布上线'}
                 </Button>
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  tone="quiet"
-                  compact
-                  aria-label="删除博客文章"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 size={12} aria-hidden="true" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      tone="quiet"
+                      compact
+                      aria-label="更多文章操作"
+                      title="更多文章操作"
+                      className="w-7 px-0"
+                    >
+                      <MoreHorizontal size={14} aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={previewing} onSelect={() => { void handlePreview(true); }}>
+                      <ExternalLink size={13} className="mr-2" aria-hidden="true" />
+                      在浏览器预览草稿
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="danger" onSelect={() => setDeleteOpen(true)}>
+                      <Trash2 size={13} className="mr-2" aria-hidden="true" />
+                      删除文章
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
@@ -1159,7 +1218,7 @@ export function CreationBlogView({
                         className={cn(
                           'rounded-full border px-2.5 py-0.5 text-11 transition-colors',
                           active
-                            ? 'border-[var(--text-primary)] bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
+                            ? 'border-transparent bg-[var(--surface-chip)] font-medium text-[var(--text-primary)]'
                             : 'border-[var(--border-default)] bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                         )}
                       >
@@ -1170,7 +1229,7 @@ export function CreationBlogView({
                   <button
                     type="button"
                     onClick={() => setGraphOpen(true)}
-                    className="rounded-full border border-dashed border-[var(--border-default)] px-2 py-0.5 text-11 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    className="rounded-full px-2 py-0.5 text-11 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-hover-soft)] hover:text-[var(--text-primary)]"
                   >
                     + 管理脉络
                   </button>
@@ -1291,6 +1350,8 @@ export function CreationBlogView({
           </>
         )}
       </div>
+        </>
+      )}
 
       <CreationBlogSettingsDialog
         open={settingsOpen}

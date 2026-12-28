@@ -20161,7 +20161,7 @@
       "analytics": "Review",
       "assets": "Assets",
       "templates": "Templates",
-      "blog": "Blog"
+      "blog": "Personal Site"
     },
     "kind": {
       "all": "All",
@@ -20207,7 +20207,8 @@
     },
     "empty": {
       "title": "No creation works yet",
-      "hint": "Record a work manually and bind local video/document files, or let your Agent record works automatically after production."
+      "hint": "Record a work manually and bind local video/document files, or let your Agent record works automatically after production.",
+      "noMatch": "No works match these filters"
     },
     "form": {
       "titlePlaceholder": "Work title",
@@ -20404,7 +20405,8 @@
       "searchPlaceholder": "Search assets, notes, or tags…",
       "count": "{{count}} assets",
       "deleteConfirmTitle": "Delete asset",
-      "deleteConfirmDesc": "Removes \"{{title}}\" from your asset library without deleting local files."
+      "deleteConfirmDesc": "Removes \"{{title}}\" from your asset library without deleting local files.",
+      "noMatch": "No assets match these filters"
     },
     "errors": {
       "loadFailed": "Failed to load creation data.",
@@ -20486,6 +20488,25 @@
     "blog": {
       "new": "New post",
       "openEditor": "Edit post"
+    },
+    "site": {
+      "articles": "Blog Posts",
+      "stamps": "Station Stamps",
+      "graph": "Content Graph",
+      "settings": "Site & Publishing"
+    },
+    "stamps": {
+      "new": "New Station Stamp",
+      "journeys": "Journeys",
+      "importReleases": "Import & Versions"
+    },
+    "spaces": {
+      "label": "Creation space",
+      "media": "Social Media",
+      "site": "Personal Site"
+    },
+    "list": {
+      "takenDown": "Taken down on {{count}}"
     }
   },
   "umedaCloudStorage": {
