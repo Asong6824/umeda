@@ -10,6 +10,10 @@ import {
   buildPublicStampsReleaseBundle,
   type StampReleaseSummary,
 } from '@umeda/maker-shared/stamp-studio';
+import {
+  importCloudBlogRelease,
+  importCloudStampsRelease,
+} from '@umeda/maker-shared/creation-cloud-restore';
 import type { CreationStudioStore } from '@umeda/maker-shared/creation-store';
 import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 
@@ -396,6 +400,16 @@ export async function handleMobileBlogOperation(
         return { ok: true, stamps_releases: Array.isArray(data.releases) ? data.releases : [] };
       }
 
+      case 'import_cloud_blog_release': {
+        const result = await importCloudBlogRelease(store, {
+          relayBaseUrl: base,
+          fetcher,
+          rev: request.rev,
+          overwriteExisting: request.overwrite_existing === true,
+        });
+        return { ok: true, ...result };
+      }
+
       case 'rollback_stamps_release': {
         const res = await fetcher(`${base}/api/stamps/rollback`, {
           method: 'POST',
@@ -406,6 +420,16 @@ export async function handleMobileBlogOperation(
           return { ok: false, errorCode: 'STAMPS_ROLLBACK_FAILED', hint: `回滚印章快照失败（HTTP ${res.status}）` };
         }
         return { ok: true, published_rev: request.rev };
+      }
+
+      case 'import_cloud_stamps_release': {
+        const result = await importCloudStampsRelease(store, {
+          relayBaseUrl: base,
+          fetcher,
+          rev: request.rev,
+          overwriteExisting: request.overwrite_existing === true,
+        });
+        return { ok: true, ...result };
       }
 
       default:

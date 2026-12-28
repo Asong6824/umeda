@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, FolderOutput, History, RefreshCw, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { CloudDownload, Download, FolderOutput, History, RefreshCw, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import type {
   BlogPublisherPublicConfig,
   BlogReleaseSummary,
@@ -54,6 +54,8 @@ export function CreationBlogSettingsDialog({
   const [saving, setSaving] = useState(false);
   const [syncingSchema, setSyncingSchema] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [restoringCloud, setRestoringCloud] = useState(false);
+  const [overwriteCloudTarget, setOverwriteCloudTarget] = useState<{ rev?: string } | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const [releases, setReleases] = useState<BlogReleaseSummary[]>([]);
@@ -167,6 +169,26 @@ export function CreationBlogSettingsDialog({
       toast.error(extractIpcError(err)?.message || '导入本地仓库失败');
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleRestoreCloudBlog = async (overwrite: boolean, rev?: string) => {
+    setRestoringCloud(true);
+    try {
+      const res = await requestCreation({
+        operation: 'import_cloud_blog_release',
+        ...(rev ? { rev } : {}),
+        overwrite_existing: overwrite,
+      });
+      setOverwriteCloudTarget(null);
+      toast.success(
+        `已从云端快照（${res.published_rev ?? ''}）恢复：文章 ${res.imported_count ?? 0} 篇，跳过 ${res.skipped_count ?? 0} 篇，脉络 ${res.imported_trails ?? 0} 条`,
+      );
+      onImported();
+    } catch (err) {
+      toast.error(extractIpcError(err)?.message || '从云端快照恢复博客失败');
+    } finally {
+      setRestoringCloud(false);
     }
   };
 
@@ -323,6 +345,30 @@ export function CreationBlogSettingsDialog({
                     </div>
 
                     <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3.5">
+                      <div className="mb-1.5 text-12 font-semibold text-[var(--text-primary)]">
+                        从云端已发布快照恢复工作台
+                      </div>
+                      <p className="mb-2.5 text-11 text-[var(--text-secondary)]">
+                        从个人 Cloudflare 中转的当前公开快照拉取文章与内容图谱，导入后会自动同步至多端 Vault。
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button size="xs" compact disabled={restoringCloud} onClick={() => { void handleRestoreCloudBlog(false); }}>
+                          <CloudDownload size={12} aria-hidden="true" />
+                          {restoringCloud ? '恢复中…' : '拉取缺失文章与图谱'}
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          compact
+                          disabled={restoringCloud}
+                          onClick={() => setOverwriteCloudTarget({})}
+                        >
+                          用云端快照覆盖本地
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3.5">
                       <div className="mb-2 text-12 font-semibold text-[var(--text-primary)]">
                         从本地 `personalsite` 仓库只读导入存量文章与图谱
                       </div>
@@ -458,17 +504,29 @@ export function CreationBlogSettingsDialog({
                                 {rel.note ? ` · ${rel.note}` : ''}
                               </div>
                             </div>
-                            {idx > 0 && (
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <Button
                                 size="xs"
                                 variant="secondary"
                                 compact
-                                onClick={() => setRollbackTarget(rel)}
+                                disabled={restoringCloud}
+                                onClick={() => { void handleRestoreCloudBlog(false, rel.rev); }}
                               >
-                                <RotateCcw size={11} aria-hidden="true" />
-                                回滚到此版
+                                <CloudDownload size={11} aria-hidden="true" />
+                                拉回工作台
                               </Button>
-                            )}
+                              {idx > 0 && (
+                                <Button
+                                  size="xs"
+                                  variant="secondary"
+                                  compact
+                                  onClick={() => setRollbackTarget(rel)}
+                                >
+                                  <RotateCcw size={11} aria-hidden="true" />
+                                  回滚到此版
+                                </Button>
+                              )}
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -491,6 +549,17 @@ export function CreationBlogSettingsDialog({
           </Dialog.Overlay>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <ConfirmDialog
+        open={overwriteCloudTarget !== null}
+        onOpenChange={(next) => { if (!next && !restoringCloud) setOverwriteCloudTarget(null); }}
+        title="确认用云端快照覆盖本地博客"
+        description="将以云端快照中的文章正文与图谱覆盖本地同名记录（不会删除仅存在于本地的草稿）。"
+        confirmText="确认覆盖"
+        cancelText="取消"
+        loading={restoringCloud}
+        onConfirm={() => { void handleRestoreCloudBlog(true, overwriteCloudTarget?.rev); }}
+      />
 
       <ConfirmDialog
         open={rollbackTarget !== null}

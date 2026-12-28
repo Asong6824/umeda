@@ -565,6 +565,7 @@ export type CreationRequest =
   | { operation: 'get_settings' }
   | { operation: 'update_settings'; settings: Partial<CreationSettings> }
   | { operation: 'get_sync_status' }
+  | { operation: 'trigger_sync' }
   | { operation: 'pick_local_file'; mode?: 'file' | 'directory' }
   | { operation: 'read_artifact_preview'; work_id: string; artifact_id: string }
   | { operation: 'open_artifact'; work_id?: string; artifact_id?: string; asset_id?: string; reveal?: boolean }
@@ -586,6 +587,7 @@ export type CreationRequest =
   | { operation: 'list_blog_releases' }
   | { operation: 'rollback_blog_release'; rev: string }
   | { operation: 'import_local_blog_repo'; repo_path?: string; overwrite_existing?: boolean }
+  | { operation: 'import_cloud_blog_release'; rev?: string; overwrite_existing?: boolean }
   | { operation: 'export_blog_to_local_repo'; target_dir: string; include_unpublished?: boolean }
   // Station Stamps Collection Studio operations
   | { operation: 'list_stamps_state' }
@@ -603,6 +605,7 @@ export type CreationRequest =
   | { operation: 'list_stamps_releases' }
   | { operation: 'rollback_stamps_release'; rev: string }
   | { operation: 'import_local_stamps_repo'; repo_path?: string; overwrite_existing?: boolean }
+  | { operation: 'import_cloud_stamps_release'; rev?: string; overwrite_existing?: boolean }
   | { operation: 'export_stamps_archive'; target_dir: string; include_unpublished?: boolean };
 
 export interface CreationResponse {
@@ -660,6 +663,7 @@ export interface CreationResponse {
   imported_stations?: number;
   imported_stamps?: number;
   imported_routes?: number;
+  imported_journeys?: number;
   exported_stamps_path?: string;
 }
 

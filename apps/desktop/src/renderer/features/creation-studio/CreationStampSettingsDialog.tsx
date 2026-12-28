@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, FolderOutput, History, RotateCcw, X } from 'lucide-react';
+import { CloudDownload, Download, FolderOutput, History, RotateCcw, X } from 'lucide-react';
 import type { StampReleaseSummary } from '@umeda/maker-shared/stamp-studio';
 import { WINDOW_DRAG_STYLE, WINDOW_NO_DRAG_STYLE } from '@/components/layout/windowDrag';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,8 @@ export function CreationStampSettingsDialog({
   const [tab, setTab] = useState<'sync' | 'releases'>('sync');
   const [repoPath, setRepoPath] = useState('');
   const [importing, setImporting] = useState(false);
+  const [restoringCloud, setRestoringCloud] = useState(false);
+  const [overwriteCloudTarget, setOverwriteCloudTarget] = useState<{ rev?: string } | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const [releases, setReleases] = useState<StampReleaseSummary[]>([]);
@@ -89,6 +91,26 @@ export function CreationStampSettingsDialog({
       toast.error(extractIpcError(err)?.message || '导入印章数据失败');
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleRestoreCloud = async (overwrite: boolean, rev?: string) => {
+    setRestoringCloud(true);
+    try {
+      const res = await requestCreation({
+        operation: 'import_cloud_stamps_release',
+        ...(rev ? { rev } : {}),
+        overwrite_existing: overwrite,
+      });
+      setOverwriteCloudTarget(null);
+      toast.success(
+        `已从云端快照（${res.published_rev ?? ''}）恢复：车站 ${res.imported_stations ?? 0} 座，印章 ${res.imported_stamps ?? 0} 枚，路线 ${res.imported_routes ?? 0} 条`,
+      );
+      onImported();
+    } catch (err) {
+      toast.error(extractIpcError(err)?.message || '从云端快照恢复印章失败');
+    } finally {
+      setRestoringCloud(false);
     }
   };
 
@@ -173,6 +195,30 @@ export function CreationStampSettingsDialog({
                 <div className="flex flex-col gap-3.5">
                   <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3.5">
                     <div className="mb-1.5 text-12 font-semibold text-[var(--text-primary)]">
+                      从云端已发布快照恢复工作台
+                    </div>
+                    <p className="mb-2.5 text-11 text-[var(--text-secondary)]">
+                      从个人 Cloudflare 中转的当前公开快照拉取车站、印章、路线与旅程线，导入后会自动同步至多端 Vault。
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="xs" compact disabled={restoringCloud} onClick={() => { void handleRestoreCloud(false); }}>
+                        <CloudDownload size={12} aria-hidden="true" />
+                        {restoringCloud ? '恢复中…' : '拉取缺失车站与印章'}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        compact
+                        disabled={restoringCloud}
+                        onClick={() => setOverwriteCloudTarget({})}
+                      >
+                        用云端快照覆盖本地
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3.5">
+                    <div className="mb-1.5 text-12 font-semibold text-[var(--text-primary)]">
                       从本地 `personalsite` 仓库只读导入存量车站与印章
                     </div>
                     <p className="mb-2.5 text-11 text-[var(--text-secondary)]">
@@ -250,12 +296,24 @@ export function CreationStampSettingsDialog({
                               {rel.note ? ` · ${rel.note}` : ''}
                             </div>
                           </div>
-                          {idx > 0 && (
-                            <Button size="xs" variant="secondary" compact onClick={() => setRollbackTarget(rel)}>
-                              <RotateCcw size={11} aria-hidden="true" />
-                              回滚到此版
-                            </Button>
-                          )}
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <Button
+                                size="xs"
+                                variant="secondary"
+                                compact
+                                disabled={restoringCloud}
+                                onClick={() => { void handleRestoreCloud(false, rel.rev); }}
+                              >
+                                <CloudDownload size={11} aria-hidden="true" />
+                                拉回工作台
+                              </Button>
+                              {idx > 0 && (
+                                <Button size="xs" variant="secondary" compact onClick={() => setRollbackTarget(rel)}>
+                                  <RotateCcw size={11} aria-hidden="true" />
+                                  回滚到此版
+                                </Button>
+                              )}
+                            </div>
                         </li>
                       ))}
                     </ul>
@@ -266,6 +324,17 @@ export function CreationStampSettingsDialog({
           </Dialog.Overlay>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <ConfirmDialog
+        open={overwriteCloudTarget !== null}
+        onOpenChange={(next) => { if (!next && !restoringCloud) setOverwriteCloudTarget(null); }}
+        title="确认用云端快照覆盖本地印章"
+        description="将以云端快照中的车站、印章与路线覆盖本地同名记录（不会删除仅存在于本地的草稿）。"
+        confirmText="确认覆盖"
+        cancelText="取消"
+        loading={restoringCloud}
+        onConfirm={() => { void handleRestoreCloud(true, overwriteCloudTarget?.rev); }}
+      />
 
       <ConfirmDialog
         open={rollbackTarget !== null}

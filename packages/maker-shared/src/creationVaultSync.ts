@@ -710,6 +710,39 @@ export function mergeStampJourneys(
 
 const MAX_PULL_PAGES_PER_CYCLE = 4;
 const MAX_PUSH_FILES_PER_CYCLE = 30;
+const MAX_CONCURRENT_VAULT_IO = 6;
+const PULL_PREFETCH_BATCH_SIZE = 18;
+
+async function runBounded<T>(
+  items: readonly T[],
+  concurrency: number,
+  current: () => boolean,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  if (items.length === 0) return;
+  let nextIndex = 0;
+  let hasError = false;
+  let firstError: unknown;
+  const workerCount = Math.max(1, Math.min(concurrency, items.length));
+
+  const runners = Array.from({ length: workerCount }, async () => {
+    while (!hasError && current() && nextIndex < items.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      try {
+        await worker(items[idx]);
+      } catch (error) {
+        if (!hasError) {
+          hasError = true;
+          firstError = error;
+        }
+      }
+    }
+  });
+
+  await Promise.all(runners);
+  if (hasError) throw firstError;
+}
 
 const APPLY_PRIORITY: Record<CreationSyncEntityKind, number> = {
   settings: 0,
@@ -724,6 +757,16 @@ const APPLY_PRIORITY: Record<CreationSyncEntityKind, number> = {
   stamp_journeys: 9,
   metrics: 10,
 };
+
+const SUPPORTED_ENTITY_KINDS = (Object.keys(APPLY_PRIORITY) as CreationSyncEntityKind[]).sort();
+const SUPPORTED_ENTITY_KINDS_SIGNATURE = SUPPORTED_ENTITY_KINDS.join(',');
+const SYNC_META_SUPPORTED_KINDS_KEY = 'supported_entity_kinds';
+
+function hasNewlySupportedEntityKinds(savedSignature: string | null): boolean {
+  if (!savedSignature) return true;
+  const saved = new Set(savedSignature.split(',').filter(Boolean));
+  return SUPPORTED_ENTITY_KINDS.some((kind) => !saved.has(kind));
+}
 
 function httpStatus(error: unknown): number | null {
   if (!error || typeof error !== 'object') return null;
@@ -764,6 +807,21 @@ export async function syncCreationVault(ports: SyncCreationVaultPorts): Promise<
     let cursor = Number((await store.getSyncMeta('cursor')) ?? '0');
     if (!Number.isSafeInteger(cursor) || cursor < 0) cursor = 0;
 
+    const savedSupportedKinds = await store.getSyncMeta(SYNC_META_SUPPORTED_KINDS_KEY);
+    if (savedSupportedKinds !== SUPPORTED_ENTITY_KINDS_SIGNATURE) {
+      // Older clients silently ignore unknown vault paths while still advancing `cursor`.
+      // When an upgraded client recognizes additional entity kinds, rewind `cursor` to 0
+      // before persisting the new capability signature so interrupted backfills resume safely.
+      // Existing `creation_sync_files` rows remain intact so unchanged files skip reads.
+      if (cursor > 0 && hasNewlySupportedEntityKinds(savedSupportedKinds)) {
+        cursor = 0;
+        await store.setSyncMeta('cursor', '0');
+        if (!current()) return false;
+      }
+      await store.setSyncMeta(SYNC_META_SUPPORTED_KINDS_KEY, SUPPORTED_ENTITY_KINDS_SIGNATURE);
+      if (!current()) return false;
+    }
+
     let anyLocalVisibleChange = false;
     let morePull = false;
 
@@ -778,23 +836,52 @@ export async function syncCreationVault(ports: SyncCreationVaultPorts): Promise<
         .filter((item): item is { file: CreationVaultFileMeta; parsed: NonNullable<ReturnType<typeof parseCreationVaultPath>> } => item.parsed !== null)
         .sort((a, b) => APPLY_PRIORITY[a.parsed.entityKind] - APPLY_PRIORITY[b.parsed.entityKind] || a.file.revision - b.file.revision);
 
+      const pendingPulls: Array<{
+        file: CreationVaultFileMeta;
+        parsed: NonNullable<ReturnType<typeof parseCreationVaultPath>>;
+        localDirty: boolean;
+      }> = [];
+
       for (const { file, parsed } of parsedEntries) {
         if (!current()) return false;
         const localSync = await store.getSyncFile(file.path);
 
-        // Already at this exact revision & hash and not dirty locally -> zero-bandwidth skip
-        if (
-          localSync
-          && localSync.dirty === 0
+        // Already incorporated this exact remote revision (either cleanly or as the base of a
+        // pending local edit/delete) -> zero-bandwidth skip so cursor rewinds neither re-download
+        // unchanged files nor misclassify pending local edits/deletes as conflicts.
+        const alreadyAtRemoteRevision =
+          localSync !== null
           && localSync.remote_revision === file.revision
-          && localSync.deleted === (file.deleted ? 1 : 0)
-          && (file.deleted || localSync.remote_hash === file.hash)
-        ) {
+          && (
+            localSync.dirty === 0
+              ? localSync.deleted === (file.deleted ? 1 : 0) && (file.deleted || localSync.remote_hash === file.hash)
+              : file.deleted
+                ? localSync.remote_hash === null
+                : localSync.remote_hash === file.hash
+          );
+        if (alreadyAtRemoteRevision) {
           continue;
         }
+        pendingPulls.push({ file, parsed, localDirty: localSync?.dirty === 1 });
+      }
 
-        const applied = await applyPulledFile(store, vault, vaultId, file, parsed, localSync?.dirty === 1, now);
-        if (applied) anyLocalVisibleChange = true;
+      // Prefetch file bytes in bounded concurrent chunks, then apply in deterministic priority order.
+      for (let offset = 0; offset < pendingPulls.length; offset += PULL_PREFETCH_BATCH_SIZE) {
+        if (!current()) return false;
+        const chunk = pendingPulls.slice(offset, offset + PULL_PREFETCH_BATCH_SIZE);
+        const prefetched = new Map<string, Uint8Array>();
+        const toRead = chunk.filter((entry) => !entry.file.deleted);
+        await runBounded(toRead, MAX_CONCURRENT_VAULT_IO, current, async ({ file }) => {
+          const bytes = await vault.read(vaultId, file);
+          prefetched.set(`${file.path}@${file.revision}`, bytes);
+        });
+        if (!current()) return false;
+        for (const { file, parsed, localDirty } of chunk) {
+          if (!current()) return false;
+          const bytes = file.deleted ? undefined : prefetched.get(`${file.path}@${file.revision}`);
+          const applied = await applyPulledFile(store, vault, vaultId, file, parsed, localDirty, now, bytes);
+          if (applied) anyLocalVisibleChange = true;
+        }
       }
 
       if (page.cursor > cursor) {
@@ -805,7 +892,7 @@ export async function syncCreationVault(ports: SyncCreationVaultPorts): Promise<
       if (!morePull) break;
     }
 
-    // 2. Bounded Push Phase
+    // 2. Bounded Push Phase (concurrent uploads on distinct paths; cursor advances contiguously)
     let morePush = false;
     if (!morePull && current()) {
       const dirtyFiles = await store.listDirtySyncFiles(MAX_PUSH_FILES_PER_CYCLE + 1);
@@ -813,17 +900,29 @@ export async function syncCreationVault(ports: SyncCreationVaultPorts): Promise<
         morePush = true;
       }
       const batch = dirtyFiles.slice(0, MAX_PUSH_FILES_PER_CYCLE);
+      const pushedRevisions = new Set<number>();
 
-      for (const row of batch) {
-        if (!current()) return false;
-        const pushed = await pushDirtyFile(store, vault, vaultId, row);
-        if (pushed.conflictNeedsPull) {
-          morePull = true;
-          continue;
-        }
-        if (pushed.receipt && pushed.receipt.revision === cursor + 1) {
-          cursor = pushed.receipt.revision;
-          await store.setSyncMeta('cursor', String(cursor));
+      try {
+        await runBounded(batch, MAX_CONCURRENT_VAULT_IO, current, async (row) => {
+          const pushed = await pushDirtyFile(store, vault, vaultId, row, current);
+          if (pushed.conflictNeedsPull) {
+            morePull = true;
+            return;
+          }
+          if (pushed.receipt) {
+            pushedRevisions.add(pushed.receipt.revision);
+          }
+        });
+      } finally {
+        if (current() && pushedRevisions.size > 0) {
+          let nextCursor = cursor;
+          while (pushedRevisions.has(nextCursor + 1)) {
+            nextCursor += 1;
+          }
+          if (nextCursor > cursor) {
+            cursor = nextCursor;
+            await store.setSyncMeta('cursor', String(cursor));
+          }
         }
       }
     }
@@ -852,6 +951,7 @@ async function applyPulledFile(
   parsed: { entityKind: CreationSyncEntityKind; entityId: string },
   localDirty: boolean,
   now: () => number,
+  prefetchedBytes?: Uint8Array,
 ): Promise<boolean> {
   const { entityKind, entityId } = parsed;
 
@@ -903,7 +1003,7 @@ async function applyPulledFile(
     }
   }
 
-  const bytes = await vault.read(vaultId, file);
+  const bytes = prefetchedBytes ?? (await vault.read(vaultId, file));
   const syncClean = { path: file.path, remoteRevision: file.revision, remoteHash: file.hash, dirty: false };
   const syncMergedDirty = { path: file.path, remoteRevision: file.revision, remoteHash: file.hash, dirty: true };
 
@@ -1249,6 +1349,7 @@ async function pushDirtyFile(
     remote_revision: number;
     deleted: number;
   },
+  current: () => boolean,
 ): Promise<{ receipt?: CreationVaultFileMeta; conflictNeedsPull?: boolean }> {
   if (row.deleted === 1) {
     if (row.remote_revision <= 0) {
@@ -1257,12 +1358,15 @@ async function pushDirtyFile(
     }
     try {
       const receipt = await vault.remove(vaultId, row.path, row.remote_revision);
+      if (!current()) return {};
       await store.markSyncFileClean(row.path, row.entity_kind, row.entity_id, receipt.revision, null, true);
       return { receipt };
     } catch (error) {
       const status = httpStatus(error);
       if (status === 404 || status === 410) {
-        await store.markSyncFileClean(row.path, row.entity_kind, row.entity_id, row.remote_revision, null, true);
+        if (current()) {
+          await store.markSyncFileClean(row.path, row.entity_kind, row.entity_id, row.remote_revision, null, true);
+        }
         return {};
       }
       if (status === 409) {
@@ -1281,6 +1385,7 @@ async function pushDirtyFile(
 
   try {
     const receipt = await vault.write(vaultId, row.path, bytes, row.remote_revision);
+    if (!current()) return {};
     await store.markSyncFileClean(row.path, row.entity_kind, row.entity_id, receipt.revision, receipt.hash, false);
     return { receipt };
   } catch (error) {

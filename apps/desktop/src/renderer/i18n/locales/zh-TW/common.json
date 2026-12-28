@@ -20432,6 +20432,13 @@
     },
     "list": {
       "takenDown": "{{count}} 個平台已下架"
+    },
+    "sync": {
+      "pending": "同步中 · 剩餘 {{count}} 項",
+      "pendingHint": "還有 {{count}} 項本機改動正在同步至雲端",
+      "paused": "同步已暫停，點擊重試",
+      "pausedWithCount": "同步已暫停（待同步 {{count}} 項）",
+      "retryStarted": "已重新觸發雲端同步"
     }
   },
   "umedaCloudStorage": {

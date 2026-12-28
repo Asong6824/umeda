@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  CloudDownload,
   ExternalLink,
   Eye,
   EyeOff,
@@ -154,6 +155,7 @@ export function CreationBlogView({
   const showSaving = useDelayedFlag(saving, 300);
   const hasLoadedMetaRef = useRef(false);
   const [publishing, setPublishing] = useState(false);
+  const [restoringCloud, setRestoringCloud] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [releaseValidation, setReleaseValidation] = useState<BlogValidationReport | null>(null);
@@ -735,6 +737,25 @@ export function CreationBlogView({
     ),
   ];
 
+  const handleRestoreCloudBlog = useCallback(async () => {
+    setRestoringCloud(true);
+    try {
+      const res = await requestCreation({
+        operation: 'import_cloud_blog_release',
+        overwrite_existing: false,
+      });
+      toast.success(
+        `已从云端快照（${res.published_rev ?? ''}）恢复：文章 ${res.imported_count ?? 0} 篇，跳过 ${res.skipped_count ?? 0} 篇`,
+      );
+      onChanged();
+      await loadAllMeta();
+    } catch (err) {
+      toast.error(extractIpcError(err)?.message || '从云端快照恢复博客失败');
+    } finally {
+      setRestoringCloud(false);
+    }
+  }, [onChanged, loadAllMeta]);
+
   return (
     <div
       className={cn(
@@ -746,12 +767,16 @@ export function CreationBlogView({
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
           <p className="text-15 font-medium text-[var(--text-primary)]">暂无博客文章</p>
           <p className="mx-auto mt-1.5 max-w-[46ch] text-13 text-[var(--text-secondary)]">
-            新建一篇开始写作，或从本地仓库导入已有文章。
+            新建一篇开始写作，或直接从云端快照 / 本地仓库恢复已有文章。
           </p>
-          <div className="mt-4 flex items-center justify-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button size="sm" compact onClick={() => { void handleCreateBlog(); }}>
               <Plus size={14} aria-hidden="true" />
               新建博客
+            </Button>
+            <Button size="sm" variant="secondary" compact disabled={restoringCloud} onClick={() => { void handleRestoreCloudBlog(); }}>
+              <CloudDownload size={14} aria-hidden="true" />
+              {restoringCloud ? '恢复中…' : '从云端快照恢复'}
             </Button>
             <Button size="sm" variant="secondary" compact onClick={() => setSettingsOpen(true)}>
               导入本地仓库

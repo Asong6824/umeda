@@ -10,6 +10,7 @@ import {
   type BlogSiteSchema,
   type PublicBlogPostPayload,
 } from '@umeda/maker-shared/blog-studio';
+import { importCloudBlogRelease } from '@umeda/maker-shared/creation-cloud-restore';
 import type { CreationRequest, CreationResponse } from '@umeda/maker-shared/creation-studio';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
 import { createLogger } from '../logger';
@@ -502,6 +503,22 @@ export async function handleDesktopBlogOperation(
         if (request.repo_path?.trim() && request.repo_path.trim() !== cfg.meta.local_repo_path) {
           await credentials.updateConfig({ local_repo_path: request.repo_path.trim() });
         }
+        return { ok: true, ...result };
+      }
+
+      case 'import_cloud_blog_release': {
+        const relay = activeSelfHostedRelay();
+        if (!relay || relay.authMode !== 'none') {
+          return { ok: false, errorCode: 'RELAY_UNAVAILABLE', hint: '未连接到个人 Cloudflare 中转，无法拉取云端博客快照。' };
+        }
+        const cfg = await credentials.readFull();
+        const result = await importCloudBlogRelease(store, {
+          relayBaseUrl: relay.baseUrl,
+          fetcher: desktopFetch,
+          rev: request.rev,
+          overwriteExisting: request.overwrite_existing === true,
+          publicReadToken: cfg.secrets.public_read_token,
+        });
         return { ok: true, ...result };
       }
 

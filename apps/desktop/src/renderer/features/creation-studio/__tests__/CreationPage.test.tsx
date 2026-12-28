@@ -18,6 +18,7 @@ import type {
   CreationMetricComparisonRow,
   CreationRequest,
   CreationResponse,
+  CreationSyncStatus,
   CreationTemplate,
   CreationWorkDetail,
   CreationWorkWithPublications,
@@ -51,6 +52,7 @@ describe('CreationRoute', () => {
   let comparisons: CreationMetricComparisonRow[];
   let assets: CreationAsset[];
   let detailById: Record<string, CreationWorkDetail>;
+  let syncStatusState: CreationSyncStatus;
   let listeners: Set<() => void>;
   let executeMock: ReturnType<typeof vi.fn>;
   let workExecuteMock: ReturnType<typeof vi.fn>;
@@ -342,7 +344,18 @@ describe('CreationRoute', () => {
       },
     };
 
+    syncStatusState = {
+      scope: 'test-scope',
+      cursor: 106,
+      pending_count: 0,
+      last_synced_at: 2000,
+      last_error: null,
+    };
+
     executeMock = vi.fn(async (req: CreationRequest): Promise<CreationResponse> => {
+      if (req.operation === 'get_sync_status' || req.operation === 'trigger_sync') {
+        return { ok: true, sync_status: syncStatusState };
+      }
       if (req.operation === 'get_settings') {
         return {
           ok: true,
@@ -592,6 +605,45 @@ describe('CreationRoute', () => {
     expect(screen.getByPlaceholderText('umedaCreation.assets.searchPlaceholder')).toBeTruthy();
     expect(screen.queryByText('umedaCloudStorage.title')).toBeNull();
     expect(screen.queryByText('umedaCreation.assetKind.template')).toBeNull();
+  });
+
+  it('surfaces header sync status only when pending or paused and triggers retry on click', async () => {
+    syncStatusState = {
+      scope: 'test-scope',
+      cursor: 106,
+      pending_count: 14,
+      last_synced_at: 2000,
+      last_error: null,
+    };
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/creation']}>
+        <CreationRoute />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('umedaCreation.sync.pending');
+
+    syncStatusState = {
+      scope: 'test-scope',
+      cursor: 106,
+      pending_count: 14,
+      last_synced_at: 2000,
+      last_error: 'HTTP 503',
+    };
+    act(() => {
+      for (const cb of listeners) cb();
+    });
+    rerender(
+      <MemoryRouter initialEntries={['/creation']}>
+        <CreationRoute />
+      </MemoryRouter>,
+    );
+
+    const retryBtn = await screen.findByRole('button', { name: 'umedaCreation.sync.pausedWithCount' });
+    fireEvent.click(retryBtn);
+    await waitFor(() => {
+      expect(executeMock).toHaveBeenCalledWith({ operation: 'trigger_sync' });
+    });
   });
 
   // 测试价值

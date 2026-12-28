@@ -20507,6 +20507,13 @@
     },
     "list": {
       "takenDown": "Taken down on {{count}}"
+    },
+    "sync": {
+      "pending": "Synchronisiere · noch {{count}}",
+      "pendingHint": "{{count}} lokale Änderungen werden mit der Cloud synchronisiert",
+      "paused": "Synchronisierung pausiert, zum Wiederholen klicken",
+      "pausedWithCount": "Synchronisierung pausiert ({{count}} ausstehend)",
+      "retryStarted": "Cloud-Synchronisierung erneut gestartet"
     }
   },
   "umedaCloudStorage": {

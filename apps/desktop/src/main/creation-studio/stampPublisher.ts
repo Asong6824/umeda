@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { net } from 'electron';
 import type { BlogMediaRef } from '@umeda/maker-shared/blog-studio';
+import { importCloudStampsRelease } from '@umeda/maker-shared/creation-cloud-restore';
 import {
   buildPublicStampsReleaseBundle,
   type StampReleaseSummary,
@@ -203,6 +204,22 @@ export async function handleDesktopStampsOperation(
         if (request.repo_path?.trim() && request.repo_path.trim() !== cfg.meta.local_repo_path) {
           await credentials.updateConfig({ local_repo_path: request.repo_path.trim() });
         }
+        return { ok: true, ...result };
+      }
+
+      case 'import_cloud_stamps_release': {
+        const relay = activeSelfHostedRelay();
+        if (!relay || relay.authMode !== 'none') {
+          return { ok: false, errorCode: 'RELAY_UNAVAILABLE', hint: '未连接到个人 Cloudflare 中转，无法拉取云端印章快照。' };
+        }
+        const cfg = await credentials.readFull();
+        const result = await importCloudStampsRelease(store, {
+          relayBaseUrl: relay.baseUrl,
+          fetcher: desktopFetch,
+          rev: request.rev,
+          overwriteExisting: request.overwrite_existing === true,
+          publicReadToken: cfg.secrets.public_read_token,
+        });
         return { ok: true, ...result };
       }
 

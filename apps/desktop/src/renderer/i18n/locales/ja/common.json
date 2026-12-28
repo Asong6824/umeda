@@ -20432,6 +20432,13 @@
     },
     "list": {
       "takenDown": "Taken down on {{count}}"
+    },
+    "sync": {
+      "pending": "同期中 · 残り {{count}} 件",
+      "pendingHint": "{{count}} 件のローカル変更をクラウドへ同期中",
+      "paused": "同期が一時停止中、クリックして再試行",
+      "pausedWithCount": "同期一時停止（未同期 {{count}} 件）",
+      "retryStarted": "クラウド同期を再試行しました"
     }
   },
   "umedaCloudStorage": {

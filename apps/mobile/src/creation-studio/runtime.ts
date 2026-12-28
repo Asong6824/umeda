@@ -37,6 +37,7 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'upload_blog_image',
   'publish_blog',
   'rollback_blog_release',
+  'import_cloud_blog_release',
   'upsert_station',
   'delete_station',
   'upsert_stamp',
@@ -48,6 +49,7 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'upload_stamp_image',
   'publish_stamps',
   'rollback_stamps_release',
+  'import_cloud_stamps_release',
 ]);
 
 const listeners = new Set<() => void>();
@@ -296,6 +298,10 @@ export function mobileCreation(): CreationRuntime | null {
     async execute(request: CreationRequest): Promise<CreationResponse> {
       if (!valid()) {
         return { ok: false, errorCode: 'CREATION_CONTEXT_CHANGED', hint: '上下文已切换，请重试。' };
+      }
+      if (request.operation === 'trigger_sync') {
+        start();
+        return { ok: true, sync_status: await store.getSyncStatus() };
       }
       const brokered = await handleMobileBlogOperation(
         request,

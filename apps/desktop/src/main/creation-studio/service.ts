@@ -39,6 +39,7 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'publish_blog',
   'rollback_blog_release',
   'import_local_blog_repo',
+  'import_cloud_blog_release',
   'upsert_station',
   'delete_station',
   'upsert_stamp',
@@ -51,6 +52,7 @@ const MUTATING_OPERATIONS = new Set<CreationRequest['operation']>([
   'publish_stamps',
   'rollback_stamps_release',
   'import_local_stamps_repo',
+  'import_cloud_stamps_release',
 ]);
 
 export function isCreationStudioAvailable(): boolean {
@@ -123,6 +125,10 @@ export async function executeCreationStudioRequest(request: CreationRequest): Pr
   }
   try {
     const store = getStore();
+    if (request.operation === 'trigger_sync') {
+      wakeCreationSync();
+      return { ok: true, sync_status: await store.getSyncStatus() };
+    }
     const creds = getBlogCredentials();
     const blogHandled = await handleDesktopBlogOperation(request, store, creds);
     const stampsHandled = blogHandled ? null : await handleDesktopStampsOperation(request, store, creds);

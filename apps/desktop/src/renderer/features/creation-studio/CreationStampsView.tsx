@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CloudDownload,
   ImagePlus,
   MapPin,
   Plus,
@@ -303,6 +304,7 @@ export function CreationStampsView({
   // Action busy states & modals
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [restoringCloud, setRestoringCloud] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<StampValidationIssue[]>([]);
   const [journeysOpen, setJourneysOpen] = useState(false);
@@ -854,6 +856,25 @@ export function CreationStampsView({
     }
   };
 
+  const handleRestoreCloudStamps = async () => {
+    setRestoringCloud(true);
+    try {
+      const res = await requestCreation({
+        operation: 'import_cloud_stamps_release',
+        overwrite_existing: false,
+      });
+      toast.success(
+        `已从云端快照恢复：车站 ${res.imported_stations ?? 0} 座，印章 ${res.imported_stamps ?? 0} 枚，路线 ${res.imported_routes ?? 0} 条`,
+      );
+      onChanged();
+      await loadData();
+    } catch (err) {
+      toast.error(extractIpcError(err)?.message || '从云端快照恢复印章失败');
+    } finally {
+      setRestoringCloud(false);
+    }
+  };
+
   const selectStampByStationId = (stationId: string) => {
     const found = state.stamps.find((s) => s.station_id === stationId);
     if (found) setSelectedStampId(found.id);
@@ -865,11 +886,15 @@ export function CreationStampsView({
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
           <p className="text-15 font-medium text-[var(--text-primary)]">还没有车站印章</p>
           <p className="mx-auto mt-1.5 max-w-[46ch] text-balance text-13 text-[var(--text-secondary)]">
-            从本地仓库导入已有数据，或手动新增一座车站记录故事与关系。
+            可直接从云端已发布快照恢复，或从本地仓库导入 / 手动新增车站。
           </p>
-          <div className="mt-4 flex items-center justify-center gap-2">
-            <Button size="sm" compact onClick={() => setSettingsOpen(true)}>
-              导入本地 stamps.ts
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button size="sm" compact disabled={restoringCloud} onClick={() => { void handleRestoreCloudStamps(); }}>
+              <CloudDownload size={14} aria-hidden="true" />
+              {restoringCloud ? '恢复中…' : '从云端快照恢复'}
+            </Button>
+            <Button size="sm" variant="secondary" compact onClick={() => setSettingsOpen(true)}>
+              导入本地仓库
             </Button>
             <Button size="sm" variant="secondary" compact onClick={openCreateDialog}>
               <Plus size={14} aria-hidden="true" />

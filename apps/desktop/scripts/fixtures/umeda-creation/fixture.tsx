@@ -340,6 +340,18 @@ void mountPage({
         if (request.operation === 'get_settings') {
           return { ok: true, settings: { default_platforms_by_kind: { video: ['douyin', 'bilibili', 'xiaohongshu'], article: ['wechat_mp', 'zhihu', 'x'] } } };
         }
+        if (request.operation === 'get_sync_status' || request.operation === 'trigger_sync') {
+          return {
+            ok: true,
+            sync_status: {
+              scope: 'fixture',
+              cursor: 106,
+              pending_count: 0,
+              last_synced_at: now,
+              last_error: null,
+            },
+          };
+        }
         if (request.operation === 'list_templates') {
           return { ok: true, templates: ctx.case === 'empty' ? [] : templates };
         }

@@ -20432,6 +20432,13 @@
     },
     "list": {
       "takenDown": "Taken down on {{count}}"
+    },
+    "sync": {
+      "pending": "동기화 중 · {{count}}개 남음",
+      "pendingHint": "로컬 변경 사항 {{count}}건을 클라우드에 동기화 중",
+      "paused": "동기화 일시 중지됨, 클릭하여 재시도",
+      "pausedWithCount": "동기화 일시 중지({{count}}개 대기 중)",
+      "retryStarted": "클라우드 동기화를 다시 시작했습니다"
     }
   },
   "umedaCloudStorage": {

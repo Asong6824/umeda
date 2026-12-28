@@ -5,10 +5,15 @@
  *   2. Markdown + YAML frontmatter 模板与 JSON 作品/指标/资产往返序列化；
  *   3. 双端离线写入与 409 冲突合并：指标快照按 id 无损并集、作品与分发合并保留 Mac 实体路径、
  *      模板正文冲突自动保留 Conflict Copy 不静默丢文稿；
- *   4. 存量本地记录首次接入同步自动 seed 上传、删除跨端传播及删除模板后作品解绑同步。
+ *   4. 存量本地记录首次接入同步自动 seed 上传、删除跨端传播及删除模板后作品解绑同步；
+ *   5. 旧版客户端升级新增同步实体类型后自动回拨 cursor 补拉（零带宽跳过已有文件、不误产生模板冲突副本、
+ *      不复活本地待删记录，且后续同步不再重复回拨；降级时只收窄能力签名不盲目全量回扫）；
+ *   6. 批量拉取与推送按受控并发度（≤ 6）执行，乱序推送回执下 cursor 仍按连续区间准确推进、遇并发写入缺口停在缺口前；
+ *   7. 从云端公开快照恢复车站印章与博客文章（缺失补齐不覆盖本地编辑、显式覆盖生效、写入后自动标脏同步进 CloudVault 供全端拉取）。
  * - 规则依据：docs/dev-rules/umeda-client-architecture.md、docs/dev-rules/server-channel-review.md。
- * - 现有覆盖缺口：Creation Studio 此前仅单机 SQLite，无多端 CloudVault 同步及冲突合并覆盖。
- * - 最小失败输入：两台设备对同一作品分别补录指标快照或编辑模板正文后同步，若发生覆盖丢数据或 409 死循环即失败。
+ * - 现有覆盖缺口：此前仅测试同版本双端同步，未覆盖旧版已推进 cursor 跳过新实体类型后再升级的回补路径。
+ * - 最小失败输入：旧版已同步 legacy work/template 并将 cursor 推进越过远端 article/blog_graph/station/stamp
+ *   （同时存在未推送的本地模板编辑与本地作品删除），升级新版后直接同步。
  * - tier：unit（内存 SQLite mock + 内存 CloudVault CAS 模拟器，无真实网络或磁盘 IO）。
  */
 import { createHash } from 'node:crypto';
@@ -29,10 +34,17 @@ import {
   type CreationVaultFileMeta,
   type CreationVaultTransport,
 } from '../creationVaultSync';
+import {
+  importCloudBlogRelease,
+  importCloudStampsRelease,
+  type CloudRestoreFetch,
+} from '../creationCloudRestore';
 
 /** Minimal in-memory CloudVault server with exact CAS (`baseRevision`) semantics. */
 class MockCloudVault implements CreationVaultTransport {
   readonly vaults = new Map<string, string>();
+  readonly changesCalls: number[] = [];
+  readonly readPaths: string[] = [];
   private revision = 0;
   private readonly files = new Map<string, { meta: CreationVaultFileMeta; bytes: Uint8Array }>();
   private readonly history = new Map<string, Uint8Array>();
@@ -42,6 +54,7 @@ class MockCloudVault implements CreationVaultTransport {
   }
 
   async changes(_id: string, after = 0) {
+    this.changesCalls.push(after);
     const matching = [...this.files.values()]
       .map((entry) => entry.meta)
       .filter((meta) => meta.revision > after)
@@ -54,6 +67,7 @@ class MockCloudVault implements CreationVaultTransport {
   }
 
   async read(_id: string, file: CreationVaultFileMeta): Promise<Uint8Array> {
+    this.readPaths.push(file.path);
     const bytes = this.history.get(`${file.path}@${file.revision}`);
     if (!bytes) throw Object.assign(new Error('NOT_FOUND'), { status: 404 });
     return new Uint8Array(bytes);
@@ -379,5 +393,337 @@ describe('creationVaultSync', () => {
     expect(await mac.getWork('legacy/ep01')).toBeNull();
     expect(await iphone.getWork('legacy/ep01')).toBeNull();
     expect((await iphone.getSyncStatus()).pending_count).toBe(0);
+  });
+
+  it('backfills newly supported entity kinds after upgrade without re-reading synced files or corrupting pending local edits', async () => {
+    let clock = 1_700_200_000_000;
+    const now = () => (clock += 1000);
+    const scope = 'https://umeda.example|relay-upgrade';
+    const vault = new MockCloudVault();
+    const sender = await makeStore('sender-new', now, 'Mac Studio');
+    const upgraded = await makeStore('upgraded-mac', now, 'MacBook Pro');
+
+    // Step 1: Sender writes legacy entities (works + template) and syncs them to both devices.
+    await sender.upsertTemplate({
+      id: 'naval/v1',
+      kind: 'video',
+      version: 'V1',
+      title: '基础模板',
+      content_md: '# V1 body',
+    });
+    await sender.upsertWork({ id: 'legacy/keep', kind: 'video', title: '保留作品', stage: 'published' });
+    await sender.upsertWork({ id: 'legacy/delete-me', kind: 'video', title: '本地将删除的作品', stage: 'drafting' });
+    await converge(sender, vault, scope, now);
+    await converge(upgraded, vault, scope, now);
+
+    // Step 2: Sender (on newer schema) uploads Personal Site entities (blog article, graph, station, stamp).
+    await sender.upsertWork({
+      id: 'blog/tech/ai/hello',
+      kind: 'article',
+      series_id: 'blog-tech',
+      title: 'Hello Blog',
+      stage: 'published',
+    });
+    await sender.upsertArticleBundle({
+      work_id: 'blog/tech/ai/hello',
+      blog_slug: 'tech/ai/hello',
+      frontmatter: {
+        title: 'Hello Blog',
+        date: '2026-12-28',
+        author: '阿松',
+        tags: ['ai'],
+        excerpt: 'summary',
+        coverImage: '',
+        pinned: false,
+        hidden: false,
+        channel: 'tech',
+        column: 'ai',
+      },
+      content_md: '# Hello from remote vault',
+      publish_enabled: true,
+    });
+    await sender.updateBlogGraph({
+      trails: [{ id: 'trail-1', name: 'AI Trail', label: 'AI', description: '', articles: ['tech/ai/hello'] }],
+      relations: [],
+    });
+    await sender.upsertStation({
+      id: 'kyoto',
+      name: '京都駅',
+      line: 'JR 東海道本線',
+      city: '京都市',
+      prefecture: '京都府',
+      region: '近畿',
+    });
+    await sender.upsertStamp({
+      id: 'stamp-kyoto-1',
+      station_id: 'kyoto',
+      date: '2026/12/20',
+      images: { stamp: 'https://cdn.example/kyoto.png' },
+      story: 'First stamp',
+    });
+    await converge(sender, vault, scope, now);
+
+    const latestCursor = (await sender.getSyncStatus()).cursor;
+    expect(latestCursor).toBeGreaterThan(4);
+
+    // Step 3: Simulate `upgraded` having previously run an older client that advanced cursor to latestCursor
+    // while ignoring unknown Personal Site paths, AND having offline dirty local edits/deletes on legacy files.
+    await upgraded.setSyncMeta('cursor', String(latestCursor));
+    await upgraded.setSyncMeta('supported_entity_kinds', '');
+    await upgraded.upsertTemplate({ id: 'naval/v1', content_md: '# V1 locally edited offline' });
+    await upgraded.deleteWork('legacy/delete-me');
+
+    vault.changesCalls.length = 0;
+    vault.readPaths.length = 0;
+
+    // Step 4: Upgraded client syncs. Must rewind cursor to 0 once, pull missed Personal Site entities,
+    // skip already-synced legacy files without re-reading them, and preserve local dirty edit & delete.
+    await converge(upgraded, vault, scope, now);
+
+    expect(vault.changesCalls[0]).toBe(0);
+    expect(vault.readPaths).not.toContain('works/legacy~2fkeep.json');
+    expect(vault.readPaths).not.toContain('works/legacy~2fdelete-me.json');
+    expect(vault.readPaths).not.toContain('templates/naval~2fv1.md');
+
+    const pulledArticles = await upgraded.listArticleBundles(true);
+    expect(pulledArticles).toHaveLength(1);
+    expect(pulledArticles[0]?.content_md).toBe('# Hello from remote vault');
+    expect((await upgraded.getBlogGraph()).trails).toHaveLength(1);
+    expect((await upgraded.listStampsState()).stations).toHaveLength(1);
+    expect((await upgraded.listStampsState()).stamps).toHaveLength(1);
+
+    // Local dirty template edit must NOT create a spurious Conflict Copy, and local delete must NOT resurrect.
+    const templates = await upgraded.listTemplates({ operation: 'list_templates' });
+    expect(templates).toHaveLength(1);
+    expect(templates[0]?.content_md).toBe('# V1 locally edited offline');
+    expect(await upgraded.getWork('legacy/delete-me')).toBeNull();
+    expect((await upgraded.getSyncStatus()).pending_count).toBe(0);
+
+    // Step 5: Next steady-state sync must NOT rewind cursor to 0 again.
+    const cursorAfterCatchup = (await upgraded.getSyncStatus()).cursor;
+    vault.changesCalls.length = 0;
+    await syncCreationVault({ scope, store: upgraded, vault, current: () => true, now });
+    expect(vault.changesCalls).toEqual([cursorAfterCatchup]);
+
+    // Step 6: Simulated downgrade (saved signature is a superset containing an unknown future kind)
+    // must NOT trigger a pointless rewind to 0, but narrows stored signature so future re-upgrade backfills.
+    await upgraded.setSyncMeta('supported_entity_kinds', `${await upgraded.getSyncMeta('supported_entity_kinds')},future_podcast`);
+    vault.changesCalls.length = 0;
+    await syncCreationVault({ scope, store: upgraded, vault, current: () => true, now });
+    expect(vault.changesCalls).toEqual([cursorAfterCatchup]);
+    expect(await upgraded.getSyncMeta('supported_entity_kinds')).not.toContain('future_podcast');
+  });
+
+  it('bounds concurrent reads/writes and advances cursor contiguously across out-of-order push receipts', async () => {
+    let clock = 1_700_300_000_000;
+    const now = () => (clock += 1000);
+    const scope = 'https://umeda.example|relay-concurrent';
+    const baseVault = new MockCloudVault();
+    const writer = await makeStore('writer-batch', now, 'Mac');
+    const reader = await makeStore('reader-batch', now, 'iPhone');
+
+    for (let i = 1; i <= 12; i += 1) {
+      await writer.upsertStation({
+        id: `st-${String(i).padStart(2, '0')}`,
+        name: `Station ${i}`,
+        line: 'Line',
+        city: 'Kyoto',
+        prefecture: 'Kyoto',
+        region: '近畿',
+      });
+    }
+
+    let activeWrites = 0;
+    let maxActiveWrites = 0;
+    let activeReads = 0;
+    let maxActiveReads = 0;
+    let writeCount = 0;
+
+    // Wrap vault with deterministic microtask interleaving (no real timers) that finishes later
+    // writes before earlier ones to verify contiguous cursor advance under out-of-order receipts.
+    const deferred: Array<() => void> = [];
+    const flushDeferredReverse = () => {
+      while (deferred.length > 0) deferred.pop()!();
+    };
+    const concurrentVault: CreationVaultTransport = {
+      register: (info) => baseVault.register(info),
+      changes: (id, after) => baseVault.changes(id, after),
+      async read(id, file) {
+        activeReads += 1;
+        maxActiveReads = Math.max(maxActiveReads, activeReads);
+        try {
+          await Promise.resolve();
+          return await baseVault.read(id, file);
+        } finally {
+          activeReads -= 1;
+        }
+      },
+      async write(id, path, bytes, baseRev) {
+        activeWrites += 1;
+        maxActiveWrites = Math.max(maxActiveWrites, activeWrites);
+        writeCount += 1;
+        const seq = writeCount;
+        try {
+          const meta = await baseVault.write(id, path, bytes, baseRev);
+          // Delay first 3 receipts and resolve them in reverse order once the 4th write finishes.
+          if (seq <= 3) {
+            await new Promise<void>((resolve) => {
+              deferred.push(resolve);
+            });
+          } else if (seq === 4) {
+            flushDeferredReverse();
+          }
+          return meta;
+        } finally {
+          activeWrites -= 1;
+        }
+      },
+      remove: (id, path, baseRev) => baseVault.remove(id, path, baseRev),
+    };
+
+    await syncCreationVault({ scope, store: writer, vault: concurrentVault, current: () => true, now });
+    expect(maxActiveWrites).toBeGreaterThan(1);
+    expect(maxActiveWrites).toBeLessThanOrEqual(6);
+    // All 12 contiguous writes (revs 1..12) must advance cursor cleanly to 12 despite out-of-order completion.
+    expect((await writer.getSyncStatus()).cursor).toBe(12);
+    expect((await writer.getSyncStatus()).pending_count).toBe(0);
+
+    // Reader pulls all 12 stations concurrently with bounded reads.
+    await syncCreationVault({ scope, store: reader, vault: concurrentVault, current: () => true, now });
+    expect(maxActiveReads).toBeGreaterThan(1);
+    expect(maxActiveReads).toBeLessThanOrEqual(6);
+    expect((await reader.listStampsState()).stations).toHaveLength(12);
+    expect((await reader.getSyncStatus()).cursor).toBe(12);
+  });
+
+  it('restores stations/stamps and blog articles from published cloud snapshots and feeds CloudVault for cross-device sync', async () => {
+    let clock = 1_700_400_000_000;
+    const now = () => (clock += 1000);
+    const scope = 'https://umeda.example|relay-restore';
+    const vault = new MockCloudVault();
+    const mac = await makeStore('mac-restore', now, 'MacBook Pro');
+    const iphone = await makeStore('iphone-restore', now, 'iPhone');
+
+    const mockFetch: CloudRestoreFetch = async (url) => {
+      if (url === 'https://umeda.example/api/stamps/public/current') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => '',
+          json: async () => ({
+            schemaVersion: 1,
+            rev: 'stamps-20261227-init',
+            publishedAt: 1_700_399_000_000,
+            stations: [
+              { id: 'kyoto', name: '京都駅', line: 'JR東海道本線', city: '京都市', prefecture: '京都府', region: '近畿', lat: 34.9858, lng: 135.7588 },
+              { id: 'osaka', name: '大阪駅', line: 'JR東海道本線', city: '大阪市', prefecture: '大阪府', region: '近畿' },
+            ],
+            stampRecords: [
+              { id: '001', stationId: 'kyoto', date: '2025/02/06', images: { stamp: 'https://cdn.example/kyoto.jpg' }, story: 'Cloud Kyoto story', size: 'square', relationRoles: ['旅途偶遇'] },
+              { id: '002', stationId: 'osaka', date: '2026/05/25', images: { stamp: 'https://cdn.example/osaka.jpg' }, size: 'square' },
+              { id: '003', stationId: 'osaka', date: '2026/05/25', images: { stamp: 'https://cdn.example/osaka2.jpg' }, size: 'square' },
+              { id: '004', stationId: 'osaka', date: '2026/05/25', images: { stamp: 'https://cdn.example/osaka3.jpg' }, size: 'square' },
+            ],
+            stationRoutes: [
+              { fromStationId: 'kyoto', toStationId: 'osaka', routeType: 'railway', line: 'JR京都線', duration: '29min' },
+            ],
+            journeys: [
+              { id: 'j-kansai', title: '关西初行', dateRange: '2025/02', description: 'Kansai loop', stationIds: ['kyoto', 'osaka'], linkedPostSlugs: ['life/japan/kyoto'] },
+            ],
+          }),
+        };
+      }
+      if (url === 'https://umeda.example/api/blog/public/current') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => '',
+          json: async () => ({
+            version: 2,
+            rev: 'rev-20261226-init',
+            publishedAt: '2026-12-26T14:41:50.000Z',
+            items: [
+              {
+                slug: 'life/japan/kyoto',
+                rel: 'life/japan/kyoto.mdx',
+                data: { title: '京都札记', date: '2026-12-20', author: '阿松', tags: ['日本'], excerpt: '漫步鸭川', coverImage: '', pinned: false, hidden: false, channel: 'life', column: 'japan' },
+                components: [],
+              },
+            ],
+            graph: {
+              trails: [{ id: 'trail-jp', name: '日本铁道', label: 'JP', description: '', articles: ['life/japan/kyoto'] }],
+              relations: [],
+            },
+          }),
+        };
+      }
+      if (url.startsWith('https://umeda.example/api/blog/public/post?slug=life%2Fjapan%2Fkyoto')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => '',
+          json: async () => ({
+            rev: 'rev-20261226-init',
+            slug: 'life/japan/kyoto',
+            frontmatter: { title: '京都札记', date: '2026-12-20', author: '阿松', tags: ['日本'], excerpt: '漫步鸭川', coverImage: '', pinned: false, hidden: false, channel: 'life', column: 'japan' },
+            content: '# 京都札记\n\n鸭川的风。',
+            components: [],
+            embeds: [],
+          }),
+        };
+      }
+      return { ok: false, status: 404, text: async () => 'not found', json: async () => ({ error: 'NOT_FOUND' }) };
+    };
+
+    // Pre-create a local edit for stamp 001 so additive restore skips it without clobbering.
+    await mac.upsertStation({ id: 'kyoto', name: '京都駅（本地自定义）', line: 'JR', city: '京都', prefecture: '京都府', region: '近畿' });
+    await mac.upsertStamp({ id: '001', station_id: 'kyoto', date: '2025/02/06', images: { stamp: 'https://cdn.example/kyoto.jpg' }, story: 'My local unsynced story' });
+
+    const stampsAdditive = await importCloudStampsRelease(mac, {
+      relayBaseUrl: 'https://umeda.example',
+      fetcher: mockFetch,
+      overwriteExisting: false,
+    });
+    expect(stampsAdditive).toMatchObject({
+      published_rev: 'stamps-20261227-init',
+      imported_stations: 1,
+      imported_stamps: 3,
+      imported_routes: 1,
+      imported_journeys: 1,
+      skipped_count: 2,
+    });
+    expect((await mac.getStamp('001'))?.story).toBe('My local unsynced story');
+    expect((await mac.getStamp('002'))?.date_placeholder).toBe(true);
+
+    // Explicit overwrite replaces local stamp 001 with cloud snapshot text.
+    await importCloudStampsRelease(mac, {
+      relayBaseUrl: 'https://umeda.example',
+      fetcher: mockFetch,
+      overwriteExisting: true,
+    });
+    expect((await mac.getStamp('001'))?.story).toBe('Cloud Kyoto story');
+
+    // Restore blog release as well.
+    const blogRes = await importCloudBlogRelease(mac, {
+      relayBaseUrl: 'https://umeda.example',
+      fetcher: mockFetch,
+    });
+    expect(blogRes).toMatchObject({
+      published_rev: 'rev-20261226-init',
+      imported_count: 1,
+      skipped_count: 0,
+      imported_trails: 1,
+    });
+
+    // Restored records must sync cleanly through CloudVault to iPhone.
+    await converge(mac, vault, scope, now);
+    await converge(iphone, vault, scope, now);
+    const phoneStamps = await iphone.listStampsState();
+    expect(phoneStamps.stations).toHaveLength(2);
+    expect(phoneStamps.stamps).toHaveLength(4);
+    expect(phoneStamps.routes).toHaveLength(1);
+    expect(phoneStamps.journeys).toHaveLength(1);
+    expect((await iphone.listArticleBundles(true))[0]?.content_md).toContain('鸭川的风');
+    expect((await iphone.getBlogGraph()).trails).toHaveLength(1);
   });
 });

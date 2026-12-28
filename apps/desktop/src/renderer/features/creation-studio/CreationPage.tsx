@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Cloud,
+  CloudOff,
   FilePlus2,
   Film,
   FileText,
@@ -27,6 +28,7 @@ import {
   type CreationOverviewStats,
   type CreationSettings,
   type CreationStage,
+  type CreationSyncStatus,
   type CreationTemplate,
   type CreationWorkDetail as CreationWorkDetailData,
   type CreationWorkWithPublications,
@@ -146,6 +148,8 @@ export function CreationRoute() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<CreationSyncStatus | null>(null);
+  const [retryingSync, setRetryingSync] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedBlogWorkId, setSelectedBlogWorkId] = useState<string | null>(null);
@@ -294,6 +298,50 @@ export function CreationRoute() {
       setVersion((v) => v + 1);
     });
   }, [available]);
+
+  const refreshSyncStatus = useCallback(async () => {
+    if (!available) return;
+    try {
+      const res = await requestCreation({ operation: 'get_sync_status' });
+      if (res.sync_status) setSyncStatus(res.sync_status);
+    } catch {
+      // ignore transient status poll errors
+    }
+  }, [available]);
+
+  useEffect(() => {
+    if (!available) {
+      setSyncStatus(null);
+      return;
+    }
+    void refreshSyncStatus();
+  }, [available, version, refreshSyncStatus]);
+
+  // Poll sync progress only while local edits are draining to CloudVault; stay silent and idle once pending_count === 0.
+  const hasPendingSync = (syncStatus?.pending_count ?? 0) > 0;
+  useEffect(() => {
+    if (!available || !hasPendingSync) return undefined;
+    const timer = window.setInterval(() => {
+      void refreshSyncStatus();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [available, hasPendingSync, refreshSyncStatus]);
+
+  const handleRetrySync = async () => {
+    setRetryingSync(true);
+    try {
+      const res = await requestCreation({ operation: 'trigger_sync' });
+      if (res.sync_status) setSyncStatus(res.sync_status);
+      toast.success(t('umedaCreation.sync.retryStarted'));
+      window.setTimeout(() => {
+        void refreshSyncStatus();
+      }, 1200);
+    } catch {
+      toast.error(t('umedaCreation.errors.loadFailed'));
+    } finally {
+      setRetryingSync(false);
+    }
+  };
 
   // Defer get_settings until a work detail pane actually opens (only used when recording publications).
   const loadSettings = useCallback(async () => {
@@ -579,6 +627,32 @@ export function CreationRoute() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {available && syncStatus?.last_error ? (
+            <button
+              type="button"
+              disabled={retryingSync}
+              onClick={() => { void handleRetrySync(); }}
+              title={syncStatus.last_error}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-12 text-[var(--error-fg)] transition-colors hover:bg-[var(--surface-hover-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60"
+            >
+              <CloudOff size={13} aria-hidden="true" />
+              <span className="tabular-nums">
+                {syncStatus.pending_count > 0
+                  ? t('umedaCreation.sync.pausedWithCount', { count: syncStatus.pending_count })
+                  : t('umedaCreation.sync.paused')}
+              </span>
+            </button>
+          ) : available && (syncStatus?.pending_count ?? 0) > 0 ? (
+            <span
+              role="status"
+              aria-live="polite"
+              title={t('umedaCreation.sync.pendingHint', { count: syncStatus!.pending_count })}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-12 text-[var(--text-secondary)] tabular-nums"
+            >
+              <Spinner size={12} />
+              <span>{t('umedaCreation.sync.pending', { count: syncStatus!.pending_count })}</span>
+            </span>
+          ) : null}
           {tab === 'works' && (
             <Button size="sm" compact disabled={!available} onClick={() => setCreateOpen(true)}>
               <Plus size={14} aria-hidden="true" />
