@@ -140,7 +140,16 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
   `master-{light,dark}.png`、`icon-1024.png`、`icon-dark-1024.png`、
   `icon-dock-512.png`、`icon-dock-dark-512.png`、`icon.icns`、`icon.ico`、
   `ios-icon-{light,dark}-1024.png`、`mark-avatar-{light,dark}.png` 与
-  `web-clipper-{16,32,48,128}.png`，不影响默认发版图标。
+  `web-clipper-{16,32,48,128}.png`。
+- 2026-12-26 按主人要求将**全端应用图标**切换为 **Christmas Santa Hat** 版本：
+  `scripts/generate-umeda-artwork.mjs` 通过 `ACTIVE_APP_ICON_VARIANT = 'christmas-hat'`
+  （节后改回 `'default'` 并执行 `node scripts/generate-umeda-artwork.mjs --app-icons` 即可恢复常规 S2-C1 图标，基础母版 `otter-master-{light,dark}.png` 保持原样）同步导出：
+  - Desktop macOS：`apps/desktop/resources/icon.icns`、`apps/desktop/resources/icon-dock.png`（与 `ic09` 512px 像素一致）
+  - Desktop Windows / Linux：`apps/desktop/resources/icon.ico`、`apps/desktop/resources/icon.png`
+  - Mobile iOS：`apps/mobile/assets/icon.png`（Light 不透明 1024）、`apps/mobile/assets/icon-dark.png`（Dark 不透明 1024），并同步更新本机 `apps/mobile/ios/Umeda/Images.xcassets/AppIcon.appiconset/`
+  - Mobile Android：`apps/mobile/assets/android-icon-foreground.png`、`apps/mobile/assets/android-icon-monochrome.png`（圣诞帽海獭 66% 安全区矢量前景与单色剪影）、`apps/mobile/assets/update/app-icon.jpg`
+  - Mobile Web：`apps/mobile/assets/favicon.png`
+  - Chrome Web Clipper：`apps/desktop/extensions/umeda-web-clipper/icons/{16,32,48,128}.png`（16/32px 使用纯矢量圣诞帽光学稿，48/128px 使用棉纸压凹母版）
 - `scripts/generate-umeda-artwork.mjs` 采用 Apple 连续曲率超椭圆（$n = 4.9$，256 点
   平滑轮廓）+ 顶部微高光与 1px 边缘收口；`icon.icns`（`ic09` 512px）与开发版运行时
   `icon-dock.png` 共用同一渲染缓冲，保证像素一致；Web Clipper `16/32px` 采用同源

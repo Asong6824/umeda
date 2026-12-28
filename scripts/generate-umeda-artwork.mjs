@@ -69,10 +69,23 @@ function squirclePath(cx, cy, halfSize, n = 4.9, steps = 256) {
   return pts.join(' ') + ' Z';
 }
 
+// Active app-icon variant shipped across all platforms (Desktop macOS/Windows/Linux,
+// Mobile iOS/Android/Web, Chrome Web Clipper). Switch back to 'default' after the holidays.
+const ACTIVE_APP_ICON_VARIANT = 'christmas-hat';
+
 const otterMasters = {
   light: await readFile(path.join(root, `${source}/otter-master-light.png`)),
   dark: await readFile(path.join(root, `${source}/otter-master-dark.png`)),
 };
+
+const christmasHatMasters = {
+  light: await readFile(path.join(root, `${source}/variants/christmas-hat/master-light.png`)),
+  dark: await readFile(path.join(root, `${source}/variants/christmas-hat/master-dark.png`)),
+};
+
+const isChristmasAppIcon = ACTIVE_APP_ICON_VARIANT === 'christmas-hat';
+const appIconMasters = isChristmasAppIcon ? christmasHatMasters : otterMasters;
+const appIconOrigin = isChristmasAppIcon ? christmasOrigin : origin;
 
 const s2c2Masters = {
   light: await readFile(path.join(root, `${source}/variants/s2-c2/master-light.png`)),
@@ -133,7 +146,131 @@ async function buildSquircleMaster({ masterBuf = otterMasters.light, canvasSize 
   return sharp(clipped).composite([{ input: rimBuf, blend: 'over' }]).png().toBuffer();
 }
 
-const fullBleedAppIcon1024 = await buildSquircleMaster({ canvasSize: 1024, contentSize: 1024 });
+const fullBleedAppIcon1024 = await buildSquircleMaster({ masterBuf: appIconMasters.light, canvasSize: 1024, contentSize: 1024 });
+
+// Vector geometry matching variants/christmas-hat/master-{light,dark}.png (1024x1024 reference box)
+// for Android adaptive foreground/monochrome layers and crisp 16/32px Chrome toolbar icons.
+const CHRISTMAS_OTTER_PATHS = {
+  otterBody: `
+    M 638 309
+    C 690 315, 735 344, 767 377
+    C 790 390, 825 404, 825 428
+    C 825 454, 814 480, 796 502
+    C 798 515, 777 535, 744 548
+    C 716 565, 650 568, 617 596
+    C 586 626, 673 754, 700 854
+    C 526 854, 360 796, 245 709
+    C 289 634, 297 506, 333 442
+    C 336 436, 344 434, 353 439
+    C 350 434, 338 424, 338 405
+    C 338 379, 362 364, 389 370
+    C 400 373, 407 379, 412 385
+    C 464 343, 554 302, 638 309 Z
+    M 661 405
+    A 18 18 0 1 0 625 405
+    A 18 18 0 1 0 661 405 Z`,
+  hatBody: `
+    M 588 232
+    C 548 182, 488 147, 425 147
+    C 362 147, 294 190, 245 247
+    C 228 272, 214 358, 206 456
+    L 256 462
+    C 278 415, 304 378, 338 348
+    C 408 286, 502 246, 588 232 Z`,
+  hatCuff: `
+    M 642 296
+    C 647 272, 634 252, 612 246
+    C 608 228, 586 221, 566 232
+    C 548 220, 514 224, 498 242
+    C 472 234, 434 248, 422 272
+    C 394 270, 364 290, 356 318
+    C 326 322, 304 350, 306 378
+    C 280 390, 274 422, 292 440
+    C 306 454, 326 452, 337 438
+    C 333 428, 332 414, 336 400
+    C 344 373, 372 362, 396 369
+    C 404 372, 410 377, 414 382
+    C 464 340, 548 304, 634 307
+    C 639 306, 641 302, 642 296 Z`,
+  pomCx: 219,
+  pomCy: 496,
+  pomR: 46,
+};
+
+function makeOpticalSmallChristmasOtterSvg() {
+  const { otterBody, hatBody, hatCuff, pomCx, pomCy, pomR } = CHRISTMAS_OTTER_PATHS;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="csq"><path d="${squirclePath(32, 32, 32, 4.9, 128)}"/></clipPath>
+    <linearGradient id="cbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F1E6"/>
+      <stop offset="100%" stop-color="#E7DFCE"/>
+    </linearGradient>
+    <linearGradient id="cfg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D2552F"/>
+      <stop offset="100%" stop-color="#B5411D"/>
+    </linearGradient>
+    <linearGradient id="chat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B22528"/>
+      <stop offset="100%" stop-color="#901B1F"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#csq)">
+    <rect width="64" height="64" fill="url(#cbg)"/>
+    <g transform="translate(-2.2 -1.2) scale(0.067)">
+      <path d="${hatBody}" fill="url(#chat)"/>
+      <path d="${otterBody}" fill="url(#cfg)" fill-rule="evenodd"/>
+      <path d="${hatCuff}" fill="#FAF7F1" stroke="#C9BFA9" stroke-width="10" stroke-linejoin="round"/>
+      <circle cx="${pomCx}" cy="${pomCy}" r="${pomR + 4}" fill="#FAF7F1" stroke="#C9BFA9" stroke-width="10"/>
+    </g>
+    <path d="${squirclePath(32, 32, 31.1, 4.9, 128)}" fill="none" stroke="rgba(27,26,23,0.18)" stroke-width="1.8"/>
+  </g>
+</svg>`;
+}
+
+function makeAndroidAdaptiveChristmasOtterSvg({ fill }) {
+  const { otterBody, hatBody, hatCuff, pomCx, pomCy, pomR } = CHRISTMAS_OTTER_PATHS;
+  if (fill === '#FFFFFF') {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <mask id="a-xmas-mono">
+      <rect width="1024" height="1024" fill="black"/>
+      <path d="${hatBody}" fill="white"/>
+      <path d="${otterBody}" fill="white" fill-rule="evenodd"/>
+      <path d="${hatCuff}" fill="none" stroke="black" stroke-width="26" stroke-linejoin="round"/>
+      <circle cx="${pomCx}" cy="${pomCy}" r="${pomR + 13}" fill="black"/>
+      <path d="${hatCuff}" fill="white"/>
+      <circle cx="${pomCx}" cy="${pomCy}" r="${pomR}" fill="white"/>
+    </mask>
+  </defs>
+  <g transform="translate(61 56) scale(0.385)">
+    <rect width="1024" height="1024" fill="#FFFFFF" mask="url(#a-xmas-mono)"/>
+  </g>
+</svg>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="a-xmas-otter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4572F"/>
+      <stop offset="100%" stop-color="#B9431F"/>
+    </linearGradient>
+    <linearGradient id="a-xmas-hat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B22528"/>
+      <stop offset="100%" stop-color="#921C20"/>
+    </linearGradient>
+    <linearGradient id="a-xmas-fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF7F1"/>
+      <stop offset="100%" stop-color="#EAE4D8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(61 56) scale(0.385)">
+    <path d="${hatBody}" fill="url(#a-xmas-hat)"/>
+    <path d="${otterBody}" fill="url(#a-xmas-otter)" fill-rule="evenodd"/>
+    <path d="${hatCuff}" fill="url(#a-xmas-fur)" stroke="#CFC6B5" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="${pomCx}" cy="${pomCy}" r="${pomR}" fill="url(#a-xmas-fur)" stroke="#CFC6B5" stroke-width="5"/>
+  </g>
+</svg>`;
+}
 
 // Dedicated small-size S2-C1/S2-C2 sea otter side-profile silhouette (cotton-paper squircle + kiln terracotta
 // otter silhouette) shared with the 18pt macOS menu bar so 16px/32px Chrome toolbar icons stay razor-sharp.
@@ -211,33 +348,46 @@ function makeAndroidAdaptiveOtterSvg({ fill }) {
 async function generateMobileIcons() {
   // iOS AppIcon requires opaque 1024x1024 full-bleed squares (no alpha, no pre-rounded mask).
   const iosLight = await withOrigin(
-    sharp(otterMasters.light).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).removeAlpha().png(),
+    sharp(appIconMasters.light).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).removeAlpha().png(),
+    appIconOrigin,
   ).toBuffer();
   const iosDark = await withOrigin(
-    sharp(otterMasters.dark).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.dark }).removeAlpha().png(),
+    sharp(appIconMasters.dark).resize(1024, 1024, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.dark }).removeAlpha().png(),
+    appIconOrigin,
   ).toBuffer();
-  await output(`${mobile}/icon.png`, iosLight);
-  await output(`${mobile}/icon-dark.png`, iosDark);
+  await output(`${mobile}/icon.png`, iosLight, appIconOrigin);
+  await output(`${mobile}/icon-dark.png`, iosDark, appIconOrigin);
 
   // Android adaptive icon layers (512x512 transparent foreground + monochrome silhouette for themed icons).
-  await png(`${mobile}/android-icon-foreground.png`, makeAndroidAdaptiveOtterSvg({ fill: 'terracotta' }), 512, 512);
-  await png(`${mobile}/android-icon-monochrome.png`, makeAndroidAdaptiveOtterSvg({ fill: '#FFFFFF' }), 512, 512);
+  const androidSvg = isChristmasAppIcon ? makeAndroidAdaptiveChristmasOtterSvg : makeAndroidAdaptiveOtterSvg;
+  for (const [file, fill] of [
+    [`${mobile}/android-icon-foreground.png`, 'terracotta'],
+    [`${mobile}/android-icon-monochrome.png`, '#FFFFFF'],
+  ]) {
+    const bytes = await withOrigin(
+      sharp(Buffer.from(androidSvg({ fill }))).resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png(),
+      appIconOrigin,
+    ).toBuffer();
+    await output(file, bytes, appIconOrigin);
+  }
 
   // Mobile web favicon (48x48) and Android in-app update sheet icon (144x144 JPEG).
-  await output(`${mobile}/favicon.png`, await withOrigin(sharp(fullBleedAppIcon1024).resize(48, 48).png()).toBuffer());
+  await output(`${mobile}/favicon.png`, await withOrigin(sharp(fullBleedAppIcon1024).resize(48, 48).png(), appIconOrigin).toBuffer(), appIconOrigin);
   await output(
     `${mobile}/update/app-icon.jpg`,
-    await withOrigin(sharp(otterMasters.light).resize(144, 144, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).jpeg({ quality: 94 })).toBuffer(),
+    await withOrigin(sharp(appIconMasters.light).resize(144, 144, { fit: 'cover' }).flatten({ background: MOBILE_APP_ICON_BG.light }).jpeg({ quality: 94 }), appIconOrigin).toBuffer(),
+    appIconOrigin,
   );
 }
 
 async function generateClipperIcons() {
-  // Chrome owns the toolbar theme; 16/32px use crisp pure-vector S2-C1 on warm cotton paper with hairline edge,
-  // while 48/128px use the full letterpress S2-C1 master.
+  // Chrome owns the toolbar theme; 16/32px use crisp pure-vector on warm cotton paper with hairline edge,
+  // while 48/128px use the full letterpress master.
+  const smallSvg = isChristmasAppIcon ? makeOpticalSmallChristmasOtterSvg() : opticalSmallOtterSvg;
   await Promise.all([16, 32, 48, 128].map(async size => {
-    const src = size <= 32 ? Buffer.from(opticalSmallOtterSvg) : fullBleedAppIcon1024;
-    const bytes = await withOrigin(sharp(src).resize(size, size).png()).toBuffer();
-    await output(`apps/desktop/extensions/umeda-web-clipper/icons/${size}.png`, bytes);
+    const src = size <= 32 ? Buffer.from(smallSvg) : fullBleedAppIcon1024;
+    const bytes = await withOrigin(sharp(src).resize(size, size).png(), appIconOrigin).toBuffer();
+    await output(`apps/desktop/extensions/umeda-web-clipper/icons/${size}.png`, bytes, appIconOrigin);
   }));
 }
 async function writeIconContainers({ fullBleed1024, mac1024, dock512, icoPath, icnsPath, desc = origin }) {
@@ -308,10 +458,42 @@ async function generateChristmasHatVariant() {
     await output(`${dir}/mark-avatar-${mode}.png`, avatarPng, christmasOrigin);
   }
 
+  const xmasSmallSvg = makeOpticalSmallChristmasOtterSvg();
   await Promise.all([16, 32, 48, 128].map(async size => {
-    const bytes = await withOrigin(sharp(fullLight1024).resize(size, size).png({ compressionLevel: 9 }), christmasOrigin).toBuffer();
+    const src = size <= 32 ? Buffer.from(xmasSmallSvg) : fullLight1024;
+    const bytes = await withOrigin(sharp(src).resize(size, size).png({ compressionLevel: 9 }), christmasOrigin).toBuffer();
     await output(`${dir}/web-clipper-${size}.png`, bytes, christmasOrigin);
   }));
+}
+
+async function generateDesktopAppIcons() {
+  const iconPngBytes = await withOrigin(sharp(fullBleedAppIcon1024).resize(1024, 1024).png(), appIconOrigin).toBuffer();
+  await output('apps/desktop/resources/icon.png', iconPngBytes, appIconOrigin);
+
+  // macOS displays Dock PNGs as-is. Match the existing Big Sur+ grid: 824px
+  // continuous squircle content and 100px transparent margin on a 1024px canvas.
+  // Derive the dev Dock and bundle icon together so neither retains old artwork.
+  const macIcon1024 = await buildSquircleMaster({ masterBuf: appIconMasters.light, canvasSize: 1024, contentSize: 824 });
+  const macDock512 = await withOrigin(sharp(macIcon1024).resize(512, 512).png(), appIconOrigin).toBuffer();
+  await output('apps/desktop/resources/icon-dock.png', macDock512, appIconOrigin);
+
+  await writeIconContainers({
+    fullBleed1024: fullBleedAppIcon1024,
+    mac1024: macIcon1024,
+    dock512: macDock512,
+    icoPath: 'apps/desktop/resources/icon.ico',
+    icnsPath: 'apps/desktop/resources/icon.icns',
+    desc: appIconOrigin,
+  });
+}
+
+if (process.argv.includes('--app-icons')) {
+  await generateDesktopAppIcons();
+  await generateClipperIcons();
+  await generateMobileIcons();
+  await generateChristmasHatVariant();
+  console.log(`Generated all-platform app icons (active variant: ${ACTIVE_APP_ICON_VARIANT}).`);
+  process.exit(0);
 }
 
 if (process.argv.includes('--web-clipper')) {
@@ -440,25 +622,9 @@ const shareBytes = await withOrigin(sharp(otterMasters.light).resize(1024, 1024)
 await output(`${renderer}/cindy-share-character.jpg`, shareBytes);
 await output(`${mobile}/umeda/share-mark.jpg`, shareBytes);
 
-const iconPngBytes = await withOrigin(sharp(fullBleedAppIcon1024).resize(1024, 1024).png()).toBuffer();
-await output('apps/desktop/resources/icon.png', iconPngBytes);
+await generateDesktopAppIcons();
 await generateClipperIcons();
 await generateMobileIcons();
-
-// macOS displays Dock PNGs as-is. Match the existing Big Sur+ grid: 824px
-// continuous squircle content and 100px transparent margin on a 1024px canvas.
-// Derive the dev Dock and bundle icon together so neither retains old artwork.
-const macIcon1024 = await buildSquircleMaster({ canvasSize: 1024, contentSize: 824 });
-const macDock512 = await withOrigin(sharp(macIcon1024).resize(512, 512).png()).toBuffer();
-await output('apps/desktop/resources/icon-dock.png', macDock512);
-
-await writeIconContainers({
-  fullBleed1024: fullBleedAppIcon1024,
-  mac1024: macIcon1024,
-  dock512: macDock512,
-  icoPath: 'apps/desktop/resources/icon.ico',
-  icnsPath: 'apps/desktop/resources/icon.icns',
-});
 
 // Synchronously build and archive the S2-C2 (charcoal-eye inlay) variant pack for instant reuse/switching.
 const s2c2Dir = `${source}/variants/s2-c2`;

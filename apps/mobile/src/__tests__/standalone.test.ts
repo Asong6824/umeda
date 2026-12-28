@@ -198,8 +198,8 @@ it('resolves opaque light and dark Umeda sea otter icons matching the repository
 
   const artworkDir = path.join(repoRoot, 'apps', 'desktop', 'resources', 'umeda-artwork');
   for (const [assetRel, masterFile, bg] of [
-    ['assets/icon.png', 'otter-master-light.png', '#EFE9DC'],
-    ['assets/icon-dark.png', 'otter-master-dark.png', '#1B1917'],
+    ['assets/icon.png', 'variants/christmas-hat/master-light.png', '#EFE9DC'],
+    ['assets/icon-dark.png', 'variants/christmas-hat/master-dark.png', '#1B1917'],
   ] as const) {
     const assetPath = path.join(mobileRoot, assetRel);
     const meta = await sharp(assetPath).metadata();
