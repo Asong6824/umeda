@@ -318,7 +318,11 @@ export class GitSnapshotCoordinator {
     const resolved = {
       repoRoot,
       agentKind: ctx.agentKind,
-      savepointRewind: ctx.agentKind === 'codex' || ctx.agentKind === 'pi' || ctx.savepointRewind === true,
+      savepointRewind:
+        ctx.agentKind === 'codex' ||
+        ctx.agentKind === 'pi' ||
+        ctx.agentKind === 'antigravity' ||
+        ctx.savepointRewind === true,
     };
     operationCheckpoint();
     this.sessionCache.set(sessionId, resolved);

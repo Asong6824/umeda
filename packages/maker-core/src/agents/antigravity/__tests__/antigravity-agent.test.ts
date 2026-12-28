@@ -28,7 +28,10 @@ import {
 } from '../../../index.js';
 import { LOCAL_AGENT_CLIENT } from '../../base-agent.js';
 import {
+  AcpRpcError,
   AntigravityAgent,
+  buildAntigravityForkMeta,
+  isAntigravityForkFallbackError,
   type AcpTransport,
   type AcpTransportCloseInfo,
 } from '../index.js';
@@ -615,6 +618,364 @@ describe('AntigravityAgent (ACP)', () => {
       cwd: '/tmp/work',
     });
     expect(fake.closedCount()).toBe(1);
+
+    // Per-turn fork passes _meta.jetbrains.air.fork.messageId (CLI 1.5.28+).
+    const anchoredFake = createFakeAcpTransport({
+      async onRequest(method) {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { fork: {}, close: {} } },
+          };
+        }
+        if (method === 'session/fork') return { sessionId: 'agy-forked-3' };
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const anchoredAgent = new AntigravityAgent(createDeps(), {
+      createTransport: () => anchoredFake.transport,
+    });
+    const anchoredResult = await anchoredAgent.forkSdkSession({
+      sourceSdkSessionId: 'agy-src-1',
+      upToMessageId: 'step-5',
+      workingDir: '/tmp/work',
+    });
+    expect(anchoredResult.newSdkSessionId).toBe('agy-forked-3');
+    expect(anchoredFake.sentRequests.find((r) => r.method === 'session/fork')?.params).toMatchObject({
+      sessionId: 'agy-src-1',
+      cwd: '/tmp/work',
+      _meta: buildAntigravityForkMeta('step-5'),
+    });
+  });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：AntigravityAgent.startSession + handle.send / previewRewindFiles / commitRewindFiles
+   *   验证成功轮次输出 nativeForkAnchor、取消轮次不输出锚点、原地 per-turn session/fork 与首轮 session/new 重置。
+   * - Bug／规则依据：Antigravity 编辑重发真实现（ACP 1.5.28+ per-turn fork + 首轮空会话替换）。
+   * - 现有覆盖缺口：此前 AntigravityAgent.capabilities.rewind.supported 为 false，无 rewind 与 messageId 锚点测试。
+   * - 最小失败输入：内存 fake ACP transport 驱动 2 轮对话（含 cancelled 轮）后连续触发锚点回退与首轮回退。
+   * - tier：unit（内存 fake transport，零真实子进程）。
+   */
+  it('emits nativeForkAnchor on completed turns and rewinds live sessions via per-turn fork or fresh session', async () => {
+    let promptCall = 0;
+    let newCall = 0;
+    const fake = createFakeAcpTransport({
+      async onRequest(method, params, { sendNotification }) {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: {
+              sessionCapabilities: { fork: {}, close: {}, additionalDirectories: {} },
+            },
+          };
+        }
+        if (method === 'session/new') {
+          newCall += 1;
+          return {
+            sessionId: newCall === 1 ? 'agy-live-1' : 'agy-fresh-3',
+            modes: {
+              currentModeId: 'default',
+              availableModes: [
+                { id: 'default', name: 'Default' },
+                { id: 'accept-edits', name: 'Accept Edits' },
+              ],
+            },
+            configOptions: [
+              {
+                id: 'model',
+                name: 'Model',
+                category: 'model',
+                type: 'select',
+                currentValue: 'gemini-4-neon',
+                options: [
+                  { value: 'gemini-4-neon', name: 'Gemini 4 Neon' },
+                  { value: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' },
+                ],
+              },
+              {
+                id: 'thought_level',
+                name: 'Thinking Level',
+                category: 'thought_level',
+                type: 'select',
+                currentValue: 'high',
+                options: [
+                  { value: 'low', name: 'Low' },
+                  { value: 'high', name: 'High' },
+                ],
+              },
+            ],
+          };
+        }
+        if (method === 'session/fork') {
+          return {
+            sessionId: 'agy-fork-2',
+            modes: {
+              currentModeId: 'accept-edits',
+              availableModes: [
+                { id: 'default', name: 'Default' },
+                { id: 'accept-edits', name: 'Accept Edits' },
+              ],
+            },
+            configOptions: [
+              {
+                id: 'model',
+                name: 'Model',
+                category: 'model',
+                type: 'select',
+                currentValue: 'gemini-4-hydrogen',
+                options: [
+                  { value: 'gemini-4-neon', name: 'Gemini 4 Neon' },
+                  { value: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' },
+                ],
+              },
+            ],
+          };
+        }
+        if (method === 'session/set_config_option' || method === 'session/set_mode' || method === 'session/close') {
+          return {};
+        }
+        if (method === 'session/prompt') {
+          promptCall += 1;
+          const sid = String(params?.sessionId);
+          if (promptCall === 1) {
+            sendNotification('session/update', {
+              sessionId: sid,
+              update: {
+                sessionUpdate: 'agent_thought_chunk',
+                messageId: 'step-1',
+                content: { type: 'text', text: 'thinking' },
+              },
+            });
+            sendNotification('session/update', {
+              sessionId: sid,
+              update: {
+                sessionUpdate: 'agent_message_chunk',
+                messageId: 'step-2',
+                content: { type: 'text', text: 'OK1' },
+              },
+            });
+            return { stopReason: 'end_turn' };
+          }
+          if (promptCall === 2) {
+            sendNotification('session/update', {
+              sessionId: sid,
+              update: {
+                sessionUpdate: 'agent_message_chunk',
+                messageId: 'step-4',
+                content: { type: 'text', text: 'partial' },
+              },
+            });
+            return { stopReason: 'cancelled' };
+          }
+          sendNotification('session/update', {
+            sessionId: sid,
+            update: {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'step-9',
+              content: { type: 'text', text: 'OK-after-rewind' },
+            },
+          });
+          return { stopReason: 'end_turn' };
+        }
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+
+    const deps = createDeps();
+    deps.runtimeConfig.systemPrompt = 'HOST_SYS_PROMPT';
+    const agent = new AntigravityAgent(deps, {
+      createTransport: () => fake.transport,
+    });
+    expect(agent.capabilities.rewind.supported).toBe(true);
+
+    const handle = await agent.startSession({
+      workingDir: '/tmp/work',
+      model: 'gemini-4-hydrogen',
+      effort: 'low',
+      permissionMode: 'acceptEdits',
+    });
+
+    const iter = handle.events()[Symbol.asyncIterator]();
+    const firstEvt = await iter.next();
+    expect(firstEvt.value).toMatchObject({ type: 'session_id', data: 'agy-live-1' });
+
+    const collectTurn = async (): Promise<AgentEvent[]> => {
+      const out: AgentEvent[] = [];
+      while (true) {
+        const next = await iter.next();
+        if (next.done) break;
+        out.push(next.value);
+        if (next.value.type === 'done') break;
+      }
+      return out;
+    };
+
+    // Turn 1: completed turn emits nativeForkAnchor with the latest step messageId.
+    await handle.send({ type: 'user', content: 'turn 1' });
+    const t1 = await collectTurn();
+    const t1Done = t1.find((e) => e.type === 'done');
+    expect(t1Done?.agentMeta).toEqual({
+      nativeForkAnchor: {
+        agentKind: 'antigravity',
+        sdkSessionId: 'agy-live-1',
+        kind: 'message',
+        id: 'step-2',
+      },
+    });
+
+    // Turn 2: cancelled turn omits nativeForkAnchor.
+    await handle.send({ type: 'user', content: 'turn 2' });
+    const t2 = await collectTurn();
+    const t2Done = t2.find((e) => e.type === 'done');
+    expect(t2Done?.data).toMatchObject({ status: 'cancelled' });
+    expect(t2Done?.agentMeta).toBeUndefined();
+
+    // Preview returns empty diff (file preview is owned by Desktop Git shadow savepoints).
+    expect(await handle.previewRewindFiles?.('')).toEqual({
+      canRewind: true,
+      filesChanged: [],
+      insertions: 0,
+      deletions: 0,
+    });
+
+    // Rewind to turn 1 anchor via in-place session/fork.
+    const forkRewind = await handle.commitRewindFiles?.('', 'step-2', {
+      tailTurnsToDrop: 1,
+      lastTurnId: 'step-2',
+    });
+    expect(forkRewind).toEqual({ sdkSessionId: 'agy-fork-2' });
+    expect(handle.id).toBe('agy-fork-2');
+    expect((await iter.next()).value).toMatchObject({ type: 'session_id', data: 'agy-fork-2' });
+    expect(fake.sentRequests.find((r) => r.method === 'session/fork')?.params).toMatchObject({
+      sessionId: 'agy-live-1',
+      cwd: '/tmp/work',
+      _meta: buildAntigravityForkMeta('step-2'),
+    });
+    expect(
+      fake.sentRequests.some(
+        (r) => r.method === 'session/close' && (r.params as { sessionId?: string })?.sessionId === 'agy-live-1',
+      ),
+    ).toBe(true);
+
+    // Resend after fork targets agy-fork-2 and does NOT re-inject host_context.
+    await handle.send({ type: 'user', content: 'edited turn 2' });
+    await collectTurn();
+    const prompt3 = fake.sentRequests.filter((r) => r.method === 'session/prompt')[2]?.params as {
+      sessionId: string;
+      prompt: Array<{ type: string; text?: string }>;
+    };
+    expect(prompt3.sessionId).toBe('agy-fork-2');
+    expect(prompt3.prompt.some((b) => b.text?.includes('HOST_SYS_PROMPT'))).toBe(false);
+
+    // Rewind to native thread start replaces with a fresh session/new and re-injects host_context.
+    const freshRewind = await handle.commitRewindFiles?.('', '', {
+      tailTurnsToDrop: 1,
+      rewindsToNativeThreadStart: true,
+    });
+    expect(freshRewind).toEqual({ sdkSessionId: 'agy-fresh-3' });
+    expect(handle.id).toBe('agy-fresh-3');
+    expect((await iter.next()).value).toMatchObject({ type: 'session_id', data: 'agy-fresh-3' });
+    expect(
+      fake.sentRequests.some(
+        (r) => r.method === 'session/close' && (r.params as { sessionId?: string })?.sessionId === 'agy-fork-2',
+      ),
+    ).toBe(true);
+
+    await handle.send({ type: 'user', content: 'edited turn 1' });
+    await collectTurn();
+    const prompt4 = fake.sentRequests.filter((r) => r.method === 'session/prompt')[3]?.params as {
+      sessionId: string;
+      prompt: Array<{ type: string; text?: string }>;
+    };
+    expect(prompt4.sessionId).toBe('agy-fresh-3');
+    expect(prompt4.prompt.some((b) => b.text?.includes('HOST_SYS_PROMPT'))).toBe(true);
+
+    // Fallback classifier distinguishes fork-point rejection from auth/generic failures.
+    expect(
+      isAntigravityForkFallbackError(
+        new AcpRpcError({ code: -32602, message: 'fork point message not found' }, 'session/fork'),
+      ),
+    ).toBe(true);
+    expect(
+      isAntigravityForkFallbackError(new NotSupportedError('fork', { supported: false, reason: 'sdk-missing' })),
+    ).toBe(true);
+    expect(
+      isAntigravityForkFallbackError(
+        new AcpRpcError({ code: -32000, message: 'Authentication required' }, 'session/fork'),
+      ),
+    ).toBe(false);
+    expect(isAntigravityForkFallbackError(new Error('Antigravity session closed during rewind'))).toBe(false);
+
+    await handle.close();
+
+    // Concurrent close while session/fork is in flight must reject instead of returning stale sdkSessionId.
+    let resolveFork!: (value: unknown) => void;
+    const closeRaceFake = createFakeAcpTransport({
+      async onRequest(method) {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { fork: {}, close: {} } },
+          };
+        }
+        if (method === 'session/new') return { sessionId: 'agy-race-1' };
+        if (method === 'session/fork') {
+          return new Promise((resolve) => {
+            resolveFork = resolve;
+          });
+        }
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const closeRaceAgent = new AntigravityAgent(createDeps(), {
+      createTransport: () => closeRaceFake.transport,
+    });
+    const raceHandle = await closeRaceAgent.startSession({
+      workingDir: '/tmp/work',
+      model: 'gemini-4-neon',
+    });
+    const rewindPromise = raceHandle.commitRewindFiles!('', 'step-1', { lastTurnId: 'step-1' });
+    await Promise.resolve();
+    const closePromise = raceHandle.close();
+    resolveFork({ sessionId: 'agy-race-forked' });
+    await expect(rewindPromise).rejects.toThrow();
+    await closePromise;
+
+    // Falling back from session/resume to session/new must still inject <host_context>.
+    const fallbackNewFake = createFakeAcpTransport({
+      async onRequest(method) {
+        if (method === 'initialize') {
+          return {
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { resume: {}, close: {} } },
+          };
+        }
+        if (method === 'session/resume') throw new Error('session not found');
+        if (method === 'session/new') return { sessionId: 'agy-fallback-new' };
+        if (method === 'session/prompt') return { stopReason: 'end_turn' };
+        if (method === 'session/close') return {};
+        throw new Error(`Unexpected method ${method}`);
+      },
+    });
+    const fallbackDeps = createDeps();
+    fallbackDeps.runtimeConfig.systemPrompt = 'HOST_SYS_AFTER_RESUME_FALLBACK';
+    const fallbackAgent = new AntigravityAgent(fallbackDeps, {
+      createTransport: () => fallbackNewFake.transport,
+    });
+    const fallbackHandle = await fallbackAgent.startSession({
+      workingDir: '/tmp/work',
+      model: 'gemini-4-neon',
+      resumeSessionId: 'agy-missing-old',
+    });
+    await fallbackHandle.send({ type: 'user', content: 'hello' });
+    const fallbackPrompt = fallbackNewFake.sentRequests.find((r) => r.method === 'session/prompt')?.params as {
+      prompt: Array<{ type: string; text?: string }>;
+    };
+    expect(fallbackPrompt.prompt.some((b) => b.text?.includes('HOST_SYS_AFTER_RESUME_FALLBACK'))).toBe(true);
+    await fallbackHandle.close();
   });
 
   it('captures _meta.antigravity.tier on refreshLocalModels and calls auth/logout in logoutViaAcp', async () => {

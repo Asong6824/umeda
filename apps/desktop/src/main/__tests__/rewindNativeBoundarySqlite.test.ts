@@ -42,7 +42,7 @@ const {
 }));
 
 type FakeSession = {
-  agentKind: 'codex';
+  agentKind: 'codex' | 'antigravity';
   sdkSessionId: string;
   workDir: string;
   remoteHostId: string | null;
@@ -59,11 +59,14 @@ const fakeSession: FakeSession = {
   commitRewindFiles: commitRewindFilesMock,
 };
 
+const closeSessionMock = vi.fn(async () => undefined);
 vi.mock('../maker-host/index.js', () => ({
   getMaker: () => ({
     getSession: () => fakeSession,
     getSessionMeta: async () => ({ sdkSessionId: fakeSession.sdkSessionId }),
+    closeSession: closeSessionMock,
   }),
+  withRehydrateCloseSuppressed: (_sessionId: string, fn: () => Promise<unknown>) => fn(),
 }));
 
 vi.mock('../git-context/prRefsStore.js', () => ({
@@ -86,21 +89,25 @@ vi.mock('../messagePersistBroadcaster.js', () => ({
   setLastAssistantTranscriptUuid: vi.fn(),
 }));
 
-const txMock = vi.fn(async (): Promise<string[]> => []);
+const txMock = vi.fn(async (_name: string, _args: unknown): Promise<string[]> => []);
 
 let sqlite: Database.Database;
 let client: DbClient;
 
-function insertSession(over: { clearedAt?: number | null } = {}): void {
+function insertSession(over: {
+  clearedAt?: number | null;
+  agentKind?: 'codex' | 'antigravity';
+  sdkSessionId?: string;
+} = {}): void {
   client.drizzle
     .insert(sessions)
     .values({
       id: 'sess-1',
       title: 'demo',
       workingDir: '/work',
-      model: 'gpt-5.4',
-      agentKind: 'codex',
-      sdkSessionId: 'codex-thread-live',
+      model: over.agentKind === 'antigravity' ? 'gemini-4-neon' : 'gpt-5.4',
+      agentKind: over.agentKind ?? 'codex',
+      sdkSessionId: over.sdkSessionId ?? 'codex-thread-live',
       createdAt: 1,
       updatedAt: 1,
       clearedAt: over.clearedAt ?? null,
@@ -157,6 +164,9 @@ beforeEach(() => {
       sqlite.prepare(sql).get(...params) as T | undefined,
   } as unknown as DbClient;
   setCurrentDbClient(client, 'test-user');
+  fakeSession.agentKind = 'codex';
+  fakeSession.sdkSessionId = 'codex-thread-live';
+  closeSessionMock.mockClear();
   txMock.mockClear();
   txMock.mockResolvedValue([]);
   commitRewindFilesMock.mockReset();
@@ -258,5 +268,80 @@ describe('Codex rewind native boundary SQL (#4994)', () => {
       code: 'REWIND_UNSUPPORTED_HISTORY',
     });
     expect(commitRewindFilesMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Antigravity rewind native boundary SQL', () => {
+  const agyAnchorMeta = (sdkSessionId: string, id: string, turnCompleted = true) =>
+    JSON.stringify({
+      turnCompleted,
+      nativeForkAnchor: {
+        agentKind: 'antigravity',
+        kind: 'message',
+        sdkSessionId,
+        id,
+      },
+    });
+
+  it('resets to an empty-handoff context reset when target is the first visible turn after /clear', async () => {
+    fakeSession.agentKind = 'antigravity';
+    fakeSession.sdkSessionId = 'agy-live';
+    insertSession({ agentKind: 'antigravity', sdkSessionId: 'agy-live', clearedAt: 2500 });
+    insertMessage({ id: 'old-user', role: 'user', createdAt: 1000 });
+    insertMessage({ id: 'old-asst', role: 'assistant', createdAt: 2000, agentMeta: agyAnchorMeta('agy-live', 'step-1') });
+    insertMessage({ id: 'target', role: 'user', createdAt: 3000 });
+
+    await commitRewindAtMessage('sess-1', 'target');
+
+    // Does not persist a 0-turn empty session/new id (which would skip <host_context> across restart).
+    expect(commitRewindFilesMock).not.toHaveBeenCalled();
+    expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
+    const txArgs = txMock.mock.calls[0]?.[1] as { nativeContextReset?: { markerContent: string } } | undefined;
+    expect(txArgs?.nativeContextReset).toBeDefined();
+    expect(JSON.parse(txArgs!.nativeContextReset!.markerContent)).toMatchObject({
+      handoff: '',
+      consumed: false,
+      reason: 'message-rewind',
+    });
+  });
+
+  it('preserves pre-switch history via nativeContextReset instead of wiping to an empty session', async () => {
+    fakeSession.agentKind = 'antigravity';
+    fakeSession.sdkSessionId = 'agy-live';
+    insertSession({ agentKind: 'antigravity', sdkSessionId: 'agy-live' });
+    insertMessage({ id: 'u1', role: 'user', createdAt: 1000, content: '"earlier claude prompt"' });
+    insertMessage({ id: 'a1', role: 'assistant', createdAt: 1500, content: '"earlier claude reply"' });
+    insertMessage({
+      id: 'sw',
+      role: 'agent_switch',
+      createdAt: 2000,
+      content: JSON.stringify({ fromAgentKind: 'cc', toAgentKind: 'antigravity', fromSdkSessionId: 'cc-1' }),
+    });
+    insertMessage({ id: 'target', role: 'user', createdAt: 3000 });
+
+    await commitRewindAtMessage('sess-1', 'target');
+
+    expect(commitRewindFilesMock).not.toHaveBeenCalled();
+    expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
+    const txArgs = txMock.mock.calls[0]?.[1] as { nativeContextReset?: { markerContent: string } } | undefined;
+    expect(txArgs?.nativeContextReset).toBeDefined();
+    expect(JSON.parse(txArgs!.nativeContextReset!.markerContent).handoff).toContain('earlier claude prompt');
+  });
+
+  it('uses the newest completed Antigravity anchor and fails closed on cancelled turns', async () => {
+    fakeSession.agentKind = 'antigravity';
+    fakeSession.sdkSessionId = 'agy-live';
+    insertSession({ agentKind: 'antigravity', sdkSessionId: 'agy-live' });
+    insertMessage({ id: 'u1', role: 'user', createdAt: 1000 });
+    insertMessage({ id: 'a1', role: 'assistant', createdAt: 1500, agentMeta: agyAnchorMeta('agy-live', 'step-1', true) });
+    insertMessage({ id: 'u2', role: 'user', createdAt: 2000 });
+    insertMessage({ id: 'a2', role: 'assistant', createdAt: 2500, agentMeta: agyAnchorMeta('agy-live', 'step-3', false) });
+    insertMessage({ id: 'target', role: 'user', createdAt: 3000 });
+
+    await commitRewindAtMessage('sess-1', 'target');
+
+    // a2 was cancelled (turnCompleted=false), so rewind must NOT borrow step-1; it must reset with handoff.
+    expect(commitRewindFilesMock).not.toHaveBeenCalled();
+    expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
   });
 });

@@ -34,12 +34,19 @@ export type MakerVendor = AgentKind | 'orca';
 export type OrcaRole = 'lead' | 'worker';
 
 /** Provider-native fork boundary. Extend this union when another Agent adopts it. */
-export type NativeForkAnchor = {
-  agentKind: 'codex';
-  sdkSessionId: string;
-  kind: 'turn';
-  id: string;
-};
+export type NativeForkAnchor =
+  | {
+      agentKind: 'codex';
+      sdkSessionId: string;
+      kind: 'turn';
+      id: string;
+    }
+  | {
+      agentKind: 'antigravity';
+      sdkSessionId: string;
+      kind: 'message';
+      id: string;
+    };
 
 /**
  * Host-side 消息来源标记：标识一条 user 消息是自动化任务注入的，

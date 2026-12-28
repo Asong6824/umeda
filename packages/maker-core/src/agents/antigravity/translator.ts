@@ -56,6 +56,7 @@ export interface AcpTranslatorState {
   thinkingStartedAt: number;
   thinkingSeq: number;
   thinkingIdPrefix: string;
+  lastMessageId: string | null;
   toolCalls: Map<string, ActiveToolCall>;
   currentModeId: string | null;
 }
@@ -80,6 +81,7 @@ export function createAcpTranslatorState(contextWindow = 1_000_000): AcpTranslat
     thinkingStartedAt: 0,
     thinkingSeq: 0,
     thinkingIdPrefix: `agy-think-${randomUUID().slice(0, 8)}`,
+    lastMessageId: null,
     toolCalls: new Map(),
     currentModeId: null,
   };
@@ -97,7 +99,16 @@ export function resetTranslatorTurn(state: AcpTranslatorState): void {
   state.turnTotalTokens = 0;
   state.activeThinkingBlockId = null;
   state.thinkingStartedAt = 0;
+  state.lastMessageId = null;
   state.toolCalls.clear();
+}
+
+export function resetTranslatorUsage(state: AcpTranslatorState): void {
+  state.tokenUsage = 0;
+  state.completedTokenUsage = 0;
+  state.contextTokens = 0;
+  state.costUsd = 0;
+  resetTranslatorTurn(state);
 }
 
 export function snapshotTranslatorUsage(state: AcpTranslatorState): UsageSnapshot {
@@ -260,6 +271,9 @@ export function translateAcpSessionUpdate(
   const kind = update.sessionUpdate;
 
   if (kind === 'agent_thought_chunk') {
+    if (typeof update.messageId === 'string' && update.messageId.trim()) {
+      state.lastMessageId = update.messageId.trim();
+    }
     const text = extractTextFromContentBlock(update.content as AcpContentBlock | undefined);
     if (!text) return out;
     if (!state.activeThinkingBlockId) {
@@ -286,6 +300,9 @@ export function translateAcpSessionUpdate(
   }
 
   if (kind === 'agent_message_chunk') {
+    if (typeof update.messageId === 'string' && update.messageId.trim()) {
+      state.lastMessageId = update.messageId.trim();
+    }
     closeActiveThinking(state, out);
     const text = extractTextFromContentBlock(update.content as AcpContentBlock | undefined);
     if (!text) return out;
@@ -427,6 +444,7 @@ export function translateAcpSessionUpdate(
 export function translateAcpTurnCompleted(
   state: AcpTranslatorState,
   result: AcpSessionPromptResult,
+  sdkSessionId?: string,
 ): AgentEvent[] {
   const out: AgentEvent[] = [];
   closeActiveThinking(state, out);
@@ -467,6 +485,7 @@ export function translateAcpTurnCompleted(
   });
 
   const cancelled = result.stopReason === 'cancelled';
+  const anchorId = !cancelled && sdkSessionId && state.lastMessageId ? state.lastMessageId : null;
   out.push({
     type: 'done',
     source: 'antigravity',
@@ -480,6 +499,18 @@ export function translateAcpTurnCompleted(
         ...turnUsage,
       },
     },
+    ...(anchorId
+      ? {
+          agentMeta: {
+            nativeForkAnchor: {
+              agentKind: 'antigravity',
+              sdkSessionId,
+              kind: 'message',
+              id: anchorId,
+            },
+          },
+        }
+      : {}),
   });
 
   return out;

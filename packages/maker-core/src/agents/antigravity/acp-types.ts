@@ -208,6 +208,7 @@ export interface AcpSessionForkParams {
   cwd: string;
   mcpServers: AcpMcpServer[];
   additionalDirectories?: string[];
+  _meta?: Record<string, unknown>;
 }
 
 export type AcpSessionForkResult = AcpSessionNewResult;
@@ -296,6 +297,7 @@ export interface AcpToolCallUpdatePayload {
 
 export interface AcpSessionUpdate {
   sessionUpdate: string;
+  messageId?: string | null;
   content?: AcpContentBlock | AcpToolCallContentItem[];
   toolCallId?: string;
   title?: string | null;

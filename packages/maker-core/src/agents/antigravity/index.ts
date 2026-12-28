@@ -52,6 +52,9 @@ import type {
   ForkSdkSessionResult,
   InteractionRequest,
   InteractionResolver,
+  RewindCommitOptions,
+  RewindCommitResult,
+  RewindFilesResult,
   UsageSnapshot,
 } from '../../types/events.js';
 import type {
@@ -90,6 +93,7 @@ import {
   extractAcpModelsFromSession,
   normalizeToolName,
   resetTranslatorTurn,
+  resetTranslatorUsage,
   selectAcpPermissionOutcome,
   snapshotTranslatorUsage,
   translateAcpSessionUpdate,
@@ -102,6 +106,39 @@ const CLIENT_INFO = {
   title: 'Umeda',
   version: '1.0.0',
 };
+
+/**
+ * Wire metadata accepted by `agy acp` (CLI 1.5.28+) on `session/fork` to branch
+ * immediately after the turn containing `messageId` (step-keyed ID emitted on
+ * `agent_message_chunk` / `agent_thought_chunk`).
+ */
+export function buildAntigravityForkMeta(messageId: string): Record<string, unknown> {
+  return {
+    jetbrains: {
+      air: {
+        fork: {
+          messageId,
+        },
+      },
+    },
+  };
+}
+
+/**
+ * True when an Antigravity ACP per-turn fork failed specifically because the
+ * fork point or native fork method is unavailable (legacy CLI, unknown step ID,
+ * missing session on disk, or missing anchor), allowing host orchestration to
+ * fall back cleanly to `nativeContextReset` without masking auth/running errors.
+ */
+export function isAntigravityForkFallbackError(err: unknown): boolean {
+  if (!err || isAuthError(err)) return false;
+  if (err instanceof NotSupportedError) return true;
+  if (err instanceof AcpRpcError) {
+    return err.code === -32602 || err.code === -32002 || err.code === -32601;
+  }
+  const code = (err as { code?: unknown }).code;
+  return code === 'ANTIGRAVITY_REWIND_ANCHOR_MISSING';
+}
 
 /** Fallback models shown before live `agy acp` discovery completes. */
 export const DEFAULT_ANTIGRAVITY_MODELS: readonly ModelDescriptor[] = [
@@ -450,7 +487,7 @@ export class AntigravityAgent extends BaseAgent {
         file: { supported: true },
       },
       fork: { supported: true },
-      rewind: { supported: false, reason: 'not-implemented', message: 'Antigravity ACP rewind is not yet wired' },
+      rewind: { supported: true },
       abort: { supported: true },
       sameTurnSteer: { supported: true },
       memory: {
@@ -669,10 +706,12 @@ export class AntigravityAgent extends BaseAgent {
           message: 'Installed Antigravity CLI does not support session/fork',
         });
       }
+      const anchorMessageId = opts.upToMessageId?.trim() || undefined;
       const forked = await client.request<AcpSessionForkResult>('session/fork', {
         sessionId: opts.sourceSdkSessionId,
         cwd,
         mcpServers: [],
+        ...(anchorMessageId ? { _meta: buildAntigravityForkMeta(anchorMessageId) } : {}),
       });
       if (!forked?.sessionId) {
         throw new Error('Antigravity ACP session/fork returned empty sessionId');
@@ -879,6 +918,7 @@ export class AntigravityAgent extends BaseAgent {
     let effortValueByEffort = new Map<Effort, string>();
     let modelOptionId: string | null = null;
     let acpSessionId = '';
+    let resumedExistingSession = false;
     let turnRunning = false;
     let closed = false;
     let initResult: AcpInitializeResult | null = null;
@@ -1053,6 +1093,7 @@ export class AntigravityAgent extends BaseAgent {
               ...extraDirsPayload,
             });
             acpSessionId = opts.resumeSessionId;
+            resumedExistingSession = true;
           } catch {
             // Fall back to session/load or fresh session
             if (canLoad) {
@@ -1063,6 +1104,7 @@ export class AntigravityAgent extends BaseAgent {
                 ...extraDirsPayload,
               });
               acpSessionId = opts.resumeSessionId;
+              resumedExistingSession = true;
             } else {
               const created = await client.request<AcpSessionNewResult>('session/new', {
                 cwd,
@@ -1081,6 +1123,7 @@ export class AntigravityAgent extends BaseAgent {
             ...extraDirsPayload,
           });
           acpSessionId = opts.resumeSessionId;
+          resumedExistingSession = true;
         } else {
           const created = await client.request<AcpSessionNewResult>('session/new', {
             cwd,
@@ -1203,7 +1246,7 @@ export class AntigravityAgent extends BaseAgent {
     const systemPromptPrefix = [this.deps.runtimeConfig.systemPrompt, opts.userPrompt]
       .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
       .join('\n\n');
-    let sentSystemPrompt = Boolean(opts.resumeSessionId);
+    let sentSystemPrompt = resumedExistingSession;
 
     const syncAdditionalDirectories = async (): Promise<void> => {
       if (closed || !acpSessionId) return;
@@ -1255,13 +1298,14 @@ export class AntigravityAgent extends BaseAgent {
         });
       }
 
+      const promptSessionId = acpSessionId;
       // Fire `session/prompt` asynchronously so `send()` resolves once accepted,
       // while streaming updates and final `done` flow through `events()`.
       void client
         .request<AcpSessionPromptResult>(
           'session/prompt',
           {
-            sessionId: acpSessionId,
+            sessionId: promptSessionId,
             prompt: blocks,
           },
           { noTimeout: true },
@@ -1269,7 +1313,7 @@ export class AntigravityAgent extends BaseAgent {
         .then((result) => {
           if (isSteer) return;
           turnRunning = false;
-          for (const evt of translateAcpTurnCompleted(translatorState, result)) {
+          for (const evt of translateAcpTurnCompleted(translatorState, result, promptSessionId)) {
             queue.push(evt);
           }
         })
@@ -1290,6 +1334,8 @@ export class AntigravityAgent extends BaseAgent {
         });
     };
 
+    const agentKind = this.kind;
+    const logger = this.deps.logger;
     const handle: AgentSessionHandle = {
       get id() {
         return acpSessionId;
@@ -1388,6 +1434,158 @@ export class AntigravityAgent extends BaseAgent {
       },
       isTurnRunning() {
         return turnRunning;
+      },
+      async previewRewindFiles(): Promise<RewindFilesResult> {
+        // 文件变化由 Desktop 的 Git shadow savepoint 预览；Antigravity 原生层只负责对话回退。
+        return {
+          canRewind: true,
+          filesChanged: [],
+          insertions: 0,
+          deletions: 0,
+        };
+      },
+      async commitRewindFiles(
+        _userUuid: string,
+        priorAssistantUuid: string,
+        rewindOpts?: RewindCommitOptions,
+      ): Promise<RewindCommitResult> {
+        if (closed) {
+          throw new Error('Antigravity session is closed');
+        }
+        if (turnRunning) {
+          const err = new Error('SESSION_RUNNING: 会话进行中，无法 rewind');
+          (err as { code?: string }).code = 'SESSION_RUNNING';
+          throw err;
+        }
+        const anchorMessageId = (rewindOpts?.lastTurnId ?? priorAssistantUuid)?.trim() || undefined;
+        const supportsAdditionalDirs = Boolean(
+          initResult?.agentCapabilities?.sessionCapabilities?.additionalDirectories,
+        );
+        const dirs = effectiveAdditionalDirs();
+        const extraDirsPayload =
+          supportsAdditionalDirs && dirs.length > 0 ? { additionalDirectories: dirs } : {};
+        const previousSessionId = acpSessionId;
+
+        let replacement: AcpSessionNewResult;
+        let isFreshSession = false;
+
+        if (rewindOpts?.rewindsToNativeThreadStart === true && !anchorMessageId) {
+          // 目标是当前原生会话的第一轮且前面没有需要保留的历史：原地新开空会话，零进程重启。
+          replacement = await client.request<AcpSessionNewResult>('session/new', {
+            cwd,
+            mcpServers: supportedMcp,
+            ...extraDirsPayload,
+          });
+          isFreshSession = true;
+        } else if (anchorMessageId) {
+          if (!initResult?.agentCapabilities?.sessionCapabilities?.fork) {
+            throw new NotSupportedError('fork', {
+              supported: false,
+              reason: 'sdk-missing',
+              message: 'Installed Antigravity CLI does not support session/fork',
+            });
+          }
+          replacement = await client.request<AcpSessionForkResult>('session/fork', {
+            sessionId: previousSessionId,
+            cwd,
+            mcpServers: supportedMcp,
+            ...extraDirsPayload,
+            _meta: buildAntigravityForkMeta(anchorMessageId),
+          });
+        } else {
+          const err = new Error(
+            'Antigravity rewind requires either a native message anchor or native thread start',
+          );
+          (err as { code?: string }).code = 'ANTIGRAVITY_REWIND_ANCHOR_MISSING';
+          throw err;
+        }
+
+        if (!replacement?.sessionId) {
+          throw new Error('Antigravity ACP rewind returned empty sessionId');
+        }
+
+        const nextSessionId = replacement.sessionId;
+        if (closed) {
+          if (initResult?.agentCapabilities?.sessionCapabilities?.close) {
+            await client
+              .request('session/close', { sessionId: nextSessionId }, { timeoutMs: 2_000 })
+              .catch(() => {});
+          }
+          throw new Error('Antigravity session closed during rewind');
+        }
+
+        acpSessionId = nextSessionId;
+        pendingExtraDirsSync = false;
+        sentSystemPrompt = !isFreshSession;
+        resetTranslatorUsage(translatorState);
+
+        if (replacement.modes?.availableModes) {
+          availableModes = replacement.modes.availableModes;
+          translatorState.currentModeId = replacement.modes.currentModeId;
+        }
+        const extracted = extractAcpModelsFromSession({
+          models: replacement.models,
+          configOptions: replacement.configOptions,
+        });
+        if (extracted.effortOptionId) {
+          effortOptionId = extracted.effortOptionId;
+          effortValueByEffort = extracted.effortValueByEffort;
+        }
+        if (extracted.modelOptionId) {
+          modelOptionId = extracted.modelOptionId;
+        }
+
+        if (currentModel && currentModel !== extracted.currentModelId) {
+          await applyModel(currentModel).catch((err) => {
+            logger.warn('antigravity rewind model sync ignored by server', {
+              model: currentModel,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+        }
+        if (currentEffort) {
+          await applyEffort(currentEffort).catch((err) => {
+            logger.warn('antigravity rewind effort sync ignored by server', {
+              effort: currentEffort,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+        }
+        const targetModeId = mapPermissionModeToAcpMode(
+          currentPermissionMode,
+          currentPlanMode,
+          availableModes,
+        );
+        if (targetModeId && targetModeId !== translatorState.currentModeId) {
+          await client
+            .request('session/set_mode', { sessionId: acpSessionId, modeId: targetModeId })
+            .then(() => {
+              translatorState.currentModeId = targetModeId;
+            })
+            .catch((err) => {
+              logger.warn('antigravity rewind mode sync ignored by server', {
+                modeId: targetModeId,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            });
+        }
+
+        if (
+          previousSessionId &&
+          previousSessionId !== acpSessionId &&
+          initResult?.agentCapabilities?.sessionCapabilities?.close
+        ) {
+          await client
+            .request('session/close', { sessionId: previousSessionId }, { timeoutMs: 2_000 })
+            .catch(() => {});
+        }
+
+        queue.push({
+          type: 'session_id',
+          source: agentKind,
+          data: acpSessionId,
+        });
+        return { sdkSessionId: acpSessionId };
       },
     };
 

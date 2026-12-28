@@ -269,6 +269,7 @@ import {
   flushAssistantBlock,
   sealAssistantBlockForLateFinal,
   flushOrphanToolResults,
+  isSuccessfulAntigravityDoneEventData,
   isSuccessfulCodexDoneEventData,
   onTurnErrorEvent,
   captureDeferredTurnError,
@@ -317,6 +318,15 @@ describe('Codex done completion boundary', () => {
     expect(isSuccessfulCodexDoneEventData({ raw: { status: 'failed' } })).toBe(false);
     expect(isSuccessfulCodexDoneEventData({ cancelled: true })).toBe(false);
     expect(isSuccessfulCodexDoneEventData({ raw: { id: 'legacy-turn' } })).toBe(false);
+  });
+});
+
+describe('Antigravity done completion boundary', () => {
+  it('excludes cancelled turns from completed turn seals', () => {
+    expect(isSuccessfulAntigravityDoneEventData({ status: 'completed', stopReason: 'end_turn' })).toBe(true);
+    expect(isSuccessfulAntigravityDoneEventData({ status: 'cancelled', stopReason: 'cancelled' })).toBe(false);
+    expect(isSuccessfulAntigravityDoneEventData({ stopReason: 'cancelled' })).toBe(false);
+    expect(isSuccessfulAntigravityDoneEventData({ cancelled: true })).toBe(false);
   });
 });
 

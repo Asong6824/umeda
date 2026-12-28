@@ -11,7 +11,11 @@
 
 import { eq, and, lt, gt, asc, desc, isNull, or, sql } from 'drizzle-orm';
 import { createId } from '@paralleldrive/cuid2';
-import { CodexResumePreparationBlockedError, isCodexHistoryRecoveryRequired } from '@umeda/maker-core';
+import {
+  CodexResumePreparationBlockedError,
+  isAntigravityForkFallbackError,
+  isCodexHistoryRecoveryRequired,
+} from '@umeda/maker-core';
 import { CODEX_RESUME_NOT_READY_WIRE_MESSAGE } from '@umeda/maker-shared/agent-input-projection';
 
 const assertCindyMakeSessionAvailable = (_source?: unknown): void => {};
@@ -293,7 +297,8 @@ function parseContextRebuildBoundary(content: string): ParsedContextRebuildBound
       reason: parsed.reason,
       ...(parsed.sourceAgentKind === 'cc' ||
       parsed.sourceAgentKind === 'codex' ||
-      parsed.sourceAgentKind === 'pi'
+      parsed.sourceAgentKind === 'pi' ||
+      parsed.sourceAgentKind === 'antigravity'
         ? { sourceAgentKind: parsed.sourceAgentKind }
         : {}),
       ...(typeof parsed.sourceModel === 'string' ? { sourceModel: parsed.sourceModel } : {}),
@@ -321,11 +326,15 @@ function parseAgentSwitchBoundary(content: string): ParsedAgentSwitchBoundary | 
     if (
       parsed.fromAgentKind !== 'cc' &&
       parsed.fromAgentKind !== 'codex' &&
-      parsed.fromAgentKind !== 'pi'
+      parsed.fromAgentKind !== 'pi' &&
+      parsed.fromAgentKind !== 'antigravity'
     )
       return null;
     const toAgentKind =
-      parsed.toAgentKind === 'cc' || parsed.toAgentKind === 'codex' || parsed.toAgentKind === 'pi'
+      parsed.toAgentKind === 'cc' ||
+      parsed.toAgentKind === 'codex' ||
+      parsed.toAgentKind === 'pi' ||
+      parsed.toAgentKind === 'antigravity'
         ? parsed.toAgentKind
         : undefined;
     return {
@@ -379,6 +388,33 @@ function parseCodexNativeForkAnchor(raw: string | null): {
       return null;
     }
     return { sdkSessionId: candidate.sdkSessionId, turnId: candidate.id };
+  } catch {
+    return null;
+  }
+}
+
+function parseAntigravityNativeForkAnchor(raw: string | null): {
+  sdkSessionId: string;
+  messageId: string;
+} | null {
+  if (!raw) return null;
+  try {
+    const meta = JSON.parse(raw) as Record<string, unknown>;
+    if (meta.turnCompleted !== true) return null;
+    const anchor = meta.nativeForkAnchor;
+    if (!anchor || typeof anchor !== 'object' || Array.isArray(anchor)) return null;
+    const candidate = anchor as Record<string, unknown>;
+    if (
+      candidate.agentKind !== 'antigravity' ||
+      candidate.kind !== 'message' ||
+      typeof candidate.sdkSessionId !== 'string' ||
+      !candidate.sdkSessionId ||
+      typeof candidate.id !== 'string' ||
+      !candidate.id
+    ) {
+      return null;
+    }
+    return { sdkSessionId: candidate.sdkSessionId, messageId: candidate.id };
   } catch {
     return null;
   }
@@ -664,6 +700,33 @@ export function resolveCodexForkEventTimestamp(rows: CodexNativeBoundaryRow[]): 
  * rows 必须完整覆盖当前时间线(/clear 之后的可见行 + context_rebuild 标记);窗口被截断时
  * 调用方不得据此判定。
  */
+export function resolveAntigravityMessageAnchor(
+  rows: CodexNativeBoundaryRow[],
+  sourceSdkSessionId: string,
+): string | undefined {
+  let timelineSdkSessionId: string | null = sourceSdkSessionId;
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i]!;
+    if (row.role === 'context_rebuild') {
+      return undefined;
+    }
+    if (row.role === 'agent_switch') {
+      timelineSdkSessionId = parseAgentSwitchBoundary(row.content)?.fromSdkSessionId ?? null;
+      continue;
+    }
+    if (row.role === 'user' && timelineSdkSessionId === sourceSdkSessionId) {
+      return undefined;
+    }
+    if (row.role !== 'assistant' || timelineSdkSessionId !== sourceSdkSessionId) continue;
+    const anchor = parseAntigravityNativeForkAnchor(row.agentMeta);
+    // The newest assistant in this native segment is the requested boundary.
+    // Fail closed if that row predates anchors or belongs to a cancelled turn
+    // rather than silently truncating back to an earlier turn.
+    return anchor?.sdkSessionId === sourceSdkSessionId ? anchor.messageId : undefined;
+  }
+  return undefined;
+}
+
 export function isCodexNativeThreadStart(
   rows: CodexNativeBoundaryRow[],
   sourceSdkSessionId: string,
@@ -995,6 +1058,8 @@ export async function forkSessionAtMessage(
     if (isCodex) {
       lastTurnId = resolveCodexTurnAnchor(sourceMessages, forkSource.sdkSessionId);
       if (!lastTurnId) forkAtTimestampMs = resolveCodexForkEventTimestamp(sourceMessages);
+    } else if (isAntigravity) {
+      assistantUuid = resolveAntigravityMessageAnchor(sourceMessages, forkSource.sdkSessionId);
     }
     tailTurnsToDrop = await countCodexTailTurns(
       sourceSessionId,
@@ -1013,14 +1078,17 @@ export async function forkSessionAtMessage(
   let uuidMap = new Map<string, string>();
   let initialContextTokens: number | undefined;
   let usedNativeForkAnchor = false;
-  // Antigravity ACP `session/fork` 只能从原生会话末尾分叉（无原生尾部 turn 回滚）。
-  // 当用户从历史中间分叉（tailTurnsToDrop > 0）时，不调原生 session/fork（避免把分叉点
-  // 之后的未来消息带进子分支），改走原子 handoff 恢复边界；末尾分叉则走原生 session/fork。
+  // Antigravity ACP `session/fork` 支持 per-turn 锚点（`_meta.jetbrains.air.fork.messageId`，CLI 1.5.28+）。
+  // 中间分叉（tailTurnsToDrop > 0）有持久化锚点时直接走原生按轮分叉；老历史无锚点时回退到原子 handoff 恢复边界；
+  // 末尾分叉（tailTurnsToDrop === 0）直接走原生 session/fork（不带锚点，兼容全部版本）。
+  const antigravityMidThreadAnchor =
+    isAntigravity && (tailTurnsToDrop ?? 0) > 0 ? assistantUuid : undefined;
   const antigravityNeedsMidThreadHandoff =
     isAntigravity &&
     forkSource.reuseVendorSession &&
     Boolean(forkSource.sdkSessionId) &&
-    (tailTurnsToDrop ?? 0) > 0;
+    (tailTurnsToDrop ?? 0) > 0 &&
+    !antigravityMidThreadAnchor;
   let needsHistoryRecovery =
     (isCodex &&
       !forkSource.reuseVendorSession &&
@@ -1034,11 +1102,12 @@ export async function forkSessionAtMessage(
   ) {
     const agentKind = dbToMakerAgentKind(forkSource.agentKind);
     const sourceSdkSessionId = forkSource.sdkSessionId;
+    const forkUpToMessageId = isAntigravity ? antigravityMidThreadAnchor : assistantUuid;
     const forkOptions = {
       sourceSdkSessionId,
       model: forkSource.model,
       providerId: forkSource.providerId,
-      upToMessageId: assistantUuid,
+      upToMessageId: forkUpToMessageId,
       ...(lastTurnId ? { lastTurnId } : {}),
       ...(forkAtTimestampMs !== undefined ? { forkAtTimestampMs } : {}),
       ...(tailTurnsToDrop !== undefined ? { tailTurnsToDrop } : {}),
@@ -1061,7 +1130,7 @@ export async function forkSessionAtMessage(
       try {
         return await forkRemoteAgentSession(remoteAgentInvoker(location.target, remoteBackgroundInvoke), {
           sourceSdkSessionId,
-          upToMessageId: assistantUuid,
+          upToMessageId: forkUpToMessageId,
           lastTurnId,
           tailTurnsToDrop,
           forkAtTimestampMs,
@@ -1080,6 +1149,20 @@ export async function forkSessionAtMessage(
       ? forkRemote()
       : getMaker().forkSdkSession(agentKind, forkOptions))
       .catch((err: unknown) => {
+        if (
+          isAntigravity &&
+          !forkSource.agentDeviceId &&
+          isAntigravityForkFallbackError(err) &&
+          (sourceMessages.length > 0 || target.role === 'user')
+        ) {
+          needsHistoryRecovery = true;
+          return {
+            newSdkSessionId: null,
+            uuidMap: new Map<string, string>(),
+            initialContextTokens: undefined,
+            usedNativeForkAnchor: false,
+          };
+        }
         // 这里刻意用 isCodex(非 usesTailTurnFork):CODEX_FORK_STATE_UNAVAILABLE 是 codex 专属
         // 错误码 + 文案,只有真 codex 失败才包装。pi 与 cc 一样裸抛原始错误(不会拿到指名道姓
         // 错对象的 "Codex 状态不可用" 提示)。改成 usesTailTurnFork 会让 pi 误报成 codex 错误。

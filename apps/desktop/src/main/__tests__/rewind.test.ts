@@ -22,6 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { AcpRpcError } from '@umeda/maker-core';
 
 import { enqueueGitRepoWrite } from '../git-snapshot/gitRepoWriteQueue';
 import { setBroadcastTapListener } from '../device-link/broadcast-tap.js';
@@ -56,7 +57,7 @@ const writeWorktreeTreeForPathsMock = vi.fn();
 const gitExecMock = vi.fn();
 
 type FakeSession = {
-  agentKind: 'claude-code' | 'codex' | 'pi';
+  agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity';
   sdkSessionId: string;
   workDir: string;
   remoteHostId: string | null;
@@ -79,7 +80,8 @@ const getSessionMock = vi.fn(() => fakeSession);
 const getSessionMetaMock = vi.fn(async () =>
   fakeSession ? { sdkSessionId: fakeSession.sdkSessionId } : null,
 );
-function useFakeSession(agentKind: 'claude-code' | 'codex' | 'pi') {
+const forkSdkSessionMock = vi.fn();
+function useFakeSession(agentKind: 'claude-code' | 'codex' | 'pi' | 'antigravity') {
   fakeSession = {
     agentKind,
     sdkSessionId:
@@ -87,7 +89,9 @@ function useFakeSession(agentKind: 'claude-code' | 'codex' | 'pi') {
         ? 'codex-thread-old'
         : agentKind === 'pi'
           ? 'pi-session-old'
-          : 'sdk-uuid-old',
+          : agentKind === 'antigravity'
+            ? 'agy-sess-old'
+            : 'sdk-uuid-old',
     workDir: '/repo',
     remoteHostId: null,
     isTurnRunning: isTurnRunningMock,
@@ -103,6 +107,7 @@ vi.mock('../maker-host/index.js', () => ({
     getSession: getSessionMock,
     getSessionMeta: getSessionMetaMock,
     closeSession: closeSessionMock,
+    forkSdkSession: forkSdkSessionMock,
   }),
   withRehydrateCloseSuppressed: (_sessionId: string, fn: () => Promise<unknown>) => fn(),
 }));
@@ -253,6 +258,7 @@ beforeEach(() => {
   isTurnRunningMock.mockReturnValue(false);
   getSessionMock.mockReset();
   getSessionMetaMock.mockReset();
+  forkSdkSessionMock.mockReset();
   closeSessionMock.mockClear();
   listMessagesForAgentHandoffMock.mockReset();
   listMessagesForAgentHandoffMock.mockResolvedValue([]);
@@ -1763,5 +1769,183 @@ describe('commitRewindAtMessage', () => {
 
     expect(commitRewindFilesMock).not.toHaveBeenCalled();
     expect(txCalls).toHaveLength(0);
+  });
+
+  /**
+   * 测试价值
+   * - 生产入口与可观察结果：previewRewindAtMessage / commitRewindAtMessage 驱动 Antigravity 在线与离线回退/编辑重发，
+   *   验证原生按轮次 fork + 锚点重映射、旧版 CLI 拒绝锚点降级交接、以及离线会话免 NO_LIVE_QUERY 回退。
+   * - Bug／规则依据：Antigravity 此前在 rewind.ts 误落 claude-code 分支并拒绝离线会话。
+   * - 现有覆盖缺口：rewind.test.ts 仅有 claude-code / codex / pi 用例，无 antigravity 覆盖。
+   * - 最小失败输入：live/offline antigravity 会话分别带/不带 nativeForkAnchor 或遇 -32602 拒绝。
+   * - tier：unit（全内存 mock，无真实子进程与 Git 仓库）。
+   */
+  it('Antigravity live commit: 命中 nativeForkAnchor 时按锚点回退、走 Git savepoint 并重映射锚点 sessionId', async () => {
+    useFakeSession('antigravity');
+    detectCwdMock.mockResolvedValueOnce({ gitInstalled: true, isGitRepo: true, repoRoot: '/repo', isInsideWorktree: false });
+    listShadowSavepointsMock.mockResolvedValueOnce([
+      {
+        commit: 'sc1',
+        sessionId: 'sess-1',
+        kind: 'after-edit',
+        source: 'cindy',
+        parentCount: 1,
+        anchor: 'client-id',
+        baselineCommit: 'base1',
+        label: '本轮修改',
+        time: '2026-12-28T00:00:00+08:00',
+      },
+    ]);
+    commitRewindFilesMock.mockResolvedValueOnce({ sdkSessionId: 'agy-sess-forked' });
+    selectQueue.push(
+      [makeUserMessageRow({ agentMeta: null })],
+      [], // requireLatestUser: targetHasNewerVisibleUserMessage
+      [], // agent_switch / context_rebuild 边界守卫
+      [makeUserMessageRow({ clientId: 'client-id', createdAt: 3000 })],
+      [{ clearedAt: null }], // readSessionClearedAt
+      [
+        {
+          role: 'assistant',
+          content: '"ok1"',
+          agentMeta: JSON.stringify({
+            turnCompleted: true,
+            nativeForkAnchor: {
+              agentKind: 'antigravity',
+              kind: 'message',
+              sdkSessionId: 'agy-sess-old',
+              id: 'step-1',
+            },
+          }),
+          createdAt: 2000,
+        },
+      ],
+      [makeSessionRow({ agentKind: 'antigravity', sdkSessionId: 'agy-sess-forked' })],
+    );
+
+    const session = await commitRewindAtMessage('sess-1', 'client-id', { requireLatestUser: true });
+
+    expect(executeCodexFileRestorePlanWithThreadRollbackMock).toHaveBeenCalledTimes(1);
+    expect(commitRewindFilesMock).toHaveBeenCalledWith('', 'step-1', {
+      tailTurnsToDrop: 1,
+      lastTurnId: 'step-1',
+    });
+    expect(txCalls).toHaveLength(1);
+    expect(txCalls[0]!.args).toMatchObject({
+      sessionId: 'sess-1',
+      sdkSessionId: 'agy-sess-forked',
+      requireLatestUser: true,
+      nativeForkAnchorSessionMap: [['agy-sess-old', 'agy-sess-forked']],
+    });
+    expect(session.sdkSessionId).toBe('agy-sess-forked');
+  });
+
+  it('Antigravity live commit: ACP 拒绝 fork point (-32602) 时优雅降级到 Antigravity nativeContextReset', async () => {
+    useFakeSession('antigravity');
+    commitRewindFilesMock.mockRejectedValueOnce(
+      new AcpRpcError({ code: -32602, message: 'fork point message not found' }, 'session/fork'),
+    );
+    listMessagesForAgentHandoffMock.mockResolvedValueOnce([
+      { clientId: 'u1', role: 'user', content: 'first prompt', createdAt: 1000, agentMeta: null, toolUseId: null },
+      { clientId: 'a1', role: 'assistant', content: 'first reply', createdAt: 2000, agentMeta: null, toolUseId: null },
+      { clientId: 'client-id', role: 'user', content: 'second prompt', createdAt: 3000, agentMeta: null, toolUseId: null },
+    ]);
+    selectQueue.push(
+      [makeUserMessageRow({ agentMeta: null })],
+      [],
+      [makeUserMessageRow({ clientId: 'client-id', createdAt: 3000 })],
+      [{ clearedAt: null }],
+      [
+        {
+          role: 'assistant',
+          content: '"first reply"',
+          agentMeta: JSON.stringify({
+            turnCompleted: true,
+            nativeForkAnchor: {
+              agentKind: 'antigravity',
+              kind: 'message',
+              sdkSessionId: 'agy-sess-old',
+              id: 'step-1',
+            },
+          }),
+          createdAt: 2000,
+        },
+      ],
+      [makeSessionRow({ agentKind: 'antigravity', sdkSessionId: null })],
+    );
+
+    await commitRewindAtMessage('sess-1', 'client-id');
+
+    expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
+    expect(txCalls).toHaveLength(1);
+    const args = txCalls[0]!.args as {
+      nativeContextReset?: { markerContent: string };
+      nativeForkAnchorSessionMap?: unknown;
+    };
+    expect(args.nativeForkAnchorSessionMap).toBeUndefined();
+    const parsedMarker = JSON.parse(args.nativeContextReset!.markerContent) as { handoff: string; reason: string };
+    expect(parsedMarker.reason).toBe('message-rewind');
+    expect(parsedMarker.handoff).toContain('first prompt');
+  });
+
+  it('Antigravity offline preview & commit: 未驻留内存的冷任务不报 NO_LIVE_QUERY，支持离线 fork 与文件预览', async () => {
+    fakeSession = undefined;
+    getSessionMock.mockReturnValue(undefined);
+    forkSdkSessionMock.mockResolvedValueOnce({
+      newSdkSessionId: 'agy-offline-forked',
+      uuidMap: new Map(),
+      usedNativeForkAnchor: true,
+    });
+
+    // Offline preview
+    selectQueue.push(
+      [{ agentKind: 'antigravity', sdkSessionId: 'agy-sess-old', workingDir: '/repo', remoteHostId: null, agentDeviceId: null, model: 'gemini-4-neon', providerId: 'antigravity' }],
+      [makeUserMessageRow({ agentMeta: null })],
+      [],
+      [makeUserMessageRow({ clientId: 'client-id', createdAt: 3000 })],
+    );
+    const preview = await previewRewindAtMessage('sess-1', 'client-id');
+    expect(preview).toMatchObject({ canRewind: true, conversationOnly: true });
+
+    // Offline commit
+    selectQueue.push(
+      [{ agentKind: 'antigravity', sdkSessionId: 'agy-sess-old', workingDir: '/repo', remoteHostId: null, agentDeviceId: null, model: 'gemini-4-neon', providerId: 'antigravity' }],
+      [makeUserMessageRow({ agentMeta: null })],
+      [],
+      [makeUserMessageRow({ clientId: 'client-id', createdAt: 3000 })],
+      [{ clearedAt: null }],
+      [
+        {
+          role: 'assistant',
+          content: '"ok1"',
+          agentMeta: JSON.stringify({
+            turnCompleted: true,
+            nativeForkAnchor: {
+              agentKind: 'antigravity',
+              kind: 'message',
+              sdkSessionId: 'agy-sess-old',
+              id: 'step-1',
+            },
+          }),
+          createdAt: 2000,
+        },
+      ],
+      [makeSessionRow({ agentKind: 'antigravity', sdkSessionId: 'agy-offline-forked' })],
+    );
+
+    const session = await commitRewindAtMessage('sess-1', 'client-id');
+
+    expect(forkSdkSessionMock).toHaveBeenCalledWith('antigravity', {
+      sourceSdkSessionId: 'agy-sess-old',
+      upToMessageId: 'step-1',
+      workingDir: '/repo',
+      model: 'gemini-4-neon',
+      providerId: 'antigravity',
+    });
+    expect(txCalls).toHaveLength(1);
+    expect(txCalls[0]!.args).toMatchObject({
+      sdkSessionId: 'agy-offline-forked',
+      nativeForkAnchorSessionMap: [['agy-sess-old', 'agy-offline-forked']],
+    });
+    expect(session.sdkSessionId).toBe('agy-offline-forked');
   });
 });

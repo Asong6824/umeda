@@ -159,6 +159,7 @@ vi.mock('../../messagePersistBroadcaster.js', () => ({
   consumeLastTopLevelAssistantPersistId: effects.fn('consumeLastTopLevelAssistantPersistId'),
   drainPersistQueue: effects.fn('drainPersistQueue'),
   flushOrphanToolResults: effects.fn('flushOrphanToolResults'),
+  isSuccessfulAntigravityDoneEventData: effects.fn('isSuccessfulAntigravityDoneEventData'),
   isSuccessfulCodexDoneEventData: effects.fn('isSuccessfulCodexDoneEventData'),
   markAssistantTurnCompleted: effects.fn('markAssistantTurnCompleted'),
   markAssistantTurnFailed: effects.fn('markAssistantTurnFailed'),
@@ -440,6 +441,7 @@ beforeEach(() => {
   });
   effects.fn('onAssistantTextEvent').mockReturnValue('assistant-row');
   effects.fn('onToolUseEvent').mockReturnValue('tool-row');
+  effects.fn('isSuccessfulAntigravityDoneEventData').mockReturnValue(true);
   effects.fn('isSuccessfulCodexDoneEventData').mockReturnValue(true);
   effects.fn('verdictForModelRoute').mockResolvedValue({ kind: 'pass' });
 });

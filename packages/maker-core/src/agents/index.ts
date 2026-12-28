@@ -31,6 +31,8 @@ export {
   DEFAULT_ANTIGRAVITY_MODELS,
   AcpClient,
   AcpRpcError,
+  buildAntigravityForkMeta,
+  isAntigravityForkFallbackError,
   createAcpStdioTransport,
   type AntigravityAgentOptions,
   type AntigravityDiscoveredCatalog,

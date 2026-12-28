@@ -19,6 +19,7 @@ import {
   drainPersistQueue,
   flushAssistantBlock,
   flushOrphanToolResults,
+  isSuccessfulAntigravityDoneEventData,
   isSuccessfulCodexDoneEventData,
   markAssistantTurnCompleted,
   markAssistantTurnFailed,
@@ -234,7 +235,8 @@ export function finishSessionTerminalEvent(
       // 写 false，避免历史计划兼容逻辑把用户主动停止的半截计划推成全部完成。
       const isSuccessfulDone =
         event.type === 'done' &&
-        (event.source !== 'codex' || isSuccessfulCodexDoneEventData(event.data));
+        (event.source !== 'codex' || isSuccessfulCodexDoneEventData(event.data)) &&
+        (event.source !== 'antigravity' || isSuccessfulAntigravityDoneEventData(event.data));
       if (!isSuccessfulDone) {
         void markAssistantTurnFailed(session.id, turnBoundaryAssistantPersistId);
       } else if (!isPairedFailedTurnDone) {

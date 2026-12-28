@@ -2804,3 +2804,80 @@ describe('isCodexNativeThreadStart (#4994)', () => {
     ], 'thread-x')).toBe(false);
   });
 });
+
+describe('Antigravity per-turn fork anchor resolution', () => {
+  it('resolves completed antigravity message anchors and fails closed on cancelled turns or rebuilds', async () => {
+    const { resolveAntigravityMessageAnchor, isCodexNativeThreadStart } = await import(
+      '../maker-orchestration/fork'
+    );
+    const agyMeta = (sdkSessionId: string, id: string, turnCompleted = true) =>
+      JSON.stringify({
+        turnCompleted,
+        nativeForkAnchor: { agentKind: 'antigravity', kind: 'message', sdkSessionId, id },
+      });
+
+    expect(
+      resolveAntigravityMessageAnchor(
+        [
+          { role: 'user', content: '"u1"', agentMeta: null, createdAt: 1000 },
+          { role: 'assistant', content: '"a1"', agentMeta: agyMeta('agy-1', 'step-1'), createdAt: 1500 },
+        ],
+        'agy-1',
+      ),
+    ).toBe('step-1');
+
+    // Cancelled newest assistant fails closed instead of silently borrowing an earlier step.
+    expect(
+      resolveAntigravityMessageAnchor(
+        [
+          { role: 'user', content: '"u1"', agentMeta: null, createdAt: 1000 },
+          { role: 'assistant', content: '"a1"', agentMeta: agyMeta('agy-1', 'step-1'), createdAt: 1500 },
+          { role: 'user', content: '"u2"', agentMeta: null, createdAt: 2000 },
+          { role: 'assistant', content: '"a2"', agentMeta: agyMeta('agy-1', 'step-3', false), createdAt: 2500 },
+        ],
+        'agy-1',
+      ),
+    ).toBeUndefined();
+
+    // Resumed Antigravity segment across agent_switch (fromAgentKind: 'antigravity') preserves anchor,
+    // and Codex thread-start recognition treats fromAgentKind: 'antigravity' as a valid foreign segment.
+    const switchFromAgy = {
+      role: 'agent_switch',
+      content: JSON.stringify({ fromAgentKind: 'antigravity', toAgentKind: 'cc', fromSdkSessionId: 'agy-1' }),
+      agentMeta: null,
+      createdAt: 2000,
+    };
+    const switchBackToAgy = {
+      role: 'agent_switch',
+      content: JSON.stringify({ fromAgentKind: 'cc', toAgentKind: 'antigravity', fromSdkSessionId: 'cc-1' }),
+      agentMeta: null,
+      createdAt: 3000,
+    };
+    expect(
+      resolveAntigravityMessageAnchor(
+        [
+          { role: 'user', content: '"u1"', agentMeta: null, createdAt: 1000 },
+          { role: 'assistant', content: '"a1"', agentMeta: agyMeta('agy-1', 'step-1'), createdAt: 1500 },
+          switchFromAgy,
+          { role: 'user', content: '"cc-u"', agentMeta: null, createdAt: 2200 },
+          switchBackToAgy,
+        ],
+        'agy-1',
+      ),
+    ).toBe('step-1');
+    expect(
+      isCodexNativeThreadStart(
+        [
+          { role: 'user', content: '"u1"', agentMeta: null, createdAt: 1000 },
+          {
+            role: 'agent_switch',
+            content: JSON.stringify({ fromAgentKind: 'antigravity', toAgentKind: 'codex', fromSdkSessionId: 'agy-1' }),
+            agentMeta: null,
+            createdAt: 2000,
+          },
+        ],
+        'codex-thread-1',
+      ),
+    ).toBe(true);
+  });
+});

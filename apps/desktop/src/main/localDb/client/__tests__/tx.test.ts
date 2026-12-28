@@ -974,6 +974,10 @@ describe('db worker tx handlers', () => {
         turnCompleted: true,
         nativeForkAnchor: { agentKind: 'codex', kind: 'turn', sdkSessionId: 'thread-old', id: 'turn-1' },
       });
+      const keptAgyMeta = JSON.stringify({
+        turnCompleted: true,
+        nativeForkAnchor: { agentKind: 'antigravity', kind: 'message', sdkSessionId: 'thread-old', id: 'step-1' },
+      });
       const foreignMeta = JSON.stringify({
         turnCompleted: true,
         nativeForkAnchor: { agentKind: 'codex', kind: 'turn', sdkSessionId: 'thread-other', id: 'turn-x' },
@@ -983,9 +987,10 @@ describe('db worker tx handlers', () => {
         nativeForkAnchor: { agentKind: 'codex', kind: 'turn', sdkSessionId: 'thread-old', id: 'turn-2' },
       });
       await client.exec(
-        'INSERT INTO messages (id, client_id, session_id, role, content, agent_meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO messages (id, client_id, session_id, role, content, agent_meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?)',
         [
           'm1', 'c1', 's1', 'assistant', 'kept', keptMeta, 100,
+          'm1b', 'c1b', 's1', 'assistant', 'kept-agy', keptAgyMeta, 120,
           'm2', 'c2', 's1', 'assistant', 'foreign', foreignMeta, 150,
           'm3', 'c3', 's1', 'user', 'target', null, 200,
           'm4', 'c4', 's1', 'assistant', 'dropped', droppedMeta, 300,
@@ -1004,15 +1009,19 @@ describe('db worker tx handlers', () => {
         id: string; rewind_at: number | null; agent_meta: string | null;
       }>;
       expect(rows.map((r) => [r.id, r.rewind_at])).toEqual([
-        ['m1', null], ['m2', null], ['m3', 999], ['m4', 999],
+        ['m1', null], ['m1b', null], ['m2', null], ['m3', 999], ['m4', 999],
       ]);
       expect(JSON.parse(rows[0]!.agent_meta!)).toEqual({
         turnCompleted: true,
         nativeForkAnchor: { agentKind: 'codex', kind: 'turn', sdkSessionId: 'thread-new', id: 'turn-1' },
       });
+      expect(JSON.parse(rows[1]!.agent_meta!)).toEqual({
+        turnCompleted: true,
+        nativeForkAnchor: { agentKind: 'antigravity', kind: 'message', sdkSessionId: 'thread-new', id: 'step-1' },
+      });
       // 异线程锚点与被软删的行都不动。
-      expect(rows[1]!.agent_meta).toBe(foreignMeta);
-      expect(rows[3]!.agent_meta).toBe(droppedMeta);
+      expect(rows[2]!.agent_meta).toBe(foreignMeta);
+      expect(rows[4]!.agent_meta).toBe(droppedMeta);
     }, { useInlineWorker });
     },
   );
@@ -2118,6 +2127,51 @@ describe('db worker tx handlers', () => {
           sdkSessionId: 'child-thread',
           kind: 'turn',
           id: 'turn-1',
+        },
+      });
+
+      // Antigravity message anchors must remap identically across fork.session.
+      await seedSession(client, 'src-agy');
+      await client.exec(
+        'INSERT INTO messages (id, client_id, session_id, role, content, agent_meta, agent_kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          'ma1',
+          'ca1',
+          'src-agy',
+          'assistant',
+          'copy-agy',
+          JSON.stringify({
+            turnCompleted: true,
+            nativeForkAnchor: {
+              agentKind: 'antigravity',
+              sdkSessionId: 'agy-src',
+              kind: 'message',
+              id: 'step-7',
+            },
+          }),
+          'antigravity',
+          100,
+        ],
+      );
+      await client.tx('fork.session', {
+        sourceSessionId: 'src-agy',
+        targetCreatedAt: 200,
+        newSession: sessionRow('forked-agy', { agentKind: 'antigravity', sdkSessionId: 'agy-child' }),
+        uuidMap: [],
+        nativeForkAnchorSessionMap: [['agy-src', 'agy-child']],
+        newMessageIds: [{ id: 'copy-agy-1', clientId: 'copy-agy-c1' }],
+      });
+      const copiedAgy = await client.queryOne<{ agent_meta: string }>(
+        'SELECT agent_meta FROM messages WHERE session_id = ?',
+        ['forked-agy'],
+      );
+      expect(JSON.parse(copiedAgy?.agent_meta ?? '{}')).toEqual({
+        turnCompleted: true,
+        nativeForkAnchor: {
+          agentKind: 'antigravity',
+          sdkSessionId: 'agy-child',
+          kind: 'message',
+          id: 'step-7',
         },
       });
     });

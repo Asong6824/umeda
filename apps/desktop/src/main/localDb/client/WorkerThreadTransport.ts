@@ -2244,6 +2244,15 @@ function embeddingEnqueue(readyDb, args) {
   return { inserted, skipped: items.length - inserted };
 }
 
+function isRemappableNativeForkAnchor(anchor) {
+  return (
+    isRecord(anchor) &&
+    ((anchor.agentKind === 'codex' && anchor.kind === 'turn') ||
+      (anchor.agentKind === 'antigravity' && anchor.kind === 'message')) &&
+    typeof anchor.sdkSessionId === 'string'
+  );
+}
+
 // Mirror of worker/opHandlers/tx.ts remapNativeForkAnchorSession: only the
 // nativeForkAnchor.sdkSessionId moves; uuid / parent chains are untouched.
 function remapNativeForkAnchorSession(raw, map) {
@@ -2255,12 +2264,7 @@ function remapNativeForkAnchorSession(raw, map) {
   }
   if (!isRecord(parsed)) return raw;
   const nativeForkAnchor = parsed.nativeForkAnchor;
-  if (
-    !isRecord(nativeForkAnchor) ||
-    nativeForkAnchor.agentKind !== 'codex' ||
-    nativeForkAnchor.kind !== 'turn' ||
-    typeof nativeForkAnchor.sdkSessionId !== 'string'
-  ) {
+  if (!isRemappableNativeForkAnchor(nativeForkAnchor)) {
     return raw;
   }
   const mapped = map.get(nativeForkAnchor.sdkSessionId);
@@ -2295,12 +2299,9 @@ function remapForkedAgentMeta(raw, map, legacyTranscriptParentUuids = new Set(),
   const nativeForkAnchor = next.nativeForkAnchor;
   if (
     next.turnCompleted === true &&
-    isRecord(nativeForkAnchor) &&
-    nativeForkAnchor.agentKind === 'codex' &&
-    nativeForkAnchor.kind === 'turn' &&
+    isRemappableNativeForkAnchor(nativeForkAnchor) &&
     typeof nativeForkAnchor.id === 'string' &&
-    nativeForkAnchor.id &&
-    typeof nativeForkAnchor.sdkSessionId === 'string'
+    nativeForkAnchor.id
   ) {
     const mapped = nativeForkAnchorSessionMap.get(nativeForkAnchor.sdkSessionId);
     if (mapped) next.nativeForkAnchor = { ...nativeForkAnchor, sdkSessionId: mapped };

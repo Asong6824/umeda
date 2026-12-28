@@ -3773,6 +3773,17 @@ function orcaReleaseWorkerCreationReservation(db: Database.Database, args: unkno
   );
 }
 
+function isRemappableNativeForkAnchor(
+  anchor: unknown,
+): anchor is { agentKind: 'codex' | 'antigravity'; kind: 'turn' | 'message'; sdkSessionId: string; id?: unknown } {
+  return (
+    isRecord(anchor) &&
+    ((anchor.agentKind === 'codex' && anchor.kind === 'turn') ||
+      (anchor.agentKind === 'antigravity' && anchor.kind === 'message')) &&
+    typeof anchor.sdkSessionId === 'string'
+  );
+}
+
 function remapForkedAgentMeta(
   raw: string | null,
   map: Map<string, string>,
@@ -3815,12 +3826,9 @@ function remapForkedAgentMeta(
   const nativeForkAnchor = next.nativeForkAnchor;
   if (
     next.turnCompleted === true &&
-    isRecord(nativeForkAnchor) &&
-    nativeForkAnchor.agentKind === 'codex' &&
-    nativeForkAnchor.kind === 'turn' &&
+    isRemappableNativeForkAnchor(nativeForkAnchor) &&
     typeof nativeForkAnchor.id === 'string' &&
-    nativeForkAnchor.id &&
-    typeof nativeForkAnchor.sdkSessionId === 'string'
+    nativeForkAnchor.id
   ) {
     const mapped = nativeForkAnchorSessionMap.get(nativeForkAnchor.sdkSessionId);
     if (mapped) next.nativeForkAnchor = { ...nativeForkAnchor, sdkSessionId: mapped };
@@ -3838,12 +3846,7 @@ function remapNativeForkAnchorSession(raw: string, map: Map<string, string>): st
   }
   if (!isRecord(parsed)) return raw;
   const nativeForkAnchor = parsed.nativeForkAnchor;
-  if (
-    !isRecord(nativeForkAnchor) ||
-    nativeForkAnchor.agentKind !== 'codex' ||
-    nativeForkAnchor.kind !== 'turn' ||
-    typeof nativeForkAnchor.sdkSessionId !== 'string'
-  ) {
+  if (!isRemappableNativeForkAnchor(nativeForkAnchor)) {
     return raw;
   }
   const mapped = map.get(nativeForkAnchor.sdkSessionId);

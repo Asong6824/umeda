@@ -739,6 +739,18 @@ export function isSuccessfulCodexDoneEventData(data: unknown): boolean {
 }
 
 /**
+ * Antigravity ACP emits `done` even when a turn is cancelled via `session/cancel`.
+ * Cancelled turns must not receive a completion seal or act as native fork anchors.
+ */
+export function isSuccessfulAntigravityDoneEventData(data: unknown): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const done = data as { cancelled?: unknown; status?: unknown; stopReason?: unknown };
+  if (done.cancelled === true) return false;
+  if (done.status === 'cancelled' || done.stopReason === 'cancelled') return false;
+  return true;
+}
+
+/**
  * 给一条自动续跑（中断自愈）的 user 消息补上**结果**。
  *
  * 为什么必须有这一步:那条消息在「续跑指令发出去」的瞬间就落库了,而那时还完全不知道
