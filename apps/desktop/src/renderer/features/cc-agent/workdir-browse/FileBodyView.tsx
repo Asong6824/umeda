@@ -252,6 +252,7 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
     autosaveRef.current = createMarkdownAutosave({
       delayMs: MARKDOWN_AUTOSAVE_DELAY_MS,
       isSaving: () => savingRef.current,
+      isComposing: () => editorRef.current?.isComposing() ?? false,
       save: () => {
         void writeToDiskRef.current?.({ silent: true, guardExternalChange: true });
       },
@@ -274,6 +275,7 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
   const [searchTruncated, setSearchTruncated] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchRunRef = useRef<{ query: string; total: number } | null>(null);
+  const lastSearchScrollKeyRef = useRef<string | null>(null);
   // Project-search 跳转去重 key — 见下方 "Project-search jump" 段落。
   // 放这里是为了在 relPath 变化的 reset effect 里能直接清零。
   const lastJumpKeyRef = useRef<string | null>(null);
@@ -326,6 +328,7 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
     // 切文件时重置跳转去重 key —— 否则用户关了文件 tab 又点同样的命中行
     // 应该重新跳, 但 ref 还记着旧 key 会跳过。
     lastJumpKeyRef.current = null;
+    lastSearchScrollKeyRef.current = null;
     // 关掉可能还开着的右键菜单 + 清自动进编辑 one-shot key,让新文件能再次
     // 触发自动进入编辑。
     setMenuPos(null);
@@ -368,7 +371,7 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
   // 同步时把 initialContentRef 一起更新,这样下一次 setDirty 比对的基准也是
   // 磁盘最新内容,不会因为外部刷盘把当前空内容判成"改过"。
   useEffect(() => {
-    if (dirty) return;
+    if (dirty || savingRef.current) return;
     if (editMode && !alwaysEdit) return;
     if (content.kind !== 'text') return;
     const editor = editorRef.current;
@@ -458,7 +461,8 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
     const next = originalUsesCRLF
       ? editorValue.replace(/\r?\n/g, '\r\n')
       : editorValue;
-    setSaving(true);
+    const isSilentMarkdown = Boolean(opts?.silent && isMarkdown);
+    if (!isSilentMarkdown) setSaving(true);
     savingRef.current = true;
     setSaveError(null);
     try {
@@ -478,7 +482,12 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
       // 同步推进 baseline,后续 dirty 比对从磁盘最新内容算起。
       setBaseline(next);
       latestDiskContentRef.current = next;
-      setDirty(false);
+      // 写盘在途期间用户可能继续输入:只有编辑器仍等于刚落盘内容时才清 dirty,
+      // 否则保持 dirty=true 并排一次 trailing save,避免 external-sync 回灌旧值丢字。
+      const latestEditorVal = editorRef.current?.getValue();
+      const hasNewerEdits =
+        latestEditorVal != null && normalize(latestEditorVal) !== normalize(next);
+      setDirty(hasNewerEdits);
       // 把刚写到磁盘的内容直接回传给父层(走 setLocal 路径同步推 cache + state),
       // 不走 refresh() 触发的 cache miss + loading 中间态 → 没有空白闪帧。
       // canEdit 已经把 truncated 文件挡掉(见 canEdit = !isTruncated),所以
@@ -489,6 +498,9 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
         mtimeMs: res.mtimeMs,
         truncated: false,
       });
+      if (hasNewerEdits && isMarkdown) {
+        autosave.schedule();
+      }
       if (!opts?.silent) {
         toast.success(t('ccAgent.workdirBrowse.fileBody.saved'));
       }
@@ -499,10 +511,10 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
       toast.error(t('ccAgent.workdirBrowse.fileBody.saveFailed', { message: msg }));
       return false;
     } finally {
-      setSaving(false);
+      if (!isSilentMarkdown) setSaving(false);
       savingRef.current = false;
     }
-  }, [allowEdit, relPath, workdir, remoteHostId, deviceId, onSaved, t, setBaseline]);
+  }, [allowEdit, relPath, workdir, remoteHostId, deviceId, onSaved, t, setBaseline, isMarkdown, autosave]);
 
   // autosave 调度器经 ref 取最新 writeToDisk(实例只建一次,身份不随 deps 漂)。
   useEffect(() => {
@@ -604,6 +616,7 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
 
     if (!query) {
       searchRunRef.current = null;
+      lastSearchScrollKeyRef.current = null;
       setSearchTotal(0);
       setSearchActive(0);
       setSearchTruncated(false);
@@ -637,10 +650,16 @@ export const FileBodyView = forwardRef<FileBodyHandle, FileBodyViewProps>(functi
       }
     }
 
+    // 仅在切换文件 / 新搜索词 / 新跳转目标时把命中滚入视野;自动保存或外部
+    // content 刷新只更新高亮,避免编辑期间把视口强行拉回搜索命中处。
+    const scrollKey = `${relPath ?? ''}|${query}|${jumpQuery ?? ''}|${jumpLine ?? ''}`;
+    const shouldScroll = lastSearchScrollKeyRef.current !== scrollKey;
+    lastSearchScrollKeyRef.current = scrollKey;
+
     setSearchTotal(total);
     setSearchTruncated(false);
     setSearchActive(initialActive);
-    if (total > 0) editorRef.current?.search.setActive(initialActive);
+    if (total > 0) editorRef.current?.search.setActive(initialActive, { scroll: shouldScroll });
     // 注意:依赖里故意不带 searchActive —— active 切换走 navigate 函数,
     // 不需要重新扫描。content 变化(edit 模式下用户敲字)走 dirty 重 fetch,
     // 这里依赖 content 让搜索重新跑。jumpQuery/jumpLine/relPath 进 deps 是为了

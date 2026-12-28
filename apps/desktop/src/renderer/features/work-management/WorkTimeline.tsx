@@ -540,6 +540,7 @@ export function WorkTimeline({
   const suppressClick = useRef(false);
   const hadRowsRef = useRef(false);
   const lastScrollDayTrackWidthRef = useRef(0);
+  const lastScrolledFocusKeyRef = useRef<string | null>(null);
 
   // Measure timeline section & track pane widths so wide dock threshold and resize bounds stay accurate.
   useLayoutEffect(() => {
@@ -677,16 +678,27 @@ export function WorkTimeline({
       hadRowsRef.current = hasRows;
       return;
     }
+    const widthChanged = lastScrollDayTrackWidthRef.current !== dayTrackWidth;
     if (focusedDateKey) {
-      const targetDay = layout.days.find(day => day.dateKey === focusedDateKey);
-      if (targetDay) {
-        scrollToTimestamp(node, layout, targetDay.at + DAY / 2, 0.5);
-        hadRowsRef.current = true;
-        lastScrollDayTrackWidthRef.current = dayTrackWidth;
-        return;
+      // Only re-center on focusedDateKey when the focus target or track width actually changed,
+      // not when autosaves bump `version` and refresh `layout` while the user has panned elsewhere.
+      if (focusedDateKey !== lastScrolledFocusKeyRef.current || widthChanged || !hadRowsRef.current) {
+        const targetDay = layout.days.find(day => day.dateKey === focusedDateKey);
+        if (targetDay) {
+          scrollToTimestamp(node, layout, targetDay.at + DAY / 2, 0.5);
+          hadRowsRef.current = true;
+          lastScrollDayTrackWidthRef.current = dayTrackWidth;
+          lastScrolledFocusKeyRef.current = focusedDateKey;
+          return;
+        }
       }
+      hadRowsRef.current = true;
+      lastScrollDayTrackWidthRef.current = dayTrackWidth;
+      lastScrolledFocusKeyRef.current = focusedDateKey;
+      return;
     }
-    if (!hadRowsRef.current || lastScrollDayTrackWidthRef.current !== dayTrackWidth) {
+    lastScrolledFocusKeyRef.current = null;
+    if (!hadRowsRef.current || widthChanged) {
       // Position Today at ~78% across the visible track so recent weeks sit left and ~1–2 future weeks breathe right.
       scrollToTimestamp(node, layout, layout.now, 0.78);
     }

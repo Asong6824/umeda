@@ -10,7 +10,7 @@
  * - tier：unit（jsdom + 内存 CreationStudioApi mock）。
  * - 实测耗时：~1 s（3 cases，macOS 本机）。
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -592,5 +592,70 @@ describe('CreationRoute', () => {
     expect(screen.getByPlaceholderText('umedaCreation.assets.searchPlaceholder')).toBeTruthy();
     expect(screen.queryByText('umedaCloudStorage.title')).toBeNull();
     expect(screen.queryByText('umedaCreation.assetKind.template')).toBeNull();
+  });
+
+  // 测试价值
+  // - 生产入口与可观察结果：在 CreationRoute「创作模板」Tab 编辑模板标题并触发自动保存时，右侧工具栏按钮不增减抖动，
+  //   且保存在途期间继续输入的改动不会被旧保存完成回调覆写或清空 dirty。
+  // - Bug／规则依据：模板自动保存期间条件显隐“保存”按钮挤动工具栏，且异步保存返回时直接清 dirty 导致并发输入被旧值覆盖。
+  // - 现有覆盖缺口：既有测试仅验证挂载编辑器与派生版本，未覆盖自动保存中的并发编辑与工具栏稳定。
+  // - 最小失败输入：修改标题后触发一次未完成的 upsert_template，在途再改一次标题，待第一次保存返回后核对输入框值与补发保存。
+  // - tier：unit（jsdom + 内存 CreationStudioApi stub）。
+  it('keeps template toolbar stable and preserves edits typed while an autosave request is in flight', async () => {
+    let resolveFirstSave: ((res: CreationResponse) => void) | null = null;
+    const savedTitles: string[] = [];
+    const baseImpl = executeMock.getMockImplementation()!;
+    executeMock.mockImplementation(async (req: CreationRequest): Promise<CreationResponse> => {
+      if (req.operation === 'upsert_template') {
+        savedTitles.push(req.template.title ?? '');
+        if (savedTitles.length === 1) {
+          return new Promise((resolve) => {
+            resolveFirstSave = (res) => {
+              templates = templates.map((tpl) =>
+                tpl.id === req.template.id ? { ...tpl, title: req.template.title ?? tpl.title } : tpl,
+              );
+              resolve(res);
+            };
+          });
+        }
+      }
+      return baseImpl(req);
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/creation']}>
+        <CreationRoute />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('复杂表格如何做到一眼可读');
+    fireEvent.click(screen.getByText('umedaCreation.tabs.templates'));
+    const titleInput = (await screen.findByLabelText('umedaCreation.templates.titleLabel')) as HTMLInputElement;
+    const forkBtn = screen.getByRole('button', { name: 'umedaCreation.templates.forkVersion' });
+    const rightActionCountBefore = forkBtn.parentElement?.querySelectorAll('button').length ?? 0;
+
+    // Edit title: right-side toolbar button count stays unchanged (no popping Save button pushing Fork).
+    fireEvent.change(titleInput, { target: { value: '紧凑开场第一版' } });
+    expect(forkBtn.parentElement?.querySelectorAll('button').length).toBe(rightActionCountBefore);
+
+    // Click the quiet inline dirty trigger to start the first save, then keep typing while it is in flight.
+    fireEvent.click(screen.getByRole('button', { name: 'umedaCreation.save' }));
+    await waitFor(() => expect(resolveFirstSave).toBeTruthy());
+
+    fireEvent.change(titleInput, { target: { value: '紧凑开场最终版' } });
+    const listCallsBeforeResolve = executeMock.mock.calls.filter(([r]) => r.operation === 'list_templates').length;
+    act(() => {
+      resolveFirstSave!({ ok: true, template: { ...templates[2], title: '紧凑开场第一版' } });
+    });
+
+    // Wait for onChanged() -> list_templates reload echo; it must NOT overwrite the newer in-flight edit or clear dirty.
+    await waitFor(() => {
+      expect(executeMock.mock.calls.filter(([r]) => r.operation === 'list_templates').length).toBeGreaterThan(listCallsBeforeResolve);
+    });
+    expect(titleInput.value).toBe('紧凑开场最终版');
+    fireEvent.click(screen.getByRole('button', { name: 'umedaCreation.save' }));
+    await waitFor(() => {
+      expect(savedTitles).toEqual(['紧凑开场第一版', '紧凑开场最终版']);
+    });
   });
 });

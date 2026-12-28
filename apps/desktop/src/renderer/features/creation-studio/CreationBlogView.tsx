@@ -63,6 +63,7 @@ import {
 import { Input, Textarea } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spinner } from '@/components/ui/spinner';
+import { useDelayedFlag } from '@/features/cc-agent/workdir-browse/hooks/useDelayedFlag';
 import { WorkResizeHandle } from '@/features/work-management/WorkResizeHandle';
 import { useHorizontalResize } from '@/hooks/useHorizontalResize';
 import { toast } from '@/lib/toast';
@@ -150,6 +151,8 @@ export function CreationBlogView({
 
   const [metaOpen, setMetaOpen] = useState(true);
   const [saving, setSaving] = useState(false);
+  const showSaving = useDelayedFlag(saving, 300);
+  const hasLoadedMetaRef = useRef(false);
   const [publishing, setPublishing] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
@@ -198,7 +201,7 @@ export function CreationBlogView({
   }, []);
 
   const loadAllMeta = useCallback(async () => {
-    setLoadingList(true);
+    if (!hasLoadedMetaRef.current) setLoadingList(true);
     try {
       const [listRes, graphRes, schemaRes, cfgRes] = await Promise.all([
         requestCreation({ operation: 'list_article_bundles', include_content: false }),
@@ -207,6 +210,7 @@ export function CreationBlogView({
         requestCreation({ operation: 'get_blog_config' }),
       ]);
       const items = listRes.article_bundles ?? [];
+      hasLoadedMetaRef.current = true;
       setBundles(items);
       if (graphRes.blog_graph) setGraph(graphRes.blog_graph);
       if (schemaRes.blog_schema) setSchema(schemaRes.blog_schema);
@@ -997,7 +1001,7 @@ export function CreationBlogView({
                   onClick={() => { void handleSave(); }}
                 >
                   <Save size={12} aria-hidden="true" />
-                  {saving ? '保存中…' : '保存'}
+                  {showSaving ? '保存中…' : '保存'}
                 </Button>
                 {viewMode !== 'edit' && (
                   <Button
@@ -1280,6 +1284,7 @@ export function CreationBlogView({
                   onDrop={(e) => { void handleEditorDrop(e); }}
                 >
                   <LiveMarkdownEditor
+                    key={draftBundle.work_id}
                     value={contentMd}
                     onValueChange={(next) => {
                       setContentMd(next);

@@ -444,4 +444,67 @@ describe('work management UI', () => {
     expect(screen.getByRole('radio', { name: 'To-dos' })).toBeTruthy();
     await act(async () => { resolveNextAvailable(true); });
   });
+
+  // 测试价值
+  // - 生产入口与可观察结果：WorkPage 在自动保存触发 queued 同步与同对象后台刷新时，不弹出顶部整行 banner、
+  //   不把关联待办清空再重挂，且静默保存期间不禁用详情栏的删除/状态等相邻控件。
+  // - Bug／规则依据：工作管理写内容时自动保存触发 queued banner 反复显隐、详情关联列表清空重挂导致整页抖动。
+  // - 现有覆盖缺口：既有测试未覆盖 syncStatus.queued > 0 与同对象 version 刷新的无跳变稳定行为。
+  // - 最小失败输入：打开项目详情，syncStatus 返回 queued: 1（无冲突无错误），并触发同对象后台刷新与静默自动保存。
+  // - tier：unit（jsdom + 内存 workManagement API stub）。
+  it('keeps queued sync inline without mounting a page banner and preserves related lists during silent autosave refresh', async () => {
+    let queued = 0;
+    let resolveRelatedReload: ((value: WorkManagementResponse) => void) | null = null;
+    let holdRelatedReload = false;
+    let resolveUpdate: ((value: WorkManagementResponse) => void) | null = null;
+    const original = execute.getMockImplementation()!;
+    execute.mockImplementation((request: WorkManagementRequest, owner: WorkOwnerStamp) => {
+      if (request.operation === 'list' && request.project_id === 'project' && holdRelatedReload) {
+        return new Promise(resolve => { resolveRelatedReload = resolve; });
+      }
+      if (request.operation === 'update') {
+        queued = 1;
+        return new Promise(resolve => { resolveUpdate = resolve; });
+      }
+      return original(request, owner);
+    });
+    const api = window.electronAPI.workManagement as unknown as Record<string, unknown>;
+    api.syncStatus = vi.fn(async () => ({ scope: 'relay', cursor: 1, queued, conflict_count: 0, conflicts: [] }));
+
+    mount();
+    await screen.findByText('Read a chapter');
+    fireEvent.click(screen.getByRole('radio', { name: 'Projects' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Reader.*In progress/ }));
+    const detailPane = await screen.findByRole('complementary');
+    await within(detailPane).findByText('Read a chapter');
+
+    // Trigger a silent text blur save while sync becomes queued=1 and related list reload is pending.
+    holdRelatedReload = true;
+    const titleField = within(detailPane).getByLabelText('Title') as HTMLTextAreaElement;
+    fireEvent.change(titleField, { target: { value: 'Reader v2' } });
+    fireEvent.blur(titleField);
+    await waitFor(() => expect(resolveUpdate).toBeTruthy());
+
+    // Silent autosave must not disable sibling controls like Trash while in flight.
+    expect((within(detailPane).getByRole('button', { name: 'Move to Trash' }) as HTMLButtonElement).disabled).toBe(false);
+
+    items[1] = { ...items[1], title: 'Reader v2', revision: 2 };
+    await act(async () => {
+      resolveUpdate!({ ok: true, items: [items[1]] });
+    });
+
+    // Queued sync status renders inline inside <header> rather than as a full-width sibling banner pushing content down.
+    const header = document.querySelector('header')!;
+    expect(await within(header).findByText(/1 change\(s\) waiting to sync/)).toBeTruthy();
+    expect(header.nextElementSibling?.textContent ?? '').not.toContain('waiting to sync');
+
+    // While the same-item related-tasks refresh is still in flight, the existing related task row stays mounted (no collapse/bounce).
+    await waitFor(() => expect(resolveRelatedReload).toBeTruthy());
+    expect(within(detailPane).getByText('Read a chapter')).toBeTruthy();
+
+    await act(async () => {
+      resolveRelatedReload!({ ok: true, items: [items[2]], next_after: null });
+    });
+    expect(within(detailPane).getByText('Read a chapter')).toBeTruthy();
+  });
 });

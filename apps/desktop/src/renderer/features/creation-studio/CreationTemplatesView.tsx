@@ -48,6 +48,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { createMarkdownAutosave, type MarkdownAutosaveHandle } from '@/features/cc-agent/workdir-browse/lib/markdownAutosave';
+import { useDelayedFlag } from '@/features/cc-agent/workdir-browse/hooks/useDelayedFlag';
 import { WorkResizeHandle } from '@/features/work-management/WorkResizeHandle';
 import { useHorizontalResize } from '@/hooks/useHorizontalResize';
 import { toast } from '@/lib/toast';
@@ -290,24 +292,86 @@ export function CreationTemplatesView({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const showSaving = useDelayedFlag(saving, 300);
   const [deleteTarget, setDeleteTarget] = useState<CreationTemplate | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [attachWorkId, setAttachWorkId] = useState('');
   const [attachingWork, setAttachingWork] = useState(false);
 
-  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
+  const savingRef = useRef(false);
+  const composingRef = useRef(false);
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const lastSavedFingerprintRef = useRef<string | null>(null);
+  const persistRef = useRef<((silent?: boolean) => Promise<void>) | null>(null);
+  const autosaveRef = useRef<MarkdownAutosaveHandle | null>(null);
+  if (!autosaveRef.current) {
+    autosaveRef.current = createMarkdownAutosave({
+      delayMs: 900,
+      isSaving: () => savingRef.current,
+      isComposing: () => composingRef.current,
+      save: () => {
+        if (dirtyRef.current) void persistRef.current?.(true);
+      },
+    });
+  }
+
+  const templateFingerprint = (snap: {
+    id: string;
+    version: string;
+    title: string;
+    summary: string;
+    seriesId: string;
+    seriesTitle: string;
+    kind: CreationKind;
+    status: CreationTemplateStatus;
+    parentId: string;
+    tags: string;
+    codeRefs: string;
+    content: string;
+  }) => JSON.stringify([
+    snap.id,
+    snap.version.trim() || 'V1',
+    snap.title.trim(),
+    snap.summary,
+    snap.seriesId.trim(),
+    snap.seriesTitle.trim() || snap.seriesId.trim(),
+    snap.kind,
+    snap.status,
+    snap.parentId.trim(),
+    snap.tags.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+    snap.codeRefs.trim(),
+    snap.content,
+  ]);
 
   const loadedTemplateIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedTemplate) {
       loadedTemplateIdRef.current = null;
+      lastSavedFingerprintRef.current = null;
       return;
     }
     const switched = loadedTemplateIdRef.current !== selectedTemplate.id;
-    if (!switched && dirtyRef.current) return;
+    if (!switched && (dirtyRef.current || savingRef.current)) return;
+    const incomingFp = templateFingerprint({
+      id: selectedTemplate.id,
+      version: selectedTemplate.version,
+      title: selectedTemplate.title,
+      summary: selectedTemplate.summary,
+      seriesId: selectedTemplate.series_id ?? '',
+      seriesTitle: selectedTemplate.series_title ?? '',
+      kind: selectedTemplate.kind,
+      status: selectedTemplate.status,
+      parentId: selectedTemplate.parent_template_id ?? '',
+      tags: selectedTemplate.tags.join(', '),
+      codeRefs: typeof selectedTemplate.meta?.code_refs === 'string' ? selectedTemplate.meta.code_refs : '',
+      content: selectedTemplate.content_md,
+    });
+    // Ignore reload echoes of our own autosave so savedNotice does not flicker off or touch editor state.
+    if (!switched && lastSavedFingerprintRef.current === incomingFp) return;
     loadedTemplateIdRef.current = selectedTemplate.id;
+    lastSavedFingerprintRef.current = incomingFp;
     setDraftVersion(selectedTemplate.version);
     setDraftTitle(selectedTemplate.title);
     setDraftSummary(selectedTemplate.summary);
@@ -323,6 +387,7 @@ export function CreationTemplatesView({
     setSavedNotice(false);
     setAttachWorkId('');
     if (switched) {
+      autosaveRef.current?.cancel();
       setEditorTab('content');
       setPropsOpen(false);
     }
@@ -360,58 +425,74 @@ export function CreationTemplatesView({
   };
 
   const persistCurrentDraft = useCallback(async (silent = false) => {
-    const snap = draftSnapshotRef.current;
+    if (savingRef.current) {
+      if (silent) return;
+      if (inFlightRef.current) await inFlightRef.current;
+      if (savingRef.current) return;
+    }
+    const snap = { ...draftSnapshotRef.current };
     if (!snap.id || !snap.title.trim()) return;
-    if (autosaveTimerRef.current) {
-      clearTimeout(autosaveTimerRef.current);
-      autosaveTimerRef.current = null;
-    }
+    const snapFp = templateFingerprint(snap);
+    autosaveRef.current?.cancel();
+    savingRef.current = true;
     setSaving(true);
-    try {
-      const nextMeta = { ...snap.existingMeta };
-      if (snap.codeRefs.trim()) nextMeta.code_refs = snap.codeRefs.trim();
-      else delete nextMeta.code_refs;
+    const run = (async () => {
+      try {
+        const nextMeta = { ...snap.existingMeta };
+        if (snap.codeRefs.trim()) nextMeta.code_refs = snap.codeRefs.trim();
+        else delete nextMeta.code_refs;
 
-      await requestCreation({
-        operation: 'upsert_template',
-        template: {
-          id: snap.id,
-          kind: snap.kind,
-          series_id: snap.seriesId.trim() || null,
-          series_title: snap.seriesTitle.trim() || snap.seriesId.trim() || null,
-          version: snap.version.trim() || 'V1',
-          title: snap.title.trim(),
-          summary: snap.summary,
-          content_md: snap.content,
-          parent_template_id: snap.parentId.trim() || null,
-          status: snap.status,
-          tags: snap.tags.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
-          meta: nextMeta,
-        },
-      });
-      setDirty(false);
-      setSavedNotice(true);
-      onChanged();
-      if (!silent) toast.success(t('umedaCreation.templates.saved'));
-    } catch {
-      toast.error(t('umedaCreation.errors.saveFailed'));
-    } finally {
-      setSaving(false);
-    }
+        await requestCreation({
+          operation: 'upsert_template',
+          template: {
+            id: snap.id,
+            kind: snap.kind,
+            series_id: snap.seriesId.trim() || null,
+            series_title: snap.seriesTitle.trim() || snap.seriesId.trim() || null,
+            version: snap.version.trim() || 'V1',
+            title: snap.title.trim(),
+            summary: snap.summary,
+            content_md: snap.content,
+            parent_template_id: snap.parentId.trim() || null,
+            status: snap.status,
+            tags: snap.tags.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+            meta: nextMeta,
+          },
+        });
+        lastSavedFingerprintRef.current = snapFp;
+        const hasNewerEdits =
+          draftSnapshotRef.current.id === snap.id &&
+          templateFingerprint(draftSnapshotRef.current) !== snapFp;
+        if (hasNewerEdits) {
+          setDirty(true);
+          autosaveRef.current?.schedule();
+        } else {
+          setDirty(false);
+          setSavedNotice(true);
+        }
+        onChanged();
+        if (!silent) toast.success(t('umedaCreation.templates.saved'));
+      } catch {
+        toast.error(t('umedaCreation.errors.saveFailed'));
+      } finally {
+        savingRef.current = false;
+        inFlightRef.current = null;
+        setSaving(false);
+      }
+    })();
+    inFlightRef.current = run;
+    return run;
   }, [onChanged, t]);
+  persistRef.current = persistCurrentDraft;
 
   const scheduleAutosave = useCallback(() => {
     setDirty(true);
     setSavedNotice(false);
-    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
-    autosaveTimerRef.current = setTimeout(() => {
-      autosaveTimerRef.current = null;
-      if (dirtyRef.current) void persistCurrentDraft(true);
-    }, 900);
-  }, [persistCurrentDraft]);
+    autosaveRef.current?.schedule();
+  }, []);
 
   useEffect(() => () => {
-    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveRef.current?.cancel();
   }, []);
 
   const handleCreateTemplate = async () => {
@@ -899,23 +980,29 @@ export function CreationTemplatesView({
                     },
                   ]}
                 />
-                <span className="text-11 text-[var(--text-tertiary)]">
-                  {saving
-                    ? t('umedaCreation.templates.saving')
-                    : dirty
-                      ? t('umedaCreation.templates.unsaved')
-                      : savedNotice
-                        ? t('umedaCreation.templates.autosaved')
-                        : ''}
-                </span>
+                {showSaving ? (
+                  <span className="text-11 text-[var(--text-tertiary)]">
+                    {t('umedaCreation.templates.saving')}
+                  </span>
+                ) : dirty ? (
+                  <button
+                    type="button"
+                    disabled={!draftTitle.trim()}
+                    onClick={() => { void persistCurrentDraft(false); }}
+                    aria-label={t('umedaCreation.save')}
+                    title={t('umedaCreation.save')}
+                    className="rounded-full px-2 py-0.5 text-11 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-hover-soft)] hover:text-[var(--text-primary)] disabled:opacity-50 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+                  >
+                    {t('umedaCreation.templates.unsaved')}
+                  </button>
+                ) : savedNotice ? (
+                  <span className="text-11 text-[var(--text-tertiary)]">
+                    {t('umedaCreation.templates.autosaved')}
+                  </span>
+                ) : null}
               </div>
 
               <div className="flex items-center gap-1.5">
-                {dirty && (
-                  <Button size="sm" compact disabled={saving || !draftTitle.trim()} onClick={() => { void persistCurrentDraft(false); }}>
-                    {t('umedaCreation.save')}
-                  </Button>
-                )}
                 <Button size="sm" variant="secondary" compact onClick={() => { void handleForkVersion(); }}>
                   <CopyPlus size={13} aria-hidden="true" />
                   {t('umedaCreation.templates.forkVersion')}
@@ -1122,7 +1209,13 @@ export function CreationTemplatesView({
 
                   <div
                     className="creation-md-editor"
+                    onCompositionStart={() => { composingRef.current = true; }}
+                    onCompositionEnd={() => {
+                      composingRef.current = false;
+                      if (dirtyRef.current) autosaveRef.current?.schedule();
+                    }}
                     onBlur={(event) => {
+                      composingRef.current = false;
                       if (!event.currentTarget.contains(event.relatedTarget as Node | null) && dirtyRef.current) {
                         void persistCurrentDraft(true);
                       }

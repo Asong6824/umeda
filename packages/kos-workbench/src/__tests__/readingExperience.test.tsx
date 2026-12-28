@@ -1085,3 +1085,85 @@ it('streams whiteboard PDF previews via bookResource without duplicating chunk c
     globalThis.IntersectionObserver = prevIO;
   }
 });
+
+// 测试价值
+// - 生产入口与可观察结果：DocumentReader 静默自动保存时，顶栏不再动态增删独立保存按钮、在途不禁用返回/删除按钮，
+//   且自动保存在途继续输入的文本不会被回写冲掉并会触发补发保存。
+// - Bug／规则依据：KOS Markdown 编辑器静默自动保存走 setBusy(true) 且反复显隐独立保存按钮，导致顶栏跳动与按钮闪烁。
+// - 现有覆盖缺口：既有测试未覆盖 DocumentReader 静默自动保存期间的顶栏稳定性与在途并发编辑。
+// - 最小失败输入：打开 Markdown 卡片编辑标题，1200ms 触发静默保存且挂起 saveText，核对顶栏按钮不禁用并继续修改标题等待补发。
+// - tier：unit（jsdom + 内存 LibraryModel stub + fake timers）。
+it('keeps KOS DocumentReader header controls steady and enabled during silent autosave and saves mid-flight edits', async () => {
+  const note = file('20_卡片/自动保存稳定.md', '---\ntitle: 初始标题\ntype: note\n---\n正文内容');
+  files = [note];
+  const savedBodies: string[] = [];
+  let releaseFirstSave: (() => void) | null = null;
+  store.readText = vi.fn(async () => '---\ntitle: 初始标题\ntype: note\n---\n正文内容');
+  store.saveText = vi.fn(async (_vaultId, _path, content) => {
+    savedBodies.push(content);
+    if (savedBodies.length === 1) {
+      await new Promise<void>(resolve => { releaseFirstSave = resolve; });
+    }
+  });
+  store.savePreference = vi.fn(async () => {});
+
+  await act(async () => {
+    root.render(createElement(DocumentReader, {
+      store,
+      vaultId: 'notes',
+      file: note,
+      files,
+      startEditing: true,
+      embedded: true,
+      onClose: vi.fn(),
+      onOpen: vi.fn(),
+      onDelete: vi.fn(),
+      notice: vi.fn(),
+    }));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  const actions = container.querySelector('.reader-actions')!;
+  const initialActionCount = actions.children.length;
+  const backBtn = container.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!;
+  const titleInput = container.querySelector<HTMLInputElement>('.obsidian-h1')!;
+  expect(titleInput.value).toBe('初始标题');
+
+  // Edit title: header action child count stays constant (no popping separate Save button).
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(titleInput, '第一轮改动');
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(actions.children.length).toBe(initialActionCount);
+
+  // Advance to 1200ms silent autosave; Back button must remain enabled while silent save is in flight.
+  await act(async () => { vi.advanceTimersByTime(1250); });
+  expect(savedBodies.length).toBe(1);
+  expect(savedBodies[0]).toContain('第一轮改动');
+  expect(backBtn.disabled).toBe(false);
+
+  // Continue typing while the first silent autosave is still in flight.
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(titleInput, '第二轮改动');
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  // Resolve the first save; newer input must stay intact and trigger a trailing autosave.
+  await act(async () => {
+    releaseFirstSave!();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(titleInput.value).toBe('第二轮改动');
+
+  await act(async () => {
+    vi.advanceTimersByTime(1250);
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(savedBodies.length).toBe(2);
+  expect(savedBodies[1]).toContain('第二轮改动');
+});

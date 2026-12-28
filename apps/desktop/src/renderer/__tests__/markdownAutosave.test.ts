@@ -98,6 +98,25 @@ describe('createMarkdownAutosave', () => {
     vi.advanceTimersByTime(DELAY * 2);
     expect(saveCalls).toBe(0);
   });
+
+  // 回归:IME 组合态(拼音未上屏)停顿超过 debounce 时顺延,避免把半截预编辑文本落盘并搅动页面。
+  it('defers autosave while IME composition is active and fires after composition ends', () => {
+    let composing = true;
+    const autosave = createMarkdownAutosave({
+      delayMs: DELAY,
+      isSaving: () => saving,
+      isComposing: () => composing,
+      save: () => {
+        saveCalls++;
+      },
+    });
+    autosave.schedule();
+    vi.advanceTimersByTime(DELAY);
+    expect(saveCalls).toBe(0);
+    composing = false;
+    vi.advanceTimersByTime(DELAY);
+    expect(saveCalls).toBe(1);
+  });
 });
 
 describe('normalizeBaseline', () => {

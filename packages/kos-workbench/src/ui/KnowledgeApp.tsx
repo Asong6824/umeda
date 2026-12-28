@@ -440,11 +440,38 @@ function QuickNote({ store, vaultId, saved, notice }: { store: LibraryModel; vau
 }
 function CardLocations({ repository, boards, selected, files, choose }: { repository: CardRepository; boards: VaultSummary[]; selected: VaultSummary; files: VaultSummary[]; choose(board: VaultSummary, id: string): void }) {
   const [locations, setLocations] = useState<Array<{ board: VaultSummary; id: string }>>([]), [failed, setFailed] = useState(false);
+  const loadedPathRef = useRef<string | null>(null);
+  const boardsRef = useRef(boards);
+  boardsRef.current = boards;
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const boardsKey = useMemo(
+    () => boards.map(board => `${board.path}\0${board.revision}\0${board.hash}`).join('\n'),
+    [boards],
+  );
   useEffect(() => {
-    let alive = true; setLocations([]); setFailed(false);
-    void (async () => { const result: typeof locations = []; for (const board of boards) { if (!alive) return; try { const value = await repository.readBoard(board); const item = value.items.find(item => item.card && resolveCard(item.card, files)?.path === selected.path); if (item?.card) result.push({ board, id: item.card.id }); } catch { if (alive) setFailed(true); } } if (alive) setLocations(result); })();
+    let alive = true;
+    if (loadedPathRef.current !== selected.path) {
+      loadedPathRef.current = selected.path;
+      setLocations([]);
+    }
+    setFailed(false);
+    void (async () => {
+      const result: typeof locations = [];
+      for (const board of boardsRef.current) {
+        if (!alive) return;
+        try {
+          const value = await repository.readBoard(board);
+          const item = value.items.find(item => item.card && resolveCard(item.card, filesRef.current)?.path === selected.path);
+          if (item?.card) result.push({ board, id: item.card.id });
+        } catch {
+          if (alive) setFailed(true);
+        }
+      }
+      if (alive) setLocations(result);
+    })();
     return () => { alive = false; };
-  }, [repository, boards, selected.path]);
+  }, [repository, boardsKey, selected.path]);
   return <details className="card-locations"><summary>{t('cardLocations')}</summary>{failed && <p>{t('readError')}</p>}{!locations.length && !failed && <p>{t('noBoardLocations')}</p>}{locations.map(value => <button key={value.board.path} onClick={() => choose(value.board, value.id)}>{displayTitle(value.board)}</button>)}</details>;
 }
 function RelatedWorkItems({ store, vaultId, selected }: { store: LibraryModel; vaultId: string; selected: VaultSummary }) {

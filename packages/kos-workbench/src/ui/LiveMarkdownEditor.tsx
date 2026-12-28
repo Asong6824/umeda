@@ -145,6 +145,16 @@ export function LiveMarkdownEditor({
   );
   const resolveLinkRef = useRef(resolveLink);
   resolveLinkRef.current = resolveLink;
+  // Key wikilink resolution by stable path/title/alias identity so autosave snapshot refreshes
+  // (which allocate a new `files` array with updated revision/mtime) never force a CodeMirror reconfigure.
+  const fileIndexKey = useMemo(
+    () =>
+      allFiles
+        .filter((f) => !f.deleted)
+        .map((f) => `${f.path}\0${displayTitle(f)}\0${(f.aliases ?? []).join('\x1f')}`)
+        .join('\n'),
+    [allFiles],
+  );
 
   const handleHoverLink = useCallback((info: MarkdownLivePreviewLinkHover) => {
     clearTimeout(hoverTimer.current);
@@ -232,9 +242,9 @@ export function LiveMarkdownEditor({
       onHoverLink: handleHoverLink,
       onLeaveLink: handleLeaveLink,
     }),
-    // Re-create config identity when the vault file index changes so unresolved
-    // wikilink styling updates automatically without recreating EditorView.
-    [allFiles, currentPath, handleHoverLink, handleLeaveLink],
+    // Re-create config identity only when resolvable link targets actually change,
+    // never on routine autosave snapshot updates.
+    [fileIndexKey, currentPath, handleHoverLink, handleLeaveLink],
   );
 
   useEffect(() => {
@@ -375,16 +385,18 @@ export function LiveMarkdownEditor({
   // Keep external `value` updates (e.g. draft restore or reset) in sync without remounting.
   useEffect(() => {
     const view = viewRef.current;
-    if (!view) return;
+    if (!view || view.composing) return;
+    const normalized = value.includes('\r') ? value.replace(/\r\n/g, '\n') : value;
     const current = view.state.doc.toString();
-    if (current === value) return;
+    if (current === normalized) return;
     applyingExternalRef.current = true;
     try {
       const sel = view.state.selection.main;
-      const clamped = Math.min(sel.head, value.length);
+      const anchor = Math.min(sel.anchor, normalized.length);
+      const head = Math.min(sel.head, normalized.length);
       view.dispatch({
-        changes: { from: 0, to: current.length, insert: value },
-        selection: EditorSelection.cursor(clamped),
+        changes: { from: 0, to: current.length, insert: normalized },
+        selection: EditorSelection.range(anchor, head),
       });
     } finally {
       applyingExternalRef.current = false;

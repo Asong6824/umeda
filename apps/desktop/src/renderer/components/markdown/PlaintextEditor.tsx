@@ -39,6 +39,7 @@ import {
   Compartment,
   EditorState,
   StateField,
+  type StateEffect,
 } from '@codemirror/state';
 import {
   Decoration,
@@ -102,8 +103,10 @@ import { useIsDarkMode } from './useIsDarkMode';
 export interface PlaintextEditorSearchHandle {
   /** Scan the doc for case-insensitive matches of `query`. Returns total. */
   findAll: (query: string) => number;
-  /** Focus / scroll to the nth match (0-indexed). No-op if out of range. */
-  setActive: (index: number) => void;
+  /** Focus / scroll to the nth match (0-indexed). No-op if out of range.
+   *  Pass `{ scroll: false }` to refresh active-match highlighting after an
+   *  in-place edit/autosave without yanking the user's scroll position. */
+  setActive: (index: number, options?: { scroll?: boolean }) => void;
   /**
    * Index of the first visible match on `line` (1-indexed) or later — the
    * jump target for "open file at line N". Must count the *filtered* matches
@@ -152,6 +155,8 @@ export interface PlaintextEditorHandle {
   getSelectionText: () => string | null;
   /** Current non-empty selection's 1-based source line range. */
   getSelectionLineRange: () => PlaintextEditorSelectionLineRange | null;
+  /** True while an IME composition (e.g. Chinese/Japanese Pinyin) is active. */
+  isComposing: () => boolean;
 }
 
 export interface PlaintextEditorProps {
@@ -408,6 +413,7 @@ export const PlaintextEditor = forwardRef<PlaintextEditorHandle, PlaintextEditor
 
     const cmContainerRef = useRef<HTMLDivElement>(null);
     const cmViewRef = useRef<EditorView | null>(null);
+    const applyingExternalRef = useRef(false);
     const docValueRef = useRef(initialConfigRef.current.doc);
     const scrollTopRef = useRef(initialConfigRef.current.initialScrollTop ?? 0);
     const scrollLineRef = useRef<number | null>(
@@ -491,22 +497,24 @@ export const PlaintextEditor = forwardRef<PlaintextEditorHandle, PlaintextEditor
           view.dispatch({ effects: setDocSearchRangesEffect.of(out) });
           return out.length;
         },
-        setActive: (index: number): void => {
+        setActive: (index: number, options?: { scroll?: boolean }): void => {
           const view = cmViewRef.current;
           if (!view) return;
           const matches = matchesRef.current;
           if (index < 0 || index >= matches.length) return;
           // 故意不改 selection —— 否则系统选区(蓝)会盖在我们的橙色 active
           // decoration 上,视觉上变成蓝绿色选中态,跟 preview 模式的纯橙高亮
-          // 完全不一致。改用 scrollIntoView effect 单独把 active 滚入视野。
-          view.dispatch({
-            effects: [
-              EditorView.scrollIntoView(matches[index].from, { y: 'center' }),
-              setDocSearchRangesEffect.of(
-                matches.map((r, i) => ({ from: r.from, to: r.to, active: i === index })),
-              ),
-            ],
-          });
+          // 完全不一致。改用 scrollIntoView effect 单独把 active 滚入视野;
+          // 编辑 / 自动保存触发的重扫传 scroll:false 仅刷新高亮不抢滚。
+          const effects: StateEffect<unknown>[] = [
+            setDocSearchRangesEffect.of(
+              matches.map((r, i) => ({ from: r.from, to: r.to, active: i === index })),
+            ),
+          ];
+          if (options?.scroll !== false) {
+            effects.unshift(EditorView.scrollIntoView(matches[index].from, { y: 'center' }));
+          }
+          view.dispatch({ effects });
         },
         indexOfLine: (line: number): number => {
           const view = cmViewRef.current;
@@ -546,9 +554,15 @@ export const PlaintextEditor = forwardRef<PlaintextEditorHandle, PlaintextEditor
           // 非 edit 模式下推外部更新,本地 history 此时本来就没意义。
           const view = cmViewRef.current;
           if (!view) return;
+          const normalizedNext = next.includes('\r') ? next.replace(/\r\n/g, '\n') : next;
           const cur = view.state.doc.toString();
-          if (cur === next) return;
-          view.dispatch({ changes: { from: 0, to: cur.length, insert: next } });
+          if (cur === normalizedNext) return;
+          applyingExternalRef.current = true;
+          try {
+            view.dispatch({ changes: { from: 0, to: cur.length, insert: normalizedNext } });
+          } finally {
+            applyingExternalRef.current = false;
+          }
         },
         search,
         getViewportTopLine: () =>
@@ -568,6 +582,7 @@ export const PlaintextEditor = forwardRef<PlaintextEditorHandle, PlaintextEditor
           const view = cmViewRef.current;
           return view ? getSelectionLineRange(view) : null;
         },
+        isComposing: () => Boolean(cmViewRef.current?.composing),
       }),
       [isMarkdown, readOnly, search],
     );
@@ -642,7 +657,9 @@ export const PlaintextEditor = forwardRef<PlaintextEditorHandle, PlaintextEditor
           if (!u.docChanged) return;
           const next = u.state.doc.toString();
           docValueRef.current = next;
-          onChangeRef.current?.(next);
+          if (!applyingExternalRef.current) {
+            onChangeRef.current?.(next);
+          }
         }),
       ];
       const state = EditorState.create({ doc: docValueRef.current, extensions });

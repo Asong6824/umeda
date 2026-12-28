@@ -53,25 +53,33 @@ export function useWorkSync(version: number, enabled: boolean): WorkSyncControll
   return { status, busy, error, details, loadConflict, resolve };
 }
 
-/** Quiet inline sync caption placed next to the page title when healthy; avoids a full-width banner row. */
+/** Quiet inline sync caption placed in the header when healthy or draining queued local edits; avoids mounting a full-width banner on every autosave. */
 export function WorkSyncInlineStatus({ sync }: { sync: WorkSyncController }) {
   const { t } = useTranslation();
   const { status, error } = sync;
-  if (!status || status.conflicts.length > 0 || status.queued > 0 || status.error || error) return null;
+  if (!status || status.conflicts.length > 0 || status.error || error) return null;
+  const isQueued = status.queued > 0;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-12 text-[var(--text-secondary)]" aria-live="polite">
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-success)]" aria-hidden="true" />
-      <span className="truncate">{status.scope ? t('umedaWork.sync.saved') : t('umedaWork.sync.local')}</span>
+      <span
+        className={isQueued ? 'h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-tertiary)]' : 'h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-success)]'}
+        aria-hidden="true"
+      />
+      <span className="truncate tabular-nums">
+        {isQueued
+          ? t('umedaWork.sync.queued', { count: status.queued })
+          : status.scope ? t('umedaWork.sync.saved') : t('umedaWork.sync.local')}
+      </span>
     </span>
   );
 }
 
-/** Full-width banner rendered only when sync needs attention (conflicts, queued items, or errors). */
+/** Full-width banner rendered only when sync actually needs attention (conflicts or errors), never for transient queued autosaves. */
 export function WorkSyncBanner({ sync }: { sync: WorkSyncController }) {
   const { t } = useTranslation();
   const { status, busy, error, details, loadConflict, resolve } = sync;
   if (!status && !error) return null;
-  const needsBanner = error || Boolean(status && (status.conflicts.length > 0 || status.queued > 0 || status.error));
+  const needsBanner = error || Boolean(status && (status.conflicts.length > 0 || status.error));
   if (!needsBanner) return null;
 
   return (

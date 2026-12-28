@@ -128,6 +128,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
   }, [available]);
   const loadedStampRef = useRef<string | null>(null);
   const filteredTabRef = useRef<WorkTab | null>(null);
+  const loadedDetailIdRef = useRef<string | null>(null);
   const prevResetKeyRef = useRef(`${owner.dataOwnerId ?? ''}:${owner.ownerGeneration ?? 0}:${initialId ?? ''}`);
   const refresh = useCallback(() => setVersion(v => v + 1), []);
   useEffect(() => {
@@ -139,6 +140,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     pages.current = { task: 1, project: 1, goal: 1 };
     loadedStampRef.current = null;
     filteredTabRef.current = null;
+    loadedDetailIdRef.current = null;
   }, [owner.dataOwnerId, owner.ownerGeneration, initialId]);
   useEffect(() => {
     if (selectedId) preloadWorkDetailEditor();
@@ -222,19 +224,32 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     return () => { live = false; };
   }, [available, searchTab, trimmedQuery, version, owner.dataOwnerId, owner.ownerGeneration, t]);
   useEffect(() => {
-    if (!available || !selectedId) { setItem(null); setItemTrashedParents([]); return; }
+    if (!available || !selectedId) {
+      loadedDetailIdRef.current = null;
+      setItem(null);
+      setItemTrashedParents([]);
+      return;
+    }
     let live = true;
-    setDetailLoading(true);
+    const isSameItemRefresh = loadedDetailIdRef.current === selectedId;
+    if (!isSameItemRefresh) setDetailLoading(true);
     void requestWork({ operation: 'get', id: selectedId }, owner).then(async result => {
       if (!live || !sameWorkOwner(owner, currentOwner.current)) return;
+      loadedDetailIdRef.current = selectedId;
       setItem(result.item ?? null); setItemTrashedParents(result.trashed_parents ?? []); setRecords(result.records ?? []); setBefore(result.next_before_record ?? null);
-      setRelatedTasks([]); setRelatedProjects([]); setRelatedNext(null); setProjectsNext(null);
       if (result.item && result.item.kind !== 'task') {
+        // Keep existing related lists visible during same-item background refreshes (e.g. autosave)
+        // so the detail pane never collapses and re-expands underneath the editor.
+        if (!isSameItemRefresh) {
+          setRelatedTasks([]); setRelatedProjects([]); setRelatedNext(null); setProjectsNext(null);
+        }
         const filter = result.item.kind === 'project' ? { project_id: selectedId } : { goal_id: selectedId };
         const [tasks, projects] = await Promise.all([requestWork({ operation: 'list', kind: 'task', limit: 50, ...filter }, owner),
           result.item.kind === 'goal' ? requestWork({ operation: 'list', kind: 'project', goal_id: selectedId, limit: 50 }, owner) : Promise.resolve(null)]);
         if (!live || !sameWorkOwner(owner, currentOwner.current)) return;
         setRelatedTasks(tasks.items ?? []); setRelatedNext(tasks.next_after ?? null); setRelatedProjects(projects?.items ?? []); setProjectsNext(projects?.next_after ?? null);
+      } else {
+        setRelatedTasks([]); setRelatedProjects([]); setRelatedNext(null); setProjectsNext(null);
       }
     }).catch(() => { if (live) setError(t('umedaWork.loadFailed')); }).finally(() => { if (live) setDetailLoading(false); });
     return () => { live = false; };
@@ -550,10 +565,7 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
     {/* Single-row editorial header: title + sync status + underline object tabs on left; view switch + search + CTA on right */}
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--surface)] px-7 py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="shrink-0 text-18 font-semibold tracking-tight text-[var(--text-primary)]">{t('umedaWork.title')}</h1>
-          {available && <WorkSyncInlineStatus sync={sync} />}
-        </div>
+        <h1 className="shrink-0 text-18 font-semibold tracking-tight text-[var(--text-primary)]">{t('umedaWork.title')}</h1>
 
         {available && (
           <div role="radiogroup" aria-label={t('umedaWork.views')} className="flex items-center gap-5">
@@ -614,6 +626,8 @@ function WorkPageContent({ initialId }: { initialId: string | null }) {
             </button>
           </div>
         )}
+        {/* Place inline sync caption after the object tabs so queued↔saved caption changes never shift the tabs. */}
+        {available && <WorkSyncInlineStatus sync={sync} />}
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">

@@ -113,8 +113,10 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
     setHudOpen(false);
   };
   const autosaveLock = useRef(false);
+  const composingRef = useRef(false);
   const failedDraftRef = useRef<string | null>(null);
   const [manualSaving, setManualSaving] = useState(false);
+  const [autosaveTick, setAutosaveTick] = useState(0);
   const saveRecord = async (next: ReadingState, cloud: boolean) => {
     await store.savePreference(recordKey, next);
     if (cloud) await store.saveText(vaultId, readingPath, JSON.stringify(next, null, 2), recordRevision.current);
@@ -216,9 +218,15 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
   useEffect(() => {
     if (!editing || loading || busy || pendingDraft || pendingReview || draft === text) return;
     if (draft === failedDraftRef.current) return;
-    const saveTimer = setTimeout(() => { void save({ silent: true }); }, 1200);
+    const saveTimer = setTimeout(() => {
+      if (composingRef.current) {
+        setAutosaveTick(v => v + 1);
+        return;
+      }
+      void save({ silent: true });
+    }, 1200);
     return () => clearTimeout(saveTimer);
-  }, [editing, loading, busy, pendingDraft, pendingReview, draft, text]);
+  }, [editing, loading, busy, pendingDraft, pendingReview, draft, text, autosaveTick]);
   useEffect(() => {
     let alive = true; setAcceptedText(null);
     if (text !== null) void Promise.resolve().then(() => needsReview(text) ? new CardRepository(store, vaultId).reviewBase(text) : null).then(value => { if (alive) setAcceptedText(value); }).catch(() => { if (alive) notice(t('reviewBaseUnavailable')); });
@@ -337,8 +345,11 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
     if (autosaveLock.current || !editing || draftSnapshot === draftRef.current.text) return;
     if (silent && failedDraftRef.current === draftSnapshot) return;
     autosaveLock.current = true;
-    setBusy(true);
-    if (!silent) setManualSaving(true);
+    // Silent background autosave must not toggle `busy` (which disables header actions and flashes "processing").
+    if (!silent) {
+      setBusy(true);
+      setManualSaving(true);
+    }
     setError('');
     try {
       const next = await new CardRepository(store, vaultId).saveEdit(file, baseSnapshot, draftSnapshot);
@@ -349,7 +360,7 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       setText(next);
       if (draftRef.current.draft === draftSnapshot) {
         await store.savePreference(draftKey, null);
-        setDraft(next);
+        if (next !== draftSnapshot) setDraft(next);
       } else {
         void store.savePreference(draftKey, { text: draftRef.current.draft, baseRevision: nextRev }).catch(() => undefined);
       }
@@ -360,8 +371,13 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       setError(error instanceof Error ? error.message : t('saveError'));
     } finally {
       autosaveLock.current = false;
-      setBusy(false);
-      setManualSaving(false);
+      if (!silent) {
+        setBusy(false);
+        setManualSaving(false);
+      } else if (draftRef.current.draft !== draftSnapshot && draftRef.current.draft !== failedDraftRef.current) {
+        // User kept typing during silent autosave; re-arm trailing autosave without touching `busy`.
+        setAutosaveTick(v => v + 1);
+      }
     }
   };
   const addAnnotation = async () => {
@@ -583,11 +599,24 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
       {clip && <button className="icon-button" aria-label={t('openWebClipSource')} title={t('openWebClipSource')} onClick={() => void store.host.call('openExternal', { url: clip.url }).catch(() => notice(t('readError')))}><Icon name="link" /></button>}
       <div className="reader-actions">
         {editing && !opening && <>
-          <span className="reader-autosave-status" role="status">
-            <i className={`reader-autosave-dot${draft !== text ? ' dirty' : ''}`} aria-hidden="true" />
-            <span>{busy ? t('processing') : draft !== text ? t('saveDraft') : autoSavedAt ? `${t('saved')} · ${autoSavedAt}` : t('saved')}</span>
-          </span>
-          {draft !== text && <button className="reader-save-subtle" disabled={busy || loading} onClick={() => void save()}>{t('save')}</button>}
+          {draft !== text ? (
+            <button
+              type="button"
+              className="reader-autosave-status is-dirty"
+              disabled={busy || loading}
+              aria-label={t('save')}
+              title={t('save')}
+              onClick={() => void save()}
+            >
+              <i className="reader-autosave-dot dirty" aria-hidden="true" />
+              <span>{manualSaving ? t('processing') : t('saveDraft')}</span>
+            </button>
+          ) : (
+            <span className="reader-autosave-status" role="status">
+              <i className="reader-autosave-dot" aria-hidden="true" />
+              <span>{busy ? t('processing') : autoSavedAt ? `${t('saved')} · ${autoSavedAt}` : t('saved')}</span>
+            </span>
+          )}
           {supportsHistory && <button className="reader-save-subtle" aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>{t('versionHistory')}</button>}
         </>}
         {onDelete && !opening && !file.deleted && file.revision > 0 && supportsHistory && <button type="button" className="icon-button reader-trash-button" disabled={busy} aria-label={t('moveToTrash')} title={t('moveToTrash')} onClick={() => onDelete(file)}><Icon name="trash" width={16} height={16} /></button>}
@@ -605,7 +634,15 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
     {error && <div className="error-notice" role="alert">{error}</div>}
     {loadError && <div className="error-notice" role="alert">{loadError}<button disabled={opening} onClick={retryRead}>{t('retry')}</button></div>}
     {loading && loadingNotice}
-    {loading ? null : isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div ref={editorWrapRef} className="editor editor-obsidian">
+    {loading ? null : isResource && text !== null ? <ResourceNoteView store={store} vaultId={vaultId} file={file} files={files} text={text} onOpen={onOpen} onSplit={card => onOpen(card)} notice={notice} /> : editing ? <div
+      ref={editorWrapRef}
+      className="editor editor-obsidian"
+      onCompositionStart={() => { composingRef.current = true; }}
+      onCompositionEnd={() => {
+        composingRef.current = false;
+        if (draftRef.current.draft !== draftRef.current.text) setAutosaveTick(v => v + 1);
+      }}
+    >
       {panel === 'history' && <aside className="obsidian-history-drawer"><VersionHistory store={store} vaultId={vaultId} file={file} onRestored={() => { const updated = store.files(vaultId).find(item => item.path === file.path); setPanel(null); if (updated) onOpen(updated); }} /></aside>}
       <div className="obsidian-canvas">
         <div className="obsidian-page">
@@ -685,8 +722,10 @@ export function DocumentReader({ store, vaultId, file, files, startEditing, focu
               ariaLabel={t('content')}
               onOpenLink={(ref, alias) => openWikilinkOrCreate(ref, alias)}
               onValueChange={value => {
-                const parts = splitMarkdown(draft);
-                setDraft(parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value);
+                setDraft(prev => {
+                  const parts = splitMarkdown(prev);
+                  return parts.frontmatter ? `${parts.prefix}${parts.frontmatter}${parts.suffix}${value}` : value;
+                });
               }}
             />
           </Suspense>

@@ -19,6 +19,8 @@ export interface MarkdownAutosaveOptions {
   delayMs: number;
   /** 是否有写盘在途(FileBodyView 传 savingRef 的读取器)。 */
   isSaving: () => boolean;
+  /** 是否正处于输入法组合态(IME composing);组合未上屏时顺延,避免半截拼音触发自动保存。 */
+  isComposing?: () => boolean;
   /** 真正执行保存(silent 写盘)。返回值不消费——失败路径由 save 内部提示。 */
   save: () => void;
 }
@@ -35,8 +37,8 @@ export function createMarkdownAutosave(opts: MarkdownAutosaveOptions): MarkdownA
 
   const fire = (): void => {
     timer = null;
-    if (opts.isSaving()) {
-      // 在途保存结束后补一次 trailing save,而不是丢弃。
+    if (opts.isSaving() || opts.isComposing?.()) {
+      // 在途保存或 IME 组合未结束时补一次 trailing save,而不是丢弃或截断输入。
       timer = setTimeout(fire, opts.delayMs);
       return;
     }

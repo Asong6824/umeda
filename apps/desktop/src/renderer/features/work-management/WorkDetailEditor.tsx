@@ -20,6 +20,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { createMarkdownAutosave, normalizeBaseline } from '@/features/cc-agent/workdir-browse/lib/markdownAutosave';
+import { useDelayedFlag } from '@/features/cc-agent/workdir-browse/hooks/useDelayedFlag';
 import { cn } from '@/lib/utils';
 import { extractIpcError } from '@/utils/ipcError';
 import { splitWorkDescription } from './description';
@@ -132,12 +133,16 @@ export function WorkDetailEditor({
 
   const [linksOpen, setLinksOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [silentSaving, setSilentSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [saveError, setSaveError] = useState('');
+  // Delay the saving indicator so fast local SQLite autosaves (~5ms) never flash a spinner.
+  const showSavingIndicator = useDelayedFlag(saving || silentSaving, 300);
 
   const editorRef = useRef<PlaintextEditorHandle>(null);
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const lockRef = useRef(false);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryRef = useRef<{ fingerprint: string; request: WorkManagementRequest } | null>(null);
 
@@ -186,10 +191,12 @@ export function WorkDetailEditor({
     setKnowledgeLinks(item.knowledge_links ?? []);
     if (!progressOpen) setPercent(item.progress ? String(item.progress.percent) : '');
 
-    if (!hadTextDraft) {
-      setTitle(item.title);
-      setBody(nextBody);
-      editorRef.current?.setValue(nextBody);
+    if (!hadTextDraft && !lockRef.current) {
+      if (draftRef.current.title !== item.title) setTitle(item.title);
+      if (draftRef.current.body !== nextBody) {
+        setBody(nextBody);
+        editorRef.current?.setValue(nextBody);
+      }
     }
   }, [item, progressOpen]);
 
@@ -226,8 +233,14 @@ export function WorkDetailEditor({
     summary?: string;
     recorded_at?: number;
     noteOnly?: boolean;
-  }): Promise<boolean> => {
-    if (lockRef.current) return false;
+  }, options?: { silent?: boolean }): Promise<boolean> => {
+    const isSilent = options?.silent === true;
+    if (lockRef.current) {
+      if (isSilent) return false;
+      // Explicit user action (status/link/progress/manual save) waits for an in-flight silent autosave instead of dropping.
+      if (inFlightRef.current) await inFlightRef.current;
+      if (lockRef.current) return false;
+    }
     const base = baselineRef.current;
     const currentItem = itemRef.current;
     const nextTitle = patch.title !== undefined ? patch.title.trim() : base.title;
@@ -283,49 +296,63 @@ export function WorkDetailEditor({
     retryRef.current = { fingerprint, request };
 
     lockRef.current = true;
-    setSaving(true);
+    if (isSilent) setSilentSaving(true);
+    else setSaving(true);
     setSaveError('');
-    try {
-      let result: WorkManagementResponse;
+    const run = (async () => {
       try {
-        result = await saveRef.current(request);
+        let result: WorkManagementResponse;
+        try {
+          result = await saveRef.current(request);
+        } catch (cause) {
+          const code = extractIpcError(cause)?.code;
+          if (code && code !== 'INTERNAL') throw cause;
+          result = await saveRef.current(request);
+        }
+        const returnedItem = result.items?.[0];
+        const nextRev = returnedItem?.revision ?? expectedRevisionRef.current + 1;
+        expectedRevisionRef.current = Math.max(expectedRevisionRef.current, nextRev);
+        baselineRef.current = {
+          ...base,
+          title: change.title !== undefined ? nextTitle : base.title,
+          body: change.description !== undefined ? nextBody : base.body,
+          status: change.status !== undefined ? (change.status as WorkItemStatus) : base.status,
+          projectIds: change.project_ids !== undefined ? (change.project_ids as string[]) : base.projectIds,
+          goalIds: change.goal_ids !== undefined ? (change.goal_ids as string[]) : base.goalIds,
+          progress: returnedItem ? returnedItem.progress : (change.progress !== undefined ? (change.progress as WorkItem['progress']) : base.progress),
+        };
+        retryRef.current = null;
+        setBaselineVersion(v => v + 1);
+        const stillDirty =
+          draftRef.current.title.trim() !== baselineRef.current.title ||
+          draftRef.current.body !== baselineRef.current.body;
+        if (stillDirty) {
+          autosaveRef.current?.schedule();
+        } else {
+          markJustSaved();
+        }
+        return true;
       } catch (cause) {
         const code = extractIpcError(cause)?.code;
-        if (code && code !== 'INTERNAL') throw cause;
-        result = await saveRef.current(request);
+        setSaveError(t(code === 'WORK_VERSION_CONFLICT' ? 'umedaWork.conflict' : 'umedaWork.saveFailed'));
+        if (code === 'WORK_VERSION_CONFLICT') retryRef.current = null;
+        return false;
+      } finally {
+        lockRef.current = false;
+        inFlightRef.current = null;
+        if (isSilent) setSilentSaving(false);
+        else setSaving(false);
       }
-      const returnedItem = result.items?.[0];
-      const nextRev = returnedItem?.revision ?? expectedRevisionRef.current + 1;
-      expectedRevisionRef.current = Math.max(expectedRevisionRef.current, nextRev);
-      baselineRef.current = {
-        ...base,
-        title: change.title !== undefined ? nextTitle : base.title,
-        body: change.description !== undefined ? nextBody : base.body,
-        status: change.status !== undefined ? (change.status as WorkItemStatus) : base.status,
-        projectIds: change.project_ids !== undefined ? (change.project_ids as string[]) : base.projectIds,
-        goalIds: change.goal_ids !== undefined ? (change.goal_ids as string[]) : base.goalIds,
-        progress: returnedItem ? returnedItem.progress : (change.progress !== undefined ? (change.progress as WorkItem['progress']) : base.progress),
-      };
-      retryRef.current = null;
-      setBaselineVersion(v => v + 1);
-      markJustSaved();
-      return true;
-    } catch (cause) {
-      const code = extractIpcError(cause)?.code;
-      setSaveError(t(code === 'WORK_VERSION_CONFLICT' ? 'umedaWork.conflict' : 'umedaWork.saveFailed'));
-      if (code === 'WORK_VERSION_CONFLICT') retryRef.current = null;
-      return false;
-    } finally {
-      lockRef.current = false;
-      setSaving(false);
-    }
+    })();
+    inFlightRef.current = run;
+    return run;
   }, [markJustSaved, t]);
 
-  const flushTextSave = useCallback(async (): Promise<boolean> => {
+  const flushTextSave = useCallback(async (options?: { silent?: boolean }): Promise<boolean> => {
     const draft = draftRef.current;
     const base = baselineRef.current;
     if (draft.title.trim() === base.title && draft.body === base.body) return true;
-    return executeUpdate({ title: draft.title, body: draft.body });
+    return executeUpdate({ title: draft.title, body: draft.body }, options);
   }, [executeUpdate]);
 
   const autosaveRef = useRef<ReturnType<typeof createMarkdownAutosave> | null>(null);
@@ -333,7 +360,8 @@ export function WorkDetailEditor({
     autosaveRef.current = createMarkdownAutosave({
       delayMs: AUTOSAVE_DELAY_MS,
       isSaving: () => lockRef.current,
-      save: () => { void flushTextSave(); },
+      isComposing: () => editorRef.current?.isComposing() ?? false,
+      save: () => { void flushTextSave({ silent: true }); },
     });
   }
 
@@ -344,13 +372,14 @@ export function WorkDetailEditor({
       const draft = draftRef.current;
       const base = baselineRef.current;
       if (draft.title.trim() !== base.title || draft.body !== base.body) {
-        void flushTextSave();
+        void flushTextSave({ silent: true });
       }
     };
   }, [flushTextSave]);
 
   const handleTitleChange = (next: string) => {
     const singleLine = next.replace(/\r?\n/g, ' ');
+    if (singleLine === draftRef.current.title) return;
     setTitle(singleLine);
     draftRef.current = { ...draftRef.current, title: singleLine };
     setSaveError('');
@@ -359,6 +388,7 @@ export function WorkDetailEditor({
   };
 
   const handleBodyChange = useCallback((next: string) => {
+    if (next === draftRef.current.body) return;
     setBody(next);
     draftRef.current = { ...draftRef.current, body: next };
     setSaveError('');
@@ -505,48 +535,26 @@ export function WorkDetailEditor({
 
   return (
     <div onKeyDown={handleKeyDown} className="flex flex-col">
-      {/* Header: kind badge + inline editable title on left, quiet save state + close icon on right */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="inline-flex items-center self-start rounded bg-[var(--surface-chip)] px-2 py-0.5 text-12 font-medium text-[var(--text-secondary)]">
+      {/* Header: Row 1 has fixed height (kind badge + quiet save status + right-pinned actions);
+          Row 2 gives the title permanent full width so save-state transitions never reflow the title or editor. */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex h-8 items-center justify-between gap-2">
+          <span className="inline-flex items-center rounded bg-[var(--surface-chip)] px-2 py-0.5 text-12 font-medium text-[var(--text-secondary)]">
             {t(`umedaWork.kind.${item.kind}`)}
           </span>
-          <h2 aria-label={trimmedTitle || item.title} className="min-w-0">
-            <textarea
-              ref={titleInputRef}
-              rows={1}
-              maxLength={300}
-              aria-label={t('umedaWork.name')}
-              value={title}
-              onChange={event => handleTitleChange(event.target.value)}
-              onBlur={() => {
-                autosaveRef.current?.cancel();
-                void flushTextSave();
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  event.currentTarget.blur();
-                }
-              }}
-              className="block w-full resize-none overflow-hidden rounded-lg bg-transparent text-20 font-semibold leading-snug tracking-tight text-[var(--text-primary)] outline-none placeholder:text-[var(--text-placeholder)] focus:bg-[var(--surface-hover-soft)] focus:px-1.5 focus:-mx-1.5"
-            />
-          </h2>
-          {titleEmpty && <p className="text-12 text-[var(--error-fg)]">{t('umedaWork.nameRequired')}</p>}
-        </div>
 
-        <div className="flex shrink-0 items-center gap-2 pt-0.5">
-          <div className="flex items-center gap-2 text-12 text-[var(--text-secondary)]">
-            {saving ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Spinner size={12} />
-                {t('umedaWork.inline.saving')}
-              </span>
-            ) : textDirty ? (
-              <>
-                <span className="text-[var(--text-tertiary)]">{t('umedaWork.inline.unsaved')}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-center gap-1.5 text-12 text-[var(--text-tertiary)]">
+              {showSavingIndicator ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner size={12} />
+                  {t('umedaWork.inline.saving')}
+                </span>
+              ) : textDirty ? (
                 <Button
-                  size="sm"
+                  size="xs"
+                  variant="secondary"
+                  tone="quiet"
                   disabled={titleEmpty || tooLong}
                   onClick={() => {
                     autosaveRef.current?.cancel();
@@ -555,44 +563,67 @@ export function WorkDetailEditor({
                 >
                   {t('umedaWork.save')}
                 </Button>
+              ) : justSaved ? (
+                <span>{t('umedaWork.inline.saved')}</span>
+              ) : null}
+            </div>
+            {isItemTrashed ? (
+              <>
+                <Button size="sm" variant="secondary" disabled={saving} onClick={() => onRestore(item)}>
+                  <RotateCcw size={13} aria-hidden="true" />
+                  {t('umedaWork.trash.restore')}
+                </Button>
+                <Button size="sm" variant="secondary" tone="danger" disabled={saving} onClick={() => onPurge(item)}>
+                  <Trash2 size={13} aria-hidden="true" />
+                  {t('umedaWork.trash.purge')}
+                </Button>
               </>
-            ) : justSaved ? (
-              <span>{t('umedaWork.inline.saved')}</span>
-            ) : null}
-          </div>
-          {isItemTrashed ? (
-            <>
-              <Button size="sm" variant="secondary" disabled={saving} onClick={() => onRestore(item)}>
-                <RotateCcw size={13} aria-hidden="true" />
-                {t('umedaWork.trash.restore')}
-              </Button>
-              <Button size="sm" variant="secondary" tone="danger" disabled={saving} onClick={() => onPurge(item)}>
-                <Trash2 size={13} aria-hidden="true" />
-                {t('umedaWork.trash.purge')}
-              </Button>
-            </>
-          ) : (
+            ) : (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => onTrash(item)}
+                aria-label={t('umedaWork.trash.moveToTrash')}
+                title={t('umedaWork.trash.moveToTrash')}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--error-fg)] disabled:opacity-50 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+              >
+                <Trash2 size={15} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
-              disabled={saving}
-              onClick={() => onTrash(item)}
-              aria-label={t('umedaWork.trash.moveToTrash')}
-              title={t('umedaWork.trash.moveToTrash')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--error-fg)] disabled:opacity-50 focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
+              onClick={handleBackClick}
+              aria-label={t('umedaWork.back')}
+              title={t('umedaWork.back')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
             >
-              <Trash2 size={15} aria-hidden="true" />
+              <X size={15} aria-hidden="true" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleBackClick}
-            aria-label={t('umedaWork.back')}
-            title={t('umedaWork.back')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--focus-ring)]"
-          >
-            <X size={15} aria-hidden="true" />
-          </button>
+          </div>
         </div>
+
+        <h2 aria-label={trimmedTitle || item.title} className="min-w-0">
+          <textarea
+            ref={titleInputRef}
+            rows={1}
+            maxLength={300}
+            aria-label={t('umedaWork.name')}
+            value={title}
+            onChange={event => handleTitleChange(event.target.value)}
+            onBlur={() => {
+              autosaveRef.current?.cancel();
+              void flushTextSave({ silent: true });
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
+            className="block w-full resize-none overflow-hidden rounded-lg bg-transparent text-20 font-semibold leading-snug tracking-tight text-[var(--text-primary)] outline-none placeholder:text-[var(--text-placeholder)] focus:bg-[var(--surface-hover-soft)] focus:px-1.5 focus:-mx-1.5"
+          />
+        </h2>
+        {titleEmpty && <p className="text-12 text-[var(--error-fg)]">{t('umedaWork.nameRequired')}</p>}
       </div>
 
       {saveError && (
@@ -945,7 +976,7 @@ export function WorkDetailEditor({
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
             autosaveRef.current?.cancel();
-            void flushTextSave();
+            void flushTextSave({ silent: true });
           }
         }}
       >
@@ -1066,7 +1097,7 @@ export function WorkDetailEditor({
       />
 
       {/* Progress Timeline (hollow ○ = User, solid ● = Agent + engine badge) */}
-      <section className="mt-6 border-t border-[var(--border-default)] pt-5" aria-label={t('umedaWork.history')}>
+      <section className="mt-6 border-t border-[var(--border-default)] pt-5 [overflow-anchor:none]" aria-label={t('umedaWork.history')}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <h3 className="text-13 font-semibold text-[var(--text-primary)]">{t('umedaWork.history')}</h3>
