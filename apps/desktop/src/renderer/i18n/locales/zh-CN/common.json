@@ -6433,7 +6433,10 @@
           "prepare": "准备这台电脑",
           "publicKeyHint": "将此公钥设为 Worker 的 UMEDA_OWNER_PUBLIC_KEY，部署中转后再连接。请保留这台电脑的私钥。",
           "connect": "连接",
-          "connected": "已连接到你的中转"
+          "connected": "已连接到你的中转",
+          "changeUrl": "更改中转地址",
+          "reconnect": "重新连接",
+          "notConnected": "未连接中转"
         }
       },
       "title": "远程连接",
@@ -6459,7 +6462,8 @@
       "sections": {
         "myDevices": "我的设备",
         "ssh": "SSH 远程主机",
-        "hook": "Umeda IM 机器人"
+        "hook": "Umeda IM 机器人",
+        "availability": "保持工作"
       },
       "hook": {
         "description": "把 Slack、Telegram、飞书 / Lark 等渠道接入同一个 Umeda：消息都会派发到这台设备，共用这里的项目清单和任务；账号绑定和运行偏好按渠道分开保存。",
@@ -6824,7 +6828,11 @@
         "remoteSessionEnded": "远程设备已结束该远程任务"
       },
       "control": "控制",
-      "standbyHint": "本机另一 Umeda 实例正在使用远程连接。关闭它后，本实例会自动接管。"
+      "standbyHint": "本机另一 Umeda 实例正在使用远程连接。关闭它后，本实例会自动接管。",
+      "cleanOffline": "清理离线设备 ({{count}})",
+      "cleanOfflineTitle": "清理 {{count}} 台离线设备？",
+      "cleanOfflineMessage": "将从当前设备列表中移除这 {{count}} 台离线设备，不影响设备本地已保存的任务与文件；设备重新上线后会自动重新加入。",
+      "cleanOfflineConfirm": "清理"
     },
     "imBot": {
       "beta": "Beta",
@@ -12608,6 +12616,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "下条：{{agent}}"
         }
       },

@@ -19,7 +19,7 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { CodexResumePreparationBlockedError } from '@umeda/maker-core';
+import { AcpRpcError, CodexResumePreparationBlockedError } from '@umeda/maker-core';
 import { providerShareHostPeer } from '@umeda/device-link';
 import { createRemoteAgentHost } from '../remote-agent/host/runHost';
 import { RemoteAgentPoller, RemoteAgentRunClient } from '../remote-agent/controller/runClient';
@@ -2879,5 +2879,77 @@ describe('Antigravity per-turn fork anchor resolution', () => {
         'codex-thread-1',
       ),
     ).toBe(true);
+  });
+
+  it('falls back to native-session-recovery when agy acp rejects session/fork with -32603 subagent error', async () => {
+    const priorUser = makeMessageRow({
+      id: 'user-1',
+      role: 'user',
+      content: '"first question"',
+      createdAt: 1000,
+    });
+    const priorAssistant = makeMessageRow({
+      id: 'asst-1',
+      role: 'assistant',
+      content: '"subagent answer"',
+      createdAt: 2000,
+      agentMeta: JSON.stringify({
+        turnCompleted: true,
+        nativeForkAnchor: { agentKind: 'antigravity', kind: 'message', sdkSessionId: 'agy-src-1', id: 'step-1' },
+      }),
+    });
+    const target = makeMessageRow({
+      id: 'target-user',
+      role: 'user',
+      content: '"second question"',
+      createdAt: 3000,
+    });
+
+    selectQueue.push([makeSourceRow({
+      agentKind: 'antigravity',
+      model: 'gemini-4-neon',
+      providerId: 'antigravity',
+      sdkSessionId: 'agy-src-1',
+    })]);
+    selectQueue.push([target]);
+    selectQueue.push([priorUser, priorAssistant]);
+    selectQueue.push([makeSourceRow({
+      agentKind: 'antigravity',
+      model: 'gemini-4-neon',
+      providerId: 'antigravity',
+      sdkSessionId: null,
+      parentSessionId: 'src-session',
+      forkedAtMessageId: 'target-user',
+    })]);
+    queryMock.mockResolvedValue([{ role: 'user', content: '"second question"' }]);
+    forkSdkSessionMock.mockRejectedValueOnce(
+      new AcpRpcError(
+        {
+          code: -32603,
+          message:
+            'Failed to fork session agy-src-1: failed to fork conversation agy-src-1: forking is not supported for conversations that have invoked subagents',
+        },
+        'session/fork',
+      ),
+    );
+
+    const result = await forkSessionAtMessage('src-session', 'target-user');
+
+    expect(forkSdkSessionMock).toHaveBeenCalledOnce();
+    const txCall = txCalls.find((c) => c.name === 'fork.session');
+    expect(txCall).toBeDefined();
+    const txArgs = txCall!.args as {
+      newSession: { sdkSessionId: string | null; agentKind: string };
+      recoveryMarker?: { content: string };
+    };
+    expect(txArgs.newSession.sdkSessionId).toBeNull();
+    expect(txArgs.newSession.agentKind).toBe('antigravity');
+    expect(JSON.parse(txArgs.recoveryMarker!.content)).toMatchObject({
+      reason: 'native-session-recovery',
+      consumed: false,
+      sourceAgentKind: 'antigravity',
+      handoff: expect.stringContaining('first question'),
+    });
+    expect(result.sdkSessionId).toBeNull();
   });
 });

@@ -86,9 +86,12 @@ function deviceSubtitle(
   t: (k: string, o?: Record<string, unknown>) => string,
   opts: { isControlling?: boolean; statusOverride?: string } = {},
 ): string {
+  const version = device.appVersion?.trim();
+  // 开发/个人构建保留 0.0.0 占位版本以禁用官方自动更新器,副标题不展示无意义的 0.0.0。
+  const versionLabel = version && version !== '0.0.0' ? `${APP_DISPLAY_NAME} ${version}` : null;
   const parts = [
     platformLabel(device.platform),
-    device.appVersion?.trim() ? `${APP_DISPLAY_NAME} ${device.appVersion.trim()}` : null,
+    versionLabel,
     hardwareLabel(device.deviceInfo),
     memoryLabel(device.deviceInfo?.memoryGb),
     opts.statusOverride ?? deviceStatusLabel(device, t),
@@ -270,6 +273,9 @@ export function MyDevicesPanel({
   const [deleteTarget, setDeleteTarget] = useState<DeviceLinkDeviceView | null>(null);
   const [deleting, setDeleting] = useState(false);
   const deletePending = useRef(false);
+  const [cleanOfflineOpen, setCleanOfflineOpen] = useState(false);
+  const [cleaningOffline, setCleaningOffline] = useState(false);
+  const cleanOfflinePending = useRef(false);
   // 被对方撤销了本机访问权限的设备(控制端内存推导)。
   const revokedByPeer = useSyncExternalStore(
     revokedDevicesStore.subscribe,
@@ -280,6 +286,7 @@ export function MyDevicesPanel({
   // 与切换栏同一排序规则:按稳定身份(名字 → deviceId),不跟服务端的「在线/lastSeen 倒序」——
   // 短期上下线 / 心跳不再让顺序跳动,设备只在原位改在线点。本机单独置顶(下面单独渲染)。
   const others = (s.devices ?? []).filter((d) => !d.isSelf).sort(compareDevicesByName);
+  const offlineOthers = others.filter((d) => !d.online);
   const revokedControllers = new Set(s.revokedControllers);
   const controlling = new Set(s.controlledBy.map((c) => c.deviceId));
 
@@ -342,12 +349,45 @@ export function MyDevicesPanel({
     }
   };
 
+  const handleCleanOffline = async () => {
+    if (cleanOfflinePending.current || offlineOthers.length === 0) return;
+    const targets = offlineOthers.map((d) => d.deviceId);
+    cleanOfflinePending.current = true;
+    setCleaningOffline(true);
+    try {
+      for (const deviceId of targets) {
+        if (await s.remove(deviceId)) {
+          revokedDevicesStore.clearRevoked(deviceId);
+        }
+      }
+      setCleanOfflineOpen(false);
+    } finally {
+      cleanOfflinePending.current = false;
+      setCleaningOffline(false);
+    }
+  };
+
   const cardClass = 'rounded-xl border border-[var(--border-default)] px-4 py-3';
 
   return (
     <div className="flex flex-col gap-4">
       {variant !== 'self' && (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
+          {offlineOthers.length > 0 && (
+            <Button
+              data-settings-search-action="Open confirmation to remove all offline devices"
+              variant="secondary"
+              size="sm"
+              tone="quiet"
+              compact
+              type="button"
+              onClick={() => setCleanOfflineOpen(true)}
+              disabled={cleaningOffline || deleting}
+            >
+              <Trash2 size={12} />
+              {t('settings.devices.cleanOffline', { count: offlineOthers.length })}
+            </Button>
+          )}
           <Button data-setting-id={remoteControlSettings.devices.id}
             variant="secondary"
             size="sm"
@@ -626,6 +666,20 @@ export function MyDevicesPanel({
         autoFocusConfirm
         loading={deleting}
         onConfirm={() => void handleDelete()}
+      />
+      <ConfirmDialog
+        open={cleanOfflineOpen}
+        onOpenChange={(open) => {
+          if (!open && !cleanOfflinePending.current) setCleanOfflineOpen(false);
+        }}
+        presentation="standard"
+        title={t('settings.devices.cleanOfflineTitle', { count: offlineOthers.length })}
+        description={t('settings.devices.cleanOfflineMessage', { count: offlineOthers.length })}
+        confirmText={t('settings.devices.cleanOfflineConfirm')}
+        confirmVariant="destructive"
+        autoFocusConfirm
+        loading={cleaningOffline}
+        onConfirm={() => void handleCleanOffline()}
       />
     </div>
   );

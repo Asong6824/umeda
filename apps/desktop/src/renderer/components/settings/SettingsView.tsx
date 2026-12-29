@@ -174,6 +174,8 @@ function SettingsViewContent() {
   // 用量历史对所有**已登录**身份开放 (local / cloud personal / cloud org),
   // 与 billing 的 canAccessBillingSettings 无关 —— #2785 维护者裁决。
   const canAccessUsage = canAccessUsageSettings({ mode });
+  // 跨账号共享任务仅在云端账号模式下可用;个人本地模式隐藏侧栏入口。
+  const canAccessSharedTasks = mode === 'cloud';
 
   const activeTab = useMemo<SettingsTab>(() => {
     const raw = rawTab;
@@ -185,11 +187,12 @@ function SettingsViewContent() {
     if (raw === 'tina') return 'im-bot';
     if (raw === 'billing' && !canAccessBilling) return 'general';
     if (raw === 'usage' && !canAccessUsage) return 'general';
+    if (raw === 'shared-tasks' && !canAccessSharedTasks) return 'general';
     if (raw === 'agent-island' && !isMac) return 'general';
     // legacy 深链:外观设置原在「通用」、回复动效原在「个性化」,旧 section 深链落到「外观」。
     if (isLegacyAppearanceDeepLink(raw, rawSection)) return 'appearance';
     return isSettingsTab(raw) ? raw : 'general';
-  }, [canAccessBilling, canAccessUsage, isMac, rawSection, rawTab]);
+  }, [canAccessBilling, canAccessSharedTasks, canAccessUsage, isMac, rawSection, rawTab]);
   const previousTabRef = useRef(activeTab);
   const refreshVoiceModelSelection = voiceModelSelection.refresh;
   useEffect(() => {
@@ -321,9 +324,10 @@ function SettingsViewContent() {
         (tabId) =>
           (isMac || tabId !== 'agent-island') &&
           (canAccessBilling || tabId !== 'billing') &&
-          (canAccessUsage || tabId !== 'usage'),
+          (canAccessUsage || tabId !== 'usage') &&
+          (canAccessSharedTasks || tabId !== 'shared-tasks'),
       ),
-    [canAccessBilling, canAccessUsage, isMac],
+    [canAccessBilling, canAccessSharedTasks, canAccessUsage, isMac],
   );
   const searchContext = useMemo<SettingsSearchContext>(() => ({
     locale,

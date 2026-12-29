@@ -59,6 +59,12 @@ export interface RelayEnvironment {
   UMEDA_OWNER_PUBLIC_KEY?: string;
   /** Explicit personal deployment choice: no client authentication or pairing. */
   UMEDA_AUTH_MODE?: 'none';
+  /**
+   * Optional Cloudflare Worker Secret guarding private routes (`/api/device-link/*`
+   * except HMAC-signed `/relay/blob/*`, `/api/vaults/*`, `/api/work/*`) when
+   * `UMEDA_AUTH_MODE === 'none'`. Unset preserves full backward compatibility.
+   */
+  UMEDA_RELAY_SECRET?: string;
 }
 
 declare global {

@@ -65,10 +65,13 @@ export type UmedaCommandRequest = <T>(path: string, method?: string, body?: unkn
 /** One consumer per relay owner process; notices coalesce, polling only repairs lost notices. */
 export function createUmedaCommandConsumer(deps: {
   available(): boolean;
+  /** Optional hint whether live WS push notices are currently connected; when false, polls at offlineIdleMs. */
+  isPushConnected?: () => boolean;
   request: UmedaCommandRequest;
   execute(command: UmedaCommandClaim): Promise<{ state: 'accepted' | 'failed' | 'retry'; errorCode?: string }>;
   retryMs?: number;
   idleMs?: number;
+  offlineIdleMs?: number;
   observe?(event: 'settled' | 'request-failed', code: string): void;
 }) {
   let stopped = false, running = false, again = false;
@@ -84,7 +87,8 @@ export function createUmedaCommandConsumer(deps: {
   async function run() {
     if (stopped || !deps.available()) return;
     running = true;
-    let delay = deps.idleMs ?? 300_000;
+    const pushConnected = deps.isPushConnected ? deps.isPushConnected() : true;
+    let delay = pushConnected ? (deps.idleMs ?? 300_000) : (deps.offlineIdleMs ?? 15_000);
     try {
       // Bounded drain yields between batches; only one claimed input is in flight.
       for (let n = 0; n < 16 && !stopped && deps.available(); n++) {

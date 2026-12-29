@@ -53,7 +53,10 @@ import {
 import { fetchSingleHopWithSsrFGuard } from '@umeda/browser-control-runtime/ssrf-runtime';
 
 import { createMakerLogger } from './logger-adapter.js';
-import { resolveDesktopOutboundProxy } from './outbound-proxy-resolver.js';
+import {
+  invalidateSystemProxyCache,
+  resolveDesktopOutboundProxy,
+} from './outbound-proxy-resolver.js';
 
 const log = createMakerLogger('outbound-fetch');
 
@@ -1003,6 +1006,21 @@ export async function createOutboundHttpAgent(url: string): Promise<NodeHttpAgen
     return undefined;
   }
   return new TunnelingHttpsAgent(proxy);
+}
+
+/**
+ * 主动淘汰出站代理缓存与连接池(网络变更 / 系统唤醒 / 代理建连失败如 ECONNREFUSED 时调用):
+ * 避免开关 VPN / 系统代理后继续命中最多 30s 的陈旧代理决策。
+ * 既有代理连接池走宽限关闭(closeAfterGrace),不打断在途请求。
+ */
+export function invalidateOutboundProxyCaches(): void {
+  invalidateSystemProxyCache();
+  proxyDecisionCache.clear();
+  routingPool.clear();
+  for (const dispatcher of dispatcherPool.values()) {
+    closeAfterGrace(dispatcher);
+  }
+  dispatcherPool.clear();
 }
 
 /** @internal 单测用:清空 dispatcher 池与告警去重状态。 */

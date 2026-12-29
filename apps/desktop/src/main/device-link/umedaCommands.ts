@@ -5,6 +5,7 @@ import {
 } from '@umeda/device-link';
 import { serverApiFetch } from '../serverApiClient';
 import { activeSelfHostedRelay } from './selfHostedRelayRouting';
+import { personalRelaySecretHeaders } from './personalRelaySecret';
 import { runInvoke, setControllerDisplayName } from './dispatch';
 import { setControllerPlatform } from './controllerPlatform';
 import { captureDataOwnerBroadcastScope, isDataOwnerBroadcastScopeCurrent } from './broadcast-tap';
@@ -74,21 +75,25 @@ function classifyFailure(error?: { code: string; message: string }) {
   return { state: terminal ? 'failed' as const : 'retry' as const, errorCode: code };
 }
 
-export function createDesktopUmedaInbox(isOwnerOnline: () => boolean) {
+export function createDesktopUmedaInbox(
+  isInboxAvailable: () => boolean,
+  isPushConnected?: () => boolean,
+) {
   const features = new Map<string, boolean>();
   const request: UmedaCommandRequest = async <T>(path: string, method = 'GET', body?: unknown) => {
     const route = activeSelfHostedRelay();
-    if (!route || route.authMode !== 'none' || !isOwnerOnline()) throw new Error('UMEDA_INBOX_UNAVAILABLE');
+    if (!route || route.authMode !== 'none' || !isInboxAvailable()) throw new Error('UMEDA_INBOX_UNAVAILABLE');
     const scope = captureDataOwnerBroadcastScope();
     const currentRoute = () => {
       const current = activeSelfHostedRelay();
       return current?.baseUrl === route.baseUrl && current.deviceId === route.deviceId && current.relayId === route.relayId
-        && isOwnerOnline() && isDataOwnerBroadcastScopeCurrent(scope);
+        && isInboxAvailable() && isDataOwnerBroadcastScopeCurrent(scope);
     };
     const fetch = <R>(p: string, m = 'GET', b?: unknown) => serverApiFetch<R>(p, {
       baseUrl: route.baseUrl, method: m, body: b, authorization: null,
       timeoutMs: 20_000,
-      headers: { 'x-umeda-device-id': route.deviceId }, skipAutoRefresh: true, skipSessionInvalidation: true,
+      headers: { 'x-umeda-device-id': route.deviceId, ...personalRelaySecretHeaders() },
+      skipAutoRefresh: true, skipSessionInvalidation: true,
     });
     if (!features.has(route.baseUrl)) {
       const info = await fetch<{ features?: string[] }>('/api/device-link/relay/info');
@@ -103,15 +108,17 @@ export function createDesktopUmedaInbox(isOwnerOnline: () => boolean) {
     observe: (event, code) => log.debug('durable inbox', { event, code }),
     available: () => {
       const route = activeSelfHostedRelay();
-      return !!route && route.authMode === 'none' && features.get(route.baseUrl) !== false && isOwnerOnline();
+      return !!route && route.authMode === 'none' && features.get(route.baseUrl) !== false && isInboxAvailable();
     },
+    isPushConnected,
+    offlineIdleMs: 15_000,
     request, execute: command => {
       const route = activeSelfHostedRelay(), scope = captureDataOwnerBroadcastScope();
       return executeUmedaCommand(command, () => {
         const current = activeSelfHostedRelay();
         return !!route && route.deviceId === command.targetDeviceId && current?.baseUrl === route.baseUrl
           && current.relayId === route.relayId && current.deviceId === route.deviceId
-          && isOwnerOnline() && isDataOwnerBroadcastScopeCurrent(scope);
+          && isInboxAvailable() && isDataOwnerBroadcastScopeCurrent(scope);
       });
     },
   });
@@ -119,8 +126,12 @@ export function createDesktopUmedaInbox(isOwnerOnline: () => boolean) {
     stop: receiver.stop,
     wake() {
       const route = activeSelfHostedRelay();
-      log.debug('durable inbox wake', { ownerOnline: isOwnerOnline(), personalRelay: route?.authMode === 'none',
-        feature: route ? features.get(route.baseUrl) ?? 'unknown' : 'none' });
+      log.debug('durable inbox wake', {
+        inboxAvailable: isInboxAvailable(),
+        pushConnected: isPushConnected ? isPushConnected() : undefined,
+        personalRelay: route?.authMode === 'none',
+        feature: route ? features.get(route.baseUrl) ?? 'unknown' : 'none',
+      });
       receiver.wake();
     },
   };

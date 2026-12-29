@@ -6433,7 +6433,10 @@
           "prepare": "이 컴퓨터 준비",
           "publicKeyHint": "이 공개 키를 Worker의 UMEDA_OWNER_PUBLIC_KEY로 설정하고 중계를 배포한 다음 연결하세요. 이 컴퓨터의 개인 키를 보관하세요.",
           "connect": "연결",
-          "connected": "자신의 중계에 연결됨"
+          "connected": "자신의 중계에 연결됨",
+          "changeUrl": "릴레이 URL 변경",
+          "reconnect": "다시 연결",
+          "notConnected": "릴레이에 연결되지 않음"
         }
       },
       "title": "원격 연결",
@@ -6459,7 +6462,8 @@
       "sections": {
         "myDevices": "내 기기",
         "ssh": "SSH 원격 호스트",
-        "hook": "Umeda IM 봇"
+        "hook": "Umeda IM 봇",
+        "availability": "작업 유지"
       },
       "hook": {
         "description": "Slack, Telegram, Feishu / Lark 등을 하나의 Umeda에 연결합니다. 메시지는 이 기기로 전달되며 프로젝트 목록과 세션 실행기를 공유합니다. 계정 연동과 설정은 제공자별로 분리됩니다.",
@@ -6824,7 +6828,11 @@
         "remoteSessionEnded": "원격 기기가 이 세션을 종료했습니다"
       },
       "control": "제어",
-      "standbyHint": "이 컴퓨터의 다른 Umeda 인스턴스가 원격 연결을 사용하고 있습니다. 그것을 닫으면 이 인스턴스가 자동으로 이어받습니다."
+      "standbyHint": "이 컴퓨터의 다른 Umeda 인스턴스가 원격 연결을 사용하고 있습니다. 그것을 닫으면 이 인스턴스가 자동으로 이어받습니다.",
+      "cleanOffline": "오프라인 기기 정리 ({{count}})",
+      "cleanOfflineTitle": "오프라인 기기 {{count}}대를 제거할까요?",
+      "cleanOfflineMessage": "기기 목록에서 오프라인 기기 {{count}}대를 제거합니다. 각 기기에 저장된 작업과 파일은 유지되며 다시 온라인이 되면 자동으로 재연결됩니다.",
+      "cleanOfflineConfirm": "제거"
     },
     "imBot": {
       "beta": "Beta",
@@ -12608,6 +12616,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "다음: {{agent}}"
         }
       },

@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { timingSafeEqual } from 'node:crypto';
 import { DurableObject } from 'cloudflare:workers';
 import { PROTOCOL_VERSION } from '@umeda/device-link-protocol';
 import { verifyRelayInitialization, type RelayInitialization } from '@umeda/device-link';
@@ -29,6 +30,29 @@ function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }
 
+function constantTimeEquals(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Optional shared-secret guard for personal `UMEDA_AUTH_MODE=none` deployments.
+ * Public health/manifest/blog/stamps and HMAC-signed blob URLs bypass this check;
+ * private device-link, vault, and work routes require a matching secret header or
+ * query param ONLY when `UMEDA_RELAY_SECRET` is configured on the Worker.
+ */
+function checkPersonalRelaySecret(request: Request, pathname: string, env: RelayEnvironment): Response | null {
+  const expected = env.UMEDA_RELAY_SECRET?.trim();
+  if (!expected || env.UMEDA_AUTH_MODE !== 'none') return null;
+  if (pathname === '/' || pathname === '/health' || pathname.startsWith(`${PREFIX}/relay/blob/`)) return null;
+  const url = new URL(request.url);
+  const provided = request.headers.get('x-umeda-relay-secret') ?? url.searchParams.get('secret') ?? '';
+  if (provided && constantTimeEquals(provided, expected)) return null;
+  return json({ error: { code: 'RELAY_SECRET_REQUIRED', message: 'missing or invalid relay secret' } }, 401);
+}
+
 /** One named object owns the private relay: all devices reach the same coordinator. */
 export default {
   fetch(request: Request, env: RelayEnvironment): Promise<Response> {
@@ -47,7 +71,9 @@ export default {
     if (pathname.startsWith('/api/stamps/')) {
       return handleStampsRequest(request, env);
     }
-    if (new URL(request.url).pathname.startsWith('/api/work/')) {
+    const denied = checkPersonalRelaySecret(request, pathname, env);
+    if (denied) return Promise.resolve(denied);
+    if (pathname.startsWith('/api/work/')) {
       if (env.UMEDA_AUTH_MODE !== 'none' || !env.UMEDA_WORK) return Promise.resolve(Response.json({ error: 'WORK_SYNC_UNAVAILABLE' }, { status: 404 }));
       return env.UMEDA_WORK.get(env.UMEDA_WORK.idFromName('work-v1')).fetch(request);
     }

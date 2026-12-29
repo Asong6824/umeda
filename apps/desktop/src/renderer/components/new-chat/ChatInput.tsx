@@ -7635,7 +7635,9 @@ export function ChatInput({
                     ? 'Codex'
                     : targetAgentKind === 'pi'
                       ? 'Pi'
-                      : 'Claude Code',
+                      : targetAgentKind === 'antigravity'
+                        ? 'Antigravity'
+                        : 'Claude Code',
                 model: newModelId,
               }),
               { duration: 4000 },

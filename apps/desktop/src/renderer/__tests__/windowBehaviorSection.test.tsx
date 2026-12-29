@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WindowBehaviorSection } from '@/components/settings/WindowBehaviorSection';
 import { windowBehaviorSettings } from '@/components/settings/WindowBehaviorSection.settings-search';
+import { RemoteAvailabilitySection } from '@/components/settings/RemoteAvailabilitySection';
+import { remoteControlSettings } from '@/components/settings/RemoteControlSection.settings-search';
 import type { LoginItemState } from '../../shared/loginItem';
 
 vi.mock('react-i18next', () => ({
@@ -75,11 +77,30 @@ describe('WindowBehaviorSection login startup', () => {
     window.electronAPI.windowBehavior.getMenubarState = vi.fn().mockResolvedValue({ available: true, enabled: true });
     render(<WindowBehaviorSection />);
     await screen.findByRole('switch', { name: windowBehaviorSettings.menubarLabel.titleKey });
-    for (const definition of [windowBehaviorSettings.devicesKeepAwake, windowBehaviorSettings.loginItemLabel,
+    for (const definition of [windowBehaviorSettings.loginItemLabel,
       windowBehaviorSettings.menubarLabel, windowBehaviorSettings.swallowActivationClickLabel]) {
       const control = document.getElementById(definition.targetId)?.querySelector('[role="switch"]');
       expect(control?.getAttribute('data-setting-id')).toBe(definition.id);
     }
+    expect(document.getElementById(remoteControlSettings.devicesKeepAwake.targetId)).toBeNull();
+  });
+
+  it('renders keepAwake and awayGuard inside RemoteAvailabilitySection bound to remote-control search ids', async () => {
+    installWindowBehaviorApi('darwin');
+    window.electronAPI.windowBehavior.getAwayGuardState = vi.fn().mockResolvedValue({
+      available: true,
+      enabled: true,
+      permission: 'granted',
+      delaySeconds: 60,
+    });
+    render(<RemoteAvailabilitySection />);
+    await screen.findByRole('switch', { name: remoteControlSettings.awayGuard.titleKey });
+    for (const definition of [remoteControlSettings.devicesKeepAwake, remoteControlSettings.awayGuard]) {
+      const control = document.getElementById(definition.targetId)?.querySelector('[role="switch"]');
+      expect(control?.getAttribute('data-setting-id')).toBe(definition.id);
+    }
+    const delayRow = document.getElementById(remoteControlSettings.awayGuardDelay.targetId);
+    expect(delayRow).not.toBeNull();
   });
 
   it.each(['win32', 'darwin'] as const)(

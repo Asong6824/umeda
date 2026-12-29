@@ -646,4 +646,46 @@ describe('Umeda endpoint manifest route', () => {
     expect(manifest.cdnBaseUrl).toBe('https://umeda.asong.one');
     expect(Object.values(manifest).filter((v) => typeof v === 'string' && v.includes('cindy'))).toEqual([]);
   });
+
+  it('enforces optional UMEDA_RELAY_SECRET on private routes only when configured, while keeping public and blob routes open', async () => {
+    const { default: worker } = await import('../worker');
+    const stubFetch = vi.fn(async () => Response.json({ ok: true }));
+    const relayBinding = {
+      idFromName: () => 'id',
+      get: () => ({ fetch: stubFetch }),
+    };
+    const envWithSecret = {
+      UMEDA_AUTH_MODE: 'none',
+      UMEDA_RELAY_SECRET: 'test-personal-secret',
+      UMEDA_RELAY: relayBinding,
+      UMEDA_WORK: relayBinding,
+    } as unknown as RelayEnvironment;
+
+    // Missing or wrong secret is rejected on private device-link / vault / work routes
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/devices'), envWithSecret)).status).toBe(401);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/devices', {
+      headers: { 'x-umeda-relay-secret': 'wrong' },
+    }), envWithSecret)).status).toBe(401);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/vaults'), envWithSecret)).status).toBe(401);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/work/commits'), envWithSecret)).status).toBe(401);
+    expect(stubFetch).not.toHaveBeenCalled();
+
+    // Matching header or query secret passes through
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/devices', {
+      headers: { 'x-umeda-relay-secret': 'test-personal-secret' },
+    }), envWithSecret)).status).toBe(200);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/ws?deviceId=dev1&secret=test-personal-secret'), envWithSecret)).status).toBe(200);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/work/commits', {
+      headers: { 'x-umeda-relay-secret': 'test-personal-secret' },
+    }), envWithSecret)).status).toBe(200);
+
+    // Public routes and HMAC-signed blob URLs bypass UMEDA_RELAY_SECRET
+    expect((await worker.fetch(new Request('https://umeda.asong.one/endpoint.json'), envWithSecret)).status).toBe(200);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/health'), envWithSecret)).status).toBe(200);
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/relay/blob/abc?sig=xyz'), envWithSecret)).status).toBe(200);
+
+    // Unset UMEDA_RELAY_SECRET stays 100% open for backward compatibility
+    const envOpen = { UMEDA_AUTH_MODE: 'none', UMEDA_RELAY: relayBinding } as unknown as RelayEnvironment;
+    expect((await worker.fetch(new Request('https://umeda.asong.one/api/device-link/devices'), envOpen)).status).toBe(200);
+  });
 });

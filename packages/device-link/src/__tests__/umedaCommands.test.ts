@@ -47,4 +47,31 @@ describe('durable inbox consumer', () => {
     receiver.wake(); receiver.stop(); resolve({ command }); await vi.advanceTimersByTimeAsync(0);
     expect(execute).not.toHaveBeenCalled(); expect(request).toHaveBeenCalledOnce();
   });
+  it('polls at offlineIdleMs when WS push is disconnected so HTTP inbox still drains promptly', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const request = vi.fn(async (path: string) => {
+      if (!path.endsWith('/claim')) return {};
+      calls += 1;
+      return { command: calls === 2 ? command : null };
+    });
+    const execute = vi.fn(async () => ({ state: 'accepted' as const }));
+    const receiver = createUmedaCommandConsumer({
+      available: () => true,
+      isPushConnected: () => false,
+      idleMs: 300_000,
+      offlineIdleMs: 15_000,
+      request: request as any,
+      execute,
+    });
+    receiver.wake();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toBe(1);
+    expect(execute).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(execute).toHaveBeenCalledOnce();
+    receiver.stop();
+  });
 });

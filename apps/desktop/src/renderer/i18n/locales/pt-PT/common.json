@@ -6543,7 +6543,10 @@
           "prepare": "Preparar este computador",
           "publicKeyHint": "Define esta chave pública como UMEDA_OWNER_PUBLIC_KEY no Worker, implementa o relay e liga-te. Guarda a chave privada deste computador.",
           "connect": "Ligar",
-          "connected": "Ligado ao teu relay"
+          "connected": "Ligado ao teu relay",
+          "changeUrl": "Alterar URL do relay",
+          "reconnect": "Voltar a ligar",
+          "notConnected": "Não ligado ao relay"
         }
       },
       "title": "Ligação remota",
@@ -6569,7 +6572,8 @@
       "sections": {
         "myDevices": "Os meus dispositivos",
         "ssh": "Anfitriões remotos SSH",
-        "hook": "Bots de mensagens instantâneas da Umeda"
+        "hook": "Bots de mensagens instantâneas da Umeda",
+        "availability": "Continuar a trabalhar"
       },
       "hook": {
         "description": "Ligue o Slack, o Telegram, o Feishu / Lark e outros canais à mesma Umeda. As mensagens são encaminhadas para este dispositivo e partilham a sua lista de projetos e o executor de sessões; cada fornecedor mantém a sua própria conta e preferências.",
@@ -6938,7 +6942,11 @@
         "remoteSessionEnded": "O dispositivo remoto terminou esta sessão"
       },
       "control": "Controlo",
-      "standbyHint": "Outra instância do Umeda neste computador está a utilizar a ligação remota. Feche-a para que esta instância assuma o controlo automaticamente."
+      "standbyHint": "Outra instância do Umeda neste computador está a utilizar a ligação remota. Feche-a para que esta instância assuma o controlo automaticamente.",
+      "cleanOffline": "Limpar offline ({{count}})",
+      "cleanOfflineTitle": "Remover {{count}} dispositivos offline?",
+      "cleanOfflineMessage": "Remove estes {{count}} dispositivos offline da sua lista. As tarefas e ficheiros locais são mantidos e voltam a ligar-se automaticamente quando ficarem online.",
+      "cleanOfflineConfirm": "Remover"
     },
     "imBot": {
       "beta": "Beta",
@@ -12758,6 +12766,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "A seguir: {{agent}}"
         }
       },

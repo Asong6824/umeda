@@ -4452,11 +4452,16 @@ export function ModelSelector({
         : t('newChat.modelSelector.trigger.placeholder')));
   const agentName =
     agentIdentity && !fallbackOption?.active
-      ? agentIdentity.vendorKey === 'cc'
-        ? t('newChat.modelSelector.trigger.agent.claudeCode')
-        : agentIdentity.vendorKey === 'pi'
-          ? t('newChat.modelSelector.trigger.agent.pi')
-          : t('newChat.modelSelector.trigger.agent.codex')
+      ? t(
+          (
+            {
+              cc: 'newChat.modelSelector.trigger.agent.claudeCode',
+              codex: 'newChat.modelSelector.trigger.agent.codex',
+              pi: 'newChat.modelSelector.trigger.agent.pi',
+              antigravity: 'newChat.modelSelector.trigger.agent.antigravity',
+            } as const satisfies Record<ModelSelectorAgentIdentity['vendorKey'], string>
+          )[agentIdentity.vendorKey],
+        )
       : null;
   const baseDisplayIdentityLabel = agentName
     ? `${agentName} · ${displayLabel}`
@@ -4476,11 +4481,10 @@ export function ModelSelector({
   const currentAgentKind: AgentKind | null = useMemo(() => {
     if (agentKind) return agentKind;
     if (!currentModel) return null;
-    if (providers.some((p) => providerOffersModel(p, currentModel.id, 'claude-code'))) {
-      return 'claude-code';
-    }
-    if (providers.some((p) => providerOffersModel(p, currentModel.id, 'codex'))) {
-      return 'codex';
+    for (const candidate of ['claude-code', 'codex', 'pi', 'antigravity'] as const) {
+      if (providers.some((p) => providerOffersModel(p, currentModel.id, candidate))) {
+        return candidate;
+      }
     }
     return null;
   }, [currentModel, providers, agentKind]);
@@ -4491,9 +4495,13 @@ export function ModelSelector({
         ? (cc.capabilities?.effortLevels ?? [])
         : currentAgentKind === 'codex'
           ? (codex.capabilities?.effortLevels ?? [])
-          : [];
+          : currentAgentKind === 'pi'
+            ? (pi.capabilities?.effortLevels ?? [])
+            : currentAgentKind === 'antigravity'
+              ? (antigravity.capabilities?.effortLevels ?? [])
+              : [];
     return new Map(levels.map((e) => [e.id, e.displayName]));
-  }, [currentAgentKind, cc.capabilities, codex.capabilities]);
+  }, [currentAgentKind, cc.capabilities, codex.capabilities, pi.capabilities, antigravity.capabilities]);
   // 档名多语言(与列表侧 effortLabelFor 同序):i18n 词表 → 模型级覆盖 → capabilities 英文名 → id。
   const labelOf = (e: Effort) => modelEffortLabel(t, currentModel, e, effortMeta.get(e));
 
@@ -4614,7 +4622,14 @@ export function ModelSelector({
     const model = findCatalogModel(provider, selection.model, selection.agentKind);
     const selectionKey = JSON.stringify([deviceId ?? null, selection.providerId, selection.agentKind, selection.model]);
     const name = selectionKey === labelKey ? localizedName : model?.name ? localizedModelName(model.name, t) : undefined;
-    const vendor = selection.agentKind === 'claude-code' ? 'Claude Code' : selection.agentKind === 'pi' ? 'Pi' : 'Codex';
+    const vendor = (
+      {
+        'claude-code': 'Claude Code',
+        codex: 'Codex',
+        pi: 'Pi',
+        antigravity: 'Antigravity',
+      } as const satisfies Record<AgentKind, string>
+    )[selection.agentKind];
     return [vendor, name ?? t('newChat.modelSelector.trigger.placeholder'), provider ? providerDisplayName(provider, t) : selection.providerId,
       selection.effort ? modelEffortLabel(t, model, selection.effort) : null,
       selection.fastMode ? t(selection.fastMode === 'ultrafast' ? 'newChat.modelSelector.speed.ultrafast' : 'newChat.modelSelector.meta.fastBadge') : null].filter(Boolean).join(' · ');

@@ -1,7 +1,9 @@
 import { WORK_CHANGE_NOTICE } from '@umeda/maker-shared/work-replication';
 import { wakeMobileWork } from '@/work-management/runtime';
 import { createVaultNotifier } from '@/vault/events';
-import { VAULT_CHANGE_NOTICE } from '@umeda/device-link';
+import { UMEDA_COMMAND_NOTICE, VAULT_CHANGE_NOTICE } from '@umeda/device-link';
+import { notifyUmedaCommandChanged } from '@/session/umedaOutbox';
+import { personalRelaySecretHeaders } from '@/device-link/personalRelaySecret';
 import Constants from 'expo-constants';
 import { DirectLinkTransport } from './DirectLinkTransport';
 import { tryMobilePeerInvoke, resetMobilePeer } from './peerFileRegistry';
@@ -207,6 +209,8 @@ export interface DeviceLinkConnectionState {
   status: DeviceLinkStatus;
   /** Per-device status describes the usable data path; signaling remains separately observable. */
   signalingStatus?: DeviceLinkStatus;
+  /** True when the peer currently uses a direct LAN/WebRTC data path (with or without relay signaling). */
+  usingDirectPath?: boolean;
   usingRetainedDirect?: boolean;
   connectionEpoch: number;
   connectionIssue: DeviceLinkConnectionIssue | null;
@@ -1152,7 +1156,14 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
         remoteControlEnabled: false,
         busy: false,
       }),
-      createWebSocket: createRnWebSocket,
+      createWebSocket: (url, headers) => {
+        const relay = getActiveSelfHostedRelay();
+        const secretHeaders = relay?.authMode === 'none' ? personalRelaySecretHeaders() : {};
+        return createRnWebSocket(
+          url,
+          Object.keys(secretHeaders).length > 0 ? { ...headers, ...secretHeaders } : headers,
+        );
+      },
       logger: mobileDeviceLinkLogger,
       // 弱网减流量：声明可解 gzip，大结果压缩、内容未变的结果只回标记（被控端支持时）。
       // 大结果在后台 runtime 解压，不占 JS 线程；不可用时内部回落 pako。
@@ -1534,6 +1545,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
     const vaultHint = createVaultNotifier(() => clientRef.current === client);
     const offFrame = client.onFrame((env) => {
       if (env.kind === 'push' && (env.payload as PushPayload)?.channel === WORK_CHANGE_NOTICE) wakeMobileWork();
+      if (env.kind === 'push' && (env.payload as PushPayload)?.channel === UMEDA_COMMAND_NOTICE) notifyUmedaCommandChanged();
       if (env.kind === 'push' && (env.payload as PushPayload)?.channel === VAULT_CHANGE_NOTICE) vaultHint((env.payload as PushPayload).payload);
       routeFrameMeasured(env, {
       currentDataOwnerId: currentDataOwnerIdRef.current,
@@ -2011,9 +2023,13 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
   ), [crossAccountState, status, connectionEpoch, connectionIssue]);
   const getConnectionState = useCallback((deviceId: string): DeviceLinkConnectionState => {
     const state = isSharedTaskPeer(deviceId) ? sharedTaskConnection : { status, connectionEpoch, connectionIssue };
-    const retained = clientRef.current?.connectionFor(deviceId).peekOfflineDirectPath(deviceId) === true
-      && !revokedDevicesStore.has(deviceId) && presenceAvailableByDeviceRef.current.get(deviceId) !== false;
-    return retained ? { ...state, status: 'online', connectionIssue: null, signalingStatus: state.status, usingRetainedDirect: true } : state;
+    const peerAllowed = !revokedDevicesStore.has(deviceId) && presenceAvailableByDeviceRef.current.get(deviceId) !== false;
+    const connection = clientRef.current?.connectionFor(deviceId);
+    const retained = connection?.peekOfflineDirectPath(deviceId) === true && peerAllowed;
+    const usingDirectPath = retained || (connection?.getPeerPath(deviceId) === 'direct' && peerAllowed);
+    return retained
+      ? { ...state, status: 'online', connectionIssue: null, signalingStatus: state.status, usingDirectPath: true, usingRetainedDirect: true }
+      : { ...state, usingDirectPath };
   }, [sharedTaskConnection, status, connectionEpoch, connectionIssue, presenceVersion]);
 
   const value = useMemo<DeviceLinkContextValue>(() => ({

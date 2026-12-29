@@ -3,7 +3,11 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type dns from 'node:dns';
-import { createDnsFallbackLookup, type DnsLookupFn } from '../dnsFallbackLookup';
+import {
+  createDnsFallbackLookup,
+  isCacheableFallbackAddress,
+  type DnsLookupFn,
+} from '../dnsFallbackLookup';
 
 type LookupCallback = (
   err: NodeJS.ErrnoException | null,
@@ -127,5 +131,43 @@ describe('createDnsFallbackLookup', () => {
     // family 6 无缓存 → 错误透传,不误用 v4 缓存
     const v6 = await lookupOnce(lookup, 'relay.example', { family: 6 });
     expect(v6.err?.code).toBe('EAI_AGAIN');
+  });
+
+  it('不缓存 VPN Fake-IP(198.18.0.0/15)与回环/链路本地地址,但保留正常公网和局域网地址', async () => {
+    expect(isCacheableFallbackAddress('198.18.0.42')).toBe(false);
+    expect(isCacheableFallbackAddress('198.19.255.1')).toBe(false);
+    expect(isCacheableFallbackAddress('::ffff:198.18.1.9')).toBe(false);
+    expect(isCacheableFallbackAddress('127.0.0.1')).toBe(false);
+    expect(isCacheableFallbackAddress('169.254.1.2')).toBe(false);
+    expect(isCacheableFallbackAddress('fe80::1')).toBe(false);
+    expect(isCacheableFallbackAddress('104.21.12.34')).toBe(true);
+    expect(isCacheableFallbackAddress('192.168.1.10')).toBe(true);
+
+    const stub = makeLookupStub([{ ok: '198.18.0.42' }, { err: 'EAI_AGAIN' }]);
+    const lookup = createDnsFallbackLookup({ lookupImpl: stub.impl });
+    const first = await lookupOnce(lookup);
+    expect(first.address).toBe('198.18.0.42');
+    // 关闭 VPN 后下一次解析失败,不得回落到失效的 Fake-IP
+    const second = await lookupOnce(lookup);
+    expect(second.err?.code).toBe('EAI_AGAIN');
+  });
+
+  it('缓存超 TTL 过期后不回退,且 clear() 立即清空缓存', async () => {
+    let clock = 1_000;
+    const stub = makeLookupStub([{ ok: '1.2.3.4' }, { err: 'EAI_AGAIN' }, { ok: '5.6.7.8' }, { err: 'EAI_AGAIN' }]);
+    const lookup = createDnsFallbackLookup({
+      lookupImpl: stub.impl,
+      cacheTtlMs: 10_000,
+      now: () => clock,
+    });
+    await lookupOnce(lookup);
+    clock += 10_001;
+    const expired = await lookupOnce(lookup);
+    expect(expired.err?.code).toBe('EAI_AGAIN');
+
+    await lookupOnce(lookup); // 缓存 5.6.7.8
+    lookup.clear();
+    const afterClear = await lookupOnce(lookup);
+    expect(afterClear.err?.code).toBe('EAI_AGAIN');
   });
 });

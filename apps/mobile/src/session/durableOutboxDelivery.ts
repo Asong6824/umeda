@@ -170,7 +170,7 @@ export function createDurableOutboxDelivery(deps: DurableOutboxDeliveryDeps) {
         if (!current(record)) return;
         if (outcome === 'cancelled') return await finish(true);
         if (outcome === 'accepted') { await deps.accepted?.(record); due.set(id(record), Date.now() + 1_000); return; }
-        if (outcome === 'waiting') { attempts.delete(id(record)); due.set(id(record), Date.now() + 30_000); return; }
+        if (outcome === 'waiting') { attempts.delete(id(record)); due.set(id(record), Date.now() + 10_000); return; }
       }
       if (deps.sessionPolicy && !isDurableOutboxSettled(record)) {
         const policy = await deps.sessionPolicy(record);

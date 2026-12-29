@@ -26,6 +26,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useDeviceLinkSettings, type DeviceLinkSettings } from '@/hooks/useDeviceLinkSettings';
 import { MyDevicesPanel } from './MyDevicesPanel';
 import { RelayServicePanel, useSelfHostedRelayState } from './RelayServicePanel';
+import { RemoteAvailabilitySection } from './RemoteAvailabilitySection';
 import { RemoteDesktopSetting } from './RemoteDesktopSetting';
 import { RemoteSection } from './RemoteSection';
 import { useAuth } from '@/contexts/AuthContext';
@@ -168,7 +169,7 @@ export function RemoteControlSection() {
   // 深链 ?section=devices 必须在首帧就是展开态:放到 effect 里会先画一帧收起,
   // 再把下方内容顶开一格。
   const [devicesOpen, setDevicesOpen] = useState(() => isDevicesSection(location.search));
-  const relay = useSelfHostedRelayState(deviceLinkAvailable);
+  const relay = useSelfHostedRelayState(deviceLinkAvailable, mode !== 'local');
   const [sshOpen, setSshOpen] = useState(
     () => new URLSearchParams(location.search).get('section') === 'remoteControl.ssh',
   );
@@ -294,7 +295,8 @@ export function RemoteControlSection() {
                 focusRequestKey={focusRequestKey}
               />
             </CollapsibleSubSection>
-            {/* 设备之间经哪条线路连接:紧跟在「我的设备」下面直接展示,当前线路一眼可见,不再单独占一个入口。 */}
+            <RemoteAvailabilitySection />
+            {/* 设备之间经哪条线路连接:紧跟在「我的设备」与「保持工作」下面直接展示,当前线路一眼可见。 */}
             <section id={remoteControlSettings.relay.targetId} className="flex flex-col gap-3">
               <div className="flex flex-col gap-0.5">
                 <h3 className={SETTINGS_SECTION_TITLE_CLASS}>
@@ -308,7 +310,9 @@ export function RemoteControlSection() {
             </section>
             <div className="h-px w-full bg-[var(--border-default)]" />
           </>
-        ) : null}
+        ) : (
+          <RemoteAvailabilitySection />
+        )}
 
         <CollapsibleSubSection
           id={remoteControlSettings.ssh.targetId}

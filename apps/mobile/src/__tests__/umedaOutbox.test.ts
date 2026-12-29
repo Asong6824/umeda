@@ -6,7 +6,12 @@ vi.mock('@/api/client', () => ({ apiFetchRaw: vi.fn() }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'unused' }));
 import { apiFetchRaw } from '@/api/client';
 import { setActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
-import { canUseUmedaOutbox, createUmedaOutboxDelivery } from '@/session/umedaOutbox';
+import {
+  canUseUmedaOutbox,
+  createUmedaOutboxDelivery,
+  notifyUmedaCommandChanged,
+  subscribeUmedaCommandChanged,
+} from '@/session/umedaOutbox';
 import { createDurableOutbox, isDurableOutboxHandedOff, isDurableOutboxUnsent, type DurableOutboxRecord } from '@/session/durableOutbox';
 import type { RemoteSession } from '@/session/types';
 import { UMEDA_COMMAND_FEATURE, type UmedaCommandReceipt } from '@umeda/device-link';
@@ -90,5 +95,15 @@ describe('personal cloud outbox', () => {
     const expired = await setup(); await expired.deliver(); expired.setState('expired');
     expect(await expired.deliver()).toBe('waiting');
     expect(expired.row()).toMatchObject({ state: 'failed', relay: { terminal: true }, error: 'COMMAND_EXPIRED' });
+  });
+
+  it('wakes subscribed outbox runners immediately when UMEDA_COMMAND_NOTICE arrives', () => {
+    const listener = vi.fn();
+    const off = subscribeUmedaCommandChanged(listener);
+    notifyUmedaCommandChanged();
+    expect(listener).toHaveBeenCalledTimes(1);
+    off();
+    notifyUmedaCommandChanged();
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

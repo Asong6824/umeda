@@ -124,17 +124,32 @@ export function buildAntigravityForkMeta(messageId: string): Record<string, unkn
   };
 }
 
+const ANTIGRAVITY_FORK_NON_FALLBACK_INTERNAL_RE =
+  /\b(?:unauthorized|forbidden|permission denied|access denied|token expired|401|session_running|already running|in progress|busy|rate[_ -]?limit|quota|too many requests|429|502|503|504|timed? ?out|deadline exceeded|temporarily unavailable|service unavailable|connection refused|econnrefused|econnreset|etimedout|network error)\b/i;
+
+const ANTIGRAVITY_FORK_REJECTION_INTERNAL_RE =
+  /\b(?:forking is not supported|fork(?:ing)? (?:is )?(?:not supported|unsupported|unavailable|disallowed|not allowed)|cannot fork|can't fork|unable to fork|failed to fork (?:session|conversation)|fork point|message not found|step not found|turn not found|conversation not found|session not found|unknown step|invalid step)\b/i;
+
 /**
  * True when an Antigravity ACP per-turn fork failed specifically because the
- * fork point or native fork method is unavailable (legacy CLI, unknown step ID,
- * missing session on disk, or missing anchor), allowing host orchestration to
- * fall back cleanly to `nativeContextReset` without masking auth/running errors.
+ * fork point, conversation state (e.g. conversations that invoked subagents),
+ * or native fork method is unavailable, allowing host orchestration to fall
+ * back cleanly to `nativeContextReset` / history recovery without masking
+ * auth, running, or transient backend/transport errors.
  */
 export function isAntigravityForkFallbackError(err: unknown): boolean {
   if (!err || isAuthError(err)) return false;
   if (err instanceof NotSupportedError) return true;
   if (err instanceof AcpRpcError) {
-    return err.code === -32602 || err.code === -32002 || err.code === -32601;
+    if (err.method && err.method !== 'session/fork') return false;
+    if (err.code === -32602 || err.code === -32002 || err.code === -32601) return true;
+    if (err.code === -32603) {
+      return (
+        !ANTIGRAVITY_FORK_NON_FALLBACK_INTERNAL_RE.test(err.message) &&
+        ANTIGRAVITY_FORK_REJECTION_INTERNAL_RE.test(err.message)
+      );
+    }
+    return false;
   }
   const code = (err as { code?: unknown }).code;
   return code === 'ANTIGRAVITY_REWIND_ANCHOR_MISSING';

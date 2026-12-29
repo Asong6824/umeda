@@ -28,7 +28,7 @@ import {
   type DeliveryProjection,
   type DurableOutboxDeliveryDeps,
 } from "./durableOutboxDelivery";
-import { canUseUmedaOutbox, createUmedaOutboxDelivery } from './umedaOutbox';
+import { canUseUmedaOutbox, createUmedaOutboxDelivery, subscribeUmedaCommandChanged } from './umedaOutbox';
 import {
   mobileDurableOutbox,
   mobileOutboxOwnerKey,
@@ -437,8 +437,32 @@ export function MobileOutboxBridge() {
     });
     deliveryDeps.relayDelivery = async (r, update) => {
       if (hidden(r)) return 'fallback';
-      const outcome = await relayDelivery(r, update);
-      return outcome === 'fallback' && !canRun(r) ? 'waiting' : outcome;
+      const connState = latest.current.link.getConnectionState?.(r.deviceId);
+      // When a direct LAN/WebRTC path to the Mac is already active and the record
+      // has not been pinned to the cloud inbox, send directly without a Cloudflare hop.
+      if (!r.relay && canRun(r) && (connState?.usingDirectPath || connState?.usingRetainedDirect)) {
+        return 'fallback';
+      }
+      let currentRecord = r;
+      const trackedUpdate = async (patch: Partial<DurableOutboxRecord>) => {
+        currentRecord = await update(patch);
+        return currentRecord;
+      };
+      try {
+        const outcome = await relayDelivery(r, trackedUpdate);
+        return outcome === 'fallback' && !canRun(currentRecord) ? 'waiting' : outcome;
+      } catch (error) {
+        // Before cloud handoff is pinned (`!currentRecord.relay`), a Cloudflare HTTPS
+        // failure (e.g. without VPN) can safely fall back to the live WS/direct link.
+        if (!currentRecord.relay && canRun(currentRecord)) {
+          mobileDebugLog('warn', 'device-link', 'cloud inbox unreachable before handoff; falling back to live link', {
+            deviceId: currentRecord.deviceId,
+            code: typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'UNKNOWN',
+          });
+          return 'fallback';
+        }
+        throw error;
+      }
     };
     const delivery = createDurableOutboxDelivery(deliveryDeps);
     runnerRef.current = delivery;
@@ -454,6 +478,10 @@ export function MobileOutboxBridge() {
       });
     const off = mobileDurableOutbox.subscribe(run);
     const offSessions = remoteSessionStore.subscribe(run);
+    const offUmedaCommands = subscribeUmedaCommandChanged(() => {
+      delivery.wake();
+      run();
+    });
     const timer = setInterval(run, 2_000);
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") {
@@ -467,6 +495,7 @@ export function MobileOutboxBridge() {
       if (runnerRef.current === delivery) runnerRef.current = null;
       off();
       offSessions();
+      offUmedaCommands();
       clearInterval(timer);
       appState.remove();
       messageLeases.dispose();

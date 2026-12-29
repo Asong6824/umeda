@@ -1,6 +1,7 @@
 import { UMEDA_STANDALONE } from '@/config/standalone';
 import { i18n } from '@/i18n';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
+import { personalRelaySecretHeaders } from '@/device-link/personalRelaySecret';
 import { selfHostedRelayAuthorizationFor } from '@/device-link/selfHostedRelayRouting';
 
 /** 自建中转的 401 统一成这个码:只表示中转凭证失效,不可刷新账号 token,也不触发账号退出。 */
@@ -72,6 +73,7 @@ export async function apiFetchRaw<T>(
     delete headers.Authorization;
     delete headers.authorization;
     headers['x-umeda-device-id'] = relayAuth.deviceId;
+    Object.assign(headers, personalRelaySecretHeaders());
   }
   else if (relayAuth?.kind === 'relay') headers.Authorization = `CindyRelay ${relayAuth.credential}`;
   else if (opts.token) headers.Authorization = `Bearer ${opts.token}`;

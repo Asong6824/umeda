@@ -6479,7 +6479,10 @@
           "prepare": "Diesen Computer vorbereiten",
           "publicKeyHint": "Setze diesen öffentlichen Schlüssel im Worker als UMEDA_OWNER_PUBLIC_KEY, stelle den Relay bereit und verbinde dich dann. Bewahre den privaten Schlüssel dieses Computers auf.",
           "connect": "Verbinden",
-          "connected": "Mit deinem Relay verbunden"
+          "connected": "Mit deinem Relay verbunden",
+          "changeUrl": "Relay-URL ändern",
+          "reconnect": "Erneut verbinden",
+          "notConnected": "Nicht mit Relay verbunden"
         }
       },
       "title": "Remote-Verbindung",
@@ -6505,7 +6508,8 @@
       "sections": {
         "myDevices": "Meine Geräte",
         "ssh": "SSH-Remote-Hosts",
-        "hook": "Umeda-IM-Bots"
+        "hook": "Umeda-IM-Bots",
+        "availability": "Weiterarbeiten"
       },
       "hook": {
         "description": "Verbinde Slack, Telegram, Feishu / Lark und weitere Kanäle mit derselben Umeda. Nachrichten werden an dieses Gerät weitergeleitet und nutzen dessen Projektliste und Sitzungsausführung; jeder Anbieter behält sein eigenes Konto und seine Einstellungen.",
@@ -6870,7 +6874,11 @@
         "remoteSessionEnded": "Das entfernte Gerät hat diese Sitzung beendet"
       },
       "control": "Steuern",
-      "standbyHint": "Eine andere Umeda-Instanz auf diesem Computer verwendet die Remote-Verbindung. Schließe sie, damit diese Instanz automatisch übernimmt."
+      "standbyHint": "Eine andere Umeda-Instanz auf diesem Computer verwendet die Remote-Verbindung. Schließe sie, damit diese Instanz automatisch übernimmt.",
+      "cleanOffline": "Offline-Geräte bereinigen ({{count}})",
+      "cleanOfflineTitle": "{{count}} Offline-Geräte entfernen?",
+      "cleanOfflineMessage": "Entfernt diese {{count}} Offline-Geräte aus deiner Geräteliste. Lokale Aufgaben und Dateien bleiben erhalten und die Geräte verbinden sich automatisch neu, sobald sie wieder online sind.",
+      "cleanOfflineConfirm": "Entfernen"
     },
     "imBot": {
       "beta": "Beta",
@@ -12657,6 +12665,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "Als Nächstes: {{agent}}"
         }
       },

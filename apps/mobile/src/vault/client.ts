@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import { isSystemVaultId, VaultClient, type VaultFile, type VaultInfo } from '@umeda/device-link';
+import { getPersonalRelaySecret, personalRelaySecretHeaders } from '@/device-link/personalRelaySecret';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { vaultStorageScope } from './scope';
@@ -18,7 +19,14 @@ export function createMobileVaultReader() {
   if (!route || route.authMode !== 'none') throw new Error('VAULT_ROUTE_UNAVAILABLE');
   const scope = vaultStorageScope(owner.accountKey, route);
   const key = `umeda.vault.catalog.v1.${scope}`;
-  const client = new VaultClient(route.baseUrl, undefined, digest);
+  const vaultFetch: typeof fetch | undefined = getPersonalRelaySecret()
+    ? (input, init) => {
+        const headers = new Headers(init?.headers);
+        for (const [k, v] of Object.entries(personalRelaySecretHeaders())) headers.set(k, v);
+        return fetch(input, { ...init, headers });
+      }
+    : undefined;
+  const client = new VaultClient(route.baseUrl, vaultFetch, digest);
   const guard = () => {
     const active = getActiveSelfHostedRelay();
     if (!isMobileAuthOwnerCurrent(owner) || active?.baseUrl !== route.baseUrl || active.relayId !== route.relayId) throw new Error('VAULT_ROUTE_CHANGED');

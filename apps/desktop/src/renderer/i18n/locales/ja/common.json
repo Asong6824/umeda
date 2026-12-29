@@ -6433,7 +6433,10 @@
           "prepare": "このコンピューターを準備",
           "publicKeyHint": "この公開鍵を Worker の UMEDA_OWNER_PUBLIC_KEY に設定し、中継をデプロイしてから接続してください。このコンピューターの秘密鍵を保管してください。",
           "connect": "接続",
-          "connected": "自分の中継に接続済み"
+          "connected": "自分の中継に接続済み",
+          "changeUrl": "リレー URL を変更",
+          "reconnect": "再接続",
+          "notConnected": "リレー未接続"
         }
       },
       "title": "リモート接続",
@@ -6459,7 +6462,8 @@
       "sections": {
         "myDevices": "マイデバイス",
         "ssh": "SSH リモートホスト",
-        "hook": "Umeda IM ボット"
+        "hook": "Umeda IM ボット",
+        "availability": "作業を継続"
       },
       "hook": {
         "description": "Slack、Telegram、Feishu / Lark などを同じ Umeda に接続します。メッセージはこのデバイスに送られ、プロジェクト一覧とセッション実行基盤を共有します。アカウント連携と設定はプロバイダーごとに分離されます。",
@@ -6824,7 +6828,11 @@
         "remoteSessionEnded": "リモートデバイスがこのセッションを終了しました"
       },
       "control": "操作",
-      "standbyHint": "このパソコンの別の Umeda インスタンスがリモート接続を使用しています。それを閉じると、このインスタンスが自動的に引き継ぎます。"
+      "standbyHint": "このパソコンの別の Umeda インスタンスがリモート接続を使用しています。それを閉じると、このインスタンスが自動的に引き継ぎます。",
+      "cleanOffline": "オフライン端末を整理 ({{count}})",
+      "cleanOfflineTitle": "{{count}} 台のオフライン端末を削除しますか？",
+      "cleanOfflineMessage": "これら {{count}} 台のオフライン端末を一覧から削除します。各端末に保存されたタスクやファイルは保持され、再びオンラインになると自動で再参加します。",
+      "cleanOfflineConfirm": "削除"
     },
     "imBot": {
       "beta": "Beta",
@@ -12608,6 +12616,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "次回：{{agent}}"
         }
       },

@@ -64,7 +64,7 @@ import {
 
 const STATE_POLL_MS = 3_000;
 
-export function useSelfHostedRelayState(enabled: boolean) {
+export function useSelfHostedRelayState(enabled: boolean, poll = true) {
   const [state, setState] = useState<SelfHostedRelayState | null>(null);
   const [error, setError] = useState<SelfHostedRelayErrorCode | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | undefined>();
@@ -86,13 +86,13 @@ export function useSelfHostedRelayState(enabled: boolean) {
     const off = api.onChanged((next) => {
       if (active) setState(next);
     });
-    const timer = setInterval(refresh, STATE_POLL_MS);
+    const timer = poll ? setInterval(refresh, STATE_POLL_MS) : null;
     return () => {
       active = false;
       off();
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
     };
-  }, [enabled]);
+  }, [enabled, poll]);
 
   const request = useCallback(async (command: SelfHostedRelayCommand): Promise<SelfHostedRelayCommandResult | null> => {
     const api = window.electronAPI?.selfHostedRelay;
@@ -1594,13 +1594,25 @@ function ServerDetails({
 }
 
 /**
- * 「连接线路」:所有线路是一个单选列表,选中的那条就是正在用的。切换线路都先确认;
- * 正在用的那条在自己那一行里展开详情(服务器中转的设备数、证书、添加设备;这台电脑当中转的加入链接)。
- * 部署到服务器的中转每台一行,各自可以切换、改名、移除;随时可以再部署到另一台服务器。
+ * 个人本地模式(mode === 'local')的精简中转卡片:
+ * 遵循 umeda-product-direction.md「中转是部署配置,默认只展示当前连接状态」,
+ * 收起 URL 编辑框进二级折叠项,隐藏多人场景的本机中转/服务器部署/加入链接列表。
  */
-function WorkersRelaySetup({ state, controller }: { state: SelfHostedRelayState; controller: SelfHostedRelayController }) {
+function WorkersRelaySetup({
+  state,
+  controller,
+  compact = false,
+}: {
+  state: SelfHostedRelayState;
+  controller: SelfHostedRelayController;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
-  const [url, setUrl] = useState(state.cloud?.baseUrl ?? '');
+  const activeUrl = state.relay?.baseUrl ?? state.cloud?.baseUrl ?? '';
+  const [url, setUrl] = useState(activeUrl);
+  useEffect(() => {
+    if (activeUrl && !url) setUrl(activeUrl);
+  }, [activeUrl, url]);
   const submitting = useRef(false);
   const definition = remoteControlSettings.cloudRelay;
   const k = 'settings.remoteControl.relay.workers';
@@ -1614,16 +1626,101 @@ function WorkersRelaySetup({ state, controller }: { state: SelfHostedRelayState;
     }
     finally { submitting.current = false; }
   };
-  return <section id={definition.targetId} className="flex flex-col gap-3 rounded-xl bg-[var(--settings-input-bg)] p-4">
-    <FormField label={t(definition.titleKey)} hint={t(definition.descriptionKey)}>
-      {(control) => <Input {...control} data-setting-id={definition.id} value={url} onChange={setUrl}
-        size="sm" mono disabled={controller.busy} placeholder="https://…workers.dev" />}
-    </FormField>
-    <div><Button size="sm" disabled={controller.busy || !url.trim()} onClick={() => void submit()}>
-      {t(`${k}.connect`)}
-    </Button></div>
-    {state.cloud?.connected ? <Hint>{t(`${k}.connected`)}</Hint> : null}
-  </section>;
+  const connected = Boolean(state.cloud?.connected && state.relay?.origin === 'cloudflare');
+  if (!compact) {
+    return <section id={remoteControlSettings.cloudRelay.targetId} className="flex flex-col gap-3 rounded-xl bg-[var(--settings-input-bg)] p-4">
+      <FormField label={t(definition.titleKey)} hint={t(definition.descriptionKey)}>
+        {(control) => <Input {...control} data-setting-id={definition.id} value={url} onChange={setUrl}
+          size="sm" mono disabled={controller.busy} placeholder="https://…workers.dev" />}
+      </FormField>
+      <div><Button data-settings-search-action="Connect to the configured Cloudflare Worker relay" size="sm" disabled={controller.busy || !url.trim()} onClick={() => void submit()}>
+        {t(`${k}.connect`)}
+      </Button></div>
+      {state.cloud?.connected ? <Hint>{t(`${k}.connected`)}</Hint> : null}
+    </section>;
+  }
+  return (
+    <section
+      id={remoteControlSettings.cloudRelay.targetId}
+      className="flex flex-col gap-3 rounded-xl border border-[var(--border-default)] px-4 py-3"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{
+              backgroundColor: connected
+                ? 'var(--remote-status-ready)'
+                : 'var(--remote-status-disconnected)',
+            }}
+            aria-hidden
+          />
+          <Cloud size={15} className="shrink-0 text-[var(--text-secondary)]" aria-hidden />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-13 font-medium text-[var(--text-primary)]">
+              {state.relay?.name ?? 'Umeda'}
+            </span>
+            <span className="truncate font-mono text-11 text-[var(--text-tertiary)]">
+              {activeUrl || t(`${k}.notConnected`)}
+              {connected ? ` · ${t(`${k}.connected`)}` : activeUrl ? ` · ${t(`${k}.notConnected`)}` : ''}
+            </span>
+          </div>
+        </div>
+        {!connected && activeUrl ? (
+          <Button
+            data-settings-search-action="Reconnect to the configured personal relay"
+            variant="secondary"
+            size="sm"
+            compact
+            disabled={controller.busy}
+            onClick={() => void submit()}
+          >
+            {t(`${k}.reconnect`)}
+          </Button>
+        ) : null}
+      </div>
+      {state.issue ? (
+        <ErrorText>
+          {t(`settings.remoteControl.relay.issue.${state.issue}`)} {t('settings.remoteControl.relay.issue.next')}
+        </ErrorText>
+      ) : null}
+      {controller.error && controller.error !== 'CANCELLED' ? (
+        <ErrorText>{t(`settings.remoteControl.relay.errors.${controller.error}`, { port: state.host.port })}</ErrorText>
+      ) : null}
+      <details className="border-t border-[var(--border-default)] pt-2.5">
+        <summary className="cursor-pointer select-none text-12 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]">
+          {t(`${k}.changeUrl`)}
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <FormField label={t(definition.titleKey)} hint={t(definition.descriptionKey)}>
+            {(control) => (
+              <Input
+                {...control}
+                data-setting-id={definition.id}
+                value={url}
+                onChange={setUrl}
+                size="sm"
+                mono
+                disabled={controller.busy}
+                placeholder="https://…workers.dev"
+              />
+            )}
+          </FormField>
+          <div>
+            <Button
+              data-settings-search-action="Connect to the configured Cloudflare Worker relay"
+              variant="secondary"
+              size="sm"
+              disabled={controller.busy || !url.trim()}
+              onClick={() => void submit()}
+            >
+              {t(`${k}.connect`)}
+            </Button>
+          </div>
+        </div>
+      </details>
+    </section>
+  );
 }
 
 export function RelayServicePanel({ controller }: { controller: SelfHostedRelayController }) {
@@ -1842,6 +1939,19 @@ export function RelayServicePanel({ controller }: { controller: SelfHostedRelayC
     job?.action === 'deploy' && job.status !== 'done' && !state.deployments.some((deployment) => deployment.relayId === job.relayId)
       ? job
       : null;
+
+  const isPersonalFixedRelay =
+    mode === 'local' &&
+    !state.host.enabled &&
+    state.deployments.length === 0 &&
+    !pendingDeploy &&
+    relay?.origin !== 'host' &&
+    relay?.origin !== 'server' &&
+    !isMember;
+
+  if (isPersonalFixedRelay) {
+    return <WorkersRelaySetup state={state} controller={controller} compact />;
+  }
 
   return (
     <div className="flex flex-col gap-4">

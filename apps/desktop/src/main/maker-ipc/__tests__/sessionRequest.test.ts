@@ -30,6 +30,22 @@ describe('session IPC request parsing', () => {
     });
   });
 
+  it('accepts antigravity agentKind for remote create-session requests', () => {
+    const opts = readCreateSessionOpts({
+      agentKind: 'antigravity',
+      workspaceKind: 'project',
+      workingDir: '/repo',
+      model: 'gemini-3-pro',
+    });
+
+    expect(opts).toMatchObject({
+      agentKind: 'antigravity',
+      workspaceKind: 'project',
+      workingDir: '/repo',
+      model: 'gemini-3-pro',
+    });
+  });
+
   it('rejects invalid create-session required fields before Maker side effects', () => {
     expect(() => readCreateSessionOpts(null)).toThrow('[INVALID_PARAMS]');
     expect(() =>

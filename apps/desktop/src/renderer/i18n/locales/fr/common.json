@@ -6543,7 +6543,10 @@
           "prepare": "Préparer cet ordinateur",
           "publicKeyHint": "Définissez cette clé publique comme UMEDA_OWNER_PUBLIC_KEY dans le Worker, déployez le relais, puis connectez-vous. Conservez la clé privée de cet ordinateur.",
           "connect": "Connecter",
-          "connected": "Connecté à votre relais"
+          "connected": "Connecté à votre relais",
+          "changeUrl": "Modifier l'URL du relais",
+          "reconnect": "Reconnecter",
+          "notConnected": "Non connecté au relais"
         }
       },
       "title": "Connexion à distance",
@@ -6569,7 +6572,8 @@
       "sections": {
         "myDevices": "Mes appareils",
         "ssh": "Hôtes distants SSH",
-        "hook": "Bots de messagerie Umeda"
+        "hook": "Bots de messagerie Umeda",
+        "availability": "Continuer à travailler"
       },
       "hook": {
         "description": "Connectez Slack, Telegram, Feishu / Lark et d'autres canaux au même Umeda. Les messages sont transmis à cet appareil et partagent sa liste de projets et son exécuteur de sessions ; chaque fournisseur conserve son propre compte et ses préférences.",
@@ -6938,7 +6942,11 @@
         "remoteSessionEnded": "L'appareil distant a mis fin à cette session"
       },
       "control": "Contrôler",
-      "standbyHint": "Une autre instance de Umeda sur cet ordinateur utilise la connexion à distance. Fermez-la et cette instance prendra automatiquement le relais."
+      "standbyHint": "Une autre instance de Umeda sur cet ordinateur utilise la connexion à distance. Fermez-la et cette instance prendra automatiquement le relais.",
+      "cleanOffline": "Nettoyer hors ligne ({{count}})",
+      "cleanOfflineTitle": "Supprimer {{count}} appareils hors ligne ?",
+      "cleanOfflineMessage": "Supprime ces {{count}} appareils hors ligne de votre liste. Leurs tâches et fichiers locaux sont conservés et ils se reconnecteront automatiquement une fois en ligne.",
+      "cleanOfflineConfirm": "Supprimer"
     },
     "imBot": {
       "beta": "Bêta",
@@ -12758,6 +12766,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "Ensuite : {{agent}}"
         }
       },

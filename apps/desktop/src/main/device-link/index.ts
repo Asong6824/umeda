@@ -22,7 +22,7 @@ import os from 'node:os';
 import { tryPeerInvoke, stopFilePeers } from './filePeer';
 import { desktopDirectRuntime } from './directLink';
 import { assertBackgroundLinkAccepted, linkOpenCapabilities } from './backgroundLink';
-import { deviceName, initializeDeviceName } from './deviceName';
+import { deviceModelLabel, deviceName, initializeDeviceName } from './deviceName';
 import { desktopTransferCodec } from './transferCodec';
 import { desktopInvokeTransferMetrics } from './invokeTransferMetrics';
 import { watchNetworkChanges } from './networkChanges';
@@ -77,7 +77,7 @@ import { markStartupMilestone } from '../startupTimeline';
 import { onQuit } from '../lifecycle';
 import { getCurrentDbClientUserId } from '../localDb/client/current';
 import { isSessionNotificationsMutedSync } from '../localDb/sessionFlagRegistry';
-import { createOutboundHttpAgent } from '../maker-host/outbound-fetch';
+import { createOutboundHttpAgent, invalidateOutboundProxyCaches } from '../maker-host/outbound-fetch';
 import {
   DeviceLinkOwnershipArbiter,
   createSqliteExclusiveFileLock,
@@ -95,6 +95,7 @@ import {
   readDeviceLinkSettings,
   readLastKnownDeviceNames,
   rememberLastKnownDeviceName,
+  setDeviceLinkSettingDefaults,
   updateDeviceLinkSetting,
   writeDeviceLinkSetting,
 } from './settings-store';
@@ -196,6 +197,7 @@ import {
 import { createSubscriptionReplayScheduler, isPermanentSubscriptionReplayError } from './subscriptionReplayScheduler';
 import { getNotificationImageLabel, getSessionNotificationBody } from '../sessionNotificationCopy';
 import { deviceLinkApiFetch, officialDeviceLinkApiBase, resolveDeviceLinkApiBase } from './deviceLinkApi.js';
+import { personalRelaySecretHeaders } from './personalRelaySecret.js';
 import { activeSelfHostedRelay } from './selfHostedRelayRouting.js';
 import { createDesktopUmedaInbox } from './umedaCommands';
 import { createDesktopVaultSync } from '../vault-sync/runtime';
@@ -218,6 +220,66 @@ export { setBusyProbe };
 
 let umedaInbox: ReturnType<typeof createDesktopUmedaInbox> | null = null;
 let vaultSync: ReturnType<typeof createDesktopVaultSync> | null = null;
+let defaultCloudRelayRetryWaker: (() => void) | null = null;
+
+/** 注册个人本地模式默认中转的补连回调(网络变化 / 系统唤醒时唤醒,避免与 selfHostedRelayRuntime 形成导入环)。 */
+export function setDefaultCloudRelayRetryWaker(waker: (() => void) | null): void {
+  defaultCloudRelayRetryWaker = waker;
+}
+
+const WS_CACHE_RESET_ERROR_CODES = new Set([
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'ENOTFOUND',
+  'ECONNRESET',
+]);
+
+function withPersonalRelaySecretHeaders(
+  url: string,
+  headers: Record<string, string>,
+): Record<string, string> {
+  const relay = activeSelfHostedRelay();
+  if (!relay || relay.authMode !== 'none') return headers;
+  const secretHeaders = personalRelaySecretHeaders();
+  if (Object.keys(secretHeaders).length === 0) return headers;
+  try {
+    if (new URL(url).host !== new URL(relay.baseUrl).host) return headers;
+  } catch {
+    return headers;
+  }
+  return { ...headers, ...secretHeaders };
+}
+
+/**
+ * 同步个人本地 Umeda 模式的默认偏好:
+ * - mode === 'local' 时默认开启「允许设备控制本机」与「保持电脑唤醒」(用户显式关闭后通过
+ *   remoteControlCustomized / keepAwakeCustomized 持久化保留,不再被覆盖);
+ * - 非 local 模式恢复普通 Cindy 的默认关闭基线。
+ */
+export function syncLocalModeDeviceLinkDefaults(): void {
+  const isLocal = getActiveAppSession().mode === 'local';
+  const changed = setDeviceLinkSettingDefaults({
+    remoteControlEnabled: isLocal,
+    keepAwake: isLocal,
+  });
+  const settings = readDeviceLinkSettings();
+  const hadAppliedKeepAwake = appliedKeepAwake !== null;
+  if (appliedKeepAwake !== settings.keepAwake) {
+    keepAwakeController.apply(settings.keepAwake);
+    appliedKeepAwake = settings.keepAwake;
+    if (hadAppliedKeepAwake) {
+      broadcast(DEVICE_LINK_PUSH.KEEP_AWAKE_CHANGED, { keepAwake: settings.keepAwake });
+    }
+  }
+  if (changed && client && !linkTornDown && (!arbiter || arbiter.isOwner())) {
+    client.sendPresence({ remoteControlEnabled: settings.remoteControlEnabled });
+    refreshAppliedSettingsSnapshot();
+    umedaInbox?.wake();
+  }
+}
 
 const log = createLogger('device-link');
 // relay 建连专用的 DNS 回退(成功缓存 / 失败与慢解析回退最近成功地址)。
@@ -794,6 +856,9 @@ function reconnectAfterAccessTokenRefresh(): void {
 
 function buildDeviceInfo(): DeviceInfo {
   const info: DeviceInfo = {};
+  const modelLabel = normalizeDeviceInfoText(deviceModelLabel() ?? undefined);
+  if (modelLabel) info.modelLabel = modelLabel;
+
   const cpuLabel = normalizeDeviceInfoText(os.cpus()[0]?.model);
   if (cpuLabel) info.cpuLabel = cpuLabel;
 
@@ -834,10 +899,8 @@ export interface DeviceLinkServiceOptions {
 let stopNetworkWatch: (() => void) | null = null;
 
 export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): void {
-  // 「保持电脑唤醒」按持久化偏好在启动时应用(与登录 / relay 无关,幂等)。
-  const initialKeepAwake = readDeviceLinkSettings().keepAwake;
-  keepAwakeController.apply(initialKeepAwake);
-  appliedKeepAwake = initialKeepAwake;
+  // 个人本地 Umeda 模式默认启用跨设备被控与保持唤醒;同时按持久化偏好应用 powerSaveBlocker。
+  syncLocalModeDeviceLinkDefaults();
 
   if (client) {
     log.warn('initDeviceLinkService called twice, ignoring');
@@ -875,25 +938,35 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     // 行为与不传一致(见 maker-host/outbound-fetch)。
     // lookup:DNS 失败/慢解析时回退最近成功地址(弱网 VPN 下 DNS 单段可吃掉
     // 大半个握手窗口);代理模式下由代理解析域名,本层自然旁路。
-    createWebSocket: async (url, headers) =>
-      new WebSocket(url, {
-        headers,
+    createWebSocket: async (url, headers) => {
+      const ws = new WebSocket(url, {
+        headers: withPersonalRelaySecretHeaders(url, headers),
         agent: await createOutboundHttpAgent(url),
         // ClientOptions 类型未声明 lookup,但 ws 会把额外选项透传给
         // http.request(其 RequestOptions 原生支持 lookup)→ net/tls 建连。
         lookup: relayDnsLookup,
-      } as WebSocket.ClientOptions),
+      } as WebSocket.ClientOptions);
+      ws.once('error', (err: NodeJS.ErrnoException) => {
+        const code = err?.code ?? (err?.cause as NodeJS.ErrnoException | undefined)?.code;
+        if (code && WS_CACHE_RESET_ERROR_CODES.has(code)) {
+          // 代理端口关闭(ECONNREFUSED)或切网/切 VPN 后 DNS/代理缓存失效:立即清理,
+          // 下一次重连直接重读系统代理与新鲜 DNS,不等 30s 缓存 TTL。
+          relayDnsLookup.clear();
+          invalidateOutboundProxyCaches();
+        }
+      });
+      return ws;
+    },
     logger: {
       debug: (...args) => log.debug(...args),
       info: (...args) => log.info(...args),
       warn: (...args) => log.warn(...args),
       error: (...args) => log.error(...args),
     },
-    // 弱网收紧:默认 20s ping × (2+1) tick 要 ~60s 才判死半开连接,期间所有请求黑洞。
-    // 15s ping 把判死缩到 ~45s;不动 pongMissLimit——高延迟链路(实测响应性可达 ~10s)
-    // 下更激进的宽限会把「慢但活着」误判成死链,造成重连循环(mobile 用 10s×1 是因为
-    // 手机端 TCP 半开假活远比桌面常见,桌面不照搬)。
-    timing: { pingIntervalMs: 15_000 },
+    // 弱网收紧:默认 20s ping × (3+1) tick 要 ~80s 才判死半开连接,期间所有请求黑洞。
+    // 15s ping × (2+1) tick 把判死缩到 ~45s:高延迟链路下仍保留 2 次 miss 宽容,
+    // 同时避免切 VPN / 切网后假活拖满 1 分钟。
+    timing: { pingIntervalMs: 15_000, pongMissLimit: 2 },
     // peer ACK 耗尽时，幂等的 local-db 读请求交给 linkRecovery 快速重开并只重试一次；
     // 写请求与长执行请求保持原有 in-flight 语义，避免重复副作用。
     peerResetReadRetry: true,
@@ -1248,8 +1321,14 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     replayActiveSubscriptions(`inbound-link-accepted:${deviceId.slice(0, 8)}`, deviceId);
   });
   wireInboundDispatch(client);
-  umedaInbox = createDesktopUmedaInbox(() => !!client && client.getStatus() === 'online'
-    && !linkTornDown && (!arbiter || arbiter.isOwner()) && readDeviceLinkSettings().remoteControlEnabled);
+  // 云端收件箱走 Electron net.fetch(HTTPS),解绑 WS online 强依赖:
+  // 不开 VPN 时即使 Node ws 暂时断开或正在重连,只要本机是持有者且开启远程控制,
+  // 仍能通过 HTTPS 领取手机已投递进 Cloudflare 收件箱的指令。
+  umedaInbox = createDesktopUmedaInbox(
+    () => !linkTornDown && (!arbiter || arbiter.isOwner()) && canConnectDeviceLink()
+      && readDeviceLinkSettings().remoteControlEnabled,
+    () => !!client && client.getStatus() === 'online',
+  );
   vaultSync = createDesktopVaultSync(() => !linkTornDown && (!arbiter || arbiter.isOwner()));
   setVaultSyncWaker(() => vaultSync?.wake());
   vaultSync.wake();
@@ -1456,10 +1535,15 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
       });
       if (getActiveAppSession().mode === 'cloud') startProviderShareRuntime(broadcast, { invoke: remoteBackgroundInvoke });
       client?.start();
+      umedaInbox?.wake();
       stopNetworkWatch?.();
       stopNetworkWatch = watchNetworkChanges(() => {
+        relayDnsLookup.clear();
+        invalidateOutboundProxyCaches();
+        defaultCloudRelayRetryWaker?.();
         if (linkTornDown || !arbiter?.isOwner() || !canConnectDeviceLink()) return;
         client?.notifyNetworkChanged();
+        umedaInbox?.wake();
       });
       // 可靠帧可能在 ownership 接管前到达(那时非持有者,重建被 shouldAbort 挡掉):
       // 接管后对本机仍在控制、且 link 未就绪的设备补发一次重建,避免启动竞态留下
@@ -1494,7 +1578,8 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     umedaInbox = null;
     vaultSync?.stop();
     vaultSync = null;
-  setVaultSyncWaker(null);
+    setVaultSyncWaker(null);
+    setDefaultCloudRelayRetryWaker(null);
     authRealmReconnectGeneration += 1;
     unsubscribeAuthState?.();
     unsubscribeAuthState = null;
@@ -1544,6 +1629,7 @@ function canConnectDeviceLink(): boolean {
 }
 
 function syncWithAuthState(isAuthenticated: boolean, realmChanged = false): void {
+  syncLocalModeDeviceLinkDefaults();
   if (!client || !arbiter) return;
   if (isAuthenticated || canConnectDeviceLink()) {
     if (realmChanged) {
@@ -1762,11 +1848,15 @@ export function clearDeviceResponsiveness(deviceId: string): void {
  * client 不拉起,但持有权 / 登录双闸仍在前面,不绕过仲裁。
  */
 export function handleDeviceLinkSystemResume(): void {
+  relayDnsLookup.clear();
+  invalidateOutboundProxyCaches();
+  defaultCloudRelayRetryWaker?.();
   if (!client || linkTornDown) return;
   if (arbiter && !arbiter.isOwner()) return;
   if (!canConnectDeviceLink()) return;
   log.info('system resume: rebuilding device-link connection immediately');
   client.restartConnections('system-resume');
+  umedaInbox?.wake();
 }
 
 export function getDeviceLinkConnectionIssue(): DeviceLinkConnectionIssue | null {

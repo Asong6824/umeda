@@ -36,26 +36,66 @@ export interface DnsFallbackLookupOptions {
   lookupImpl?: DnsLookupFn;
   /** 原生解析超过该时长且有缓存时,先用缓存建连。 */
   slowFallbackMs?: number;
+  /** 缓存 TTL(毫秒);过期后不再作为慢/失败回退。默认 5 分钟。 */
+  cacheTtlMs?: number;
+  /** 测试注入时钟;默认 Date.now。 */
+  now?: () => number;
   log?: {
     info(...args: unknown[]): void;
     warn(...args: unknown[]): void;
   };
 }
 
+export type DnsFallbackLookupFn = DnsLookupFn & {
+  /** 清空内存 DNS 回退缓存(网络变更 / 系统唤醒 / 连接错误时调用)。 */
+  clear(): void;
+};
+
 export const DNS_SLOW_FALLBACK_MS = 4_000;
+export const DNS_CACHE_TTL_MS = 5 * 60_000;
 
 interface CachedAddress {
   address: string;
   family: number;
+  expiresAt: number;
 }
 
-export function createDnsFallbackLookup(opts: DnsFallbackLookupOptions = {}): DnsLookupFn {
+/**
+ * 过滤不应作为跨网络 DNS 回退缓存的地址:
+ * - `198.18.0.0/15`:Clash / Surge / Shadowrocket 等 TUN VPN 常用 Fake-IP 段,
+ *   关掉 VPN 后立即失效,缓存它会把直连重连拉进黑洞;
+ * - 回环 / 未指定 / 链路本地地址(`127/8`、`0/8`、`169.254/16`、`::1`、`::`、`fe80::/10`),
+ *   以及它们的 IPv4-mapped IPv6 形态(`::ffff:x.x.x.x`)。
+ * 允许公网地址和 RFC1918 局域网地址(自建局域网中转仍需缓存回退)。
+ */
+export function isCacheableFallbackAddress(address: string): boolean {
+  const normalized = address.trim().toLowerCase();
+  if (!normalized) return false;
+  const ipv4 = normalized.startsWith('::ffff:') ? normalized.slice('::ffff:'.length) : normalized;
+  const parts = ipv4.split('.');
+  if (parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p))) {
+    const nums = parts.map(Number);
+    if (nums.some((n) => n < 0 || n > 255)) return false;
+    const [a, b] = nums;
+    if (a === 198 && (b === 18 || b === 19)) return false; // VPN Fake-IP (198.18.0.0/15)
+    if (a === 127 || a === 0) return false; // loopback / unspecified
+    if (a === 169 && b === 254) return false; // IPv4 link-local
+    return true;
+  }
+  if (normalized === '::1' || normalized === '::') return false;
+  if (/^fe[89ab][0-9a-f]:/.test(normalized)) return false; // IPv6 link-local fe80::/10
+  return true;
+}
+
+export function createDnsFallbackLookup(opts: DnsFallbackLookupOptions = {}): DnsFallbackLookupFn {
   const lookupImpl: DnsLookupFn = opts.lookupImpl ?? (dns.lookup as unknown as DnsLookupFn);
   const slowFallbackMs = opts.slowFallbackMs ?? DNS_SLOW_FALLBACK_MS;
+  const cacheTtlMs = opts.cacheTtlMs ?? DNS_CACHE_TTL_MS;
+  const now = opts.now ?? Date.now;
   const log = opts.log;
   const cache = new Map<string, CachedAddress>();
 
-  return (hostname, optionsOrCb, maybeCb) => {
+  const lookup: DnsLookupFn = (hostname, optionsOrCb, maybeCb) => {
     const options: dns.LookupOptions = typeof optionsOrCb === 'function' ? {} : optionsOrCb;
     const callback = (typeof optionsOrCb === 'function' ? optionsOrCb : maybeCb) as LookupCallback;
 
@@ -66,7 +106,9 @@ export function createDnsFallbackLookup(opts: DnsFallbackLookupOptions = {}): Dn
     }
 
     const cacheKey = `${hostname}|${options.family ?? 0}`;
-    const cached = cache.get(cacheKey);
+    const rawCached = cache.get(cacheKey);
+    const cached = rawCached && rawCached.expiresAt > now() ? rawCached : undefined;
+    if (rawCached && !cached) cache.delete(cacheKey);
     let settled = false;
 
     const settle = (err: NodeJS.ErrnoException | null, address?: string, family?: number): void => {
@@ -88,9 +130,13 @@ export function createDnsFallbackLookup(opts: DnsFallbackLookupOptions = {}): Dn
     (slowTimer as unknown as { unref?: () => void } | null)?.unref?.();
 
     lookupImpl(hostname, options, (err, address, family) => {
-      // 迟到的原生结果(慢回退已建连)仍然刷新缓存,供下一轮使用。
-      if (!err && typeof address === 'string' && address) {
-        cache.set(cacheKey, { address, family: typeof family === 'number' ? family : 4 });
+      // 迟到的原生结果(慢回退已建连)仍然刷新缓存,供下一轮使用;Fake-IP 等不缓存。
+      if (!err && typeof address === 'string' && address && isCacheableFallbackAddress(address)) {
+        cache.set(cacheKey, {
+          address,
+          family: typeof family === 'number' ? family : 4,
+          expiresAt: now() + cacheTtlMs,
+        });
       }
       if (settled) return;
       if (err && cached) {
@@ -103,4 +149,10 @@ export function createDnsFallbackLookup(opts: DnsFallbackLookupOptions = {}): Dn
       settle(err, typeof address === 'string' ? address : undefined, family);
     });
   };
+
+  return Object.assign(lookup, {
+    clear() {
+      cache.clear();
+    },
+  });
 }

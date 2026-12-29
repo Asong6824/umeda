@@ -6479,7 +6479,10 @@
           "prepare": "Prepare this computer",
           "publicKeyHint": "Add this public key as UMEDA_OWNER_PUBLIC_KEY in the Worker settings, deploy the relay, then connect. Keep this computer’s private key.",
           "connect": "Connect",
-          "connected": "Connected to your relay"
+          "connected": "Connected to your relay",
+          "changeUrl": "Change relay URL",
+          "reconnect": "Reconnect",
+          "notConnected": "Not connected to relay"
         }
       },
       "title": "Remote Connection",
@@ -6505,7 +6508,8 @@
       "sections": {
         "myDevices": "My devices",
         "ssh": "SSH remote hosts",
-        "hook": "Umeda IM bots"
+        "hook": "Umeda IM bots",
+        "availability": "Keep working"
       },
       "hook": {
         "description": "Connect Slack, Telegram, Feishu / Lark and other channels to the same Umeda. Messages are dispatched to this device and share its project list and session runner; each provider keeps its own account and preferences.",
@@ -6870,7 +6874,11 @@
         "remoteSessionEnded": "The remote device ended this session"
       },
       "control": "Control",
-      "standbyHint": "Another Umeda instance on this computer is using the remote connection. Close it and this instance takes over automatically."
+      "standbyHint": "Another Umeda instance on this computer is using the remote connection. Close it and this instance takes over automatically.",
+      "cleanOffline": "Clean up offline ({{count}})",
+      "cleanOfflineTitle": "Remove {{count}} offline devices?",
+      "cleanOfflineMessage": "Remove these {{count}} offline devices from your device list. Local tasks and files on those devices are kept, and they will rejoin automatically if they come back online.",
+      "cleanOfflineConfirm": "Remove"
     },
     "imBot": {
       "beta": "Beta",
@@ -12657,6 +12665,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "Next: {{agent}}"
         }
       },

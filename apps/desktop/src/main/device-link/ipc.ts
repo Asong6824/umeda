@@ -145,7 +145,7 @@ const log = createLogger('device-link:ipc');
 
 function requireDeviceLinkCapability(): void {
   if (!getAppCapabilities().canUseDeviceLink) {
-    throwIpcError('PERMISSION_DENIED', 'Device Link requires a Cindy account.');
+    throwIpcError('PERMISSION_DENIED', 'Device Link is currently unavailable.');
   }
 }
 

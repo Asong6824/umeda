@@ -42,6 +42,7 @@ import {
 import * as authManager from '../authManager.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
 import { createLogger } from '../logger.js';
+import { outboundFetch } from '../maker-host/outbound-fetch.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import {
@@ -66,8 +67,11 @@ import {
   broadcast,
   getDeviceLinkConnectionIssue,
   restartDeviceLinkForRelayChange,
+  setDefaultCloudRelayRetryWaker,
   setKeepAwakeEnabled,
+  syncLocalModeDeviceLinkDefaults,
 } from './index.js';
+import { personalRelaySecretHeaders } from './personalRelaySecret.js';
 import { getDeviceLinkInvokeContext } from './invoke-context.js';
 import {
   activeRelayOrigin,
@@ -116,8 +120,17 @@ let join: SelfHostedRelayJoinView = { status: 'idle' };
 let joinAbort: AbortController | null = null;
 let deployJob: SelfHostedRelayDeployJobView | null = null;
 let ownerEpoch = 0;
-let defaultCloudBootstrapAttemptedKey: string | null = null;
-let defaultCloudBootstrapInflight: Promise<void> | null = null;
+let defaultCloudBootstrapDoneKey: string | null = null;
+let defaultCloudBootstrapInflight: Promise<boolean> | null = null;
+let defaultCloudBootstrapRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let defaultCloudBootstrapRetryAttempt = 0;
+const DEFAULT_CLOUD_BOOTSTRAP_RETRY_MS = [5_000, 15_000, 30_000, 60_000] as const;
+
+function clearDefaultCloudBootstrapRetry(): void {
+  if (defaultCloudBootstrapRetryTimer) clearTimeout(defaultCloudBootstrapRetryTimer);
+  defaultCloudBootstrapRetryTimer = null;
+  defaultCloudBootstrapRetryAttempt = 0;
+}
 
 /** 异步工作只属于发起时的账号代次;切走再切回同一账号也不能接收旧结果。 */
 class RelayOperationExpired extends Error {}
@@ -1006,8 +1019,11 @@ async function connectCloud(): Promise<CommandResult> {
   const cloud = readRelayConfig().cloud;
   if (!cloud) return { state: getState(), error: 'NO_DEPLOYMENT' };
   try {
-    const response = await fetch(`${cloud.baseUrl}/api/device-link/relay/info`, {
-      signal: AbortSignal.timeout(15_000), redirect: 'error',
+    const secretHeaders = personalRelaySecretHeaders();
+    const response = await outboundFetch(`${cloud.baseUrl}/api/device-link/relay/info`, {
+      ...(Object.keys(secretHeaders).length > 0 ? { headers: secretHeaders } : {}),
+      signal: AbortSignal.timeout(15_000),
+      redirect: 'error',
     });
     assertOwner();
     if (!response.ok) return { state: getState(), error: 'NOT_REACHABLE' };
@@ -1031,10 +1047,11 @@ async function connectCloud(): Promise<CommandResult> {
 
 async function ensureDefaultCloudRelay(ownerKey: string, assertOwner: () => void): Promise<boolean> {
   if (getActiveAppSession().mode !== 'local') return false;
-  if (defaultCloudBootstrapAttemptedKey === ownerKey) return false;
+  if (defaultCloudBootstrapDoneKey === ownerKey) return false;
   const config = readRelayConfig();
   if (config.active || config.cloud || config.host.enabled || config.deployments.length > 0) {
-    defaultCloudBootstrapAttemptedKey = ownerKey;
+    defaultCloudBootstrapDoneKey = ownerKey;
+    clearDefaultCloudBootstrapRetry();
     return false;
   }
   const rawBaseUrl = getClientEndpoint('deviceLinkApiBaseUrl')?.trim();
@@ -1047,28 +1064,50 @@ async function ensureDefaultCloudRelay(ownerKey: string, assertOwner: () => void
   } catch {
     return false;
   }
-  defaultCloudBootstrapAttemptedKey = ownerKey;
   if (defaultCloudBootstrapInflight) {
-    await defaultCloudBootstrapInflight;
-    return false;
+    return defaultCloudBootstrapInflight;
   }
-  let connected = false;
-  const run = (async () => {
+  const scheduleRetry = () => {
+    if (defaultCloudBootstrapRetryTimer) return;
+    if (defaultCloudBootstrapRetryAttempt >= DEFAULT_CLOUD_BOOTSTRAP_RETRY_MS.length) {
+      // 有界自动重试耗尽后暂停后台计时器,等待网络切换或系统唤醒经 retryDefaultCloudRelayBootstrap 再次唤醒。
+      return;
+    }
+    const delay = DEFAULT_CLOUD_BOOTSTRAP_RETRY_MS[defaultCloudBootstrapRetryAttempt];
+    defaultCloudBootstrapRetryAttempt += 1;
+    defaultCloudBootstrapRetryTimer = setTimeout(() => {
+      defaultCloudBootstrapRetryTimer = null;
+      void retryDefaultCloudRelayBootstrap(false);
+    }, delay);
+    defaultCloudBootstrapRetryTimer.unref?.();
+  };
+  const run = (async (): Promise<boolean> => {
     try {
-      const response = await fetch(`${origin}/api/device-link/relay/info`, {
+      const secretHeaders = personalRelaySecretHeaders();
+      const response = await outboundFetch(`${origin}/api/device-link/relay/info`, {
+        ...(Object.keys(secretHeaders).length > 0 ? { headers: secretHeaders } : {}),
         signal: AbortSignal.timeout(15_000),
         redirect: 'error',
       });
       assertOwner();
       if (!response.ok) {
-        log.warn('default cloud relay bootstrap unreachable', { status: response.status });
-        return;
+        log.warn('default cloud relay bootstrap unreachable, scheduling retry', { status: response.status });
+        scheduleRetry();
+        return false;
       }
       const info = (await response.json()) as { relayId?: unknown; name?: unknown; authMode?: unknown };
       assertOwner();
-      if (info.authMode !== 'none' || typeof info.relayId !== 'string' || !info.relayId) return;
+      if (info.authMode !== 'none' || typeof info.relayId !== 'string' || !info.relayId) {
+        defaultCloudBootstrapDoneKey = ownerKey;
+        clearDefaultCloudBootstrapRetry();
+        return false;
+      }
       const latest = readRelayConfig();
-      if (latest.active || latest.cloud || latest.host.enabled || latest.deployments.length > 0) return;
+      if (latest.active || latest.cloud || latest.host.enabled || latest.deployments.length > 0) {
+        defaultCloudBootstrapDoneKey = ownerKey;
+        clearDefaultCloudBootstrapRetry();
+        return false;
+      }
       const relay = {
         relayId: info.relayId,
         name: typeof info.name === 'string' && info.name.trim() ? info.name.trim() : 'Umeda',
@@ -1084,18 +1123,48 @@ async function ensureDefaultCloudRelay(ownerKey: string, assertOwner: () => void
         cloud: relay,
         active: relay,
       });
-      connected = true;
+      defaultCloudBootstrapDoneKey = ownerKey;
+      clearDefaultCloudBootstrapRetry();
       log.info('default cloud relay activated automatically', { baseUrl: origin, relayId: info.relayId });
+      return true;
     } catch (error) {
       if (error instanceof RelayOperationExpired) throw error;
-      log.warn('default cloud relay bootstrap skipped (offline or error)');
+      log.warn('default cloud relay bootstrap failed (offline or error), scheduling retry');
+      scheduleRetry();
+      return false;
     }
   })().finally(() => {
     if (defaultCloudBootstrapInflight === run) defaultCloudBootstrapInflight = null;
   });
   defaultCloudBootstrapInflight = run;
-  await run;
-  return connected;
+  return run;
+}
+
+/** Re-attempt automatic Cloudflare relay activation (e.g. after network change or wake). */
+export async function retryDefaultCloudRelayBootstrap(resetAttempts = true): Promise<boolean> {
+  if (getActiveAppSession().mode !== 'local' || isAppSessionBoundaryPending() || !getActiveAppSession().dataOwnerId) {
+    return false;
+  }
+  const ownerKey = activeOwnerScopeKey();
+  if (defaultCloudBootstrapDoneKey === ownerKey) return false;
+  if (defaultCloudBootstrapRetryTimer) {
+    clearTimeout(defaultCloudBootstrapRetryTimer);
+    defaultCloudBootstrapRetryTimer = null;
+  }
+  if (resetAttempts) defaultCloudBootstrapRetryAttempt = 0;
+  const assertOwner = captureOwner();
+  try {
+    const activated = await ensureDefaultCloudRelay(ownerKey, assertOwner);
+    assertOwner();
+    if (activated) {
+      restartDeviceLinkForRelayChange();
+      emitChanged();
+    }
+    return activated;
+  } catch (error) {
+    if (!(error instanceof RelayOperationExpired)) log.warn('default cloud relay retry failed');
+    return false;
+  }
 }
 
 async function execute(command: SelfHostedRelayCommand): Promise<CommandResult> {
@@ -1146,6 +1215,9 @@ async function execute(command: SelfHostedRelayCommand): Promise<CommandResult> 
 export function registerSelfHostedRelayIpc(): void {
   // 先登记中转来源:之后 device-link 每次建连都按当前账号的选择走官方或自建中转。
   installSelfHostedRelayRouting();
+  setDefaultCloudRelayRetryWaker(() => {
+    void retryDefaultCloudRelayBootstrap(true);
+  });
   ipcMain.handle(SELF_HOSTED_RELAY_IPC.COMMAND, async (event, raw: unknown) => {
     // 账号级本机设置:只接受本机应用窗口,不经设备互联代理。
     if (getDeviceLinkInvokeContext()) throwIpcError('PERMISSION_DENIED', 'Self-hosted relay settings are local only');
@@ -1184,6 +1256,7 @@ export function registerSelfHostedRelayIpc(): void {
   const sync = () => {
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
+    syncLocalModeDeviceLinkDefaults();
     const authenticated = getActiveAppSession().mode !== 'signed-out';
     const ownerId = getActiveAppSession().dataOwnerId;
     if (authenticated && !ownerId && retries++ < 30) {
@@ -1210,6 +1283,7 @@ export function registerSelfHostedRelayIpc(): void {
     }
     lastKey = key;
     ownerEpoch += 1;
+    clearDefaultCloudBootstrapRetry();
     cancelJoin();
     join = { status: 'idle' };
     stopPairing();
@@ -1233,12 +1307,15 @@ export function registerSelfHostedRelayIpc(): void {
   authManager.onAuthStateChange(sync);
   onAppSessionInvalidated(() => {
     ownerEpoch += 1;
+    clearDefaultCloudBootstrapRetry();
     cancelJoin();
     stopPairing();
     deployJob = null;
     setTimeout(sync, 0);
   });
   app.on('before-quit', () => {
+    setDefaultCloudRelayRetryWaker(null);
+    clearDefaultCloudBootstrapRetry();
     void stopHost(false);
   });
 }

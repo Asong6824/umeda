@@ -2,6 +2,7 @@ import { net } from 'electron';
 import { createWorkSyncLoop, syncWork } from '@umeda/maker-shared/work-sync';
 import { activeOwnerScopeKey, getActiveDataOwnerPushStamp, isAppSessionBoundaryPending } from '../appSessionState';
 import { activeSelfHostedRelay } from '../device-link/selfHostedRelayRouting';
+import { personalRelaySecretHeaders } from '../device-link/personalRelaySecret';
 import { tryGetDbClient } from '../localDb/client/current';
 import { createLogger } from '../logger';
 
@@ -25,7 +26,12 @@ export function startWorkSync(allowed: () => boolean) {
         const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 30_000);
         try {
           // Use the app network stack so system proxy configuration is honored.
-          const response = await net.fetch(route.baseUrl + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
+          const response = await net.fetch(route.baseUrl + path, {
+            method: body ? 'POST' : 'GET',
+            headers: { 'content-type': 'application/json', ...personalRelaySecretHeaders() },
+            body: body ? JSON.stringify(body) : undefined,
+            signal: controller.signal,
+          });
           if (!current()) throw new Error('WORK_CONTEXT_CHANGED');
           const reader = response.body?.getReader(), parts: Uint8Array[] = []; let bytes = 0;
           if (reader) try { while (true) {

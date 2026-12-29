@@ -24,6 +24,7 @@ vi.mock('../../logger', () => ({
 
 import {
   readDeviceLinkSettings,
+  setDeviceLinkSettingDefaults,
   updateDeviceLinkSetting,
   writeDeviceLinkSetting,
 } from '../settings-store';
@@ -128,5 +129,29 @@ describe('settings-store 多实例 mtime 失效', () => {
     const a = readDeviceLinkSettings();
     const b = readDeviceLinkSettings();
     expect(b).toBe(a);
+  });
+
+  it('个人本地模式默认开启跨设备与保持唤醒,但显式关闭后会持久保留(写其它字段也不覆盖)', async () => {
+    try {
+      // 模拟旧版未自定义过这两个开关、仅缓存了设备名的配置文件
+      externalWrite({ remoteControlEnabled: false, keepAwake: false, lastKnownDeviceNames: { d1: 'Mac' } }, 12_000);
+      setDeviceLinkSettingDefaults({ remoteControlEnabled: true, keepAwake: true });
+      expect(readDeviceLinkSettings()).toMatchObject({
+        remoteControlEnabled: true,
+        keepAwake: true,
+        lastKnownDeviceNames: { d1: 'Mac' },
+      });
+
+      // 用户显式关闭 remoteControlEnabled 后,即使写入其它字段仍保留 false
+      await writeDeviceLinkSetting('remoteControlEnabled', false);
+      await writeDeviceLinkSetting('disabledControlDeviceIds', ['dev-off']);
+      expect(readDeviceLinkSettings()).toMatchObject({
+        remoteControlEnabled: false,
+        keepAwake: true,
+        disabledControlDeviceIds: ['dev-off'],
+      });
+    } finally {
+      setDeviceLinkSettingDefaults({ remoteControlEnabled: false, keepAwake: false });
+    }
   });
 });

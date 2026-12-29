@@ -37,6 +37,10 @@ vi.mock('react-i18next', async (importOriginal) => ({
         'newChat.modelSelector.source.disconnected': '已断开',
         'newChat.modelSelector.trigger.agent.claudeCode': 'Claude Code',
         'newChat.modelSelector.trigger.agent.codex': 'Codex',
+        'newChat.modelSelector.trigger.agent.pi': 'Pi',
+        'newChat.modelSelector.trigger.agent.antigravity': 'Antigravity',
+        'newChat.modelSelector.trigger.pendingAria': `Select model. Next message: ${options?.agent ?? ''} · ${options?.model ?? ''}`,
+        'newChat.modelSelector.trigger.pendingAriaWithEffort': `Select model. Next message: ${options?.agent ?? ''} · ${options?.model ?? ''}, effort: ${options?.effort ?? ''}`,
         'newChat.modelSelector.trigger.currentAndNext': `${options?.current} → ${options?.next}`,
         'effortLevels.high': '最高',
       };
@@ -525,6 +529,33 @@ describe('model selector display identity during switches', () => {
       expect(trigger().getAttribute(attribute)).toContain('选择模型');
       expect(trigger().getAttribute(attribute)).not.toContain('chatgpt/');
     }
+  });
+
+  // 回归:pending 切换态与悬停 tooltip 必须按实际引擎展示 Antigravity,不能兜底成 Codex。
+  it('displays Antigravity (never Codex) in pending trigger label, tooltip, and aria-label', () => {
+    providersRef.providers = [{
+      id: 'antigravity', name: 'Antigravity', source: 'builtin', agents: ['antigravity'],
+      auth: { method: 'oauth' }, routing: { antigravity: {} }, connected: true,
+      models: {
+        antigravity: [
+          { id: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)', efforts: [] },
+          { id: 'gemini-4-neon', name: 'Gemini Neon', efforts: ['low', 'medium', 'high'] },
+        ],
+      },
+    }];
+    render(<ModelSelector remoteAgent={undefined} {...props}
+      vendorKey="antigravity" engineMarkVendor="antigravity"
+      currentProviderId="antigravity" modelId="gemini-4-neon" effort="high"
+      agentIdentity={{ vendorKey: 'antigravity', state: 'pending' }}
+      currentSelection={{ agentKind: 'antigravity', model: 'gemini-pro-orchestrator-neon', providerId: 'antigravity', effort: null, fastMode: false }} />);
+    expect(trigger().textContent).toContain('Antigravity');
+    expect(trigger().textContent).toContain('Gemini Neon');
+    expect(trigger().textContent).not.toContain('Codex');
+    expect(trigger().title).toContain('Antigravity · Orchestrator (Neon)');
+    expect(trigger().title).toContain('Antigravity · Gemini Neon');
+    expect(trigger().title).not.toContain('Codex');
+    expect(trigger().getAttribute('aria-label')).toContain('Antigravity');
+    expect(trigger().getAttribute('aria-label')).not.toContain('Codex');
   });
 });
 

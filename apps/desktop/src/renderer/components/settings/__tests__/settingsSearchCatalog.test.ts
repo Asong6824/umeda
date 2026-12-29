@@ -511,8 +511,11 @@ describe('settings search catalog', () => {
       buildSettingsSearchDocuments(t, TAB_IDS, { ...context, ...override }).map(
         ({ entry }) => entry.id,
       );
-    expect(ids()).not.toContain('remoteControl.devices');
+    expect(ids()).toContain('remoteControl.devices');
+    expect(ids()).toContain('settings.devices.keepAwake');
+    expect(ids()).not.toContain('sharedTasks');
     expect(ids({ mode: 'cloud' })).toContain('remoteControl.devices');
+    expect(ids({ mode: 'cloud' })).toContain('sharedTasks');
     for (const region of ['cn', 'dev', 'global'] as const) {
       const visible = ids({ region, mode: 'cloud', membershipKind: 'personal' });
       expect(visible).toContain('imBot.cindy');

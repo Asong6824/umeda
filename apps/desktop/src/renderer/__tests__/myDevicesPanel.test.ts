@@ -299,4 +299,29 @@ describe('MyDevicesPanel removal confirmation', () => {
     await act(async () => finish(true));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('hides placeholder 0.0.0 version and offers batch cleanup for offline devices only', async () => {
+    const s = settings();
+    s.devices = [
+      { ...device('self', 'MacBook Pro M3', true), appVersion: '0.0.0', online: true },
+      { ...device('online-mac', 'MacBook Pro M1'), platform: 'darwin', appVersion: '0.0.0', online: true },
+      { ...device('offline-1', 'Old iPhone'), platform: 'ios', appVersion: '0.0.0', online: false },
+      { ...device('offline-2', 'Old iPad'), platform: 'ios', appVersion: '1.2.0', online: false },
+    ];
+    render(createElement(MyDevicesPanel, { s }));
+
+    const selfRow = document.querySelector('[data-device-id="self"]');
+    expect(selfRow?.textContent).not.toContain('0.0.0');
+    const offline2Row = document.querySelector('[data-device-id="offline-2"]');
+    expect(offline2Row?.textContent).toContain('1.2.0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings.devices.cleanOffline' }));
+    const dialog = screen.getByRole('alertdialog');
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'settings.devices.cleanOfflineConfirm' })));
+    expect(s.remove).toHaveBeenCalledTimes(2);
+    expect(s.remove).toHaveBeenCalledWith('offline-1');
+    expect(s.remove).toHaveBeenCalledWith('offline-2');
+    expect(s.remove).not.toHaveBeenCalledWith('online-mac');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

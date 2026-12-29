@@ -64,6 +64,7 @@ vi.mock('../selfHostedRelayFrameAuth.js', () => ({ refreshRelayCertificatesSoon:
 vi.mock('../index.js', () => ({
   broadcast: vi.fn(), getDeviceLinkConnectionIssue: () => null,
   restartDeviceLinkForRelayChange: h.restart, setKeepAwakeEnabled: vi.fn(),
+  setDefaultCloudRelayRetryWaker: vi.fn(), syncLocalModeDeviceLinkDefaults: vi.fn(),
 }));
 vi.mock('@umeda/device-link-relay', () => ({
   createDeviceCredential: () => ({ credential: 'fake-credential' }),
@@ -90,7 +91,7 @@ vi.mock('../selfHostedRelayConfig.js', () => ({
   relayDataPath: () => 'in-memory-relay-data',
 }));
 
-import { getState, registerSelfHostedRelayIpc } from '../selfHostedRelayRuntime';
+import { getState, registerSelfHostedRelayIpc, retryDefaultCloudRelayBootstrap } from '../selfHostedRelayRuntime';
 
 function emptyConfig(): RelayConfig {
   return { version: 2, active: null, host: { enabled: false, port: 47820, listenAll: false, externalUrl: null, relayId: null }, deployments: [] };
@@ -516,6 +517,43 @@ it('auto-bootstraps the bundled Cloudflare relay on a fresh local profile withou
     registerSelfHostedRelayIpc();
     await vi.runAllTimersAsync();
     expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    h.mode = 'cloud';
+    h.deviceLinkApiBaseUrl = '';
+  }
+});
+
+// 离线启动时首次默认中转探测失败不能永久锁死:退避重试或网络恢复后应自动激活中转。
+it('retries default cloud relay bootstrap after an offline startup failure', async () => {
+  const fetchMock = vi.fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(new Response(JSON.stringify({
+      relayId: '58863dea-9ec5-4119-94c5-fa25bfcf1725',
+      name: 'Umeda',
+      authMode: 'none',
+    }), { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  h.mode = 'local';
+  h.deviceLinkApiBaseUrl = 'https://umeda.asong.one';
+  h.owner = 'local-offline';
+  h.generation += 1;
+  h.config.set('local-offline', emptyConfig());
+  h.restart.mockClear();
+  try {
+    registerSelfHostedRelayIpc();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(h.config.get('local-offline')?.active).toBeNull();
+
+    // 5 秒退避后自动重试成功并激活
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(h.config.get('local-offline')?.active?.baseUrl).toBe('https://umeda.asong.one');
+    expect(h.restart).toHaveBeenCalled();
+
+    // 激活完成后外部唤醒不再重复请求
+    expect(await retryDefaultCloudRelayBootstrap()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   } finally {
     h.mode = 'cloud';
     h.deviceLinkApiBaseUrl = '';

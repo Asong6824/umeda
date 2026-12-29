@@ -9,6 +9,29 @@ export type DeviceAccessState = 'ready' | 'busy' | 'offline' | 'remote_disabled'
 export interface DeviceNameSource {
   deviceId: string;
   name?: string | null;
+  online?: boolean;
+  deviceInfo?: {
+    cpuLabel?: string | null;
+    modelLabel?: string | null;
+    memoryGb?: number | null;
+  } | null;
+}
+
+function compactHardwareChip(cpuLabel: string | null | undefined): string | null {
+  const trimmed = cpuLabel?.trim();
+  if (!trimmed) return null;
+  const apple = /\bApple\s+(M\d+(?:\s+(?:Pro|Max|Ultra))?)\b/i.exec(trimmed);
+  if (apple) return apple[1].replace(/\s+/g, ' ');
+  const mSeries = /^(M\d+(?:\s+(?:Pro|Max|Ultra))?)$/i.exec(trimmed);
+  if (mSeries) return mSeries[1].replace(/\s+/g, ' ');
+  const intelCore = /\bCore(?:\(TM\))?\s+(i[3579]|Ultra\s+[579])\b/i.exec(trimmed);
+  if (intelCore) return intelCore[1].replace(/\s+/g, ' ');
+  return null;
+}
+
+function compactMemoryTag(memoryGb: number | null | undefined): string | null {
+  if (typeof memoryGb !== 'number' || !Number.isFinite(memoryGb) || memoryGb <= 0) return null;
+  return `${Math.round(memoryGb)}GB`;
 }
 
 /** Presentation only: routing IDs must never become a computer's visible name. */
@@ -22,16 +45,37 @@ export function deviceDisplayName(
     const trimmed = value?.trim();
     return trimmed && trimmed !== id ? trimmed : '';
   };
-  const resolvedName = readable(deviceId, name)
-    || readable(deviceId, devices.find((device) => device.deviceId === deviceId)?.name);
+  const selfSource = devices.find((device) => device.deviceId === deviceId);
+  const resolvedName = readable(deviceId, name) || readable(deviceId, selfSource?.name);
   const label = resolvedName || unnamed;
-  const peers = new Set([deviceId]);
+  const peerById = new Map<string, DeviceNameSource>();
+  peerById.set(deviceId, selfSource ?? { deviceId, name });
   for (const device of devices) {
     const otherLabel = readable(device.deviceId, device.name) || unnamed;
-    if (otherLabel.toLowerCase() === label.toLowerCase()) peers.add(device.deviceId);
+    if (otherLabel.toLowerCase() === label.toLowerCase() && !peerById.has(device.deviceId)) {
+      peerById.set(device.deviceId, device);
+    }
   }
+  if (peerById.size <= 1) return label;
+
+  const selfChip = compactHardwareChip(selfSource?.deviceInfo?.cpuLabel);
+  if (selfChip && !label.toLowerCase().includes(selfChip.toLowerCase())) {
+    const sameChipCount = [...peerById.values()].filter(
+      (peer) => compactHardwareChip(peer.deviceInfo?.cpuLabel)?.toLowerCase() === selfChip.toLowerCase(),
+    ).length;
+    if (sameChipCount === 1) return `${label} ${selfChip}`;
+  }
+
+  const selfMem = compactMemoryTag(selfSource?.deviceInfo?.memoryGb);
+  if (selfMem && !label.toLowerCase().includes(selfMem.toLowerCase())) {
+    const sameMemCount = [...peerById.values()].filter(
+      (peer) => compactMemoryTag(peer.deviceInfo?.memoryGb) === selfMem,
+    ).length;
+    if (sameMemCount === 1) return `${label} (${selfMem})`;
+  }
+
   // Sorting identities keeps the suffix stable when a roster is reordered.
-  return peers.size > 1 ? `${label} (${[...peers].sort().indexOf(deviceId) + 1})` : label;
+  return `${label} (${[...peerById.keys()].sort().indexOf(deviceId) + 1})`;
 }
 
 export interface DeviceListDeviceLike {

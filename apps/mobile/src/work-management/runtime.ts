@@ -6,6 +6,7 @@ import { runWorkReplica, WORK_DATABASE_SCHEMA, type WorkReplicaRequest } from '@
 import { createWorkSyncLoop, syncWork } from '@umeda/maker-shared/work-sync';
 import type { WorkItem, WorkManagementRequest, WorkManagementResponse } from '@umeda/maker-shared/work-management';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
+import { personalRelaySecretHeaders } from '@/device-link/personalRelaySecret';
 import { getActiveSelfHostedRelay } from '@/device-link/selfHostedRelayRouting';
 import { personalRelayStorageScope } from '@/storage/personalRelayScope';
 
@@ -75,7 +76,7 @@ export function mobileWork(): WorkRuntime | null {
       async http(path, body) {
         const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 30_000); controllers.add(controller);
         try {
-          const response = await fetch(route.baseUrl + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
+          const response = await fetch(route.baseUrl + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...personalRelaySecretHeaders() }, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
           if (!valid() || Number(response.headers.get('content-length')) > 2 * 1024 * 1024) throw new Error('WORK_SYNC_INVALID_REPLY');
           const text = await response.text();
           if (!valid() || text.length > 2 * 1024 * 1024) throw new Error('WORK_SYNC_INVALID_REPLY');

@@ -247,8 +247,8 @@ async function resolveViaSystemProxy(upstreamUrl: string): Promise<SystemProxyRe
   if (systemProxyCache.size >= SYSTEM_PROXY_CACHE_MAX_ENTRIES) systemProxyCache.clear();
   // app 未 ready 时 session 不可用;此时按直连处理(splash 极早期,正常请求不会赶在这)。
   // 不写缓存:app ready 是单向状态,缓存下来只会让 ready 之后的判定继续用兜底值。
-  if (!app.isReady()) return { value: null, unknownReason: 'app_not_ready' };
-  const ses = session.defaultSession;
+  if (typeof app?.isReady !== 'function' || !app.isReady()) return { value: null, unknownReason: 'app_not_ready' };
+  const ses = session?.defaultSession;
   if (!ses || typeof ses.resolveProxy !== 'function') {
     return { value: null, unknownReason: 'session_unavailable' };
   }
@@ -415,6 +415,11 @@ export const resolveDesktopOutboundProxy: OutboundProxyResolver = async (upstrea
   });
   return fromSystem.value;
 };
+
+/** 清空系统代理解析缓存（网络变化、系统唤醒或代理端口不可达时立刻重测）。 */
+export function invalidateSystemProxyCache(): void {
+  systemProxyCache.clear();
+}
 
 /** @internal 单测用:清空系统代理解析缓存、日志去重与路径快照状态。 */
 export function resetOutboundProxyResolverStateForTest(): void {

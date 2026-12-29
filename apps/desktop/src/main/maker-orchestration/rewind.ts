@@ -334,11 +334,12 @@ async function loadRewindContext(
   // 强行执行要么报错要么错删。v1 每次切换重新交接,不保留切回指针,故直接拒绝。
   // Codex / Pi 还要拦 context_rebuild(原生会话重建):重建后的 live thread 里没有
   // 重建前那些 turn,按 tail turn 数 rollback 或按边界 fork 都对不上目标(#4423
-  // review P1)。Claude 路径按 assistant uuid 锚点回退,不在此处拦。
+  // review P1)。Claude 与 Antigravity 路径在目标落于重建之前时都走 nativeContextReset
+  // 重建交接,不在此处拦。
   // context_rebuild 的写入契约是 rewind_at 固定非 NULL(schema.ts),与 fork.ts 的
   // 边界查询一样对它豁免可见性过滤,否则守卫永远不命中(review P2)。
   const boundaryRole =
-    agentKind === 'claude-code'
+    agentKind === 'claude-code' || agentKind === 'antigravity'
       ? and(eq(messages.role, 'agent_switch'), isNull(messages.rewindAt))
       : or(
           and(eq(messages.role, 'agent_switch'), isNull(messages.rewindAt)),
@@ -871,6 +872,18 @@ async function loadAntigravityRewindNativeBoundary(
   const clearedAt = await readSessionClearedAt(sessionId);
   assertTargetVisibleAfterClear(ctx.targetCreatedAt, clearedAt);
   if (sdkSessionId) {
+    // 目标之前若有后续 context_rebuild 边界,旧原生会话已被放弃,绝不借用重建前的锚点。
+    const rebuildAfterTarget = await getDbClient().queryOne<{ created_at: number | null }>(
+      ctx.targetRowid === undefined
+        ? "SELECT created_at FROM messages WHERE session_id = ? AND role = 'context_rebuild' AND created_at >= ? ORDER BY created_at DESC, rowid DESC LIMIT 1"
+        : "SELECT created_at FROM messages WHERE session_id = ? AND role = 'context_rebuild' AND (created_at > ? OR (created_at = ? AND rowid > ?)) ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      ctx.targetRowid === undefined
+        ? [sessionId, ctx.targetCreatedAt]
+        : [sessionId, ctx.targetCreatedAt, ctx.targetCreatedAt, ctx.targetRowid],
+    );
+    if (rebuildAfterTarget?.created_at != null) {
+      return { sdkSessionId, expectedClearedAt: clearedAt };
+    }
     const beforeTarget =
       ctx.targetRowid === undefined
         ? lt(messages.createdAt, ctx.targetCreatedAt)

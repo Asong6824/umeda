@@ -344,4 +344,36 @@ describe('Antigravity rewind native boundary SQL', () => {
     expect(commitRewindFilesMock).not.toHaveBeenCalled();
     expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
   });
+
+  it('allows rewinding before a prior context_rebuild boundary via nativeContextReset without reusing pre-rebuild anchors', async () => {
+    fakeSession.agentKind = 'antigravity';
+    fakeSession.sdkSessionId = 'agy-post-rebuild';
+    insertSession({ agentKind: 'antigravity', sdkSessionId: 'agy-post-rebuild' });
+    insertMessage({ id: 'u1', role: 'user', createdAt: 1000, content: '"turn 1 prompt"' });
+    // Even if sdkSessionId collided synthetically, a pre-rebuild anchor must never be reused across context_rebuild.
+    insertMessage({ id: 'a1', role: 'assistant', createdAt: 1500, content: '"turn 1 reply"', agentMeta: agyAnchorMeta('agy-post-rebuild', 'step-1', true) });
+    insertMessage({ id: 'u2', role: 'user', createdAt: 2000, content: '"turn 2 prompt"' });
+    insertMessage({ id: 'a2', role: 'assistant', createdAt: 2500, content: '"turn 2 reply"' });
+    insertMessage({
+      id: 'cr1',
+      role: 'context_rebuild',
+      createdAt: 3000,
+      rewindAt: 3000,
+      content: JSON.stringify({ handoff: 'prior handoff', consumed: true, reason: 'message-rewind' }),
+    });
+    insertMessage({ id: 'u3', role: 'user', createdAt: 4000, content: '"turn 3 prompt"' });
+    insertMessage({ id: 'a3', role: 'assistant', createdAt: 4500, content: '"turn 3 reply"', agentMeta: agyAnchorMeta('agy-post-rebuild', 'step-new', true) });
+
+    await commitRewindAtMessage('sess-1', 'u2');
+
+    expect(commitRewindFilesMock).not.toHaveBeenCalled();
+    expect(closeSessionMock).toHaveBeenCalledWith('sess-1');
+    const txArgs = txMock.mock.calls[0]?.[1] as { nativeContextReset?: { markerContent: string } } | undefined;
+    expect(txArgs?.nativeContextReset).toBeDefined();
+    expect(JSON.parse(txArgs!.nativeContextReset!.markerContent)).toMatchObject({
+      consumed: false,
+      reason: 'message-rewind',
+      handoff: expect.stringContaining('turn 1 prompt'),
+    });
+  });
 });

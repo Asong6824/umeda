@@ -258,12 +258,14 @@ export function createAcpStdioTransport(opts: AcpStdioTransportOptions): AcpTran
 export class AcpRpcError extends Error {
   readonly code: number;
   readonly data?: unknown;
+  readonly method?: string;
 
   constructor(err: AcpJsonRpcError, method?: string) {
     super(method ? `ACP ${method} failed (${err.code}): ${err.message}` : `ACP error (${err.code}): ${err.message}`);
     this.name = 'AcpRpcError';
     this.code = err.code;
     this.data = err.data;
+    this.method = method;
   }
 }
 

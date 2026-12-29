@@ -8,6 +8,7 @@
 import { requireAppCapability } from '../appCapabilities.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
 import { serverApiFetch, type ApiFetchOptions } from '../serverApiClient.js';
+import { personalRelaySecretHeaders } from './personalRelaySecret.js';
 import { activeSelfHostedRelay } from './selfHostedRelayRouting.js';
 
 /** 当前中转的 REST 基础地址(WebSocket 地址由它推出)。 */
@@ -43,7 +44,12 @@ export function deviceLinkApiFetch<T>(
     ...opts,
     baseUrl: relay.baseUrl,
     authorization: relay.authMode === 'none' ? null : `CindyRelay ${relay.credential}`,
-    headers: { ...opts.headers, ...(relay.authMode === 'none' ? { 'x-umeda-device-id': relay.deviceId } : {}) },
+    headers: {
+      ...opts.headers,
+      ...(relay.authMode === 'none'
+        ? { 'x-umeda-device-id': relay.deviceId, ...personalRelaySecretHeaders() }
+        : {}),
+    },
     skipAutoRefresh: true,
     skipSessionInvalidation: true,
   });

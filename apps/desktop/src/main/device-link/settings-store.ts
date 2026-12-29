@@ -36,8 +36,8 @@ export interface DeviceLinkSettings {
   remoteControlEnabled: boolean;
   /**
    * 「保持电脑唤醒」:开启后 main 用 powerSaveBlocker('prevent-app-suspension')
-   * 阻止系统休眠(后台 agent 持续运行),但允许显示器熄屏 / 锁屏。默认 false。
-   * 本机本地偏好,与被控授权无关。
+   * 阻止系统休眠(后台 agent 持续运行),但允许显示器熄屏 / 锁屏。
+   * 普通 Cindy 默认 false；个人本地 Umeda 模式默认 true（用户显式关闭后保留 override）。
    */
   keepAwake: boolean;
   /** 被撤销访问权限的控制端 deviceId 列表(逐设备黑名单)。 */
@@ -46,6 +46,13 @@ export interface DeviceLinkSettings {
   disabledControlDeviceIds: string[];
   /** deviceId → last known non-placeholder display name, local-only cache. */
   lastKnownDeviceNames: Record<string, string>;
+}
+
+interface PersistedDeviceLinkSettings extends DeviceLinkSettings {
+  /** Whether the user explicitly toggled remoteControlEnabled (keeps override across default changes). */
+  remoteControlCustomized?: boolean;
+  /** Whether the user explicitly toggled keepAwake (keeps override across default changes). */
+  keepAwakeCustomized?: boolean;
 }
 
 const DEFAULTS: DeviceLinkSettings = {
@@ -57,17 +64,51 @@ const DEFAULTS: DeviceLinkSettings = {
   lastKnownDeviceNames: {},
 };
 
+let defaultRemoteControlEnabled = false;
+let defaultKeepAwake = false;
+
+/** Configure runtime defaults (e.g. personal local Umeda defaults cross-device control on). */
+export function setDeviceLinkSettingDefaults(defaults: {
+  remoteControlEnabled?: boolean;
+  keepAwake?: boolean;
+}): boolean {
+  const nextRemote = defaults.remoteControlEnabled ?? defaultRemoteControlEnabled;
+  const nextKeepAwake = defaults.keepAwake ?? defaultKeepAwake;
+  if (nextRemote === defaultRemoteControlEnabled && nextKeepAwake === defaultKeepAwake) {
+    return false;
+  }
+  defaultRemoteControlEnabled = nextRemote;
+  defaultKeepAwake = nextKeepAwake;
+  cached = null;
+  cachedMtimeMs = null;
+  return true;
+}
+
+function currentDefaults(): DeviceLinkSettings {
+  return {
+    ...DEFAULTS,
+    remoteControlEnabled: defaultRemoteControlEnabled,
+    keepAwake: defaultKeepAwake,
+  };
+}
+
 function settingsFilePath(): string {
   return path.join(app.getPath('userData'), 'device-link-settings.json');
 }
 
 function normalize(raw: unknown): DeviceLinkSettings {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULTS };
+  if (!raw || typeof raw !== 'object') return currentDefaults();
   const r = raw as Record<string, unknown>;
+  const remoteControlEnabled = r.remoteControlCustomized === true
+    ? r.remoteControlEnabled === true
+    : r.remoteControlEnabled === true || defaultRemoteControlEnabled;
+  const keepAwake = r.keepAwakeCustomized === true
+    ? r.keepAwake === true
+    : r.keepAwake === true || defaultKeepAwake;
   return {
     remoteDesktopEnabled: r.remoteDesktopEnabled === true,
-    remoteControlEnabled: r.remoteControlEnabled === true,
-    keepAwake: r.keepAwake === true,
+    remoteControlEnabled,
+    keepAwake,
     revokedControllers: Array.isArray(r.revokedControllers)
       ? r.revokedControllers.filter((x): x is string => typeof x === 'string')
       : [],
@@ -131,7 +172,7 @@ export function readDeviceLinkSettings(): DeviceLinkSettings {
     });
     try { fs.unlinkSync(file); } catch { /* no-op */ }
   }
-  cached = { ...DEFAULTS };
+  cached = currentDefaults();
   cachedMtimeMs = null;
   return cached;
 }
@@ -218,6 +259,21 @@ export function onDeviceLinkSettingChanged(listener: (key: keyof DeviceLinkSetti
  * 数组 / map 类 key 的预计算值基于旧读,锁只能序列化写入顺序,救不回"第二个
  * 写者用旧数组整体覆盖第一个写者刚加进去的元素"。返回本次实际写入的值。
  */
+function readPersistedFlags(file: string): {
+  remoteControlCustomized?: boolean;
+  keepAwakeCustomized?: boolean;
+} {
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf-8')) as Record<string, unknown>;
+    return {
+      ...(raw.remoteControlCustomized === true ? { remoteControlCustomized: true } : {}),
+      ...(raw.keepAwakeCustomized === true ? { keepAwakeCustomized: true } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 function writeMergedOnce<K extends keyof DeviceLinkSettings>(
   file: string,
   key: K,
@@ -227,9 +283,16 @@ function writeMergedOnce<K extends keyof DeviceLinkSettings>(
   // 强制丢缓存取盘上最新基线(mtime 粒度粗时缓存可能骗过 read)
   cached = null;
   cachedMtimeMs = null;
+  const flags = readPersistedFlags(file);
   const current = readDeviceLinkSettings();
   const nextValue = updater(current[key]);
-  const next = { ...current, [key]: nextValue };
+  const next: PersistedDeviceLinkSettings = {
+    ...current,
+    ...flags,
+    [key]: nextValue,
+    ...(key === 'remoteControlEnabled' ? { remoteControlCustomized: true } : {}),
+    ...(key === 'keepAwake' ? { keepAwakeCustomized: true } : {}),
+  };
   const tmp = `${file}.${process.pid}.${tag}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf-8');
   fs.renameSync(tmp, file);

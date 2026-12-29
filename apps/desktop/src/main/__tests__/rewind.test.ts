@@ -1839,11 +1839,25 @@ describe('commitRewindAtMessage', () => {
     expect(session.sdkSessionId).toBe('agy-sess-forked');
   });
 
-  it('Antigravity live commit: ACP 拒绝 fork point (-32602) 时优雅降级到 Antigravity nativeContextReset', async () => {
+  it.each([
+    {
+      label: 'fork point (-32602)',
+      error: new AcpRpcError({ code: -32602, message: 'fork point message not found' }, 'session/fork'),
+    },
+    {
+      label: 'invoked subagents (-32603)',
+      error: new AcpRpcError(
+        {
+          code: -32603,
+          message:
+            'Failed to fork session agy-sess-old: failed to fork conversation agy-sess-old: forking is not supported for conversations that have invoked subagents',
+        },
+        'session/fork',
+      ),
+    },
+  ])('Antigravity live commit: ACP 拒绝 $label 时优雅降级到 Antigravity nativeContextReset', async ({ error }) => {
     useFakeSession('antigravity');
-    commitRewindFilesMock.mockRejectedValueOnce(
-      new AcpRpcError({ code: -32602, message: 'fork point message not found' }, 'session/fork'),
-    );
+    commitRewindFilesMock.mockRejectedValueOnce(error);
     listMessagesForAgentHandoffMock.mockResolvedValueOnce([
       { clientId: 'u1', role: 'user', content: 'first prompt', createdAt: 1000, agentMeta: null, toolUseId: null },
       { clientId: 'a1', role: 'assistant', content: 'first reply', createdAt: 2000, agentMeta: null, toolUseId: null },

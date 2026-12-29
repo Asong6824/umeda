@@ -224,4 +224,19 @@ describe('device display names', () => {
     expect(deviceDisplayName('b', 'Studio', 'Computer', [devices[0], devices[0]])).toBe('Studio');
     expect(devices.map((device) => device.deviceId)).toEqual(['b', 'a']);
   });
+  it('prefers hardware chip or memory disambiguation over numeric ordinals when available', () => {
+    const byChip = [
+      { deviceId: 'b', name: 'MacBook Pro', deviceInfo: { cpuLabel: 'Apple M3', memoryGb: 16 } },
+      { deviceId: 'a', name: 'MacBook Pro', deviceInfo: { cpuLabel: 'Apple M1', memoryGb: 16 } },
+    ];
+    expect(deviceDisplayName('b', 'MacBook Pro', 'Computer', byChip)).toBe('MacBook Pro M3');
+    expect(deviceDisplayName('a', 'MacBook Pro', 'Computer', byChip)).toBe('MacBook Pro M1');
+
+    const byMemory = [
+      { deviceId: 'b', name: 'MacBook Pro M3', deviceInfo: { cpuLabel: 'Apple M3', memoryGb: 24 } },
+      { deviceId: 'a', name: 'MacBook Pro M3', deviceInfo: { cpuLabel: 'Apple M3', memoryGb: 16 } },
+    ];
+    expect(deviceDisplayName('b', 'MacBook Pro M3', 'Computer', byMemory)).toBe('MacBook Pro M3 (24GB)');
+    expect(deviceDisplayName('a', 'MacBook Pro M3', 'Computer', byMemory)).toBe('MacBook Pro M3 (16GB)');
+  });
 });

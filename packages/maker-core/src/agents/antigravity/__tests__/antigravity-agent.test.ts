@@ -892,21 +892,39 @@ describe('AntigravityAgent (ACP)', () => {
     expect(prompt4.sessionId).toBe('agy-fresh-3');
     expect(prompt4.prompt.some((b) => b.text?.includes('HOST_SYS_PROMPT'))).toBe(true);
 
-    // Fallback classifier distinguishes fork-point rejection from auth/generic failures.
+    // Fallback classifier distinguishes fork-point / conversation-level rejections
+    // (including agy acp -32603 subagent refusal) from auth, busy, transient, and non-fork errors.
     expect(
       isAntigravityForkFallbackError(
         new AcpRpcError({ code: -32602, message: 'fork point message not found' }, 'session/fork'),
       ),
     ).toBe(true);
     expect(
-      isAntigravityForkFallbackError(new NotSupportedError('fork', { supported: false, reason: 'sdk-missing' })),
+      isAntigravityForkFallbackError(
+        new AcpRpcError(
+          {
+            code: -32603,
+            message:
+              'Failed to fork session 2bfe4a48-9f0c-4df7-9ca4-6367e71a76ff: failed to fork conversation 2bfe4a48-9f0c-4df7-9ca4-6367e71a76ff: forking is not supported for conversations that have invoked subagents',
+          },
+          'session/fork',
+        ),
+      ),
     ).toBe(true);
     expect(
-      isAntigravityForkFallbackError(
-        new AcpRpcError({ code: -32000, message: 'Authentication required' }, 'session/fork'),
-      ),
-    ).toBe(false);
-    expect(isAntigravityForkFallbackError(new Error('Antigravity session closed during rewind'))).toBe(false);
+      isAntigravityForkFallbackError(new NotSupportedError('fork', { supported: false, reason: 'sdk-missing' })),
+    ).toBe(true);
+    for (const nonFallback of [
+      new AcpRpcError({ code: -32000, message: 'Authentication required' }, 'session/fork'),
+      new AcpRpcError({ code: -32603, message: 'Failed to fork session s1: 401 Unauthorized' }, 'session/fork'),
+      new AcpRpcError({ code: -32603, message: 'Failed to fork session s1: context deadline exceeded' }, 'session/fork'),
+      new AcpRpcError({ code: -32603, message: 'Failed to fork session s1: conversation is busy' }, 'session/fork'),
+      new AcpRpcError({ code: -32603, message: 'internal server error' }, 'session/fork'),
+      new AcpRpcError({ code: -32603, message: 'forking is not supported' }, 'initialize'),
+      new Error('Antigravity session closed during rewind'),
+    ]) {
+      expect(isAntigravityForkFallbackError(nonFallback)).toBe(false);
+    }
 
     await handle.close();
 

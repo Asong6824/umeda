@@ -3,7 +3,17 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { VaultClient, emptyVaultReplica, isVaultId, isVaultReplicaState, syncVault, type VaultReplicaState } from '@umeda/device-link';
+import { getPersonalRelaySecret, personalRelaySecretHeaders } from '../device-link/personalRelaySecret';
 import { VaultFolder } from './disk';
+
+function vaultRequestFetch(): typeof fetch | undefined {
+  if (!getPersonalRelaySecret()) return undefined;
+  return (input, init) => {
+    const headers = new Headers(init?.headers);
+    for (const [k, v] of Object.entries(personalRelaySecretHeaders())) headers.set(k, v);
+    return fetch(input, { ...init, headers });
+  };
+}
 import { bootstrapManagedVaults, migrateManagedVaults, vaultReplicaRoot } from './managed';
 
 export interface VaultConfiguration { id: string; name: string; directory: string; managed?: boolean }
@@ -18,11 +28,11 @@ export async function syncConfiguredVaults(
   const configFile = path.join(userData, 'vault-sync.json');
   let config: VaultSyncConfiguration;
   try { config = JSON.parse(await fs.readFile(configFile, 'utf8')); }
-  catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; config = await bootstrapManagedVaults(userData, baseUrl, new VaultClient(baseUrl, undefined, digest)); }
+  catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; config = await bootstrapManagedVaults(userData, baseUrl, new VaultClient(baseUrl, vaultRequestFetch(), digest)); }
   if (config.version !== 1 || !Array.isArray(config.vaults) || config.vaults.some(vault => !vault || !isVaultId(vault.id) || typeof vault.directory !== 'string' || !path.isAbsolute(vault.directory) || typeof vault.name !== 'string')) throw new Error('INVALID_VAULT_CONFIG');
   if (config.vaults.some(vault => !vault.managed)) config = await migrateManagedVaults(userData, baseUrl, current);
   configure(config.vaults);
-  const client = new VaultClient(baseUrl, undefined, digest);
+  const client = new VaultClient(baseUrl, vaultRequestFetch(), digest);
   for (const vault of config.vaults) {
     if (!current()) return;
     if (!isVaultId(vault.id) || !path.isAbsolute(vault.directory) || typeof vault.name !== 'string') throw new Error('INVALID_VAULT_CONFIG');

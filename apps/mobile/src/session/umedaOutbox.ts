@@ -10,6 +10,26 @@ import { buildQueuedTextMessage } from './inputProjection';
 import { outboxItemAttachments } from './sessionOutbox';
 import { readChatReplyQuote } from '@umeda/maker-shared/chat-reply-quote';
 
+const commandChangeListeners = new Set<() => void>();
+
+/** Wake mobile durable outbox immediately when Cloudflare pushes `UMEDA_COMMAND_NOTICE`. */
+export function notifyUmedaCommandChanged(): void {
+  for (const listener of commandChangeListeners) {
+    try {
+      listener();
+    } catch {
+      /* Outbox wakeup errors are handled inside the delivery runner. */
+    }
+  }
+}
+
+export function subscribeUmedaCommandChanged(listener: () => void): () => void {
+  commandChangeListeners.add(listener);
+  return () => {
+    commandChangeListeners.delete(listener);
+  };
+}
+
 /** Only existing, cached tasks can be handed off without consulting a sleeping host. */
 export function canUseUmedaOutbox(record: DurableOutboxRecord, sessions: readonly RemoteSession[]) {
   const route = getActiveSelfHostedRelay();

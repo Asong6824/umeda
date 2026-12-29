@@ -6433,7 +6433,10 @@
           "prepare": "準備這台電腦",
           "publicKeyHint": "將此公鑰設為 Worker 的 UMEDA_OWNER_PUBLIC_KEY，部署中轉後再連接。請保留這台電腦的私鑰。",
           "connect": "連接",
-          "connected": "已連接到你的中轉"
+          "connected": "已連接到你的中轉",
+          "changeUrl": "變更中轉位址",
+          "reconnect": "重新連線",
+          "notConnected": "尚未連線中轉"
         }
       },
       "title": "遠端連線",
@@ -6459,7 +6462,8 @@
       "sections": {
         "myDevices": "我的裝置",
         "ssh": "SSH 遠端主機",
-        "hook": "Umeda IM 機器人"
+        "hook": "Umeda IM 機器人",
+        "availability": "保持工作"
       },
       "hook": {
         "description": "把 Slack、Telegram、飛書 / Lark 等渠道接入同一個 Umeda：訊息都會派發到這臺裝置，共用這裡的專案清單和任務；帳號繫結和執行偏好按渠道分開保存。",
@@ -6824,7 +6828,11 @@
         "remoteSessionEnded": "遠端裝置已結束該遠端任務"
       },
       "control": "控制",
-      "standbyHint": "本機另一 Umeda 例項正在使用遠端連線。關閉它後，本例項會自動接管。"
+      "standbyHint": "本機另一 Umeda 例項正在使用遠端連線。關閉它後，本例項會自動接管。",
+      "cleanOffline": "清理離線裝置 ({{count}})",
+      "cleanOfflineTitle": "清理 {{count}} 台離線裝置？",
+      "cleanOfflineMessage": "將從目前裝置清單中移除這 {{count}} 台離線裝置，不影響裝置本機已儲存的任務與檔案；裝置重新上線後會自動重新加入。",
+      "cleanOfflineConfirm": "清理"
     },
     "imBot": {
       "beta": "Beta",
@@ -12607,6 +12615,7 @@
           "claudeCode": "Claude Code",
           "codex": "Codex",
           "pi": "Pi",
+          "antigravity": "Antigravity",
           "pending": "下條：{{agent}}"
         }
       },
